@@ -1,0 +1,71 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserType;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class KycNinMockTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutMiddleware(ThrottleRequests::class);
+    }
+
+    public function test_nin_verify_with_mocked_qoreid(): void
+    {
+        Config::set('services.qoreid.token', 'test-token');
+        Config::set('services.qoreid.base_url', 'https://api.qoreid.test');
+
+        Http::fake([
+            'https://api.qoreid.test/*' => Http::response([
+                'firstname' => 'John',
+                'lastname' => 'Doe',
+            ], 200),
+        ]);
+
+        $user = User::factory()->create([
+            'user_type' => UserType::Artisan,
+            'name' => 'John Doe',
+        ]);
+        $user->artisanProfile()->create(['profile_status' => 'incomplete']);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/kyc/verify-nin', [
+            'nin' => '12345678901',
+        ])->assertOk()
+            ->assertJsonPath('data.success', true);
+
+        $this->assertTrue($user->fresh()->kyc->nin_verified);
+    }
+
+    public function test_save_nin_stub_persists_pending_without_external_call(): void
+    {
+        $user = User::factory()->create([
+            'user_type' => UserType::User,
+        ]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/kyc/save-nin', [
+            'nin' => '10987654321',
+        ])->assertOk()
+            ->assertJsonPath('data.kyc.nin', '10987654321')
+            ->assertJsonPath('data.kyc.nin_status', 'pending')
+            ->assertJsonPath('data.kyc.nin_verified', false);
+
+        $kyc = $user->fresh()->kyc;
+        $this->assertNotNull($kyc);
+        $this->assertSame('10987654321', $kyc->nin);
+        $this->assertSame('pending', $kyc->nin_status);
+        $this->assertFalse($kyc->nin_verified);
+    }
+}

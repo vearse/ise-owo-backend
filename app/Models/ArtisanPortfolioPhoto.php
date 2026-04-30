@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ArtisanPortfolioPhoto extends Model
+{
+    protected $fillable = [
+        'artisan_profile_id', 'service_category_id', 'photo_url', 'caption', 'sort_order', 'is_visible',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_visible' => 'boolean',
+        ];
+    }
+
+    public function artisanProfile(): BelongsTo
+    {
+        return $this->belongsTo(ArtisanProfile::class, 'artisan_profile_id');
+    }
+
+    public function serviceCategory(): BelongsTo
+    {
+        return $this->belongsTo(ServiceCategory::class, 'service_category_id');
+    }
+}

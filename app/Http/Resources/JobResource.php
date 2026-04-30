@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Enums\JobStatus;
+use App\Support\ApiUserFormatter;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin \App\Models\Job */
+class JobResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        $cancellation = $this->resolveCancellationPayload();
+
+        return [
+            'id' => $this->id,
+            'uuid' => $this->uuid,
+            'title' => $this->title,
+            'description' => $this->description,
+            'publication_status' => $this->publication_status?->value,
+            'assignment_mode' => $this->assignment_mode?->value,
+            'status' => $this->status?->value,
+            'suggested_price' => $this->suggested_price,
+            'offered_price' => $this->offered_price,
+            'agreed_price' => $this->agreed_price,
+            'duration_hours' => $this->duration_hours,
+            'price_type' => $this->price_type,
+            'scheduled_date' => $this->scheduled_date,
+            'scheduled_time' => $this->scheduled_time,
+            'scheduled_at' => $this->scheduled_at,
+            'rescheduled_at' => $this->rescheduled_at,
+            'follow_up_at' => $this->follow_up_at,
+            'completed_at' => $this->completed_at,
+            'cancellation' => $this->when(
+                $cancellation !== null,
+                $cancellation
+            ),
+            'service_category' => CatalogCategoryResource::make($this->whenLoaded('serviceCategory')),
+            'service' => ServiceResource::make($this->whenLoaded('service')),
+            'service_package' => ServicePackageResource::make($this->whenLoaded('servicePackage')),
+            'location' => $this->whenLoaded('userLocation', fn () => [
+                'id' => $this->userLocation->id,
+                'label' => $this->userLocation->label,
+                'street_address' => $this->userLocation->street_address,
+                'area' => $this->userLocation->area,
+                'lga_id' => $this->userLocation->lga_id,
+            ]),
+            'country_id' => $this->country_id,
+            'state_id' => $this->state_id,
+            'lga_id' => $this->lga_id,
+            'area' => $this->area,
+            'street_address' => $this->street_address,
+            'user_location_id' => $this->user_location_id,
+            'target_artisan_id' => $this->target_artisan_id,
+            'customer_id' => $this->customer_id,
+            'customer' => $this->whenLoaded('customer', fn () => [
+                'id' => $this->customer->id,
+                'name' => $this->customer->name,
+                'avatar' => ApiUserFormatter::publicAvatarUrl($this->customer->avatar),
+                'phone' => $this->customer->phone,
+            ]),
+            'artisan_id' => $this->artisan_id,
+            'artisan' => $this->whenLoaded('artisan', fn () => [
+                'id' => $this->artisan->id,
+                'name' => $this->artisan->name,
+                'avatar' => ApiUserFormatter::publicAvatarUrl($this->artisan->avatar),
+                'phone' => $this->artisan->phone,
+                'whatsapp_number' => $this->artisan->relationLoaded('artisanProfile')
+                    ? $this->artisan->artisanProfile?->whatsapp_number
+                    : null,
+            ]),
+            'media' => $this->whenLoaded('media', fn () => $this->media->map(fn ($m) => [
+                'id' => $m->id,
+                'url' => $m->url(),
+                'sort_order' => $m->sort_order,
+            ])),
+            'timeline' => JobEventResource::collection($this->whenLoaded('events')),
+            'review' => $this->whenLoaded('review', fn () => [
+                'rating' => $this->review->rating,
+                'comment' => $this->review->comment,
+            ]),
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function resolveCancellationPayload(): ?array
+    {
+        if ($this->relationLoaded('cancellation') && $this->cancellation) {
+            $c = $this->cancellation;
+
+            return [
+                'cancelled_at' => $c->cancelled_at,
+                'party' => $c->cancellation_party?->value,
+                'reason_code' => $c->cancellation_reason_code?->value,
+                'note' => $c->cancellation_note,
+            ];
+        }
+
+        if ($this->cancelled_at || $this->cancellation_reason_code) {
+            return [
+                'cancelled_at' => $this->cancelled_at,
+                'party' => $this->cancellation_party?->value,
+                'reason_code' => $this->cancellation_reason_code?->value,
+                'note' => $this->cancellation_note,
+            ];
+        }
+
+        if ($this->status === JobStatus::Cancelled) {
+            return [
+                'cancelled_at' => $this->cancelled_at,
+                'party' => $this->cancellation_party?->value,
+                'reason_code' => $this->cancellation_reason_code?->value,
+                'note' => $this->cancellation_note,
+            ];
+        }
+
+        return null;
+    }
+}

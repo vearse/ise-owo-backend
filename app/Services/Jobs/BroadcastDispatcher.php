@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Services\Jobs;
+
+use App\Enums\JobDispatchStatus;
+use App\Enums\JobEventName;
+use App\Enums\JobStatus;
+use App\Models\ArtisanProfile;
+use App\Models\Job;
+use App\Models\JobDispatch;
+use App\Models\User;
+use App\Services\Notifications\JobLifecycleNotifier;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+class BroadcastDispatcher
+{
+    public function __construct(
+        private JobEventLogger $events,
+        private JobLifecycleNotifier $jobNotifications,
+    ) {}
+
+    /**
+     * @param  Collection<int, ArtisanProfile>  $profiles
+     * @return list<int> artisan user ids notified
+     */
+    public function dispatchToPool(Job $job, Collection $profiles, User $actor): array
+    {
+        $ttl = (int) config('jobs.dispatch_ttl_minutes', 60);
+        $expiresAt = Carbon::now()->addMinutes($ttl);
+        $notified = [];
+
+        foreach ($profiles as $profile) {
+            $uid = (int) $profile->user_id;
+            JobDispatch::query()->create([
+                'job_id' => $job->id,
+                'artisan_id' => $uid,
+                'status' => JobDispatchStatus::Sent,
+                'sent_at' => now(),
+                'expires_at' => $expiresAt,
+            ]);
+            $notified[] = $uid;
+        }
+
+        $job->update(['status' => JobStatus::Dispatching]);
+
+        $this->events->log($job, JobEventName::BroadcastStarted, $actor, JobStatus::Pending, JobStatus::Dispatching, [
+            'pool_size' => count($notified),
+        ]);
+
+        foreach ($notified as $artisanId) {
+            $this->events->log($job, JobEventName::DispatchSent, $actor, null, null, [
+                'artisan_id' => $artisanId,
+            ]);
+        }
+
+        $jobId = $job->id;
+        $ids = $notified;
+        DB::afterCommit(function () use ($jobId, $ids): void {
+            $fresh = Job::query()->find($jobId);
+            if ($fresh) {
+                $this->jobNotifications->notifyArtisansDispatchOffered($fresh, $ids);
+            }
+        });
+
+        return $notified;
+    }
+}

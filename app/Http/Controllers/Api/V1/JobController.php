@@ -1,0 +1,385 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Enums\CancellationParty;
+use App\Enums\CancellationReasonCode;
+use App\Enums\JobAssignmentMode;
+use App\Enums\JobEventName;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\JobResource;
+use App\Models\ArtisanService;
+use App\Models\Job;
+use App\Models\JobMedia;
+use App\Models\JobReview;
+use App\Services\Jobs\JobBookingService;
+use App\Services\Jobs\JobEventLogger;
+use App\Support\ApiUserFormatter;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+class JobController extends Controller
+{
+    public function __construct(
+        private JobBookingService $bookings,
+        private JobEventLogger $jobEvents,
+    ) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', Job::class);
+
+        $q = Job::query()->where('customer_id', $request->user()->id);
+
+        if ($request->filled('status')) {
+            $q->where('status', $request->query('status'));
+        }
+
+        if ($request->filled('publication_status')) {
+            $q->where('publication_status', $request->query('publication_status'));
+        }
+
+        $paginator = $q->with([
+            'serviceCategory',
+            'service',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'artisan.artisanProfile',
+            'review',
+            'cancellation',
+        ])
+            ->orderByDesc('id')
+            ->paginate(20);
+
+        return response()->success(JobResource::collection($paginator));
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', Job::class);
+
+        $data = $request->validate([
+            'service_category_id' => ['nullable', 'integer', 'exists:service_categories,id'],
+            'service_id' => ['nullable', 'integer', 'exists:services,id'],
+            'service_package_id' => ['nullable', 'integer', 'exists:service_packages,id'],
+            'description' => ['nullable', 'string', 'between:20,10000'],
+            'user_location_id' => ['nullable', 'integer', 'exists:user_locations,id'],
+            // 'country_id' => ['nullable', 'integer', 'exists:countries,id'],
+            // 'state_id' => ['nullable', 'integer', 'exists:states,id'],
+            // 'lga_id' => ['nullable', 'integer', 'exists:lgas,id'],
+            // 'area' => ['nullable', 'string', 'max:191'],
+            // 'street_address' => ['nullable', 'string', 'max:2000'],
+            'scheduled_date' => ['nullable', 'date'],
+            'scheduled_time' => ['nullable', 'date_format:H:i'],
+            'price_type' => ['nullable', Rule::in(['hourly', 'fixed', 'negotiable'])],
+            'offered_price' => ['nullable', 'numeric', 'min:0'],
+            'duration_hours' => ['nullable', 'numeric', 'min:0.25', 'max:72'],
+            'assignment_mode' => ['nullable', Rule::enum(JobAssignmentMode::class)],
+            'target_artisan_id' => ['nullable', 'integer', 'exists:users,id'],
+            'title' => ['nullable', 'string', 'max:191'],
+        ]);
+
+        $job = $this->bookings->createDraft($request->user(), $data);
+
+        return response()->success(new JobResource($job->load(['serviceCategory', 'service.tools', 'servicePackage', 'userLocation', 'media'])), 'Draft created', 201);
+    }
+
+    public function show(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('view', $job);
+
+        $with = [
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'events',
+            'review',
+            'customer',
+            'cancellation',
+        ];
+        if ($job->artisan_id) {
+            $with[] = 'artisan.artisanProfile';
+        }
+        $job->load($with);
+
+        return response()->success(new JobResource($job));
+    }
+
+    public function update(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('update', $job);
+
+        $data = $request->validate([
+            'service_category_id' => ['sometimes', 'nullable', 'integer', 'exists:service_categories,id'],
+            'service_id' => ['sometimes', 'nullable', 'integer', 'exists:services,id'],
+            'service_package_id' => ['sometimes', 'nullable', 'integer', 'exists:service_packages,id'],
+            'description' => ['sometimes', 'nullable', 'string', 'between:20,10000'],
+            'user_location_id' => ['sometimes', 'nullable', 'integer', 'exists:user_locations,id'],
+            'country_id' => ['sometimes', 'nullable', 'integer', 'exists:countries,id'],
+            'state_id' => ['sometimes', 'nullable', 'integer', 'exists:states,id'],
+            'lga_id' => ['sometimes', 'nullable', 'integer', 'exists:lgas,id'],
+            'area' => ['sometimes', 'nullable', 'string', 'max:191'],
+            'street_address' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'scheduled_date' => ['sometimes', 'nullable', 'date'],
+            'scheduled_time' => ['sometimes', 'nullable', 'date_format:H:i'],
+            'price_type' => ['sometimes', 'nullable', Rule::in(['hourly', 'fixed', 'negotiable'])],
+            'offered_price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'duration_hours' => ['sometimes', 'nullable', 'numeric', 'min:0.25', 'max:72'],
+            'assignment_mode' => ['sometimes', 'nullable', Rule::enum(JobAssignmentMode::class)],
+            'target_artisan_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
+            'title' => ['sometimes', 'nullable', 'string', 'max:191'],
+        ]);
+
+        $job = $this->bookings->updateDraft($job, $request->user(), $data);
+
+        return response()->success(new JobResource($job->load(['serviceCategory', 'service.tools', 'servicePackage', 'userLocation', 'media'])));
+    }
+
+    public function publish(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('publish', $job);
+
+        $job = $this->bookings->publish($job, $request->user());
+
+        return response()->success(new JobResource($job->load(['serviceCategory', 'service.tools', 'servicePackage', 'userLocation', 'media', 'events'])));
+    }
+
+    public function cancel(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('cancel', $job);
+
+        $data = $request->validate([
+            'cancellation_reason_code' => ['required', Rule::enum(CancellationReasonCode::class)],
+            'cancellation_note' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $job = $this->bookings->cancel(
+            $job,
+            $request->user(),
+            CancellationReasonCode::from($data['cancellation_reason_code']),
+            $data['cancellation_note'] ?? null,
+            CancellationParty::Customer,
+        );
+
+        return response()->success(new JobResource($job->load(['events', 'cancellation'])));
+    }
+
+    public function acknowledgeWorkStarted(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('acknowledgeWorkStarted', $job);
+
+        $job = $this->bookings->acknowledgeWorkStarted($job, $request->user());
+
+        $with = [
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'events',
+            'review',
+            'customer',
+            'cancellation',
+        ];
+        if ($job->artisan_id) {
+            $with[] = 'artisan.artisanProfile';
+        }
+        $job->load($with);
+
+        return response()->success(new JobResource($job));
+    }
+
+    public function reschedule(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('reschedule', $job);
+
+        $data = $request->validate([
+            'scheduled_date' => ['required', 'date'],
+            'scheduled_time' => ['required', 'date_format:H:i'],
+        ]);
+
+        $job = $this->bookings->reschedule(
+            $job,
+            $request->user(),
+            $data['scheduled_date'],
+            $data['scheduled_time'],
+        );
+
+        $with = [
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'events',
+            'review',
+            'customer',
+            'cancellation',
+        ];
+        if ($job->artisan_id) {
+            $with[] = 'artisan.artisanProfile';
+        }
+        $job->load($with);
+
+        return response()->success(new JobResource($job));
+    }
+
+    public function confirmComplete(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('confirmComplete', $job);
+
+        $job = $this->bookings->markCompletedByCustomer($job, $request->user());
+
+        $with = [
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'events',
+            'review',
+            'customer',
+        ];
+        if ($job->artisan_id) {
+            $with[] = 'artisan.artisanProfile';
+        }
+        $job->load($with);
+
+        return response()->success(new JobResource($job));
+    }
+
+    public function reportIssue(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('view', $job);
+
+        if ((int) $job->customer_id !== (int) $request->user()->id) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'category' => ['nullable', 'string', 'max:100'],
+            'description' => ['required', 'string', 'max:5000'],
+            'resolution' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        Log::info('job_issue_report', [
+            'job_uuid' => $job->uuid,
+            'user_id' => $request->user()->id,
+            'payload' => $data,
+        ]);
+
+        return response()->success(null, 'Report received. We will follow up shortly.', 202);
+    }
+
+    public function storeMedia(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('manageMedia', $job);
+
+        $request->validate([
+            'file' => ['required', 'file', 'image', 'max:5120'],
+        ]);
+
+        if ($job->media()->count() >= 4) {
+            return response()->error('Maximum of 4 images allowed.', 422);
+        }
+
+        $path = $request->file('file')->store('job-media/'.$job->id, 'public');
+        $sort = (int) $job->media()->max('sort_order') + 1;
+
+        $media = JobMedia::query()->create([
+            'job_id' => $job->id,
+            'disk' => 'public',
+            'path' => $path,
+            'mime' => $request->file('file')->getMimeType(),
+            'size' => $request->file('file')->getSize(),
+            'sort_order' => $sort,
+        ]);
+
+        return response()->success([
+            'id' => $media->id,
+            'url' => ApiUserFormatter::publicJobMediaUrl($path, 'public'),
+        ], 'Uploaded', 201);
+    }
+
+    public function destroyMedia(Request $request, string $uuid, int $mediaId): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('manageMedia', $job);
+
+        $media = JobMedia::query()->where('job_id', $job->id)->findOrFail($mediaId);
+        Storage::disk($media->disk)->delete($media->path);
+        $media->delete();
+
+        return response()->success(null, 'Removed');
+    }
+
+    public function storeReview(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('review', $job);
+
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $artisan = $job->artisan;
+        if (! $artisan) {
+            return response()->error('No artisan assigned.', 422);
+        }
+
+        $profile = $artisan->artisanProfile;
+        if (! $profile) {
+            return response()->error('Artisan profile missing.', 422);
+        }
+
+        $artisanService = null;
+        if ($job->service_id) {
+            $artisanService = ArtisanService::query()
+                ->where('artisan_profile_id', $profile->id)
+                ->where('service_id', $job->service_id)
+                ->first();
+        }
+        if (! $artisanService) {
+            $artisanService = ArtisanService::query()
+                ->where('artisan_profile_id', $profile->id)
+                ->where('service_id', $job->service_id)
+                ->first();
+        }
+
+        $review = JobReview::query()->create([
+            'job_id' => $job->id,
+            'customer_id' => $request->user()->id,
+            'artisan_profile_id' => $profile->id,
+            'artisan_service_id' => $artisanService?->id,
+            'service_id' => $job->service_id,
+            'rating' => $data['rating'],
+            'comment' => $data['comment'] ?? null,
+        ]);
+
+        $this->jobEvents->log($job, JobEventName::ReviewSubmitted, $request->user());
+
+        return response()->success([
+            'review' => [
+                'id' => $review->id,
+                'rating' => $review->rating,
+                'comment' => $review->comment,
+            ],
+        ], 'Thank you for your feedback', 201);
+    }
+}

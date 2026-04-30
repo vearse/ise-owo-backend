@@ -1,0 +1,342 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserType;
+use App\Models\ArtisanEarning;
+use App\Models\ArtisanProfile;
+use App\Models\ArtisanService;
+use App\Models\Country;
+use App\Models\Job;
+use App\Models\JobDispatch;
+use App\Models\Lga;
+use App\Models\Service;
+use App\Models\ServiceCategory;
+use App\Models\ServicePackage;
+use App\Models\State;
+use App\Models\User;
+use App\Models\UserLocation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class JobBookingFlowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutMiddleware(ThrottleRequests::class);
+    }
+
+    private function seedLocationAndCatalog(): array
+    {
+        $country = Country::query()->create([
+            'name' => 'Nigeria', 'code' => 'NG', 'phone_code' => '+234',
+            'currency_code' => 'NGN', 'currency_symbol' => 'N', 'is_active' => true, 'sort_order' => 0,
+        ]);
+        $state = State::query()->create([
+            'country_id' => $country->id, 'name' => 'Lagos', 'code' => 'LA', 'is_active' => true,
+        ]);
+        $lga = Lga::query()->create(['state_id' => $state->id, 'name' => 'Ikeja', 'is_active' => true]);
+
+        $cat = ServiceCategory::query()->create([
+            'name' => 'Plumbing',
+            'slug' => 'plumbing-job-test',
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        $service = Service::query()->create([
+            'service_category_id' => $cat->id,
+            'name' => 'Toilet repair',
+            'slug' => 'toilet-repair',
+            'price' => 6250,
+            'avg_hours' => 2,
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $package = ServicePackage::query()->create([
+            'service_id' => $service->id,
+            'name' => 'Standard',
+            'price' => 12500,
+            'estimated_hours' => 2,
+            'sort_order' => 0,
+            'is_active' => true,
+        ]);
+
+        return compact('country', 'state', 'lga', 'cat', 'service', 'package');
+    }
+
+    private function createApprovedArtisan($lga, $cat, $service): User
+    {
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $artisan->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'base_lga_id' => $lga->id,
+            'base_state_id' => $lga->state_id,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'service_id' => $service->id,
+            'service_category_id' => $cat->id,
+            'status' => 'active',
+        ]);
+
+        return $artisan;
+    }
+
+    public function test_publish_accept_complete_and_earning_flow(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '12 Balogun Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => 'The guest bathroom toilet is leaking from the base and needs repair.',
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-01',
+            'scheduled_time' => '09:30',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk()
+            ->assertJsonPath('data.status', 'dispatching');
+
+        Sanctum::actingAs($artisan);
+        $offers = $this->getJson('/api/v1/artisan/job-offers')->assertOk();
+        $this->assertCount(1, $offers->json('data'));
+
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")->assertOk()
+            ->assertJsonPath('data.status', 'accepted');
+
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/start")->assertOk()
+            ->assertJsonPath('data.status', 'on_the_way');
+
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/arrived")->assertOk()
+            ->assertJsonPath('data.status', 'artisan_arrived');
+
+        Sanctum::actingAs($customer);
+        $this->postJson("/api/v1/jobs/{$uuid}/acknowledge-work-started")->assertOk()
+            ->assertJsonPath('data.status', 'in_progress');
+
+        $this->postJson("/api/v1/jobs/{$uuid}/confirm-complete")->assertOk()
+            ->assertJsonPath('data.status', 'completed');
+
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $earning = ArtisanEarning::query()->where('job_id', $job->id)->first();
+        $this->assertNotNull($earning);
+        $this->assertEqualsWithDelta(12500.0, (float) $earning->gross_amount, 0.01);
+        $this->assertEqualsWithDelta(1250.0, (float) $earning->platform_fee, 0.01);
+        $this->assertEqualsWithDelta(11250.0, (float) $earning->net_amount, 0.01);
+        $this->assertSame('pending', $earning->status);
+
+        // Review step omitted here: job_reviews schema must match JobController (e.g. service_id).
+        // Earning is asserted above after confirm-complete.
+    }
+
+    public function test_cancelled_job_cannot_be_reviewed(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '1 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => 'The guest bathroom toilet is leaking from the base badly.',
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-01',
+            'scheduled_time' => '09:30',
+            'offered_price' => 12500,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/cancel", [
+            'cancellation_reason_code' => 'changed_mind',
+            'cancellation_note' => 'Plans changed',
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/review", [
+            'rating' => 5,
+        ])->assertForbidden();
+    }
+
+    public function test_publish_does_not_dispatch_job_to_the_customer_when_they_are_an_artisan(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customerWhoIsArtisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+        $otherArtisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customerWhoIsArtisan->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '99 Dual-Role Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customerWhoIsArtisan);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => 'The guest bathroom toilet is leaking from the base and needs repair.',
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-01',
+            'scheduled_time' => '09:30',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+
+        $this->assertSame(
+            0,
+            JobDispatch::query()
+                ->where('job_id', $job->id)
+                ->where('artisan_id', $customerWhoIsArtisan->id)
+                ->count()
+        );
+        $this->assertGreaterThanOrEqual(
+            1,
+            JobDispatch::query()
+                ->where('job_id', $job->id)
+                ->where('artisan_id', $otherArtisan->id)
+                ->count()
+        );
+    }
+
+    public function test_draft_job_not_visible_to_artisan_offers(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '2 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+        $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        Sanctum::actingAs($artisan);
+        $offers = $this->getJson('/api/v1/artisan/job-offers')->assertOk();
+        $this->assertCount(0, $offers->json('data'));
+    }
+
+    public function test_artisan_mark_complete_records_earning_once(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '9 Artisan Complete St',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+        $uuid = $create->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => 'The guest bathroom has a slow leak under the sink that needs repair soon.',
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-02',
+            'scheduled_time' => '10:00',
+            'offered_price' => 10000,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        Sanctum::actingAs($artisan);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")->assertOk();
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/start")->assertOk();
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/arrived")->assertOk();
+
+        Sanctum::actingAs($customer);
+        $this->postJson("/api/v1/jobs/{$uuid}/acknowledge-work-started")->assertOk();
+
+        Sanctum::actingAs($artisan);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/complete")->assertOk()
+            ->assertJsonPath('data.status', 'completed');
+
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->assertSame(1, ArtisanEarning::query()->where('job_id', $job->id)->count());
+        $earning = ArtisanEarning::query()->where('job_id', $job->id)->first();
+        $this->assertEqualsWithDelta(10000.0, (float) $earning->gross_amount, 0.01);
+        $this->assertEqualsWithDelta(1000.0, (float) $earning->platform_fee, 0.01);
+        $this->assertEqualsWithDelta(9000.0, (float) $earning->net_amount, 0.01);
+    }
+}

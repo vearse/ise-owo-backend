@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ArtisanCertification extends Model
+{
+    protected $fillable = [
+        'artisan_profile_id', 'service_category_id', 'title', 'issuing_body', 'issued_date',
+        'expiry_date', 'file_url', 'file_type', 'verification_status', 'rejection_reason', 'is_visible',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'issued_date' => 'date',
+            'expiry_date' => 'date',
+            'is_visible' => 'boolean',
+        ];
+    }
+
+    public function artisanProfile(): BelongsTo
+    {
+        return $this->belongsTo(ArtisanProfile::class, 'artisan_profile_id');
+    }
+
+    public function serviceCategory(): BelongsTo
+    {
+        return $this->belongsTo(ServiceCategory::class, 'service_category_id');
+    }
+}

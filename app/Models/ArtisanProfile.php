@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\ArtisanProfileFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class ArtisanProfile extends Model
+{
+    /** @use HasFactory<ArtisanProfileFactory> */
+    use HasFactory;
+
+    protected $fillable = [
+        'user_id', 'preferred_catalog_service_id', 'bio', 'years_experience', 'whatsapp_number',
+        'whatsapp_verified', 'base_state_id', 'base_lga_id', 'coverage_lga_ids', 'profile_status',
+        'rejection_reason', 'approved_at', 'approved_by', 'is_available', 'average_rating',
+        'total_jobs', 'total_reviews', 'tier',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'whatsapp_verified' => 'boolean',
+            'is_available' => 'boolean',
+            'coverage_lga_ids' => 'array',
+            'approved_at' => 'datetime',
+            'average_rating' => 'decimal:2',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function preferredCatalogService(): BelongsTo
+    {
+        return $this->belongsTo(Service::class, 'preferred_catalog_service_id');
+    }
+
+    public function baseState(): BelongsTo
+    {
+        return $this->belongsTo(State::class, 'base_state_id');
+    }
+
+    public function baseLga(): BelongsTo
+    {
+        return $this->belongsTo(Lga::class, 'base_lga_id');
+    }
+
+    public function approvedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(ArtisanService::class, 'artisan_profile_id');
+    }
+
+    public function artisanTools(): HasMany
+    {
+        return $this->hasMany(ArtisanTool::class, 'artisan_profile_id');
+    }
+
+    public function certifications(): HasMany
+    {
+        return $this->hasMany(ArtisanCertification::class, 'artisan_profile_id');
+    }
+
+    public function portfolioPhotos(): HasMany
+    {
+        return $this->hasMany(ArtisanPortfolioPhoto::class, 'artisan_profile_id');
+    }
+
+    public function availability(): HasMany
+    {
+        return $this->hasMany(ArtisanAvailability::class, 'artisan_profile_id');
+    }
+
+    public function bankAccount(): HasOne
+    {
+        return $this->hasOne(ArtisanBankAccount::class, 'artisan_profile_id');
+    }
+
+    public function earnings(): HasMany
+    {
+        return $this->hasMany(ArtisanEarning::class, 'artisan_profile_id');
+    }
+
+    public function jobReviews(): HasMany
+    {
+        return $this->hasMany(JobReview::class, 'artisan_profile_id');
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function coverageLgas(): array
+    {
+        return $this->coverage_lga_ids ?? [];
+    }
+
+    public function getActiveServicesCount(): int
+    {
+        return $this->services()->where('status', 'active')->count();
+    }
+}

@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\UserType;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
+
+#[Fillable([
+    'name', 'username', 'phone', 'email', 'password', 'avatar', 'user_type', 'is_active', 'is_phone_verified',
+    'otp', 'otp_expires_at', 'otp_attempts', 'otp_last_sent_at', 'reset_otp', 'reset_otp_expires_at',
+    'device_token', 'whatsapp_optin', 'whatsapp_number', 'whatsapp_linked_at',
+    'referral_code', 'referred_by_user_id', 'referral_signup_count', 'last_seen_at', 'last_reengagement_notification_at',
+])]
+#[Hidden(['password', 'remember_token', 'otp', 'reset_otp'])]
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, HasRoles, Notifiable, SoftDeletes;
+
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+            'is_phone_verified' => 'boolean',
+            'whatsapp_optin' => 'boolean',
+            'otp_expires_at' => 'datetime',
+            'otp_last_sent_at' => 'datetime',
+            'reset_otp_expires_at' => 'datetime',
+            'whatsapp_linked_at' => 'datetime',
+            'user_type' => UserType::class,
+            'last_seen_at' => 'datetime',
+            'last_reengagement_notification_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (User $user): void {
+            if (empty($user->referral_code)) {
+                $user->referral_code = self::generateUniqueReferralCode();
+            }
+        });
+    }
+
+    public static function generateUniqueReferralCode(): string
+    {
+        do {
+            $code = strtoupper(\Illuminate\Support\Str::random(8));
+        } while (self::query()->where('referral_code', $code)->exists());
+
+        return $code;
+    }
+
+    public function kyc(): HasOne
+    {
+        return $this->hasOne(UserKyc::class, 'user_id');
+    }
+
+    public function locations(): HasMany
+    {
+        return $this->hasMany(UserLocation::class, 'user_id');
+    }
+
+    /** @deprecated Use locations() */
+    public function addresses(): HasMany
+    {
+        return $this->locations();
+    }
+
+    public function artisanProfile(): HasOne
+    {
+        return $this->hasOne(ArtisanProfile::class, 'user_id');
+    }
+
+    public function jobsAsCustomer(): HasMany
+    {
+        return $this->hasMany(Job::class, 'customer_id');
+    }
+
+    public function jobsAsArtisan(): HasMany
+    {
+        return $this->hasMany(Job::class, 'artisan_id');
+    }
+
+    public function referredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referred_by_user_id');
+    }
+
+    public function referrals(): HasMany
+    {
+        return $this->hasMany(User::class, 'referred_by_user_id');
+    }
+
+    public function plans(): HasMany
+    {
+        return $this->hasMany(Plan::class);
+    }
+
+    public function pushTokens(): HasMany
+    {
+        return $this->hasMany(UserPushToken::class);
+    }
+
+    public function isArtisan(): bool
+    {
+        return $this->user_type === UserType::Artisan;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->user_type === UserType::Admin || $this->user_type === UserType::SubAdmin;
+    }
+
+    public function hasCompletedKyc(): bool
+    {
+        $kyc = $this->relationLoaded('kyc') ? $this->kyc : $this->kyc()->first();
+
+        return $kyc && $kyc->kyc_status === 'approved';
+    }
+
+    public function getDefaultLocation(): ?UserLocation
+    {
+        return $this->locations()->where('is_default', true)->first()
+            ?? $this->locations()->first();
+    }
+}

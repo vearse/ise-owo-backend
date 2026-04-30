@@ -1,0 +1,605 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Service;
+use App\Models\Tool;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class ServiceToolSeeder extends Seeder
+{
+    private array $serviceToolMap = [];
+
+    public function run(): void
+    {
+        $this->buildMap();
+        $this->seedRelations();
+    }
+
+    private function buildMap(): void
+    {
+        // ==================== CLEANING SERVICES ====================
+        $cleaningTools = [
+            ['tool' => 'Vacuum Cleaner', 'required' => false, 'recommended' => true],
+            ['tool' => 'Mop & Bucket', 'required' => true, 'recommended' => false],
+            ['tool' => 'Broom', 'required' => true, 'recommended' => false],
+            ['tool' => 'Cleaning Chemicals', 'required' => false, 'recommended' => true],
+            ['tool' => 'Microfiber Cloths', 'required' => false, 'recommended' => true],
+            ['tool' => 'Scrub Brush', 'required' => false, 'recommended' => true],
+            ['tool' => 'Gloves', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['general-house-cleaning'] = $cleaningTools;
+        $this->serviceToolMap['deep-cleaning'] = $cleaningTools;
+        $this->serviceToolMap['post-construction-cleaning'] = array_merge($cleaningTools, [
+            ['tool' => 'Safety Goggles', 'required' => false, 'recommended' => true],
+            ['tool' => 'Dust Mask', 'required' => false, 'recommended' => true],
+        ]);
+        $this->serviceToolMap['laundry-ironing'] = [
+            ['tool' => 'Iron', 'required' => true, 'recommended' => false],
+            ['tool' => 'Washing Machine', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['dish-washing'] = [
+            ['tool' => 'Dish Soap', 'required' => true],
+            ['tool' => 'Sponge', 'required' => true],
+        ];
+
+        // ==================== COOKING & KITCHEN ====================
+        $this->serviceToolMap['meal-prep-service'] = [
+            ['tool' => 'Cooking Utensils', 'required' => true],
+            ['tool' => 'Pots & Pans', 'required' => true],
+            ['tool' => 'Knife Set', 'required' => true],
+            ['tool' => 'Food Containers', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['small-chops-snacks'] = [
+            ['tool' => 'Deep Fryer', 'required' => false, 'recommended' => true],
+            ['tool' => 'Mixing Bowls', 'required' => true],
+            ['tool' => 'Baking Sheets', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['drinks-cocktail-service'] = [
+            ['tool' => 'Blender', 'required' => true],
+            ['tool' => 'Cocktail Shaker', 'required' => true],
+            ['tool' => 'Jigger', 'required' => false, 'recommended' => true],
+        ];
+
+        // ==================== TUTORING & TRAINING ====================
+        $this->serviceToolMap['home-tutoring'] = [
+            ['tool' => 'Whiteboard', 'required' => false, 'recommended' => true],
+            ['tool' => 'Markers', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['exam-prep'] = $this->serviceToolMap['home-tutoring'];
+        $this->serviceToolMap['music-lessons'] = [
+            ['tool' => 'Musical Instrument', 'required' => true],
+        ];
+        $this->serviceToolMap['language-lessons'] = [];
+        $this->serviceToolMap['computer-training'] = [
+            ['tool' => 'Laptop', 'required' => true],
+        ];
+        $this->serviceToolMap['fitness-training'] = [
+            ['tool' => 'Yoga Mat', 'required' => false, 'recommended' => true],
+            ['tool' => 'Resistance Bands', 'required' => false, 'recommended' => true],
+        ];
+
+        // ==================== CAREGIVING ====================
+        $this->serviceToolMap['babysitting'] = [];
+        $this->serviceToolMap['nanny-service'] = [];
+        $this->serviceToolMap['elderly-care'] = [];
+        $this->serviceToolMap['home-assistance'] = [];
+
+        // ==================== PLUMBING ====================
+        $plumbingTools = [
+            ['tool' => 'Pipe Wrench', 'required' => true],
+            ['tool' => 'Adjustable Wrench', 'required' => true],
+            ['tool' => 'Plunger', 'required' => true],
+            ['tool' => 'Teflon Tape', 'required' => false, 'recommended' => true],
+            ['tool' => 'Pipe Cutter', 'required' => false, 'recommended' => true],
+            ['tool' => 'Basin Wrench', 'required' => false, 'recommended' => true],
+            ['tool' => 'Hacksaw', 'required' => false, 'recommended' => true],
+            ['tool' => 'Drain Snake', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['leak-repair'] = $plumbingTools;
+        $this->serviceToolMap['burst-pipe-repair'] = $plumbingTools;
+        $this->serviceToolMap['toilet-repair-installation'] = $plumbingTools;
+        $this->serviceToolMap['sink-tap-installation'] = $plumbingTools;
+        $this->serviceToolMap['shower-installation'] = $plumbingTools;
+        $this->serviceToolMap['water-heater-installation'] = $plumbingTools;
+        $this->serviceToolMap['borehole-repair'] = $plumbingTools;
+        $this->serviceToolMap['water-tank-installation'] = $plumbingTools;
+        $this->serviceToolMap['pipe-replacement'] = $plumbingTools;
+
+        // ==================== ELECTRICAL ====================
+        $electricalTools = [
+            ['tool' => 'Multimeter', 'required' => true],
+            ['tool' => 'Insulated Screwdriver Set', 'required' => true],
+            ['tool' => 'Voltage Tester', 'required' => true],
+            ['tool' => 'Wire Stripper', 'required' => true],
+            ['tool' => 'Pliers Set', 'required' => false, 'recommended' => true],
+            ['tool' => 'Electrical Tape', 'required' => false, 'recommended' => true],
+            ['tool' => 'Circuit Tester', 'required' => false, 'recommended' => true],
+            ['tool' => 'Fish Tape', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['house-wiring'] = $electricalTools;
+        $this->serviceToolMap['fault-detection-repair'] = $electricalTools;
+        $this->serviceToolMap['socket-switch-installation'] = $electricalTools;
+        $this->serviceToolMap['lighting-installation'] = $electricalTools;
+        $this->serviceToolMap['generator-servicing-installation'] = $electricalTools;
+        $this->serviceToolMap['inverter-installation'] = $electricalTools;
+        $this->serviceToolMap['solar-panel-installation'] = array_merge($electricalTools, [
+            ['tool' => 'Ladder', 'required' => true],
+        ]);
+        $this->serviceToolMap['electrical-maintenance'] = $electricalTools;
+
+        // ==================== HOME APPLIANCES ====================
+        $this->serviceToolMap['ac-installation'] = [
+            ['tool' => 'Power Drill', 'required' => true],
+            ['tool' => 'Spirit Level', 'required' => true],
+            ['tool' => 'Screwdriver Set', 'required' => true],
+            ['tool' => 'Ladder', 'required' => true],
+        ];
+        $this->serviceToolMap['ac-servicing-gas-refill'] = [
+            ['tool' => 'Screwdriver Set', 'required' => true],
+            ['tool' => 'Multimeter', 'required' => false, 'recommended' => true],
+            ['tool' => 'Gas Manifold Gauge', 'required' => true],
+        ];
+        $this->serviceToolMap['refrigerator-repair'] = [
+            ['tool' => 'Multimeter', 'required' => true],
+            ['tool' => 'Screwdriver Set', 'required' => true],
+        ];
+        $this->serviceToolMap['washing-machine-repair'] = [
+            ['tool' => 'Multimeter', 'required' => true],
+            ['tool' => 'Screwdriver Set', 'required' => true],
+            ['tool' => 'Pliers Set', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['microwave-repair'] = [
+            ['tool' => 'Multimeter', 'required' => true],
+            ['tool' => 'Screwdriver Set', 'required' => true],
+        ];
+        $this->serviceToolMap['fan-repair'] = [
+            ['tool' => 'Screwdriver Set', 'required' => true],
+        ];
+        $this->serviceToolMap['tv-repair'] = [
+            ['tool' => 'Multimeter', 'required' => true],
+            ['tool' => 'Screwdriver Kit (Precision)', 'required' => true],
+        ];
+
+        // ==================== CARPENTRY ====================
+        $carpentryTools = [
+            ['tool' => 'Hammer', 'required' => true],
+            ['tool' => 'Power Drill', 'required' => true],
+            ['tool' => 'Measuring Tape', 'required' => true],
+            ['tool' => 'Hand Saw', 'required' => true],
+            ['tool' => 'Screwdriver Set', 'required' => true],
+            ['tool' => 'Spirit Level', 'required' => false, 'recommended' => true],
+            ['tool' => 'Chisel Set', 'required' => false, 'recommended' => true],
+            ['tool' => 'Clamps', 'required' => false, 'recommended' => true],
+            ['tool' => 'Sander', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['furniture-making'] = $carpentryTools;
+        $this->serviceToolMap['furniture-repair'] = $carpentryTools;
+        $this->serviceToolMap['wardrobe-installation'] = $carpentryTools;
+        $this->serviceToolMap['kitchen-cabinet-installation'] = $carpentryTools;
+        $this->serviceToolMap['bed-frame-making'] = $carpentryTools;
+        $this->serviceToolMap['door-installation'] = $carpentryTools;
+        $this->serviceToolMap['lock-installation'] = [
+            ['tool' => 'Screwdriver Set', 'required' => true],
+        ];
+        $this->serviceToolMap['curtain-blind-installation'] = [
+            ['tool' => 'Power Drill', 'required' => true],
+            ['tool' => 'Measuring Tape', 'required' => true],
+            ['tool' => 'Spirit Level', 'required' => true],
+            ['tool' => 'Screwdriver Set', 'required' => false, 'recommended' => true],
+            ['tool' => 'Ladder', 'required' => true],
+        ];
+
+        // ==================== WELDING ====================
+        $weldingTools = [
+            ['tool' => 'Welding Machine', 'required' => true],
+            ['tool' => 'Angle Grinder', 'required' => true],
+            ['tool' => 'Welding Mask', 'required' => true],
+            ['tool' => 'Welding Gloves', 'required' => true],
+            ['tool' => 'Electrode Holder', 'required' => true],
+            ['tool' => 'Chipping Hammer', 'required' => false, 'recommended' => true],
+            ['tool' => 'Wire Brush', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['gate-fabrication'] = $weldingTools;
+        $this->serviceToolMap['window-burglar-proof'] = $weldingTools;
+        $this->serviceToolMap['staircase-railing'] = $weldingTools;
+        $this->serviceToolMap['metal-door-repair'] = $weldingTools;
+        $this->serviceToolMap['general-welding'] = $weldingTools;
+        $this->serviceToolMap['tank-stand-fabrication'] = $weldingTools;
+
+        // ==================== LEATHER WORKS ====================
+        $leatherTools = [
+            ['tool' => 'Leather Awl', 'required' => true],
+            ['tool' => 'Leather Needles', 'required' => true],
+            ['tool' => 'Leather Punch', 'required' => true],
+            ['tool' => 'Cutting Mat (Leather)', 'required' => false, 'recommended' => true],
+            ['tool' => 'Mallet', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['shoe-sandal-making'] = $leatherTools;
+        $this->serviceToolMap['shoe-repair-restoration'] = $leatherTools;
+        $this->serviceToolMap['bag-accessory-making'] = $leatherTools;
+        $this->serviceToolMap['bag-accessory-repair'] = $leatherTools;
+        $this->serviceToolMap['traditional-footwear'] = $leatherTools;
+
+        // ==================== PAINTING ====================
+        $paintingTools = [
+            ['tool' => 'Paint Roller Set', 'required' => true],
+            ['tool' => 'Paint Brushes', 'required' => true],
+            ['tool' => 'Drop Cloths', 'required' => false, 'recommended' => true],
+            ['tool' => 'Painter\'s Tape', 'required' => false, 'recommended' => true],
+            ['tool' => 'Putty Knife', 'required' => false, 'recommended' => true],
+            ['tool' => 'Sandpaper', 'required' => false, 'recommended' => true],
+            ['tool' => 'Ladder', 'required' => true],
+            ['tool' => 'Paint Sprayer', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['decorative-finishing'] = $paintingTools;
+        $this->serviceToolMap['interior-painting'] = $paintingTools;
+        $this->serviceToolMap['exterior-painting'] = $paintingTools;
+        $this->serviceToolMap['pop-ceiling-installation'] = array_merge($carpentryTools, [
+            ['tool' => 'POP Trowel', 'required' => true],
+        ]);
+        $this->serviceToolMap['screeding'] = [
+            ['tool' => 'Trowel', 'required' => true],
+            ['tool' => 'Spirit Level (Long)', 'required' => true],
+        ];
+        $this->serviceToolMap['wall-finishing'] = $paintingTools;
+        $this->serviceToolMap['wallpaper-installation'] = [
+            ['tool' => 'Measuring Tape', 'required' => true],
+            ['tool' => 'Utility Knife', 'required' => true],
+            ['tool' => 'Smoothing Tool', 'required' => true],
+            ['tool' => 'Ladder', 'required' => true],
+        ];
+        $this->serviceToolMap['tiling'] = [
+            ['tool' => 'Tile Cutter', 'required' => true],
+            ['tool' => 'Trowel', 'required' => true],
+            ['tool' => 'Spirit Level', 'required' => true],
+            ['tool' => 'Grout Float', 'required' => true],
+        ];
+
+        // ==================== MASONRY ====================
+        $masonryTools = [
+            ['tool' => 'Trowel', 'required' => true],
+            ['tool' => 'Spirit Level (Long)', 'required' => true],
+            ['tool' => 'Masonry Hammer', 'required' => true],
+            ['tool' => 'Concrete Mixer', 'required' => false, 'recommended' => true],
+            ['tool' => 'Wheelbarrow', 'required' => false, 'recommended' => true],
+            ['tool' => 'Shovel', 'required' => true],
+            ['tool' => 'Plumb Bob', 'required' => false, 'recommended' => true],
+            ['tool' => 'Masonry Line', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['block-laying'] = $masonryTools;
+        $this->serviceToolMap['plastering'] = $masonryTools;
+        $this->serviceToolMap['concrete-work'] = $masonryTools;
+        $this->serviceToolMap['foundation-repair'] = $masonryTools;
+        $this->serviceToolMap['fence-construction'] = $masonryTools;
+        $this->serviceToolMap['interlock-paving'] = array_merge($masonryTools, [
+            ['tool' => 'Rubber Mallet', 'required' => true],
+        ]);
+
+        // ==================== GARDEN & OUTDOOR ====================
+        $gardenTools = [
+            ['tool' => 'Rake', 'required' => true],
+            ['tool' => 'Shovel (Garden)', 'required' => true],
+            ['tool' => 'Pruning Shears', 'required' => false, 'recommended' => true],
+            ['tool' => 'Wheelbarrow (Garden)', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['grass-cutting'] = [
+            ['tool' => 'Lawn Mower', 'required' => true],
+        ];
+        $this->serviceToolMap['gardening'] = $gardenTools;
+        $this->serviceToolMap['weed-control'] = [
+            ['tool' => 'Hoe', 'required' => true],
+            ['tool' => 'Gloves', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['pool-cleaning'] = [
+            ['tool' => 'Pool Net', 'required' => true],
+            ['tool' => 'Pool Brush', 'required' => true],
+            ['tool' => 'Water Testing Kit', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['gutter-cleaning'] = [
+            ['tool' => 'Ladder', 'required' => true],
+            ['tool' => 'Gloves', 'required' => true],
+            ['tool' => 'Scoop', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['fumigation'] = [
+            ['tool' => 'Fumigation Sprayer', 'required' => true],
+            ['tool' => 'Safety Goggles', 'required' => true],
+            ['tool' => 'Dust Mask', 'required' => true],
+            ['tool' => 'Gloves', 'required' => true],
+        ];
+
+        // ==================== DRIVING SERVICES ====================
+        $this->serviceToolMap['personal-driver'] = [
+            // ['tool' => 'Car', 'required' => true],
+        ];
+        $this->serviceToolMap['errand-driver'] = [
+            ['tool' => 'Bicycle', 'required' => true],
+        ];
+        $this->serviceToolMap['airport-pickupdrop-off'] = [
+            // ['tool' => 'Car', 'required' => true],
+        ];
+
+        // ==================== AUTOMOTIVE CARE ====================
+        $this->serviceToolMap['car-wash'] = [
+            ['tool' => 'Car Wash Kit', 'required' => true],
+            ['tool' => 'Microfiber Cloths', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['car-detailing'] = [
+            ['tool' => 'Car Wash Kit', 'required' => true],
+            ['tool' => 'Vacuum Cleaner', 'required' => true],
+            ['tool' => 'Polisher', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['battery-jumpstart'] = [
+            ['tool' => 'Jumper Cables', 'required' => true],
+        ];
+        $this->serviceToolMap['tyre-change'] = [
+            ['tool' => 'Car Jack', 'required' => true],
+            ['tool' => 'Tyre Iron', 'required' => true],
+        ];
+        $this->serviceToolMap['vulcanizer-tyre-repairinflation'] = [
+            ['tool' => 'Tyre Repair Kit', 'required' => true],
+            ['tool' => 'Pressure Gauge', 'required' => true],
+        ];
+        $this->serviceToolMap['basic-car-diagnosis'] = [
+            ['tool' => 'OBD Scanner', 'required' => true],
+        ];
+        $this->serviceToolMap['oil-change-service'] = [
+            ['tool' => 'Oil Filter Wrench', 'required' => true],
+            ['tool' => 'Spanner Set', 'required' => true],
+            ['tool' => 'Oil Drain Pan', 'required' => true],
+        ];
+
+        // ==================== BEAUTY & GROOMING ====================
+        $this->serviceToolMap['barbing'] = [
+            ['tool' => 'Hair Clipper', 'required' => true],
+            ['tool' => 'Comb Set', 'required' => true],
+        ];
+        $this->serviceToolMap['makeup'] = [
+            ['tool' => 'Makeup Kit', 'required' => true],
+            ['tool' => 'Makeup Brushes', 'required' => true],
+        ];
+        $this->serviceToolMap['bridal-makeup'] = $this->serviceToolMap['makeup'];
+        $this->serviceToolMap['hair-styling'] = [
+            ['tool' => 'Hair Dryer', 'required' => true],
+            ['tool' => 'Curling Iron', 'required' => false, 'recommended' => true],
+            ['tool' => 'Hair Straightener', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['hair-treatment'] = [
+            ['tool' => 'Hair Dryer', 'required' => true],
+        ];
+        $this->serviceToolMap['manicure-pedicure'] = [
+            ['tool' => 'Manicure Set', 'required' => true],
+        ];
+        $this->serviceToolMap['gele-tying'] = [
+            ['tool' => 'Gele Materials', 'required' => true],
+        ];
+        $this->serviceToolMap['eyelash-extensions'] = [
+            ['tool' => 'Eyelash Kit', 'required' => true],
+        ];
+        $this->serviceToolMap['waxing'] = [
+            ['tool' => 'Waxing Kit', 'required' => true],
+        ];
+
+        // ==================== TAILORING & FASHION ====================
+        $tailoringTools = [
+            ['tool' => 'Sewing Machine', 'required' => true],
+            ['tool' => 'Measuring Tape (Tailor)', 'required' => true],
+            ['tool' => 'Scissors (Fabric)', 'required' => true],
+            ['tool' => 'Iron', 'required' => true],
+            ['tool' => 'Needle Set', 'required' => false, 'recommended' => true],
+            ['tool' => 'Thread Assortment', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['quick-clothes-fixing'] = $tailoringTools;
+        $this->serviceToolMap['general-tailoring'] = $tailoringTools;
+        $this->serviceToolMap['native-wear-ankara-others'] = $tailoringTools;
+        $this->serviceToolMap['african-wear-agbada-kaftan'] = $tailoringTools;
+        $this->serviceToolMap['bridal-wear'] = $tailoringTools;
+        $this->serviceToolMap['uniform-sewing'] = $tailoringTools;
+
+        // ==================== EVENT SERVICES ====================
+        $this->serviceToolMap['dj-services'] = [
+            ['tool' => 'DJ Controller', 'required' => true],
+            ['tool' => 'Speakers', 'required' => true],
+            ['tool' => 'Laptop', 'required' => true],
+        ];
+        $this->serviceToolMap['mc-services'] = [];
+        $this->serviceToolMap['event-decoration'] = [
+            ['tool' => 'Fabric', 'required' => true],
+            ['tool' => 'Lighting', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['sound-system-setup'] = [
+            ['tool' => 'Speakers', 'required' => true],
+            ['tool' => 'Mixer', 'required' => true],
+            ['tool' => 'Microphones', 'required' => true],
+        ];
+        $this->serviceToolMap['singing-ushering-services'] = [];
+
+        // ==================== CATERING & BAKING ====================
+        $this->serviceToolMap['catering-services'] = [
+            ['tool' => 'Cooking Utensils', 'required' => true],
+            ['tool' => 'Food Warmers', 'required' => true],
+        ];
+        $this->serviceToolMap['cake-baking'] = [
+            ['tool' => 'Oven', 'required' => true],
+            ['tool' => 'Mixer', 'required' => true],
+            ['tool' => 'Cake Pans', 'required' => true],
+        ];
+        $this->serviceToolMap['small-chops-catering'] = [
+            ['tool' => 'Deep Fryer', 'required' => true],
+            ['tool' => 'Food Containers', 'required' => true],
+        ];
+
+        // ==================== PHOTOGRAPHY & VIDEO ====================
+        $photoTools = [
+            ['tool' => 'DSLR Camera', 'required' => true],
+            ['tool' => 'Tripod', 'required' => false, 'recommended' => true],
+            ['tool' => 'Lighting Kit', 'required' => false, 'recommended' => true],
+            ['tool' => 'Memory Cards', 'required' => true],
+        ];
+        $this->serviceToolMap['portrait-photography'] = $photoTools;
+        $this->serviceToolMap['event-photography'] = $photoTools;
+        $this->serviceToolMap['passport-photograph'] = [
+            ['tool' => 'Camera', 'required' => true],
+            ['tool' => 'Backdrop', 'required' => true],
+        ];
+        $this->serviceToolMap['event-videography'] = [
+            ['tool' => 'Video Camera', 'required' => true],
+            ['tool' => 'Tripod', 'required' => true],
+            ['tool' => 'Microphone', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['video-editing'] = [
+            ['tool' => 'Computer', 'required' => true],
+        ];
+
+        //  Framing 
+        $this->serviceToolMap['printing-framing'] = [
+            // Printing
+            ['tool' => 'Digital Printer', 'required' => true],
+            ['tool' => 'Laminating Machine', 'required' => false, 'recommended' => true],
+            ['tool' => 'Screen Printing Press', 'required' => false, 'recommended' => true],
+            ['tool' => 'Heat Press', 'required' => false, 'recommended' => true],
+            ['tool' => 'Guillotine / Paper Cutter', 'required' => true],
+            ['tool' => 'Vinyl Cutter', 'required' => false, 'recommended' => true],
+            // Framing
+            ['tool' => 'Mitre Saw', 'required' => true],
+            ['tool' => 'Hammer', 'required' => true],
+            ['tool' => 'Measuring Tape', 'required' => true],
+            ['tool' => 'Staple Gun', 'required' => true],
+            ['tool' => 'Glass Cutter', 'required' => false, 'recommended' => true],
+            ['tool' => 'Clamps', 'required' => true],
+            ['tool' => 'Wood Varnish/Paint', 'required' => false, 'recommended' => true],
+            ['tool' => 'Spirit Level', 'required' => true],
+        ];
+
+        // Link to specific printing services
+        $this->serviceToolMap['digital-document-printing-a4a3'] = [
+            ['tool' => 'Digital Printer', 'required' => true],
+            ['tool' => 'Guillotine / Paper Cutter', 'required' => true],
+        ];
+
+        $this->serviceToolMap['large-format-printing-banners-posters'] = [
+            ['tool' => 'Large Format Printer', 'required' => true],
+        ];
+
+        $this->serviceToolMap['screen-printing-tshirts-branded-wear'] = [
+            ['tool' => 'Screen Printing Press', 'required' => true],
+            ['tool' => 'Heat Press', 'required' => true],
+        ];
+
+        $this->serviceToolMap['picture-canvas-photo-framing'] = [
+            ['tool' => 'Mitre Saw', 'required' => true],
+            ['tool' => 'Hammer', 'required' => true],
+            ['tool' => 'Measuring Tape', 'required' => true],
+            ['tool' => 'Staple Gun', 'required' => true],
+            ['tool' => 'Clamps', 'required' => true],
+        ];
+
+        // ==================== TECH & SUPPORT ====================
+        $techTools = [
+            ['tool' => 'Screwdriver Kit (Precision)', 'required' => true],
+            ['tool' => 'Multimeter (Tech)', 'required' => false, 'recommended' => true],
+            ['tool' => 'Soldering Iron', 'required' => false, 'recommended' => true],
+            ['tool' => 'Anti‑static Wrist Strap', 'required' => false, 'recommended' => true],
+            ['tool' => 'Prying Tools', 'required' => true],
+            ['tool' => 'USB Tester', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['phone-repair'] = $techTools;
+        $this->serviceToolMap['laptop-repair'] = $techTools;
+        $this->serviceToolMap['internet-wifi-setup'] = [
+            ['tool' => 'Network Cable Tester', 'required' => false, 'recommended' => true],
+            ['tool' => 'Crimping Tool', 'required' => false, 'recommended' => true],
+            ['tool' => 'Laptop', 'required' => true],
+        ];
+        $this->serviceToolMap['smart-tv-installation'] = [
+            ['tool' => 'Power Drill', 'required' => true],
+            ['tool' => 'Spirit Level', 'required' => true],
+            ['tool' => 'Screwdriver Set', 'required' => true],
+        ];
+        $this->serviceToolMap['software-operating-system-installation'] = [
+            ['tool' => 'USB Drive', 'required' => true],
+        ];
+        $this->serviceToolMap['phone-flashing-data-recovery'] = [
+            ['tool' => 'Computer', 'required' => true],
+            ['tool' => 'USB Cable', 'required' => true],
+        ];
+        $this->serviceToolMap['cctv-installation'] = [
+            ['tool' => 'Power Drill', 'required' => true],
+            ['tool' => 'Screwdriver Set', 'required' => true],
+            ['tool' => 'Ladder', 'required' => true],
+            ['tool' => 'Network Cable Tester', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['satellitedstv-installation'] = [
+            ['tool' => 'Power Drill', 'required' => true],
+            ['tool' => 'Spirit Level', 'required' => true],
+            ['tool' => 'Screwdriver Set', 'required' => true],
+            ['tool' => 'Ladder', 'required' => true],
+        ];
+
+        // ==================== MOVING & LABOUR ====================
+        $movingTools = [
+            ['tool' => 'Hand Truck / Dolly', 'required' => true],
+            ['tool' => 'Moving Blankets', 'required' => false, 'recommended' => true],
+            ['tool' => 'Straps', 'required' => true],
+            ['tool' => 'Work Gloves', 'required' => true],
+        ];
+        $this->serviceToolMap['house-moving'] = $movingTools;
+        $this->serviceToolMap['furniture-moving'] = $movingTools;
+        $this->serviceToolMap['loading-unloading'] = $movingTools;
+        $this->serviceToolMap['general-labour'] = [];
+        $this->serviceToolMap['site-cleanup'] = [
+            ['tool' => 'Broom', 'required' => true],
+            ['tool' => 'Shovel', 'required' => true],
+            ['tool' => 'Gloves', 'required' => true],
+        ];
+
+        // ==================== CASUAL SUPPORT ====================
+        $this->serviceToolMap['market-errands'] = [];
+        $this->serviceToolMap['security-guard-eventcompound'] = [];
+        $this->serviceToolMap['errand-services'] = [
+            ['tool' => 'Bicycle', 'required' => true],
+        ];
+        $this->serviceToolMap['home-assistance'] = [];
+    }
+
+    private function seedRelations(): void
+    {
+        foreach ($this->serviceToolMap as $serviceSlug => $tools) {
+            $service = Service::where('slug', $serviceSlug)->first();
+            if (!$service) {
+                $this->command?->warn("Service slug '{$serviceSlug}' not found.");
+                continue;
+            }
+
+            $priority = 0;
+            foreach ($tools as $toolData) {
+                $toolSlug = Str::slug($toolData['tool']);
+                $tool = Tool::where('slug', $toolSlug)->first();
+                if (!$tool) {
+                    $this->command?->warn("Tool '{$toolData['tool']}' (slug: {$toolSlug}) not found.");
+                    continue;
+                }
+
+                DB::table('service_tools')->updateOrInsert(
+                    [
+                        'service_id' => $service->id,
+                        'tool_id' => $tool->id,
+                    ],
+                    [
+                        'is_required' => $toolData['required'] ?? false,
+                        'is_recommended' => $toolData['recommended'] ?? false,
+                        'priority' => $priority++,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]
+                );
+            }
+        }
+    }
+}

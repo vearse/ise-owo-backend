@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class ArtisanService extends Model
+{
+    protected $fillable = [
+        'artisan_profile_id', 'service_id', 'service_category_id', 'price_type', 'price_amount', 'years_experience',
+        'description', 'service_rating', 'service_jobs_count', 'status',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'price_amount' => 'decimal:2',
+            'service_rating' => 'decimal:2',
+        ];
+    }
+
+    public function artisanProfile(): BelongsTo
+    {
+        return $this->belongsTo(ArtisanProfile::class, 'artisan_profile_id');
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class, 'service_id');
+    }
+
+    public function serviceCategory(): BelongsTo
+    {
+        return $this->belongsTo(ServiceCategory::class, 'service_category_id');
+    }
+
+    public function jobReviews(): HasMany
+    {
+        return $this->hasMany(JobReview::class, 'artisan_service_id');
+    }
+}
