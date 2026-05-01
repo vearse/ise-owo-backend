@@ -10,7 +10,11 @@ use App\Http\Controllers\Api\V1\Artisan\ArtisanReviewController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanToolController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanServicesController;
 use App\Http\Controllers\Api\V1\Artisan\PublicArtisanController;
+use App\Http\Controllers\Api\V1\Admin\AdminSupportSuggestionController;
+use App\Http\Controllers\Api\V1\Admin\AdminSupportTicketController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\SupportSuggestionController;
+use App\Http\Controllers\Api\V1\SupportTicketController;
 use App\Http\Controllers\Api\V1\KycController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\PlanController;
@@ -74,6 +78,22 @@ Route::prefix('v1')->group(function (): void {
 
         Route::post('push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:push_tokens');
         Route::delete('push-tokens', [PushTokenController::class, 'destroy'])->middleware('throttle:push_tokens');
+
+        Route::prefix('support')->group(function (): void {
+            Route::get('tickets', [SupportTicketController::class, 'index']);
+            Route::post('tickets', [SupportTicketController::class, 'store']);
+            Route::get('tickets/{uuid}', [SupportTicketController::class, 'show']);
+            Route::get('suggestions', [SupportSuggestionController::class, 'index']);
+            Route::post('suggestions', [SupportSuggestionController::class, 'store']);
+            Route::get('suggestions/{uuid}', [SupportSuggestionController::class, 'show']);
+        });
+
+        Route::middleware('admin')->prefix('admin/support')->group(function (): void {
+            Route::get('tickets', [AdminSupportTicketController::class, 'index']);
+            Route::patch('tickets/{uuid}', [AdminSupportTicketController::class, 'update']);
+            Route::get('suggestions', [AdminSupportSuggestionController::class, 'index']);
+            Route::patch('suggestions/{uuid}', [AdminSupportSuggestionController::class, 'update']);
+        });
 
         Route::prefix('jobs')->group(function (): void {
             Route::get('/', [JobController::class, 'index']);

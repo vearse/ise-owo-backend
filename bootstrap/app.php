@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'artisan.complete' => \App\Http\Middleware\EnsureArtisanProfileComplete::class,
             'artisan' => \App\Http\Middleware\EnsureUserIsArtisan::class,
+            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
             'optional.sanctum' => \App\Http\Middleware\OptionalSanctumAuthentication::class,
         ]);
     })

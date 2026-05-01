@@ -114,6 +114,16 @@ class User extends Authenticatable
         return $this->hasMany(UserPushToken::class);
     }
 
+    public function supportTickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class);
+    }
+
+    public function supportSuggestions(): HasMany
+    {
+        return $this->hasMany(SupportSuggestion::class);
+    }
+
     public function isArtisan(): bool
     {
         return $this->user_type === UserType::Artisan;
