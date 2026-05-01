@@ -1,0 +1,13 @@
+# Coolify / Nixpacks: skip Node on the server.
+# Run `npm ci && npm run build` locally (or in CI), then commit `public/build`.
+
+[phases.install]
+cmds = [
+    "mkdir -p /var/log/nginx && mkdir -p /var/cache/nginx",
+    "composer install --ignore-platform-reqs --no-interaction",
+]
+
+[phases.build]
+cmds = [
+    "test -f public/build/manifest.json || test -f public/build/.vite/manifest.json || (echo 'Missing Vite build: run npm run build in ise-owo-backend and commit public/build.' >&2; exit 1)",
+]

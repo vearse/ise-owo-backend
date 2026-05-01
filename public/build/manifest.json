@@ -1,0 +1,49 @@
+{
+  "_PublicLayout-Kd0HyLto.js": {
+    "file": "assets/PublicLayout-Kd0HyLto.js",
+    "name": "PublicLayout",
+    "imports": [
+      "_jsx-runtime-B_TusnSr.js"
+    ]
+  },
+  "_jsx-runtime-B_TusnSr.js": {
+    "file": "assets/jsx-runtime-B_TusnSr.js",
+    "name": "jsx-runtime"
+  },
+  "resources/js/Pages/Welcome.tsx": {
+    "file": "assets/Welcome-DQap1YJW.js",
+    "name": "Welcome",
+    "src": "resources/js/Pages/Welcome.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_jsx-runtime-B_TusnSr.js",
+      "_PublicLayout-Kd0HyLto.js"
+    ]
+  },
+  "resources/js/Pages/WhoWeAre.tsx": {
+    "file": "assets/WhoWeAre-BUwOLVI0.js",
+    "name": "WhoWeAre",
+    "src": "resources/js/Pages/WhoWeAre.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_jsx-runtime-B_TusnSr.js",
+      "_PublicLayout-Kd0HyLto.js"
+    ]
+  },
+  "resources/js/app.tsx": {
+    "file": "assets/app-DFc8_x_9.js",
+    "name": "app",
+    "src": "resources/js/app.tsx",
+    "isEntry": true,
+    "imports": [
+      "_jsx-runtime-B_TusnSr.js"
+    ],
+    "dynamicImports": [
+      "resources/js/Pages/Welcome.tsx",
+      "resources/js/Pages/WhoWeAre.tsx"
+    ],
+    "css": [
+      "assets/app-C-zkFXkf.css"
+    ]
+  }
+}
