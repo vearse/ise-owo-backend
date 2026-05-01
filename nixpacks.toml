@@ -1,16 +1,12 @@
 # Coolify / Nixpacks: skip Node on the server.
 # Run `npm ci && npm run build` locally (or in CI), then commit `public/build`.
 #
-# If the app restarts in a loop or the URL returns 404:
-# - In Coolify, set "Ports Exposes" to the same port nginx listens on (see Runtime Logs: echo $PORT; often 80 or 8080).
-# - Remove any mistaken NIXPACKS_PHP_* overrides from Coolify env (see https://coolify.io/docs/applications/laravel ).
-# - Set APP_KEY, database vars, run migrations; SESSION_DRIVER=database needs a working DB and the sessions table.
+# Custom nginx.template.conf below: upstream Nixpacks + IS_LARAVEL + NIXPACKS_PHP_FALLBACK_PATH
+# yields duplicate `location /` when Coolify sets FALLBACK_PATH. We ship a Laravel-only template
+# with a single `location /` so nginx always starts.
 
 [variables]
 NIXPACKS_PHP_ROOT_DIR = "/app/public"
-# Must stay empty for Laravel. If NIXPACKS_PHP_FALLBACK_PATH is set (e.g. in Coolify) while
-# IS_LARAVEL is yes, Nixpacks emits two `location /` blocks → nginx: duplicate location "/".
-NIXPACKS_PHP_FALLBACK_PATH = ""
 
 [phases.install]
 cmds = [
@@ -22,3 +18,70 @@ cmds = [
 cmds = [
     "test -f public/build/manifest.json || test -f public/build/.vite/manifest.json || (echo 'Missing Vite build: run npm run build in ise-owo-backend and commit public/build.' >&2; exit 1)",
 ]
+
+# Overrides provider template; see https://nixpacks.com/docs/configuration/file#static-assets
+[staticAssets]
+"nginx.template.conf" = '''
+worker_processes 5;
+daemon off;
+
+worker_rlimit_nofile 8192;
+
+events {
+    worker_connections 4096;
+}
+
+http {
+    include $!{nginx}/conf/mime.types;
+    index index.html index.htm index.php;
+
+    default_type application/octet-stream;
+    log_format main '$remote_addr - $remote_user [$time_local] $status '
+                      '"$request" $body_bytes_sent "$http_referer" '
+                      '"$http_user_agent" "$http_x_forwarded_for"';
+    access_log /dev/stdout;
+    error_log /dev/stdout;
+    sendfile on;
+    tcp_nopush on;
+    server_names_hash_bucket_size 128;
+
+    server {
+        listen ${PORT};
+        listen [::]:${PORT};
+        server_name localhost;
+
+        $if(NIXPACKS_PHP_ROOT_DIR) (
+            root ${NIXPACKS_PHP_ROOT_DIR};
+        ) else (
+            root /app/public;
+        )
+
+        add_header X-Frame-Options "SAMEORIGIN";
+        add_header X-Content-Type-Options "nosniff";
+
+        index index.php;
+
+        charset utf-8;
+
+        location / {
+            try_files $uri $uri/ /index.php?$query_string;
+        }
+
+        location = /favicon.ico { access_log off; log_not_found off; }
+        location = /robots.txt { access_log off; log_not_found off; }
+
+        error_page 404 /index.php;
+
+        location ~ \.php$ {
+            fastcgi_pass 127.0.0.1:9000;
+            fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+            include $!{nginx}/conf/fastcgi_params;
+            include $!{nginx}/conf/fastcgi.conf;
+        }
+
+        location ~ /\.(?!well-known).* {
+            deny all;
+        }
+    }
+}
+'''
