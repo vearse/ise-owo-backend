@@ -1,5 +1,16 @@
 # Coolify / Nixpacks: skip Node on the server.
 # Run `npm ci && npm run build` locally (or in CI), then commit `public/build`.
+#
+# If the app restarts in a loop or the URL returns 404:
+# - In Coolify, set "Ports Exposes" to the same port nginx listens on (see Runtime Logs: echo $PORT; often 80 or 8080).
+# - Remove any mistaken NIXPACKS_PHP_* overrides from Coolify env (see https://coolify.io/docs/applications/laravel ).
+# - Set APP_KEY, database vars, run migrations; SESSION_DRIVER=database needs a working DB and the sessions table.
+
+[variables]
+NIXPACKS_PHP_ROOT_DIR = "/app/public"
+# Must stay empty for Laravel. If NIXPACKS_PHP_FALLBACK_PATH is set (e.g. in Coolify) while
+# IS_LARAVEL is yes, Nixpacks emits two `location /` blocks → nginx: duplicate location "/".
+NIXPACKS_PHP_FALLBACK_PATH = ""
 
 [phases.install]
 cmds = [
