@@ -18,6 +18,7 @@ class UserLocationController extends Controller
     {
         $rows = UserLocation::query()
             ->where('user_id', $request->user()->id)
+            ->with(['state:id,name', 'lga:id,name', 'country:id,name'])
             ->orderByDesc('is_default')
             ->orderBy('id')
             ->get();
@@ -34,11 +35,11 @@ class UserLocationController extends Controller
             'lga_id' => ['required', 'integer', 'exists:lgas,id'],
             'area' => ['nullable', 'string', 'max:191'],
             'street_address' => ['required', 'string', 'max:2000'],
-            'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
-            'place_id' => ['nullable', 'string', 'max:255'],
-            'map_provider' => ['nullable', 'string', 'max:32'],
-            'location_accuracy_meters' => ['nullable', 'integer', 'min:0', 'max:50000'],
+            'latitude' => ['prohibited'],
+            'longitude' => ['prohibited'],
+            'place_id' => ['prohibited'],
+            'map_provider' => ['prohibited'],
+            'location_accuracy_meters' => ['prohibited'],
             'is_default' => ['sometimes', 'boolean'],
         ]);
 
@@ -58,11 +59,11 @@ class UserLocationController extends Controller
             'lga_id' => ['sometimes', 'integer', 'exists:lgas,id'],
             'area' => ['sometimes', 'nullable', 'string', 'max:191'],
             'street_address' => ['sometimes', 'string', 'max:2000'],
-            'latitude' => ['sometimes', 'nullable', 'required_with:longitude', 'numeric', 'between:-90,90'],
-            'longitude' => ['sometimes', 'nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
-            'place_id' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'map_provider' => ['sometimes', 'nullable', 'string', 'max:32'],
-            'location_accuracy_meters' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:50000'],
+            'latitude' => ['prohibited'],
+            'longitude' => ['prohibited'],
+            'place_id' => ['prohibited'],
+            'map_provider' => ['prohibited'],
+            'location_accuracy_meters' => ['prohibited'],
             'is_default' => ['sometimes', 'boolean'],
         ]);
 
@@ -84,6 +85,9 @@ class UserLocationController extends Controller
         $location = UserLocation::query()->where('user_id', $request->user()->id)->findOrFail($id);
         $this->locations->setDefault($request->user(), $location);
 
-        return response()->success($location->fresh(), 'Default location updated');
+        return response()->success(
+            $location->fresh(['state', 'lga', 'country']),
+            'Default location updated'
+        );
     }
 }

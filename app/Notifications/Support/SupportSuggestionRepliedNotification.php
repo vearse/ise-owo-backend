@@ -3,7 +3,7 @@
 namespace App\Notifications\Support;
 
 use App\Models\SupportSuggestion;
-use App\Services\Support\AdminSupportReplyService;
+use App\Services\Support\SupportTicketAdminService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -52,7 +52,7 @@ class SupportSuggestionRepliedNotification extends Notification implements Shoul
     private function payload(object $notifiable): array
     {
         $user = $notifiable instanceof \App\Models\User ? $notifiable : $this->suggestion->user;
-        $prefix = AdminSupportReplyService::supportToolsDeepLinkPrefix($user);
+        $prefix = SupportTicketAdminService::supportToolsDeepLinkPrefixStatic($user);
         $deepLink = $prefix.'/support-suggestion/'.$this->suggestion->uuid;
 
         return [

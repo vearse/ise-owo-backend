@@ -21,15 +21,45 @@ class UserLocation extends Model
         'map_provider',
         'location_accuracy_meters',
         'is_default',
+        'address_verification_reference_id',
+        'address_verification_status',
+        'address_verified',
+        'address_verified_at',
+        'address_verification_payload',
+    ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (UserLocation $location): void {
+            if ($location->isDirty(['street_address', 'state_id', 'lga_id', 'country_id', 'area']) && $location->exists) {
+                $location->address_verified = false;
+                $location->address_verified_at = null;
+                $location->address_verification_reference_id = null;
+                $location->address_verification_status = 'not_started';
+                $location->address_verification_payload = null;
+            }
+        });
+    }
+
+    protected $hidden = [
+        'address_verification_payload',
+        'latitude',
+        'longitude',
+        'place_id',
+        'map_provider',
+        'location_accuracy_meters',
     ];
 
     protected function casts(): array
     {
         return [
             'is_default' => 'boolean',
+            'address_verified' => 'boolean',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
             'location_accuracy_meters' => 'integer',
+            'address_verification_payload' => 'array',
+            'address_verified_at' => 'datetime',
         ];
     }
 

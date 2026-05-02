@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-DFXZTnBm.js";var t=e();function n({children:e}){return(0,t.jsx)(`div`,{className:`mb-6 flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm md:flex-row md:flex-wrap md:items-end`,children:e})}export{n as t};

@@ -5,8 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Enums\SupportTicketStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SupportTicketResource;
-use App\Models\SupportTicket;
-use App\Services\Support\AdminSupportReplyService;
+use App\Services\Support\SupportTicketAdminService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,20 +13,14 @@ use Illuminate\Validation\Rule;
 class AdminSupportTicketController extends Controller
 {
     public function __construct(
-        private AdminSupportReplyService $replies,
+        private SupportTicketAdminService $support,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->query('per_page', 20), 1), 50);
-
-        $q = SupportTicket::query()->with(['user'])->orderByDesc('updated_at');
-
-        if ($request->filled('status')) {
-            $q->where('status', $request->query('status'));
-        }
-
-        $paginator = $q->paginate($perPage);
+        $status = $request->filled('status') ? (string) $request->query('status') : null;
+        $paginator = $this->support->paginateTickets($perPage, $status);
 
         return response()->success(SupportTicketResource::collection($paginator));
     }
@@ -52,7 +45,7 @@ class AdminSupportTicketController extends Controller
         /** @var SupportTicketStatus|null $status */
         $status = $data['status'] ?? null;
 
-        $this->replies->updateTicket($ticket, $request->user(), $adminReply, $status);
+        $this->support->applyTicketUpdates($ticket, $adminReply, $status, $request->user(), null);
 
         $ticket->refresh();
 

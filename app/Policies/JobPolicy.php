@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\JobDispatchStatus;
+use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
 use App\Models\Job;
 use App\Models\JobDispatch;
@@ -17,6 +18,10 @@ class JobPolicy
 
     public function view(User $user, Job $job): bool
     {
+        if ($job->publication_status === JobPublicationStatus::Draft || $job->isDraft()) {
+            return (int) $job->customer_id === (int) $user->id;
+        }
+
         if ((int) $job->customer_id === (int) $user->id) {
             return true;
         }
@@ -29,6 +34,34 @@ class JobPolicy
             ->where('job_id', $job->id)
             ->where('artisan_id', $user->id)
             ->exists();
+    }
+
+    public function raiseDispute(User $user, Job $job): bool
+    {
+        if (! $job->isPublished()) {
+            return false;
+        }
+
+        $uid = (int) $user->id;
+        $participant = in_array($uid, [(int) $job->customer_id, (int) $job->artisan_id], true);
+        if (! $participant) {
+            return false;
+        }
+
+        $status = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+
+        return in_array($status, [
+            JobStatus::Accepted,
+            JobStatus::OnTheWay,
+            JobStatus::ArtisanArrived,
+            JobStatus::InProgress,
+            JobStatus::Completed,
+        ], true);
+    }
+
+    public function viewDisputes(User $user, Job $job): bool
+    {
+        return $this->view($user, $job);
     }
 
     public function update(User $user, Job $job): bool
@@ -76,6 +109,10 @@ class JobPolicy
 
     public function respondOffer(User $user, Job $job): bool
     {
+        if (! $job->isPublished()) {
+            return false;
+        }
+
         return JobDispatch::query()
             ->where('job_id', $job->id)
             ->where('artisan_id', $user->id)
@@ -85,7 +122,9 @@ class JobPolicy
 
     public function workAsArtisan(User $user, Job $job): bool
     {
-        return $job->artisan_id && (int) $job->artisan_id === (int) $user->id;
+        return $job->isPublished()
+            && $job->artisan_id
+            && (int) $job->artisan_id === (int) $user->id;
     }
 
     public function markArtisanArrival(User $user, Job $job): bool

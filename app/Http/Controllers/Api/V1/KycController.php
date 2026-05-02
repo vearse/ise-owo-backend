@@ -77,4 +77,44 @@ class KycController extends Controller
 
         return response()->success(['face_photo' => $kyc->face_photo], 'Uploaded.');
     }
+
+    public function verifyAddress(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'user_location_id' => ['required', 'integer'],
+        ]);
+
+        try {
+            $result = $this->kyc->submitAddressVerification($request->user(), (int) $data['user_location_id']);
+        } catch (\RuntimeException $e) {
+            return response()->error($e->getMessage(), 400);
+        }
+
+        return response()->success([
+            'reference_id' => $result['reference_id'],
+            'status' => $result['status'],
+            'user_location' => $result['user_location'],
+        ], 'Address verification started.');
+    }
+
+    public function syncAddressVerification(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'user_location_id' => ['required', 'integer'],
+        ]);
+
+        try {
+            $location = $this->kyc->syncAddressVerification($request->user(), (int) $data['user_location_id']);
+        } catch (\InvalidArgumentException $e) {
+            return response()->error($e->getMessage(), 422);
+        } catch (\RuntimeException $e) {
+            return response()->error($e->getMessage(), 400);
+        }
+
+        return response()->success([
+            'user_location' => $location,
+            'address_verified' => $location->address_verified,
+            'address_verification_status' => $location->address_verification_status,
+        ], 'Address verification refreshed.');
+    }
 }

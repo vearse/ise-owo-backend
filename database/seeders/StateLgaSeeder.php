@@ -16,6 +16,7 @@ class StateLgaSeeder extends Seeder
         'Federal Capital Territory',
         'Oyo',
         'Rivers',
+        'Kwara'
     ];
 
     public function run(): void
@@ -28,7 +29,7 @@ class StateLgaSeeder extends Seeder
             return;
         }
 
-        /** @var list<array{state: string, lgas: list<string>}> $rows */
+        /** @var list<array{state: string, senatorial_districts: list<string>, lgas: list<array{name: string, description: string}>}> $rows */
         $rows = json_decode(File::get($path), true, 512, JSON_THROW_ON_ERROR);
 
         foreach ($rows as $row) {
@@ -46,7 +47,11 @@ class StateLgaSeeder extends Seeder
                 ]
             );
 
-            foreach ($row['lgas'] as $lgaName) {
+            foreach ($row['lgas'] as $lgaData) {
+                // Handle both old (string) and new (array) formats
+                $lgaName = is_array($lgaData) ? $lgaData['name'] : $lgaData;
+                $lgaDescription = is_array($lgaData) ? $lgaData['description'] : null;
+
                 Lga::query()->updateOrCreate(
                     [
                         'state_id' => $state->id,
@@ -54,6 +59,7 @@ class StateLgaSeeder extends Seeder
                     ],
                     [
                         'is_active' => $active,
+                        'description' => $lgaDescription,
                     ]
                 );
             }

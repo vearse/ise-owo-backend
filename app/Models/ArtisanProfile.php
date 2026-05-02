@@ -19,6 +19,8 @@ class ArtisanProfile extends Model
         'whatsapp_verified', 'base_state_id', 'base_lga_id', 'coverage_lga_ids', 'profile_status',
         'rejection_reason', 'approved_at', 'approved_by', 'is_available', 'average_rating',
         'total_jobs', 'total_reviews', 'tier',
+        'verification_submitted_at', 'verification_review_started_at', 'verification_reviewed_at',
+        'verification_last_action', 'verification_admin_notes_internal', 'completeness_score',
     ];
 
     protected function casts(): array
@@ -28,6 +30,9 @@ class ArtisanProfile extends Model
             'is_available' => 'boolean',
             'coverage_lga_ids' => 'array',
             'approved_at' => 'datetime',
+            'verification_submitted_at' => 'datetime',
+            'verification_review_started_at' => 'datetime',
+            'verification_reviewed_at' => 'datetime',
             'average_rating' => 'decimal:2',
         ];
     }

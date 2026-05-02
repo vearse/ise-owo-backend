@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\Admins\AdminAccountController;
+use App\Http\Controllers\Admin\Artisans\ArtisanController;
+use App\Http\Controllers\Admin\Artisans\VerificationController;
+use App\Http\Controllers\Admin\Auth\AdminLoginController;
+use App\Http\Controllers\Admin\Auth\AdminLogoutController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DispatchController;
+use App\Http\Controllers\Admin\Jobs\JobController;
+use App\Http\Controllers\Admin\Payments\PaymentController;
+use App\Http\Controllers\Admin\Reports\ReportController;
+use App\Http\Controllers\Admin\Services\ServiceCatalogController;
+use App\Http\Controllers\Admin\Services\ServiceCategoryCatalogController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\Support\PanelSupportSuggestionController;
+use App\Http\Controllers\Admin\Support\PanelSupportTicketController;
+use App\Http\Controllers\Admin\Users\UserController as PanelUserController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('admin')->name('admin.')->group(function (): void {
+
+    Route::middleware('guest:admin')->group(function (): void {
+        Route::get('login', [AdminLoginController::class, 'create'])->name('login');
+        Route::post('login', [AdminLoginController::class, 'store'])
+            ->middleware('throttle:admin-login')
+            ->name('login.submit');
+    });
+
+    Route::middleware(['auth:admin', 'ensure.admin'])->group(function (): void {
+
+        Route::post('logout', [AdminLogoutController::class, 'destroy'])->name('logout');
+
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::middleware('permission:users.view,admin')->group(function (): void {
+            Route::get('users', [PanelUserController::class, 'index'])->name('users.index');
+            Route::patch('users/{user}/suspend', [PanelUserController::class, 'suspend'])
+                ->middleware('permission:users.suspend,admin')
+                ->name('users.suspend');
+            Route::patch('users/{user}/reinstate', [PanelUserController::class, 'reinstate'])
+                ->middleware('permission:users.suspend,admin')
+                ->name('users.reinstate');
+            Route::get('users/{user}', [PanelUserController::class, 'show'])
+                ->whereNumber('user')
+                ->name('users.show');
+        });
+
+        Route::middleware('permission:artisans.view,admin')->group(function (): void {
+            Route::get('artisans', [ArtisanController::class, 'index'])->name('artisans.index');
+            Route::get('artisans/{artisan}', [ArtisanController::class, 'show'])->name('artisans.show');
+        });
+
+        Route::middleware('permission:artisans.verify,admin')->group(function (): void {
+            Route::get('verification', [VerificationController::class, 'index'])->name('verification.index');
+            Route::patch('verification/{artisan}/approve', [VerificationController::class, 'approve'])->name('verification.approve');
+            Route::patch('verification/{artisan}/reject', [VerificationController::class, 'reject'])->name('verification.reject');
+            Route::patch('verification/{artisan}/nin-override', [VerificationController::class, 'ninOverride'])
+                ->middleware('permission:artisans.nin_override,admin')
+                ->name('verification.nin-override');
+        });
+
+        Route::middleware('permission:jobs.view,admin')->group(function (): void {
+            Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
+            Route::get('jobs/{job}', [JobController::class, 'show'])->name('jobs.show');
+            Route::patch('jobs/{job}/assign', [DispatchController::class, 'assign'])
+                ->middleware('permission:jobs.dispatch,admin')
+                ->name('jobs.assign');
+        });
+
+        Route::middleware('permission:jobs.dispatch,admin')->group(function (): void {
+            Route::get('dispatch', [DispatchController::class, 'index'])->name('dispatch.index');
+            Route::get('dispatch/candidates', [DispatchController::class, 'candidates'])->name('dispatch.candidates');
+        });
+
+        Route::middleware('permission:payments.view,admin')->group(function (): void {
+            Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
+            Route::get('payments/payouts', [PaymentController::class, 'payouts'])->name('payments.payouts');
+        });
+
+        Route::middleware('permission:services.view,admin')->group(function (): void {
+            Route::get('services', [ServiceCatalogController::class, 'index'])->name('services.index');
+            Route::patch('services/{service}', [ServiceCatalogController::class, 'update'])
+                ->middleware('permission:services.update,admin')
+                ->name('services.update');
+        });
+
+        Route::middleware('permission:services.categories.view,admin')->group(function (): void {
+            Route::get('service-categories', [ServiceCategoryCatalogController::class, 'index'])->name('service-categories.index');
+        });
+
+        Route::middleware('permission:support.tickets.view,admin')->group(function (): void {
+            Route::get('support/tickets', [PanelSupportTicketController::class, 'index'])->name('support.tickets.index');
+            Route::get('support/tickets/{uuid}', [PanelSupportTicketController::class, 'show'])->name('support.tickets.show');
+            Route::patch('support/tickets/{uuid}', [PanelSupportTicketController::class, 'update'])->name('support.tickets.update');
+        });
+
+        Route::middleware('permission:support.suggestions.view,admin')->group(function (): void {
+            Route::get('support/suggestions', [PanelSupportSuggestionController::class, 'index'])->name('support.suggestions.index');
+            Route::get('support/suggestions/{uuid}', [PanelSupportSuggestionController::class, 'show'])->name('support.suggestions.show');
+            Route::patch('support/suggestions/{uuid}', [PanelSupportSuggestionController::class, 'reply'])->name('support.suggestions.reply');
+        });
+
+        Route::middleware('permission:reports.view,admin')->group(function (): void {
+            Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('reports/export/{type}', [ReportController::class, 'export'])
+                ->middleware('permission:reports.export,admin')
+                ->name('reports.export');
+        });
+
+        Route::middleware(['role:super_admin,admin'])->prefix('admins')->name('admins.')->group(function (): void {
+            Route::get('/', [AdminAccountController::class, 'index'])->name('index');
+            Route::get('create', [AdminAccountController::class, 'create'])->name('create');
+            Route::post('/', [AdminAccountController::class, 'store'])->name('store');
+            Route::get('{admin}/edit', [AdminAccountController::class, 'edit'])->name('edit');
+            Route::put('{admin}', [AdminAccountController::class, 'update'])->name('update');
+            Route::patch('{admin}/suspend', [AdminAccountController::class, 'suspend'])->name('suspend');
+        });
+
+        Route::middleware('permission:activity_logs.view,admin')->group(function (): void {
+            Route::get('activity', [ActivityLogController::class, 'index'])->name('activity.index');
+        });
+
+        Route::middleware('permission:platform_settings.view,admin')->group(function (): void {
+            Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
+        });
+    });
+});

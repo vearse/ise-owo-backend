@@ -3,7 +3,7 @@
 namespace App\Notifications\Support;
 
 use App\Models\SupportTicket;
-use App\Services\Support\AdminSupportReplyService;
+use App\Services\Support\SupportTicketAdminService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -51,7 +51,7 @@ class SupportTicketRepliedNotification extends Notification implements ShouldQue
      */
     private function payload(object $notifiable): array
     {
-        $prefix = AdminSupportReplyService::supportToolsDeepLinkPrefix($notifiable instanceof \App\Models\User ? $notifiable : $this->ticket->user);
+        $prefix = SupportTicketAdminService::supportToolsDeepLinkPrefixStatic($notifiable instanceof \App\Models\User ? $notifiable : $this->ticket->user);
         $deepLink = $prefix.'/support-ticket/'.$this->ticket->uuid;
 
         return [

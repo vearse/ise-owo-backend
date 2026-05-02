@@ -19,6 +19,7 @@ use App\Models\ServicePackage;
 use App\Models\User;
 use App\Models\UserLocation;
 use App\Services\Artisan\ArtisanEarningRecorderService;
+use App\Services\Marketplace\MarketplaceCoverageService;
 use App\Services\Notifications\JobLifecycleNotifier;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,8 @@ class JobBookingService
         private BroadcastDispatcher $broadcaster,
         private JobLifecycleNotifier $jobNotifications,
         private ArtisanEarningRecorderService $artisanEarnings,
+        private JobStatusTransitionService $statusTransitions,
+        private MarketplaceCoverageService $marketplaceCoverage,
     ) {}
 
     public function createDraft(User $customer, array $data): Job
@@ -127,6 +130,8 @@ class JobBookingService
             throw ValidationException::withMessages(['location' => 'Complete location is required.']);
         }
 
+        $this->marketplaceCoverage->assertStateServiced((int) $job->state_id);
+
         $mode = $job->assignment_mode ?? JobAssignmentMode::Broadcast;
 
         return DB::transaction(function () use ($job, $customer, $service, $mode): Job {
@@ -198,7 +203,8 @@ class JobBookingService
         }
 
         return DB::transaction(function () use ($job, $actor, $reasonCode, $note, $party): Job {
-            $from = $job->status;
+            $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+            $this->statusTransitions->assertTransition($job, $from, JobStatus::Cancelled);
             JobDispatch::query()
                 ->where('job_id', $job->id)
                 ->where('status', JobDispatchStatus::Sent)
@@ -247,6 +253,8 @@ class JobBookingService
             if (! $dispatch) {
                 throw ValidationException::withMessages(['job' => 'No open offer for you on this job.']);
             }
+
+            $this->statusTransitions->assertTransition($locked, $locked->status, JobStatus::Accepted);
 
             JobDispatch::query()
                 ->where('job_id', $locked->id)
@@ -316,7 +324,8 @@ class JobBookingService
         if ($job->status !== JobStatus::Accepted) {
             throw ValidationException::withMessages(['job' => 'Job must be accepted first.']);
         }
-        $from = $job->status;
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+        $this->statusTransitions->assertTransition($job, $from, JobStatus::OnTheWay);
         $job->update(['status' => JobStatus::OnTheWay]);
         $this->events->log($job, JobEventName::StatusChanged, $artisan, $from, JobStatus::OnTheWay);
 
@@ -335,6 +344,9 @@ class JobBookingService
             throw ValidationException::withMessages(['job' => 'You can only mark arrival while en route.']);
         }
 
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+        $this->statusTransitions->assertTransition($job, $from, JobStatus::ArtisanArrived);
+
         $already = JobEvent::query()
             ->where('job_id', $job->id)
             ->where('event', JobEventName::ArtisanArrived->value)
@@ -344,7 +356,6 @@ class JobBookingService
             return $job->fresh();
         }
 
-        $from = $job->status;
         $job->update(['status' => JobStatus::ArtisanArrived]);
         $this->events->log($job, JobEventName::ArtisanArrived, $artisan, $from, JobStatus::ArtisanArrived);
 
@@ -361,7 +372,8 @@ class JobBookingService
             throw ValidationException::withMessages(['job' => 'Work can only be started after the artisan is en route or has arrived.']);
         }
 
-        $from = $job->status;
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+        $this->statusTransitions->assertTransition($job, $from, JobStatus::InProgress);
         $job->update(['status' => JobStatus::InProgress]);
         $this->events->log($job, JobEventName::StatusChanged, $customer, $from, JobStatus::InProgress);
 
@@ -375,9 +387,10 @@ class JobBookingService
             throw ValidationException::withMessages(['job' => 'Job must be in progress to confirm completion.']);
         }
 
-        $from = $job->status;
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
 
         $fresh = DB::transaction(function () use ($job, $customer, $from): Job {
+            $this->statusTransitions->assertTransition($job, $from, JobStatus::Completed);
             $job->update([
                 'status' => JobStatus::Completed,
                 'completed_at' => now(),
@@ -394,7 +407,6 @@ class JobBookingService
 
         return $fresh;
     }
-
     public function markCompleted(Job $job, User $artisan): Job
     {
         if ((int) $job->artisan_id !== (int) $artisan->id) {
@@ -403,9 +415,10 @@ class JobBookingService
         if ($job->status !== JobStatus::InProgress) {
             throw ValidationException::withMessages(['job' => 'Job cannot be completed from this state.']);
         }
-        $from = $job->status;
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
 
         $fresh = DB::transaction(function () use ($job, $artisan, $from): Job {
+            $this->statusTransitions->assertTransition($job, $from, JobStatus::Completed);
             $job->update([
                 'status' => JobStatus::Completed,
                 'completed_at' => now(),
@@ -426,15 +439,18 @@ class JobBookingService
     public function reschedule(Job $job, User $customer, string $scheduledDate, string $scheduledTime): Job
     {
         $this->assertCustomer($job, $customer);
-        $fromStatus = $job->status;
+        $fromStatus = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
         $job->scheduled_date = $scheduledDate;
         $job->scheduled_time = $scheduledTime;
         $job->rescheduled_at = now();
+        $job->reschedule_requested_at = now();
+        $job->needs_reschedule_ack = true;
         $this->syncScheduledTimestamp($job);
         $job->save();
         $this->events->log($job, JobEventName::Rescheduled, $customer);
 
         if (in_array($fromStatus, [JobStatus::Accepted, JobStatus::OnTheWay, JobStatus::ArtisanArrived], true)) {
+            $this->statusTransitions->assertTransition($job, $fromStatus, JobStatus::InProgress);
             $job->update(['status' => JobStatus::InProgress]);
             $this->events->log($job, JobEventName::StatusChanged, $customer, $fromStatus, JobStatus::InProgress);
         }

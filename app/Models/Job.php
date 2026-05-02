@@ -7,6 +7,7 @@ use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
 use App\Enums\CancellationParty;
 use App\Enums\CancellationReasonCode;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -22,7 +23,8 @@ class Job extends Model
         'uuid', 'customer_id', 'artisan_id', 'service_category_id', 'service_id', 'service_package_id',
         'title', 'description',
         'country_id', 'state_id', 'lga_id', 'area', 'street_address', 'user_location_id',
-        'scheduled_date', 'scheduled_time', 'scheduled_at', 'rescheduled_at', 'follow_up_at',
+        'scheduled_date', 'scheduled_time', 'scheduled_at', 'rescheduled_at',
+        'reschedule_requested_at', 'needs_reschedule_ack', 'follow_up_at',
         'publication_status', 'assignment_mode', 'target_artisan_id',
         'status', 'price_type', 'suggested_price', 'offered_price', 'agreed_price', 'duration_hours',
         'cancellation_reason', 'cancellation_reason_code', 'cancellation_note', 'cancellation_party',
@@ -35,6 +37,8 @@ class Job extends Model
             'scheduled_date' => 'date',
             'scheduled_at' => 'datetime',
             'rescheduled_at' => 'datetime',
+            'reschedule_requested_at' => 'datetime',
+            'needs_reschedule_ack' => 'boolean',
             'follow_up_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'completed_at' => 'datetime',
@@ -147,6 +151,26 @@ class Job extends Model
     public function plans(): MorphMany
     {
         return $this->morphMany(Plan::class, 'remindable');
+    }
+
+    public function disputes(): HasMany
+    {
+        return $this->hasMany(JobDispute::class);
+    }
+
+    public function dispatchEvents(): HasMany
+    {
+        return $this->hasMany(JobDispatchEvent::class);
+    }
+
+    /**
+     * Routine operational queues (omit drafts unless explicitly audited).
+     *
+     * @param  Builder<Job>  $query
+     */
+    public function scopeOperational(Builder $query): void
+    {
+        $query->where('publication_status', JobPublicationStatus::Published);
     }
 
     public function isDraft(): bool

@@ -1,25 +1,80 @@
 [
   {
     "state": "Abia",
-    "senatorial_districts": ["Abia Central", "Abia North", "Abia South"],
+    "senatorial_districts": [
+      "Abia Central",
+      "Abia North",
+      "Abia South"
+    ],
     "lgas": [
-      "Aba North",
-      "Aba South",
-      "Arochukwu",
-      "Bende",
-      "Ikwuano",
-      "Isiala Ngwa North",
-      "Isiala Ngwa South",
-      "Isukwuato",
-      "Obi Ngwa",
-      "Ohafia",
-      "Osisioma",
-      "Ugwunagbo",
-      "Ukwa East",
-      "Ukwa West",
-      "Umuahia North",
-      "Umuahia South",
-      "Umu Nneochi"
+      {
+        "name": "Aba North",
+        "description": "Aba North (Ariaria Market, Eziama, Uratta, Ogbor Hill)"
+      },
+      {
+        "name": "Aba South",
+        "description": "Aba South (Aba City Centre, Ogbor Hill, Aba River, Asa-Nnentu)"
+      },
+      {
+        "name": "Arochukwu",
+        "description": "Arochukwu (Arochukwu Town, Ibom, Amuvi, Oror)"
+      },
+      {
+        "name": "Bende",
+        "description": "Bende (Bende Town, Ozuitem, Item, Ugwueke)"
+      },
+      {
+        "name": "Ikwuano",
+        "description": "Ikwuano (Ikwuano Town, Oloko, Ariam Usaka, Obor)"
+      },
+      {
+        "name": "Isiala Ngwa North",
+        "description": "Isiala Ngwa North (Okpuala-Ngwa, Osisioma, Omoba, Umuoha)"
+      },
+      {
+        "name": "Isiala Ngwa South",
+        "description": "Isiala Ngwa South (Omoba, Nvosi, Ovu, Umuosu)"
+      },
+      {
+        "name": "Isukwuato",
+        "description": "Isukwuato (Isukwuato, Uturu, Amainyi, Umunnekwu)"
+      },
+      {
+        "name": "Obi Ngwa",
+        "description": "Obi Ngwa (Obi Ngwa Town, Mgboko, Umu-Chiesu, Umungasi)"
+      },
+      {
+        "name": "Ohafia",
+        "description": "Ohafia (Ohafia Town, Ebem, Abiriba, Nkporo)"
+      },
+      {
+        "name": "Osisioma",
+        "description": "Osisioma (Osisioma Town, Okpuala-Ngwa, Ahiaba, Akwarai)"
+      },
+      {
+        "name": "Ugwunagbo",
+        "description": "Ugwunagbo (Ugwunagbo, Umuobi, Umuawa, Okpuala)"
+      },
+      {
+        "name": "Ukwa East",
+        "description": "Ukwa East (Akwaete, Azumini, Umueze, Ikoro)"
+      },
+      {
+        "name": "Ukwa West",
+        "description": "Ukwa West (Obehie, Ikwu-Orie, Ntigha-Uzor, Ohambele)"
+      },
+      {
+        "name": "Umuahia North",
+        "description": "Umuahia North (Umuahia City Centre, Umudike, Umuwaya, Afara)"
+      },
+      {
+        "name": "Umuahia South",
+        "description": "Umuahia South (Umuahia, Old Umuahia, Amachara, Apumiri)"
+      },
+      {
+        "name": "Umu Nneochi",
+        "description": "Umu Nneochi (Umunneochi, Lekwesi, Loius, Nkwo)"
+      }
     ]
   },
   {
@@ -30,28 +85,94 @@
       "Adamawa South"
     ],
     "lgas": [
-      "Demsa",
-      "Fufure",
-      "Ganye",
-      "Gayuk",
-      "Girei",
-      "Gombi",
-      "Jada",
-
-      "Lamurde",
-      "Madagali",
-      "Maiha",
-      "Mayo-Belwa",
-      "Michika",
-      "Mubi South",
-      "Numan",
-      "Shelleng",
-      "Song",
-      "Toungo",
-
-      "Yola North",
-      "Yola South",
-      "Hung"
+      {
+        "name": "Demsa",
+        "description": "Demsa (Demsa Town, Bille, Dilli, Demsa-Sarkin)"
+      },
+      {
+        "name": "Fufure",
+        "description": "Fufure (Fufure Town, Gurin, Kojoli, Ribadu)"
+      },
+      {
+        "name": "Ganye",
+        "description": "Ganye (Ganye Town, Sugu, Bamji, Gurum)"
+      },
+      {
+        "name": "Gayuk",
+        "description": "Gayuk (Gayuk Town, Kurba, Bokki, Kona)"
+      },
+      {
+        "name": "Girei",
+        "description": "Girei (Girei Town, Yola-Town, Wuro-Dole, Wuro-Hausa)"
+      },
+      {
+        "name": "Gombi",
+        "description": "Gombi (Gombi Town, Gyawana, Tashan Alhaji, Deba)"
+      },
+      {
+        "name": "Guyuk",
+        "description": "Guyuk (Guyuk Town, Banjiram, Didango, Jara)"
+      },
+      {
+        "name": "Hong",
+        "description": "Hong (Hong Town, Garkida, Shangui, Marama)"
+      },
+      {
+        "name": "Jada",
+        "description": "Jada (Jada Town, Mayo-Belwa, Binyeri, Mayonguli)"
+      },
+      {
+        "name": "Lamurde",
+        "description": "Lamurde (Lamurde Town, Bare, Boshikiri, Fada)"
+      },
+      {
+        "name": "Madagali",
+        "description": "Madagali (Madagali Town, Gulak, Shuwa, Sukur)"
+      },
+      {
+        "name": "Maiha",
+        "description": "Maiha (Maiha Town, Baka, Pakka, Tambo)"
+      },
+      {
+        "name": "Mayo-Belwa",
+        "description": "Mayo-Belwa (Mayo-Belwa Town, Toungo, Binyeri, Ribadu)"
+      },
+      {
+        "name": "Michika",
+        "description": "Michika (Michika Town, Bazza, Mubi, Vimtim)"
+      },
+      {
+        "name": "Mubi North",
+        "description": "Mubi North (Mubi Town, Muchalla, Digil, Bahuli)"
+      },
+      {
+        "name": "Mubi South",
+        "description": "Mubi South (Mubi Town, Lokuwa, Gella, Vimtim)"
+      },
+      {
+        "name": "Numan",
+        "description": "Numan (Numan Town, Imuru, Sabon Pegi, Bolki)"
+      },
+      {
+        "name": "Shelleng",
+        "description": "Shelleng (Shelleng Town, Kiri, Mngereng, Bodeno)"
+      },
+      {
+        "name": "Song",
+        "description": "Song (Song Town, Dumne, Dirma, Karlahi)"
+      },
+      {
+        "name": "Toungo",
+        "description": "Toungo (Toungo Town, Gangware, Zing, Kiria)"
+      },
+      {
+        "name": "Yola North",
+        "description": "Yola North (Yola Town, Jimeta, Gwadabawa, Rumde)"
+      },
+      {
+        "name": "Yola South",
+        "description": "Yola South (Yola Town, Ngurore, Bole, Yolde-Kohi)"
+      }
     ]
   },
   {
@@ -62,39 +183,130 @@
       "Akwa Ibom South"
     ],
     "lgas": [
-      "Abak",
-      "Eastern Obolo",
-      "Eket",
-      "Esit Eket",
-      "Essien Udim",
-      "Etim Ekpo",
-      "Etinan",
-      "Ibeno",
-      "Ibesikpo Asutan",
-      "Ibiono Ibom",
-      "Ika",
-      "Ikono",
-      "Ikot Abasi",
-      "Ikot Ekpene",
-      "Ini",
-      "Itu",
-      "Mbo",
-      "Mkpat-Enin",
-      "Nsit-Atai",
-      "Nsit Ibom",
-      "Nsit Ubium",
-      "Obot Akara",
-      "Okobo",
-      "Onna",
-      "Oruk Anam",
-      "Oron",
-      "Udung-Uko",
-      "Ukanafun",
-
-      "Uruan",
-      "Urue Offoung/Oruko",
-
-      "Uyo"
+      {
+        "name": "Abak",
+        "description": "Abak (Abak Town, Midim, Ikot, Idem)"
+      },
+      {
+        "name": "Eastern Obolo",
+        "description": "Eastern Obolo (Okoroete, Obolo, Iko, Atabpa)"
+      },
+      {
+        "name": "Eket",
+        "description": "Eket (Eket Town, Use, Afaha, Ikot)"
+      },
+      {
+        "name": "Esit Eket",
+        "description": "Esit Eket (Ubeteng, Ete, Edor, Idua)"
+      },
+      {
+        "name": "Essien Udim",
+        "description": "Essien Udim (Essien Udim Town, Ikot Akpan, Obot, Edem)"
+      },
+      {
+        "name": "Etim Ekpo",
+        "description": "Etim Ekpo (Etim Ekpo Town, Ikot Akpan, Nkop, Abiak)"
+      },
+      {
+        "name": "Etinan",
+        "description": "Etinan (Etinan Town, Nsit, Afaha, Ikot)"
+      },
+      {
+        "name": "Ibeno",
+        "description": "Ibeno (Ibeno Town, Ukpenekang, Iwok, Okor)"
+      },
+      {
+        "name": "Ibesikpo Asutan",
+        "description": "Ibesikpo Asutan (Ibesikpo, Asutan, Nung Udoe, Ikot)"
+      },
+      {
+        "name": "Ibiono Ibom",
+        "description": "Ibiono Ibom (Oko Ita, Obio Ibiono, Okopedi Use, Ididep)"
+      },
+      {
+        "name": "Ika",
+        "description": "Ika (Ika Town, Ikono, Ikot Akpan, Odoro)"
+      },
+      {
+        "name": "Ikono",
+        "description": "Ikono (Ikono Town, Utu, Nnung, Ikot)"
+      },
+      {
+        "name": "Ikot Abasi",
+        "description": "Ikot Abasi (Ikot Abasi Town, Opobo, Mkpat, Ete)"
+      },
+      {
+        "name": "Ikot Ekpene",
+        "description": "Ikot Ekpene (Ikot Ekpene Town, Afaha, Obot, Idem)"
+      },
+      {
+        "name": "Ini",
+        "description": "Ini (Ini Town, Nkari, Ikpe, Odoro)"
+      },
+      {
+        "name": "Itu",
+        "description": "Itu (Itu Town, Oku, Ibiono, Ikot)"
+      },
+      {
+        "name": "Mbo",
+        "description": "Mbo (Mbo Town, Enwang, Udesi, Ebughu)"
+      },
+      {
+        "name": "Mkpat-Enin",
+        "description": "Mkpat-Enin (Mkpat-Enin Town, Ikot, Obot, Nsit)"
+      },
+      {
+        "name": "Nsit-Atai",
+        "description": "Nsit-Atai (Nsit-Atai, Nsit, Odoro, Ikot)"
+      },
+      {
+        "name": "Nsit Ibom",
+        "description": "Nsit Ibom (Nsit Ibom Town, Obot, Nsit, Ikot)"
+      },
+      {
+        "name": "Nsit Ubium",
+        "description": "Nsit Ubium (Nsit Ubium Town, Ikot, Nsit, Odoro)"
+      },
+      {
+        "name": "Obot Akara",
+        "description": "Obot Akara (Obot Akara Town, Ikot, Nung, Afaha)"
+      },
+      {
+        "name": "Okobo",
+        "description": "Okobo (Okobo Town, Okopedi, Atai, Ntak)"
+      },
+      {
+        "name": "Onna",
+        "description": "Onna (Onna Town, Ikot, Nnung, Abak)"
+      },
+      {
+        "name": "Oruk Anam",
+        "description": "Oruk Anam (Oruk Anam Town, Ikot, Nsit, Abak)"
+      },
+      {
+        "name": "Oron",
+        "description": "Oron (Oron Town, Udung, Okobo, Atai)"
+      },
+      {
+        "name": "Udung-Uko",
+        "description": "Udung-Uko (Udung-Uko Town, Okopedi, Atai, Ntak)"
+      },
+      {
+        "name": "Ukanafun",
+        "description": "Ukanafun (Ukanafun Town, Ikot, Nsit, Abak)"
+      },
+      {
+        "name": "Uruan",
+        "description": "Uruan (Uruan Town, Idu, Ikot, Nsit)"
+      },
+      {
+        "name": "Urue Offong/Oruko",
+        "description": "Urue Offong/Oruko (Urue Offong, Oruko, Atai, Ntak)"
+      },
+      {
+        "name": "Uyo",
+        "description": "Uyo (Uyo City Centre, Use, Afaha, Ikot)"
+      }
     ]
   },
   {
@@ -105,54 +317,180 @@
       "Anambra South"
     ],
     "lgas": [
-      "Aguata",
-      "Anambra East",
-      "Anambra-West",
-      "Anaocha",
-      "Awka-North",
-      "Awka-South",
-      "Ayamelum",
-      "Dunukofia",
-      "Ekwusigo",
-      "Idemili-North",
-      "Idemili-South",
-      "Ihiala",
-      "Njikoka",
-      "Nnewi-North",
-      "Nnewi-South",
-      "Ogbaru",
-
-      "Onitsha-North",
-      "Onitsha-South",
-      "Orumba-North",
-      "Orumba-South",
-      "Oyi"
+      {
+        "name": "Aguata",
+        "description": "Aguata (Aguata Town, Ekwulobia, Amesi, Isuofia)"
+      },
+      {
+        "name": "Anambra East",
+        "description": "Anambra East (Anambra East Town, Otuocha, Aguleri, Nando)"
+      },
+      {
+        "name": "Anambra-West",
+        "description": "Anambra-West (Anambra-West Town, Awka-Etiti, Oraifite, Ozubulu)"
+      },
+      {
+        "name": "Anaocha",
+        "description": "Anaocha (Anaocha Town, Neni, Agulu, Adazi)"
+      },
+      {
+        "name": "Awka-North",
+        "description": "Awka-North (Awka-North Town, Awba-Ofemili, Ebenebe, Amansea)"
+      },
+      {
+        "name": "Awka-South",
+        "description": "Awka-South (Amawbia, Okpuno, Nibo, Umuawulu)"
+      },
+      {
+        "name": "Ayamelum",
+        "description": "Ayamelum (Ayamelum Town, Umueri, Anaku, Omor)"
+      },
+      {
+        "name": "Dunukofia",
+        "description": "Dunukofia (Dunukofia Town, Ukpo, Umudioka, Ifitedunu)"
+      },
+      {
+        "name": "Ekwusigo",
+        "description": "Ekwusigo (Ekwusigo Town, Ozubulu, Oraifite, Ichi)"
+      },
+      {
+        "name": "Idemili-North",
+        "description": "Idemili-North (Idemili-North, Ogidi, Abatete, Uke)"
+      },
+      {
+        "name": "Idemili-South",
+        "description": "Idemili-South (Ojoto, Nnobi, Alor, Nnewi)"
+      },
+      {
+        "name": "Ihiala",
+        "description": "Ihiala (Ihiala Town, Okija, Orsumoghu, Azia)"
+      },
+      {
+        "name": "Njikoka",
+        "description": "Njikoka (Njikoka Town, Abagana, Enugwu-Ukwu, Nimo)"
+      },
+      {
+        "name": "Nnewi-North",
+        "description": "Nnewi-North (Otolo, Umudim, Nnewichi, Uruagu)"
+      },
+      {
+        "name": "Nnewi-South",
+        "description": "Nnewi-South (Nnewi South, Ekwusigo, Ukpor, Amichi)"
+      },
+      {
+        "name": "Ogbaru",
+        "description": "Ogbaru (Atani, Odekpe, Akili-Ozizor, Ogwu-Ikpele)"
+      },
+      {
+        "name": "Onitsha-North",
+        "description": "Onitsha-North (Onitsha Main Market, Fegge, GRA, Odoakpu)"
+      },
+      {
+        "name": "Onitsha-South",
+        "description": "Onitsha-South (Upper Iweka, Bida, Ochanja, Omaba)"
+      },
+      {
+        "name": "Orumba-North",
+        "description": "Orumba-North (Ajalli, Awa, Nanka, Ndiokolo)"
+      },
+      {
+        "name": "Orumba-South",
+        "description": "Orumba-South (Umunze, Akpu, Owerre-Ezukala, Eziagu)"
+      },
+      {
+        "name": "Oyi",
+        "description": "Oyi (Oyi Town, Nteje, Umunya, Awkuzu)"
+      }
     ]
   },
   {
     "state": "Bauchi",
-    "senatorial_districts": ["Bauchi Central", "Bauchi North", "Bauchi South"],
+    "senatorial_districts": [
+      "Bauchi Central",
+      "Bauchi North",
+      "Bauchi South"
+    ],
     "lgas": [
-      "Alkaleri",
-      "Bauchi",
-      "Bogoro",
-      "Damban",
-      "Darazo",
-      "Dass",
-      "Gamawa",
-      "Ganjuwa",
-      "Giade",
-      "Itas/Gadau",
-      "Jama'Are",
-      "Katagum",
-      "Kirfi",
-      "Misau",
-      "Ningi",
-      "Shira",
-      "Tafawa-Balewa",
-      "Toro",
-      "Warji",
-      "Zaki"
+      {
+        "name": "Alkaleri",
+        "description": "Alkaleri (Alkaleri Town, Fawa, Gar, Yalo)"
+      },
+      {
+        "name": "Bauchi",
+        "description": "Bauchi (Bauchi City, G.R.A., Wunti, Kofar Wambai)"
+      },
+      {
+        "name": "Bogoro",
+        "description": "Bogoro (Bogoro Town, Lusa, Gwar, Tafawa-Balewa)"
+      },
+      {
+        "name": "Damban",
+        "description": "Damban (Damban Town, Kariya, Sarma, Jagindi)"
+      },
+      {
+        "name": "Darazo",
+        "description": "Darazo (Darazo Town, Gabarin, Lago, Zadawa)"
+      },
+      {
+        "name": "Dass",
+        "description": "Dass (Dass Town, Bagel, Baraza, Durr)"
+      },
+      {
+        "name": "Gamawa",
+        "description": "Gamawa (Gamawa Town, Alkaleri, Udubo, Gafasa)"
+      },
+      {
+        "name": "Ganjuwa",
+        "description": "Ganjuwa (Ganjuwa Town, Kari, Nasarawa, Yalo)"
+      },
+      {
+        "name": "Giade",
+        "description": "Giade (Giade Town, Gwar, Siri, Tsafi)"
+      },
+      {
+        "name": "Itas/Gadau",
+        "description": "Itas/Gadau (Itas, Gadau, Azare, Jalam)"
+      },
+      {
+        "name": "Jama'Are",
+        "description": "Jama'Are (Jama'Are Town, Disina, Dogon Jeji, Lushi)"
+      },
+      {
+        "name": "Katagum",
+        "description": "Katagum (Azare, Madara, Chinade, Bulkachuwa)"
+      },
+      {
+        "name": "Kirfi",
+        "description": "Kirfi (Kirfi Town, Bara, Gwon, Shad)"
+      },
+      {
+        "name": "Misau",
+        "description": "Misau (Misau Town, Gubi, Sarma, Zub)"
+      },
+      {
+        "name": "Ningi",
+        "description": "Ningi (Ningi Town, Balma, Bas, Bula)"
+      },
+      {
+        "name": "Shira",
+        "description": "Shira (Shira Town, Bula, Disina, Faggo)"
+      },
+      {
+        "name": "Tafawa-Balewa",
+        "description": "Tafawa-Balewa (Tafawa-Balewa Town, Bogoro, Bununu, Lere)"
+      },
+      {
+        "name": "Toro",
+        "description": "Toro (Toro Town, Galambi, Jama'a, Rishi)"
+      },
+      {
+        "name": "Warji",
+        "description": "Warji (Warji Town, Bala, Galdimari, Kargo)"
+      },
+      {
+        "name": "Zaki",
+        "description": "Zaki (Zaki Town, Bebeji, Birim, Kafin Madaki)"
+      }
     ]
   },
   {
@@ -163,78 +501,254 @@
       "Benue South"
     ],
     "lgas": [
-      "Ado",
-      "Agatu",
-      "Apa",
-      "Buruku",
-      "Gboko",
-      "Guma",
-      "Gwer-East",
-      "Gwer-West",
-      "Katsina-Ala",
-      "Konshisha",
-      "Kwande",
-      "Logo",
-      "Makurdi",
-      "Ogbadibo",
-      "Ohimini",
-      "Oju",
-      "Okpokwu",
-      "Otukpo",
-      "Oturkpa",
-      "Tarka",
-      "Ukum",
-      "Ushongo",
-      "Vandekya"
+      {
+        "name": "Ado",
+        "description": "Ado (Ado Town, Igumale, Ugbokpo, Oju)"
+      },
+      {
+        "name": "Agatu",
+        "description": "Agatu (Agatu Town, Egwuma, Ochekpfu, Odugbe)"
+      },
+      {
+        "name": "Apa",
+        "description": "Apa (Apa Town, Oweto, Edikwu, Ugbokpo)"
+      },
+      {
+        "name": "Buruku",
+        "description": "Buruku (Buruku Town, Mbaikya, Mbatser, Tse-Azeev)"
+      },
+      {
+        "name": "Gboko",
+        "description": "Gboko (Gboko Town, Mbadede, Mbatwen, Mbayongo)"
+      },
+      {
+        "name": "Guma",
+        "description": "Guma (Guma Town, Naka, Abinsi, Mbalagh)"
+      },
+      {
+        "name": "Gwer-East",
+        "description": "Gwer-East (Aliade, Ikpayongo, Naka, Ngele)"
+      },
+      {
+        "name": "Gwer-West",
+        "description": "Gwer-West (Naka, Mbagba, Uvir, Yandev)"
+      },
+      {
+        "name": "Katsina-Ala",
+        "description": "Katsina-Ala (Katsina-Ala Town, Ipav, Sati, Ugba, Yo)"
+      },
+      {
+        "name": "Konshisha",
+        "description": "Konshisha (Konshisha Town, Gbajimba, Mbagwen, Tse-Agberagba)"
+      },
+      {
+        "name": "Kwande",
+        "description": "Kwande (Adikpo, Usar, Turan, Mbagbam)"
+      },
+      {
+        "name": "Logo",
+        "description": "Logo (Logo Town, Ugba, Mbabe, Mbatiav)"
+      },
+      {
+        "name": "Makurdi",
+        "description": "Makurdi (Wadata, High Level, North Bank, Ankpa Ward)"
+      },
+      {
+        "name": "Ogbadibo",
+        "description": "Ogbadibo (Ogbadibo Town, Oweto, Okokolo, Onyagede)"
+      },
+      {
+        "name": "Ohimini",
+        "description": "Ohimini (Ohimini Town, Awume, Idekpa, Ogodo)"
+      },
+      {
+        "name": "Oju",
+        "description": "Oju (Oju Town, Ipole, Oju-Ogo, Uwokwu)"
+      },
+      {
+        "name": "Okpokwu",
+        "description": "Okpokwu (Okpokwu Town, Orokam, Ochobo, Onyagede)"
+      },
+      {
+        "name": "Otukpo",
+        "description": "Otukpo (Otukpo Town, Orokam, Ochobo, Onyagede)"
+      },
+      {
+        "name": "Tarka",
+        "description": "Tarka (Tarka Town, Mbajir, Mbalagh, Tse-Agberagba)"
+      },
+      {
+        "name": "Ukum",
+        "description": "Ukum (Ukum Town, Mbayongo, Tse-Agberagba, Zaki)"
+      },
+      {
+        "name": "Ushongo",
+        "description": "Ushongo (Ushongo Town, Lessel, Mbagbam, Tse-Agberagba)"
+      },
+      {
+        "name": "Vandeikya",
+        "description": "Vandeikya (Vandeikya Town, Mbadede, Mbatwen, Mbayongo)"
+      }
     ]
   },
   {
     "state": "Borno",
-    "senatorial_districts": ["Borno Central", "Borno North", "Borno South"],
+    "senatorial_districts": [
+      "Borno Central",
+      "Borno North",
+      "Borno South"
+    ],
     "lgas": [
-      "Abadam",
-      "Askira-Uba",
-      "Bama",
-      "Bayo",
-      "Biu",
-      "Chibok",
-      "Damboa",
-      "Dikwa",
-      "Gubio",
-      "Guzamala",
-      "Gwoza",
-      "Hawul",
-      "Jere",
-      "Kaga",
-      "Kala/Balge",
-      "Konduga",
-      "Kukawa",
-      "Kwaya-Kusar",
-      "Mafa",
-      "Magumeri",
-      "Maiduguri",
-      "Marte",
-      "Mobbar",
-      "Monguno",
-      "Ngala",
-      "Nganzai",
-      "Shani"
+      {
+        "name": "Abadam",
+        "description": "Abadam (Abadam Town, Damasak, Malam Fatori, Yau)"
+      },
+      {
+        "name": "Askira-Uba",
+        "description": "Askira-Uba (Askira, Uba, Mbalala, Njoboliyo)"
+      },
+      {
+        "name": "Bama",
+        "description": "Bama (Bama Town, Banki, Goshe, Kawuri)"
+      },
+      {
+        "name": "Bayo",
+        "description": "Bayo (Bayo Town, Biu, Shani, Wuyo)"
+      },
+      {
+        "name": "Biu",
+        "description": "Biu (Biu Town, Buratai, Gur, Miringa)"
+      },
+      {
+        "name": "Chibok",
+        "description": "Chibok (Chibok Town, Kautikari, Korongilim, Mbalala)"
+      },
+      {
+        "name": "Damboa",
+        "description": "Damboa (Damboa Town, Gwoza, Maiduguri, Ngala)"
+      },
+      {
+        "name": "Dikwa",
+        "description": "Dikwa (Dikwa Town, Askira-Uba, Bama, Banki)"
+      },
+      {
+        "name": "Gubio",
+        "description": "Gubio (Gubio Town, Magumeri, Maiduguri, Bama)"
+      },
+      {
+        "name": "Guzamala",
+        "description": "Guzamala (Guzamala Town, Bama, Gwoza, Dikwa)"
+      },
+      {
+        "name": "Gwoza",
+        "description": "Gwoza (Gwoza Town, Bama, Damboa, Pulka)"
+      },
+      {
+        "name": "Hawul",
+        "description": "Hawul (Hawul Town, Biu, Shani, Wuyo)"
+      },
+      {
+        "name": "Jere",
+        "description": "Jere (Jere Town, Maiduguri, Konduga, Bama)"
+      },
+      {
+        "name": "Kaga",
+        "description": "Kaga (Kaga Town, Benisheikh, Damboa, Magumeri)"
+      },
+      {
+        "name": "Kala/Balge",
+        "description": "Kala/Balge (Kala, Balge, Bama, Mafa)"
+      },
+      {
+        "name": "Konduga",
+        "description": "Konduga (Konduga Town, Damboa, Maiduguri, Mafa)"
+      },
+      {
+        "name": "Kukawa",
+        "description": "Kukawa (Kukawa Town, Bama, Cross Kauwa, Maiduguri)"
+      },
+      {
+        "name": "Kwaya-Kusar",
+        "description": "Kwaya-Kusar (Kwaya-Kusar, Biu, Shani, Wuyo)"
+      },
+      {
+        "name": "Mafa",
+        "description": "Mafa (Mafa Town, Dikwa, Konduga, Maiduguri)"
+      },
+      {
+        "name": "Magumeri",
+        "description": "Magumeri (Magumeri Town, Gubio, Kaga, Maiduguri)"
+      },
+      {
+        "name": "Maiduguri",
+        "description": "Maiduguri (Post Office, GRA, Gwange, Bolori)"
+      },
+      {
+        "name": "Marte",
+        "description": "Marte (Marte Town, Bama, Dikwa, Jere)"
+      },
+      {
+        "name": "Mobbar",
+        "description": "Mobbar (Mobbar Town, Bama, Damasak, Gubio)"
+      },
+      {
+        "name": "Monguno",
+        "description": "Monguno (Monguno Town, Bama, Mafa, Monguno Barracks)"
+      },
+      {
+        "name": "Ngala",
+        "description": "Ngala (Ngala Town, Bama, Dikwa, Gamboru)"
+      },
+      {
+        "name": "Nganzai",
+        "description": "Nganzai (Nganzai Town, Bama, Gubio, Monguno)"
+      },
+      {
+        "name": "Shani",
+        "description": "Shani (Shani Town, Biu, Kwaya-Kusar, Wuyo)"
+      }
     ]
   },
   {
     "state": "Bayelsa",
-    "senatorial_districts": ["Bayelsa Central", "Bayelsa East", "Bayelsa West"],
+    "senatorial_districts": [
+      "Bayelsa Central",
+      "Bayelsa East",
+      "Bayelsa West"
+    ],
     "lgas": [
-      "Brass",
-      "Ekeremor",
-
-      "Kolokuma/Opkuma",
-      "Nembe",
-      "Ogbia",
-      "Sagbama",
-      "Southern-Ijaw",
-
-      "Yenegoa"
+      {
+        "name": "Brass",
+        "description": "Brass (Brass Town, Twon-Brass, Diema, Okpoama)"
+      },
+      {
+        "name": "Ekeremor",
+        "description": "Ekeremor (Ekeremor Town, Aleibiri, Ayamasa, Ogbia)"
+      },
+      {
+        "name": "Kolokuma/Opokuma",
+        "description": "Kolokuma/Opokuma (Kolokuma, Opokuma, Kaiama, Odi)"
+      },
+      {
+        "name": "Nembe",
+        "description": "Nembe (Nembe Town, Ogbolomabiri, Bassambiri, Twon-Brass)"
+      },
+      {
+        "name": "Ogbia",
+        "description": "Ogbia (Ogbia Town, Anyama, Imiringi, Oloibiri)"
+      },
+      {
+        "name": "Sagbama",
+        "description": "Sagbama (Sagbama Town, Agbere, Angalabiri, Toru-Orua)"
+      },
+      {
+        "name": "Southern Ijaw",
+        "description": "Southern Ijaw (Oporoma, Koluama, Amassoma, Odoni)"
+      },
+      {
+        "name": "Yenagoa",
+        "description": "Yenagoa (Yenagoa Town, Etegwe, Kpansia, Okutukutu)"
+      }
     ]
   },
   {
@@ -245,397 +759,1098 @@
       "Cross River South"
     ],
     "lgas": [
-      "Abi",
-
-      "Akamkpa",
-      "Akpabuyo",
-      "Bakassi",
-      "Bekwara",
-      "Biase",
-      "Boki",
-      "Calabar-Municipal",
-      "Calabar-South",
-      "Etung",
-      "Ikom",
-      "Obanliku",
-      "Obubra",
-      "Obudu",
-      "Odukpani",
-      "Ogoja",
-
-      "Yakurr",
-      "Yala"
+      {
+        "name": "Abi",
+        "description": "Abi (Abi Town, Imabana, Anong, Itigidi)"
+      },
+      {
+        "name": "Akamkpa",
+        "description": "Akamkpa (Akamkpa Town, Mbarakom, Uyanga, Oban)"
+      },
+      {
+        "name": "Akpabuyo",
+        "description": "Akpabuyo (Akpabuyo Town, Ikot Nakanda, Ikot Eyo, Atim)"
+      },
+      {
+        "name": "Bakassi",
+        "description": "Bakassi (Bakassi Town, Abana, Efut Esighi, Ikang)"
+      },
+      {
+        "name": "Bekwara",
+        "description": "Bekwara (Bekwara Town, Gaye, Ukpute, Yala)"
+      },
+      {
+        "name": "Biase",
+        "description": "Biase (Biase Town, Akpet, Ehom, Ikot)"
+      },
+      {
+        "name": "Boki",
+        "description": "Boki (Boki Town, Boje, Kakwagom, Osokom)"
+      },
+      {
+        "name": "Calabar-Municipal",
+        "description": "Calabar-Municipal (Marina, Duke Town, Ikot Ansa, Orok)"
+      },
+      {
+        "name": "Calabar-South",
+        "description": "Calabar-South (Anantigha, Ikot Omin, Nasara, Orok)"
+      },
+      {
+        "name": "Etung",
+        "description": "Etung (Etung Town, Abijang, Effraya, Nde)"
+      },
+      {
+        "name": "Ikom",
+        "description": "Ikom (Ikom Town, Agbokim, Ekuri, Nde)"
+      },
+      {
+        "name": "Obanliku",
+        "description": "Obanliku (Obanliku Town, Belegete, Bansara, Sankwala)"
+      },
+      {
+        "name": "Obubra",
+        "description": "Obubra (Obubra Town, Apiapum, Ofodua, Ogo)"
+      },
+      {
+        "name": "Obudu",
+        "description": "Obudu (Obudu Town, Becheve, Bendi, Utugwang)"
+      },
+      {
+        "name": "Odukpani",
+        "description": "Odukpani (Odukpani Town, Creek Town, Akim, Esiere)"
+      },
+      {
+        "name": "Ogoja",
+        "description": "Ogoja (Ogoja Town, Bansara, Ekumtak, Mbube)"
+      },
+      {
+        "name": "Yakurr",
+        "description": "Yakurr (Yakurr Town, Ugep, Idomi, Ekori)"
+      },
+      {
+        "name": "Yala",
+        "description": "Yala (Yala Town, Okpoma, Abakpa, Okuku)"
+      }
     ]
   },
   {
     "state": "Delta",
-    "senatorial_districts": ["Delta Central", "Delta North", "Delta South"],
+    "senatorial_districts": [
+      "Delta Central",
+      "Delta North",
+      "Delta South"
+    ],
     "lgas": [
-      "Aniocha North",
-
-      "Aniocha-South",
-      "Bomadi",
-      "Burutu",
-
-      "Ethiope-East",
-      "Ethiope-West",
-
-      "Ika-North-East",
-      "Ika-South",
-
-      "Isoko-North",
-      "Isoko-South",
-      "Ndokwa-East",
-      "Ndokwa-West",
-      "Okpe",
-
-      "Oshielli-North",
-
-      "Oshimili-South",
-      "Patani",
-      "Sapele",
-
-      "Udu",
-      "Ughelli-North",
-      "Ughelli-South",
-      "Ukwuani",
-
-      "Uvwei",
-
-      "Warri-North",
-      "Warri-South",
-      "Warri-South West"
+      {
+        "name": "Aniocha North",
+        "description": "Aniocha North (Issele-Uku, Onicha-Uku, Idumuje-Uno, Ukwu-Nzu)"
+      },
+      {
+        "name": "Aniocha-South",
+        "description": "Aniocha-South (Ogwashi-Uku, Ubu, Obomkpa, Asaba)"
+      },
+      {
+        "name": "Bomadi",
+        "description": "Bomadi (Bomadi Town, Akugbene, Kpakiama, Ogbein)"
+      },
+      {
+        "name": "Burutu",
+        "description": "Burutu (Burutu Town, Gbekebo, Ogulaha, Ojobo)"
+      },
+      {
+        "name": "Ethiope-East",
+        "description": "Ethiope-East (Abraka, Isiokolo, Agbon, Ovu)"
+      },
+      {
+        "name": "Ethiope-West",
+        "description": "Ethiope-West (Oghara, Ogharefe, Mosogar, Jesse)"
+      },
+      {
+        "name": "Ika-North-East",
+        "description": "Ika-North-East (Owa-Oyibu, Agbor, Orogodo, Ute-Okpu)"
+      },
+      {
+        "name": "Ika-South",
+        "description": "Ika-South (Agbor, Akumazi, Ime-Obi, Umunede)"
+      },
+      {
+        "name": "Isoko-North",
+        "description": "Isoko-North (Ozoro, Ellu, Ofagbe, Okpe)"
+      },
+      {
+        "name": "Isoko-South",
+        "description": "Isoko-South (Oleh, Emede, Aviara, Olomoro)"
+      },
+      {
+        "name": "Ndokwa-East",
+        "description": "Ndokwa-East (Aboh, Ashaka, Afor, Ibrede)"
+      },
+      {
+        "name": "Ndokwa-West",
+        "description": "Ndokwa-West (Kwale, Utagba-Uno, Emu, Ogume)"
+      },
+      {
+        "name": "Okpe",
+        "description": "Okpe (Orerokpe, Ugolo, Okpara, Ughwagba)"
+      },
+      {
+        "name": "Oshimili-North",
+        "description": "Oshimili-North (Akukwu, Ibusa, Okpanam, Asaba)"
+      },
+      {
+        "name": "Oshimili-South",
+        "description": "Oshimili-South (Asaba, Okwe, Oko, Umuaji)"
+      },
+      {
+        "name": "Patani",
+        "description": "Patani (Patani Town, Bomadi, Ogbe-Ijoh, Taware)"
+      },
+      {
+        "name": "Sapele",
+        "description": "Sapele (Sapele Town, Amukpe, Elume, Okirigwe)"
+      },
+      {
+        "name": "Udu",
+        "description": "Udu (Udu Town, Ophorigbala, Ughwagba, Otor-Udu)"
+      },
+      {
+        "name": "Ughelli-North",
+        "description": "Ughelli-North (Ughelli Town, Agbarha, Orogun, Uwheru)"
+      },
+      {
+        "name": "Ughelli-South",
+        "description": "Ughelli-South (Ughelli Town, Otu-Jeremi, Egbo-Ughelli, Ewu)"
+      },
+      {
+        "name": "Ukwuani",
+        "description": "Ukwuani (Ukwuani Town, Abbi, Onicha-Ukwu, Umu-Okpala)"
+      },
+      {
+        "name": "Uvwie",
+        "description": "Uvwie (Uvwie Town, Effurun, Enerhen, Ekpan)"
+      },
+      {
+        "name": "Warri-North",
+        "description": "Warri-North (Warri Town, Ugborikoko, Ugbuwangue, Akin)"
+      },
+      {
+        "name": "Warri-South",
+        "description": "Warri-South (Warri Town, Udu, Ode-Itsekiri, Jakpa)"
+      },
+      {
+        "name": "Warri-South West",
+        "description": "Warri-South West (Warri Town, Ogbe-Ijoh, Ode-Itsekiri, Ekpan)"
+      }
     ]
   },
   {
     "state": "Ebonyi",
-    "senatorial_districts": ["Ebonyi South", "Ebonyi Central", "Ebonyi North"],
+    "senatorial_districts": [
+      "Ebonyi Central",
+      "Ebonyi North",
+      "Ebonyi South"
+    ],
     "lgas": [
-      "Abakaliki",
-      "Afikpo-North",
-      "Afikpo-South(Edda)",
-
-      "Ebonyi",
-      "Ezza-North",
-      "Ezza-South",
-      "Ikwo",
-      "Ishielu",
-      "Ivo",
-      "Izzi",
-      "Ohaozara",
-      "Ohaukwu",
-      "Onicha"
+      {
+        "name": "Abakaliki",
+        "description": "Abakaliki (Abakaliki Town, Nkaliki, Ebonyi, City Centre)"
+      },
+      {
+        "name": "Afikpo-North",
+        "description": "Afikpo-North (Afikpo Town, Ehugbo, Unwana, Amuro)"
+      },
+      {
+        "name": "Afikpo-South (Edda)",
+        "description": "Afikpo-South (Afikpo Town, Edda, Amasiri, Uburu)"
+      },
+      {
+        "name": "Ebonyi",
+        "description": "Ebonyi (Ebonyi Town, Nkalagu, Uburu, Nwaland)"
+      },
+      {
+        "name": "Ezza-North",
+        "description": "Ezza-North (Ezza-North Town, Onueke, Nkaliki, Umuezoka)"
+      },
+      {
+        "name": "Ezza-South",
+        "description": "Ezza-South (Ezza-South Town, Onueke, Nkaliki, Umuezoka)"
+      },
+      {
+        "name": "Ikwo",
+        "description": "Ikwo (Ikwo Town, Onueke, Nkaliki, Umuezoka)"
+      },
+      {
+        "name": "Ishielu",
+        "description": "Ishielu (Ishielu Town, Nkaliki, Umuezoka, Onueke)"
+      },
+      {
+        "name": "Ivo",
+        "description": "Ivo (Ivo Town, Nkaliki, Umuezoka, Onueke)"
+      },
+      {
+        "name": "Izzi",
+        "description": "Izzi (Izzi Town, Nkaliki, Umuezoka, Onueke)"
+      },
+      {
+        "name": "Ohaozara",
+        "description": "Ohaozara (Ohaozara Town, Nkaliki, Umuezoka, Onueke)"
+      },
+      {
+        "name": "Ohaukwu",
+        "description": "Ohaukwu (Ohaukwu Town, Nkaliki, Umuezoka, Onueke)"
+      },
+      {
+        "name": "Onicha",
+        "description": "Onicha (Onicha Town, Nkaliki, Umuezoka, Onueke)"
+      }
     ]
   },
   {
     "state": "Edo",
-    "senatorial_districts": ["Edo South", "Edo Central", "Edo North"],
+    "senatorial_districts": [
+      "Edo Central",
+      "Edo North",
+      "Edo South"
+    ],
     "lgas": [
-      "Akoko Edo",
-
-      "Egor",
-      "Esan-Central",
-      "Esan-North-East",
-
-      "Esan-South-East",
-      "Esan-West",
-      "Etsako-Central",
-      "Etsako-East",
-      "Etsako-West",
-      "Igueben",
-
-      "Ikpoba-Okha",
-      "Orhionmwon",
-      "Ologbo",
-      "Oredo",
-      "Ovia-North-East",
-      "Ovia-South-West",
-      "Owan East",
-      "Owan-West",
-      "Uhunmwonde"
+      {
+        "name": "Akoko-Edo",
+        "description": "Akoko Edo (Akoko, Igarra, Ibillo, Ikara)"
+      },
+      {
+        "name": "Egor",
+        "description": "Egor (Egor Town, Uselu, Siluko, Ugbowo)"
+      },
+      {
+        "name": "Esan-Central",
+        "description": "Esan-Central (Irrua, Ubiaja, Ewu, Ugbegun)"
+      },
+      {
+        "name": "Esan-North-East",
+        "description": "Esan-North-East (Uromi, Uzea, Ewu, Ugbegun)"
+      },
+      {
+        "name": "Esan-South-East",
+        "description": "Esan-South-East (Ewatto, Ubiaja, Ewu, Ugbegun)"
+      },
+      {
+        "name": "Esan-West",
+        "description": "Esan-West (Ewu, Irrua, Ubiaja, Ugbegun)"
+      },
+      {
+        "name": "Etsako-Central",
+        "description": "Etsako-Central (Fugar, Agbeyi, Okpekpe, Ogbona)"
+      },
+      {
+        "name": "Etsako-East",
+        "description": "Etsako-East (Agenebode, Iviukwa, Okpella, Oria)"
+      },
+      {
+        "name": "Etsako-West",
+        "description": "Etsako-West (Auchi, Aviele, Jattu, Uzairue)"
+      },
+      {
+        "name": "Igueben",
+        "description": "Igueben (Igueben Town, Ewu, Ubiaja, Ugbegun)"
+      },
+      {
+        "name": "Ikpoba-Okha",
+        "description": "Ikpoba-Okha (Ikpoba, Okha, Ugbowo, Uhunmwonde)"
+      },
+      {
+        "name": "Orhionmwon",
+        "description": "Orhionmwon (Orhionmwon Town, Uromi, Ugbegun, Ewu)"
+      },
+      {
+        "name": "Oredo",
+        "description": "Oredo (Benin City Centre, Oredo, Ugbor, Ugbowo)"
+      },
+      {
+        "name": "Ovia-North-East",
+        "description": "Ovia-North-East (Ovia, Okada, Ugbowo, Oredo)"
+      },
+      {
+        "name": "Ovia-South-West",
+        "description": "Ovia-South-West (Ovia, Siluko, Ugbowo, Oredo)"
+      },
+      {
+        "name": "Owan East",
+        "description": "Owan East (Owan, Afuze, Igueben, Ugbowo)"
+      },
+      {
+        "name": "Owan-West",
+        "description": "Owan-West (Owan, Sabongida-Ora, Ugbowo, Oredo)"
+      },
+      {
+        "name": "Uhunmwonde",
+        "description": "Uhunmwonde (Uhunmwonde Town, Ugbowo, Oredo, Uromi)"
+      }
     ]
   },
   {
     "state": "Ekiti",
-    "senatorial_districts": ["Ekiti South", "Ekiti Central", "Ekiti North"],
+    "senatorial_districts": [
+      "Ekiti Central",
+      "Ekiti North",
+      "Ekiti South"
+    ],
     "lgas": [
-      "Ado-Ekiti",
-
-      "Efon",
-      "Ekiti-East",
-      "Ekiti-South-West",
-      "Ekiti-West",
-      "Emure/Ise/Orun",
-      "Gbonyin",
-      "Ido-Osi",
-      "Ijero",
-
-      "Ikere",
-      "Ikole",
-      "Ilejemeje",
-      "Irepodun/Ifelodun",
-      "Ise/Orun",
-      "Moba",
-      "Oye"
+      {
+        "name": "Ado-Ekiti",
+        "description": "Ado-Ekiti (Ado-Ekiti Town, Irona, Ajilosun, Okesa)"
+      },
+      {
+        "name": "Efon",
+        "description": "Efon (Efon-Alaaye, Efon Alaaye, Odo-Oro, Ipole)"
+      },
+      {
+        "name": "Ekiti-East",
+        "description": "Ekiti-East (Ekiti-East, Isan, Omuo, Oye)"
+      },
+      {
+        "name": "Ekiti-South-West",
+        "description": "Ekiti-South-West (Ekiti-South-West, Ilawe, Igbara-Odo, Ogotun)"
+      },
+      {
+        "name": "Ekiti-West",
+        "description": "Ekiti-West (Ekiti-West, Aramoko, Erijiyan, Iwaraja)"
+      },
+      {
+        "name": "Emure/Ise/Orun",
+        "description": "Emure/Ise/Orun (Emure, Ise, Orun, Omuo)"
+      },
+      {
+        "name": "Gbonyin",
+        "description": "Gbonyin (Gbonyin Town, Ijan, Omuo, Oye)"
+      },
+      {
+        "name": "Ido-Osi",
+        "description": "Ido-Osi (Ido-Osi, Ido, Osi, Omuo)"
+      },
+      {
+        "name": "Ijero",
+        "description": "Ijero (Ijero-Ekiti, Odo-Oro, Ipoti, Iloro)"
+      },
+      {
+        "name": "Ikere",
+        "description": "Ikere (Ikere-Ekiti, Ikere, Odo-Oro, Ido)"
+      },
+      {
+        "name": "Ikole",
+        "description": "Ikole (Ikole-Ekiti, Ikole, Omuo, Oye)"
+      },
+      {
+        "name": "Ilejemeje",
+        "description": "Ilejemeje (Ilejemeje, Iye, Omuo, Oye)"
+      },
+      {
+        "name": "Irepodun/Ifelodun",
+        "description": "Irepodun/Ifelodun (Irepodun, Ifelodun, Omuo, Oye)"
+      },
+      {
+        "name": "Ise/Orun",
+        "description": "Ise/Orun (Ise, Orun, Omuo, Oye)"
+      },
+      {
+        "name": "Moba",
+        "description": "Moba (Moba, Otun, Omuo, Oye)"
+      },
+      {
+        "name": "Oye",
+        "description": "Oye (Oye-Ekiti, Oye, Omuo, Ise)"
+      }
     ]
   },
   {
     "state": "Enugu",
-    "senatorial_districts": ["Enugu North", "Enugu East", "Enugu West"],
+    "senatorial_districts": [
+      "Enugu East",
+      "Enugu North",
+      "Enugu West"
+    ],
     "lgas": [
-      "Aninri",
-      "Awgu",
-      "Enugu-East",
-      "Enugu-North",
-      "Enugu-South",
-      "Ezeagu",
-      "Igbo-Etiti",
-      "Igbo-Eze-North",
-      "Igbo-Eze-South",
-      "Isi-Uzo",
-      "Nkanu-East",
-      "Nkanu-West",
-      "Nsukka",
-
-      "Oji-River",
-      "Udenu",
-      "Udi",
-      "Uzo-Uwani"
+      {
+        "name": "Aninri",
+        "description": "Aninri (Aninri Town, Ndeabor, Mpu, Oduma)"
+      },
+      {
+        "name": "Awgu",
+        "description": "Awgu (Awgu Town, Mgbowo, Mmaku, Owelli)"
+      },
+      {
+        "name": "Enugu-East",
+        "description": "Enugu-East (Enugu Town, Nkwo-Nike, Ugwogo, Mbuli-Njodo)"
+      },
+      {
+        "name": "Enugu-North",
+        "description": "Enugu-North (Enugu Town, Ogui, Asata, Independence Layout)"
+      },
+      {
+        "name": "Enugu-South",
+        "description": "Enugu-South (Enugu Town, Uwani, Achara Layout, Trans-Ekulu)"
+      },
+      {
+        "name": "Ezeagu",
+        "description": "Ezeagu (Ezeagu Town, Aguobu-Owa, Umana, Oghe)"
+      },
+      {
+        "name": "Igbo-Etiti",
+        "description": "Igbo-Etiti (Igbo-Etiti Town, Ogbede, Umumba, Okpuje)"
+      },
+      {
+        "name": "Igbo-Eze-North",
+        "description": "Igbo-Eze-North (Igbo-Eze-North Town, Iheaka, Ihe, Orba)"
+      },
+      {
+        "name": "Igbo-Eze-South",
+        "description": "Igbo-Eze-South (Igbo-Eze-South Town, Iheaka, Ihe, Orba)"
+      },
+      {
+        "name": "Isi-Uzo",
+        "description": "Isi-Uzo (Isi-Uzo Town, Ikem, Eha-Amufu, Obe)"
+      },
+      {
+        "name": "Nkanu-East",
+        "description": "Nkanu-East (Nkanu-East Town, Amagunze, Nara, Akpugo)"
+      },
+      {
+        "name": "Nkanu-West",
+        "description": "Nkanu-West (Nkanu-West Town, Agbani, Ozalla, Akegbe)"
+      },
+      {
+        "name": "Nsukka",
+        "description": "Nsukka (Nsukka Town, Obollo-Afor, Orba, Opi)"
+      },
+      {
+        "name": "Oji-River",
+        "description": "Oji-River (Oji-River Town, Ugwuoba, Inyi, Awlaw)"
+      },
+      {
+        "name": "Udenu",
+        "description": "Udenu (Udenu Town, Obollo-Afor, Orba, Adani)"
+      },
+      {
+        "name": "Udi",
+        "description": "Udi (Udi Town, Ozalla, Ogbede, Abia)"
+      },
+      {
+        "name": "Uzo-Uwani",
+        "description": "Uzo-Uwani (Uzo-Uwani Town, Adani, Umulokpa, Olo)"
+      }
     ]
   },
   {
     "state": "Federal Capital Territory",
-    "senatorial_districts": ["Federal Capital Territory"],
-    "lgas": ["Abaji", "Abuja Municipal Area Council","Bwari", "Gwagwalada", "Kuje",  "Kwali"]
+    "senatorial_districts": [
+      "Federal Capital Territory"
+    ],
+    "lgas": [
+      {
+        "name": "Abaji",
+        "description": "Abaji (Abaji Town, Agyana, Bago, Dapala)"
+      },
+      {
+        "name": "Abuja Municipal Area Council",
+        "description": "Abuja Municipal Area Council (Garki, Wuse, Maitama, Asokoro)"
+      },
+      {
+        "name": "Bwari",
+        "description": "Bwari (Bwari Town, Suleja, Kubwa, Dutse)"
+      },
+      {
+        "name": "Gwagwalada",
+        "description": "Gwagwalada (Gwagwalada Town, Ibwa, Paiko, Dobi)"
+      },
+      {
+        "name": "Kuje",
+        "description": "Kuje (Kuje Town, Rubochi, Kwali, Gaube)"
+      },
+      {
+        "name": "Kwali",
+        "description": "Kwali (Kwali Town, Yangoji, Pai, Kilankwa)"
+      }
+    ]
   },
   {
     "state": "Gombe",
-    "senatorial_districts": ["Gombe Central", "Gombe North", "Gombe South"],
+    "senatorial_districts": [
+      "Gombe Central",
+      "Gombe North",
+      "Gombe South"
+    ],
     "lgas": [
-      "Akko",
-      "Balanga",
-      "Billiri",
-      "Dukku",
-      "Funakaye",
-      "Gombe",
-      "Kaltungo",
-      "Kwami",
-      "Nafada/Bajoga",
-      "Shomgom",
-      "Yamaltu/Deba"
+      {
+        "name": "Akko",
+        "description": "Akko (Akko Town, Kumo, Pindiga, Amada)"
+      },
+      {
+        "name": "Balanga",
+        "description": "Balanga (Balanga Town, Bambam, Tal, Malam)"
+      },
+      {
+        "name": "Billiri",
+        "description": "Billiri (Billiri Town, Tal, Bambam, Kaltungo)"
+      },
+      {
+        "name": "Dukku",
+        "description": "Dukku (Dukku Town, Malala, Wawa, Zange)"
+      },
+      {
+        "name": "Funakaye",
+        "description": "Funakaye (Funakaye Town, Tongo, Bajoga, Ashaka)"
+      },
+      {
+        "name": "Gombe",
+        "description": "Gombe (Gombe Town, GRA, Pantami, Tunfure)"
+      },
+      {
+        "name": "Kaltungo",
+        "description": "Kaltungo (Kaltungo Town, Tal, Billiri, Shongom)"
+      },
+      {
+        "name": "Kwami",
+        "description": "Kwami (Kwami Town, Doho, Malleri, Ture)"
+      },
+      {
+        "name": "Nafada",
+        "description": "Nafada (Nafada Town, Birnin Bolewa, Barwo, Kumo)"
+      },
+      {
+        "name": "Shongom",
+        "description": "Shongom (Shongom Town, Boh, Degri, Malam)"
+      },
+      {
+        "name": "Yamaltu/Deba",
+        "description": "Yamaltu/Deba (Yamaltu, Deba, Kaltungo, Funakaye)"
+      }
     ]
   },
   {
     "state": "Imo",
-    "senatorial_districts": ["Imo East", "Imo North", "Imo West"],
+    "senatorial_districts": [
+      "Imo East",
+      "Imo North",
+      "Imo West"
+    ],
     "lgas": [
-      "Aboh-Mbaise",
-      "Ahiazu-Mbaise",
-
-      "Ehime-Mbano",
-
-      "Ezinihitte",
-
-      "Ideato-North",
-      "Ideato-South",
-      "Ihitte/Uboma",
-      "Ikeduru",
-      "Isiala-Mbano",
-      "Isu",
-      "Mbaitoli",
-
-      "Ngor-Okpala",
-      "Njaba",
-      "Nkwerre",
-      "Nwangele",
-      "Obowo",
-      "Oguta",
-      "Ohaji-Egbema",
-      "Okigwe",
-      "Onuimo",
-      "Orlu",
-
-      "Orsu",
-      "Oru-East",
-      "Oru-West",
-      "Owerri-Municipal",
-      "Owerri-North",
-      "Owerri-West",
-
-      "Unuimo"
+      {
+        "name": "Aboh-Mbaise",
+        "description": "Aboh-Mbaise (Aboh-Mbaise Town, Oke-Uratta, Nguru, Obi)"
+      },
+      {
+        "name": "Ahiazu-Mbaise",
+        "description": "Ahiazu-Mbaise (Ahiazu-Mbaise Town, Ahiara, Ezinihitte, Mbaise)"
+      },
+      {
+        "name": "Ehime-Mbano",
+        "description": "Ehime-Mbano (Ehime-Mbano Town, Umueze, Okigwe, Mbano)"
+      },
+      {
+        "name": "Ezinihitte",
+        "description": "Ezinihitte (Ezinihitte Town, Okwe, Mbaise, Umuokanne)"
+      },
+      {
+        "name": "Ideato-North",
+        "description": "Ideato-North (Ideato-North Town, Arondizuogu, Urualla, Isiekenesi)"
+      },
+      {
+        "name": "Ideato-South",
+        "description": "Ideato-South (Ideato-South Town, Dikenafai, Umuobom, Ndiakwu)"
+      },
+      {
+        "name": "Ihitte/Uboma",
+        "description": "Ihitte/Uboma (Ihitte/Uboma Town, Okigwe, Mbano, Isu)"
+      },
+      {
+        "name": "Ikeduru",
+        "description": "Ikeduru (Ikeduru Town, Iho, Amakohia, Ife)"
+      },
+      {
+        "name": "Isiala-Mbano",
+        "description": "Isiala-Mbano (Isiala-Mbano Town, Okigwe, Mbano, Ezinihitte)"
+      },
+      {
+        "name": "Isu",
+        "description": "Isu (Isu Town, Okigwe, Mbano, Isiala)"
+      },
+      {
+        "name": "Mbaitoli",
+        "description": "Mbaitoli (Mbaitoli Town, Afam, Okigwe, Ikeduru)"
+      },
+      {
+        "name": "Ngor-Okpala",
+        "description": "Ngor-Okpala (Ngor-Okpala Town, Owerri, Mbaise, Umuokanne)"
+      },
+      {
+        "name": "Njaba",
+        "description": "Njaba (Njaba Town, Okigwe, Mbano, Isu)"
+      },
+      {
+        "name": "Nkwerre",
+        "description": "Nkwerre (Nkwerre Town, Okigwe, Mbano, Isiala)"
+      },
+      {
+        "name": "Nwangele",
+        "description": "Nwangele (Nwangele Town, Okigwe, Mbano, Isu)"
+      },
+      {
+        "name": "Obowo",
+        "description": "Obowo (Obowo Town, Okigwe, Mbano, Isiala)"
+      },
+      {
+        "name": "Oguta",
+        "description": "Oguta (Oguta Town, Okigwe, Mbano, Isu)"
+      },
+      {
+        "name": "Ohaji-Egbema",
+        "description": "Ohaji-Egbema (Ohaji-Egbema Town, Owerri, Mbaise, Umuokanne)"
+      },
+      {
+        "name": "Okigwe",
+        "description": "Okigwe (Okigwe Town, Mbano, Isu, Ihitte)"
+      },
+      {
+        "name": "Onuimo",
+        "description": "Onuimo (Onuimo Town, Okigwe, Mbano, Isiala)"
+      },
+      {
+        "name": "Orlu",
+        "description": "Orlu (Orlu Town, Okigwe, Mbano, Isu)"
+      },
+      {
+        "name": "Orsu",
+        "description": "Orsu (Orsu Town, Okigwe, Mbano, Isu)"
+      },
+      {
+        "name": "Oru-East",
+        "description": "Oru-East (Oru-East Town, Okigwe, Mbano, Isiala)"
+      },
+      {
+        "name": "Oru-West",
+        "description": "Oru-West (Oru-West Town, Okigwe, Mbano, Isu)"
+      },
+      {
+        "name": "Owerri-Municipal",
+        "description": "Owerri-Municipal (Owerri City Center, World Bank Housing Estate, New Owerri, Egbeada)"
+      },
+      {
+        "name": "Owerri-North",
+        "description": "Owerri-North (Owerri Town, Okigwe, Mbano, Isu)"
+      },
+      {
+        "name": "Owerri-West",
+        "description": "Owerri-West (Owerri Town, Okigwe, Mbano, Isiala)"
+      },
+      {
+        "name": "Unuimo",
+        "description": "Unuimo (Unuimo Town, Okigwe, Mbano, Isu)"
+      }
     ]
   },
   {
     "state": "Jigawa",
     "senatorial_districts": [
+      "Jigawa North - East",
       "Jigawa North - West",
-      "Jigawa North – East",
-      "Jigawa South – West"
+      "Jigawa South - West"
     ],
     "lgas": [
-      "Auyo",
-      "Babura",
-      "Biriniwa",
-      "Birnin-Kudu",
-      "Bosuwa",
-      "Buji",
-      "Dutse",
-      "Gagarawa",
-      "Garki",
-      "Gumel",
-      "Guri",
-      "Gwaram",
-      "Gwiwa",
-      "Hadejia",
-      "Jahun",
-      "Kafin-Hausa",
-      "Kaugama",
-      "Kazaure",
-      "Kir Kasamma",
-      "Kiyawa",
-      "Maigatari",
-      "Malam MadOri",
-      "Miga",
-      "Ringim",
-      "Roni",
-      "Sule Tankarkar",
-      "Taura",
-      "Yankwashi"
-    ]
-  },
-  {
-    "state": "Kebbi",
-    "senatorial_districts": ["Kebbi Central", "Kebbi North", "Kebbi South"],
-    "lgas": [
-      " Aleiro",
-      "Arewa",
-      "Argungu",
-      "Augie",
-      "Bagudo",
-      "Birnin Kebbi",
-      "Bunza",
-      "Dandi",
-      "Fakai",
-      "Gwandu",
-      "Jega",
-      "Kalgo",
-      "Koko/Besse",
-      "Maiyama",
-      "Ngaski",
-      "Sakaba",
-      "Shanga",
-      "Suru",
-      "Danko-Wasagu",
-      "Yauri",
-      "Zuru"
+      {
+        "name": "Auyo",
+        "description": "Auyo (Auyo Town, Kaffi, Gamayin, Auyakayi)"
+      },
+      {
+        "name": "Babura",
+        "description": "Babura (Babura Town, Gasa, Kanya, Sarkin)"
+      },
+      {
+        "name": "Biriniwa",
+        "description": "Biriniwa (Biriniwa Town, Baturiya, Gwaram, Jaji)"
+      },
+      {
+        "name": "Birnin-Kudu",
+        "description": "Birnin-Kudu (Birnin-Kudu Town, Kiyawa, Kafin, Buji)"
+      },
+      {
+        "name": "Buji",
+        "description": "Buji (Buji Town, Gwaram, Jigawa, Kiyawa)"
+      },
+      {
+        "name": "Dutse",
+        "description": "Dutse (Dutse Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Gagarawa",
+        "description": "Gagarawa (Gagarawa Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Garki",
+        "description": "Garki (Garki Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Gumel",
+        "description": "Gumel (Gumel Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Guri",
+        "description": "Guri (Guri Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Gwaram",
+        "description": "Gwaram (Gwaram Town, Kiyawa, Birnin-Kudu, Dutse)"
+      },
+      {
+        "name": "Gwiwa",
+        "description": "Gwiwa (Gwiwa Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Hadejia",
+        "description": "Hadejia (Hadejia Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Jahun",
+        "description": "Jahun (Jahun Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Kafin-Hausa",
+        "description": "Kafin-Hausa (Kafin-Hausa Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Kaugama",
+        "description": "Kaugama (Kaugama Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Kazaure",
+        "description": "Kazaure (Kazaure Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Kir Kasamma",
+        "description": "Kir Kasamma (Kir Kasamma Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Kiyawa",
+        "description": "Kiyawa (Kiyawa Town, Gwaram, Birnin-Kudu, Dutse)"
+      },
+      {
+        "name": "Maigatari",
+        "description": "Maigatari (Maigatari Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Malam Madori",
+        "description": "Malam Madori (Malam Madori Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Miga",
+        "description": "Miga (Miga Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Ringim",
+        "description": "Ringim (Ringim Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Roni",
+        "description": "Roni (Roni Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Sule Tankarkar",
+        "description": "Sule Tankarkar (Sule Tankarkar Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Taura",
+        "description": "Taura (Taura Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      },
+      {
+        "name": "Yankwashi",
+        "description": "Yankwashi (Yankwashi Town, Kiyawa, Gwaram, Birnin-Kudu)"
+      }
     ]
   },
   {
     "state": "Kaduna",
-    "senatorial_districts": ["Kaduna Central", "Kaduna North", "Kaduna South"],
-    "lgas": [
-      "Birnin Gwari",
-      "Chikun",
-      "Giwa",
-      "Igabi",
-      "Ikara",
-      "Jaba",
-      "Jema'a",
-      "Kachia",
+    "senatorial_districts": [
+      "Kaduna Central",
       "Kaduna North",
-      "Kaduna South",
-      "Kagarko",
-      "Kajuru",
-      "Kaura",
-      "Kauru",
-      "Kubau",
-      "Kudan",
-      "Lere",
-      "Makarfi",
-      "Sabon Gari",
-      "Sanga",
-      "Soba",
-      "Zangon Kataf",
-      "Zaria"
+      "Kaduna South"
+    ],
+    "lgas": [
+      {
+        "name": "Birnin Gwari",
+        "description": "Birnin Gwari (Birnin Gwari Town, Maganda, Randagi, Unguwar)"
+      },
+      {
+        "name": "Chikun",
+        "description": "Chikun (Chikun Town, Kujama, Gonin-Gora, Gada-biyu)"
+      },
+      {
+        "name": "Giwa",
+        "description": "Giwa (Giwa Town, Kidandan, Shika, Galadimawa)"
+      },
+      {
+        "name": "Igabi",
+        "description": "Igabi (Igabi Town, Rigachikun, Rigasa, Turunku)"
+      },
+      {
+        "name": "Ikara",
+        "description": "Ikara (Ikara Town, Pambegua, Kubau, Soba)"
+      },
+      {
+        "name": "Jaba",
+        "description": "Jaba (Jaba Town, Kwoi, Nok, Fari)"
+      },
+      {
+        "name": "Jema'a",
+        "description": "Jema'a (Jema'a Town, Kafanchan, Manchok, Atuku)"
+      },
+      {
+        "name": "Kachia",
+        "description": "Kachia (Kachia Town, Adara, Kachia Barracks, Agom)"
+      },
+      {
+        "name": "Kaduna North",
+        "description": "Kaduna North (Kaduna City Centre, Unguwar Rimi, Badarawa, Kawo)"
+      },
+      {
+        "name": "Kaduna South",
+        "description": "Kaduna South (Makera, Barnawa, Tudun Wada, Kakuri)"
+      },
+      {
+        "name": "Kagarko",
+        "description": "Kagarko (Kagarko Town, Kachia, Jema'a, Kafanchan)"
+      },
+      {
+        "name": "Kajuru",
+        "description": "Kajuru (Kajuru Town, Kachia, Jema'a, Kafanchan)"
+      },
+      {
+        "name": "Kaura",
+        "description": "Kaura (Kaura Town, Kachia, Jema'a, Kafanchan)"
+      },
+      {
+        "name": "Kauru",
+        "description": "Kauru (Kauru Town, Kachia, Jema'a, Kafanchan)"
+      },
+      {
+        "name": "Kubau",
+        "description": "Kubau (Kubau Town, Kachia, Jema'a, Kafanchan)"
+      },
+      {
+        "name": "Kudan",
+        "description": "Kudan (Kudan Town, Hunkuyi, Kachia, Jema'a)"
+      },
+      {
+        "name": "Lere",
+        "description": "Lere (Lere Town, Kachia, Jema'a, Kafanchan)"
+      },
+      {
+        "name": "Makarfi",
+        "description": "Makarfi (Makarfi Town, Kachia, Jema'a, Kafanchan)"
+      },
+      {
+        "name": "Sabon Gari",
+        "description": "Sabon Gari (Sabon Gari Town, Zaria, Kachia, Jema'a)"
+      },
+      {
+        "name": "Sanga",
+        "description": "Sanga (Sanga Town, Kachia, Jema'a, Kafanchan)"
+      },
+      {
+        "name": "Soba",
+        "description": "Soba (Soba Town, Kachia, Jema'a, Kafanchan)"
+      },
+      {
+        "name": "Zangon Kataf",
+        "description": "Zangon Kataf (Zangon Kataf Town, Kachia, Jema'a, Kafanchan)"
+      },
+      {
+        "name": "Zaria",
+        "description": "Zaria (Zaria City Centre, Kofar Kuyambana, Samaru, Kongo)"
+      }
     ]
   },
   {
     "state": "Kano",
-    "senatorial_districts": ["Kano South", "Kano Central", "Kano North"],
+    "senatorial_districts": [
+      "Kano Central",
+      "Kano North",
+      "Kano South"
+    ],
     "lgas": [
-      "Ajingi",
-      "Albasu",
-      "Bagwai",
-      "Bebeji",
-      "Bichi",
-      "Bunkure",
-      "Dala",
-      "Dambatta",
-      "Dawakin-Kudu",
-      "Dawakin-Tofa",
-      "Doguwa",
-      "Fagge",
-      "Gabasawa",
-      "Garko",
-      "Garun-Mallam",
-      "Gaya",
-      "Gezawa",
-      "Gwale",
-      "Gwarzo",
-      "Kabo",
-      "Kano-Municipal",
-      "Karaye",
-      "Kibiya",
-      "Kiru",
-      "Kumbotso",
-      "Kunchi",
-      "Kura",
-      "Madobi",
-      "Makoda",
-      "Minjibir",
-      "Nasarawa",
-      "Rano",
-      "Rimin-Gado",
-      "Rogo",
-      "Shanono",
-      "Sumaila",
-      "Takai",
-      "Tarauni",
-      "Tofa",
-      "Tsanyawa",
-      "Tudun-Wada",
-      "Ungogo",
-      "Warawa",
-      "Wudil"
-    ]
-  },
-  {
-    "state": "Kogi",
-    "senatorial_districts": ["Kogi Central", "Kogi East", "Kogi West"],
-    "lgas": [
-      "Adavi",
-      "Ajaokuta",
-      "Ankpa",
-      "Bassa",
-      "Dekina",
-      "Ibaji",
-      "Idah",
-      "Igalamela Odulo",
-      "Ijumu",
-      "Kabba/Bunu",
-      "Kogi",
-      "Lokoja",
-      "Mopa Muro",
-    
-      "Ofu",
-      "Ogori/Magongo",
-      "Okehi",
-      "Okene",
-      "Olamaboro",
-      "Omala",
-      
-      "Yagba-East",
-      "Yagba-West"
+      {
+        "name": "Ajingi",
+        "description": "Ajingi (Ajingi Town, Bebeji, Gaya, Wudil)"
+      },
+      {
+        "name": "Albasu",
+        "description": "Albasu (Albasu Town, Bebeji, Gaya, Wudil)"
+      },
+      {
+        "name": "Bagwai",
+        "description": "Bagwai (Bagwai Town, Bebeji, Gaya, Wudil)"
+      },
+      {
+        "name": "Bebeji",
+        "description": "Bebeji (Bebeji Town, Gaya, Wudil, Kano)"
+      },
+      {
+        "name": "Bichi",
+        "description": "Bichi (Bichi Town, Dawakin-Tofa, Danbatta, Wudil)"
+      },
+      {
+        "name": "Bunkure",
+        "description": "Bunkure (Bunkure Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Dala",
+        "description": "Dala (Dala Town, Kano Municipal, Fagge, Gwale)"
+      },
+      {
+        "name": "Dambatta",
+        "description": "Dambatta (Dambatta Town, Makoda, Minjibir, Kano)"
+      },
+      {
+        "name": "Dawakin-Kudu",
+        "description": "Dawakin-Kudu (Dawakin-Kudu Town, Bebeji, Kano, Wudil)"
+      },
+      {
+        "name": "Dawakin-Tofa",
+        "description": "Dawakin-Tofa (Dawakin-Tofa Town, Bichi, Kano, Wudil)"
+      },
+      {
+        "name": "Doguwa",
+        "description": "Doguwa (Doguwa Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Fagge",
+        "description": "Fagge (Fagge Town, Kano Municipal, Dala, Gwale)"
+      },
+      {
+        "name": "Gabasawa",
+        "description": "Gabasawa (Gabasawa Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Garko",
+        "description": "Garko (Garko Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Garun-Mallam",
+        "description": "Garun-Mallam (Garun-Mallam Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Gaya",
+        "description": "Gaya (Gaya Town, Wudil, Bebeji, Kano)"
+      },
+      {
+        "name": "Gezawa",
+        "description": "Gezawa (Gezawa Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Gwale",
+        "description": "Gwale (Gwale Town, Kano Municipal, Dala, Fagge)"
+      },
+      {
+        "name": "Gwarzo",
+        "description": "Gwarzo (Gwarzo Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Kabo",
+        "description": "Kabo (Kabo Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Kano-Municipal",
+        "description": "Kano-Municipal (Kano City Centre, Sabon-Gari, Kofar Kudu, Fagge)"
+      },
+      {
+        "name": "Karaye",
+        "description": "Karaye (Karaye Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Kibiya",
+        "description": "Kibiya (Kibiya Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Kiru",
+        "description": "Kiru (Kiru Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Kumbotso",
+        "description": "Kumbotso (Kumbotso Town, Kano Municipal, Ungogo, Gwale)"
+      },
+      {
+        "name": "Kunchi",
+        "description": "Kunchi (Kunchi Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Kura",
+        "description": "Kura (Kura Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Madobi",
+        "description": "Madobi (Madobi Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Makoda",
+        "description": "Makoda (Makoda Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Minjibir",
+        "description": "Minjibir (Minjibir Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Nasarawa",
+        "description": "Nasarawa (Nasarawa Town, Kano Municipal, Fagge, Gwale)"
+      },
+      {
+        "name": "Rano",
+        "description": "Rano (Rano Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Rimin-Gado",
+        "description": "Rimin-Gado (Rimin-Gado Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Rogo",
+        "description": "Rogo (Rogo Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Shanono",
+        "description": "Shanono (Shanono Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Sumaila",
+        "description": "Sumaila (Sumaila Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Takai",
+        "description": "Takai (Takai Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Tarauni",
+        "description": "Tarauni (Tarauni Town, Kano Municipal, Ungogo, Fagge)"
+      },
+      {
+        "name": "Tofa",
+        "description": "Tofa (Tofa Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Tsanyawa",
+        "description": "Tsanyawa (Tsanyawa Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Tudun-Wada",
+        "description": "Tudun-Wada (Tudun-Wada Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Ungogo",
+        "description": "Ungogo (Ungogo Town, Kano Municipal, Kumbotso, Tarauni)"
+      },
+      {
+        "name": "Warawa",
+        "description": "Warawa (Warawa Town, Kano, Wudil, Gaya)"
+      },
+      {
+        "name": "Wudil",
+        "description": "Wudil (Wudil Town, Gaya, Bebeji, Kano)"
+      }
     ]
   },
   {
@@ -646,280 +1861,1106 @@
       "Katsina South"
     ],
     "lgas": [
-      "Bakori",
-      "Batagarawa",
-      "Batsari",
-      "Baure",
-      "Bindawa",
-      "Charanchi",
-      "Dan-Musa",
-      "Dandume",
-      "Danja",
-      "Daura",
-      "Dutsi",
-      "Dutsin Ma",
-      "Faskari",
-      "Funtua",
-      "Ingawa",
-      "Jibia",
-      "Kafur",
-      "Kaita",
-      "Kankara",
-      "Kankia",
-      "Katsina",
-      "Kurfi",
-      "Kusada",
-      "Mai'Adua",
-      "Malumfashi",
-      "Mani",
-      "Mashi",
-      "Matazu",
-      "Musawa",
-      "Rimi",
-      "Sabuwa",
-      "Safana",
-      "Sandamu",
-      "Zango"
+      {
+        "name": "Bakori",
+        "description": "Bakori (Bakori Town, Danja, Kankara, Funtua)"
+      },
+      {
+        "name": "Batagarawa",
+        "description": "Batagarawa (Batagarawa Town, Katsina City, Dutsin-Ma, Kaita)"
+      },
+      {
+        "name": "Batsari",
+        "description": "Batsari (Batsari Town, Katsina City, Jibia, Safana)"
+      },
+      {
+        "name": "Baure",
+        "description": "Baure (Baure Town, Zango, Daura, Sandamu)"
+      },
+      {
+        "name": "Bindawa",
+        "description": "Bindawa (Bindawa Town, Daura, Sandamu, Zango)"
+      },
+      {
+        "name": "Charanchi",
+        "description": "Charanchi (Charanchi Town, Kankia, Rimi, Ingawa)"
+      },
+      {
+        "name": "Dan-Musa",
+        "description": "Dan-Musa (Dan-Musa Town, Bakori, Danja, Kankara)"
+      },
+      {
+        "name": "Dandume",
+        "description": "Dandume (Dandume Town, Funtua, Bakori, Kankara)"
+      },
+      {
+        "name": "Danja",
+        "description": "Danja (Danja Town, Funtua, Bakori, Kankara)"
+      },
+      {
+        "name": "Daura",
+        "description": "Daura (Daura Town, Sandamu, Zango, Baure)"
+      },
+      {
+        "name": "Dutsi",
+        "description": "Dutsi (Dutsi Town, Bindawa, Daura, Sandamu)"
+      },
+      {
+        "name": "Dutsin-Ma",
+        "description": "Dutsin-Ma (Dutsin-Ma Town, Kurfi, Charanchi, Kaita)"
+      },
+      {
+        "name": "Faskari",
+        "description": "Faskari (Faskari Town, Funtua, Bakori, Danja)"
+      },
+      {
+        "name": "Funtua",
+        "description": "Funtua (Funtua Town, Bakori, Danja, Dandume)"
+      },
+      {
+        "name": "Ingawa",
+        "description": "Ingawa (Ingawa Town, Kankia, Charanchi, Rimi)"
+      },
+      {
+        "name": "Jibia",
+        "description": "Jibia (Jibia Town, Katsina City, Batagarawa, Batsari)"
+      },
+      {
+        "name": "Kafur",
+        "description": "Kafur (Kafur Town, Funtua, Bakori, Kankara)"
+      },
+      {
+        "name": "Kaita",
+        "description": "Kaita (Kaita Town, Katsina City, Batagarawa, Dutsin-Ma)"
+      },
+      {
+        "name": "Kankara",
+        "description": "Kankara (Kankara Town, Danja, Funtua, Bakori)"
+      },
+      {
+        "name": "Kankia",
+        "description": "Kankia (Kankia Town, Ingawa, Charanchi, Rimi)"
+      },
+      {
+        "name": "Katsina",
+        "description": "Katsina (Katsina City Centre, Dutsin-Ma, Kaita, Jibia)"
+      },
+      {
+        "name": "Kurfi",
+        "description": "Kurfi (Kurfi Town, Dutsin-Ma, Charanchi, Ingawa)"
+      },
+      {
+        "name": "Kusada",
+        "description": "Kusada (Kusada Town, Daura, Sandamu, Zango)"
+      },
+      {
+        "name": "Mai'Adua",
+        "description": "Mai'Adua (Mai'Adua Town, Daura, Sandamu, Zango)"
+      },
+      {
+        "name": "Malumfashi",
+        "description": "Malumfashi (Malumfashi Town, Funtua, Kankara, Musawa)"
+      },
+      {
+        "name": "Mani",
+        "description": "Mani (Mani Town, Dutsin-Ma, Bindawa, Charanchi)"
+      },
+      {
+        "name": "Mashi",
+        "description": "Mashi (Mashi Town, Daura, Sandamu, Zango)"
+      },
+      {
+        "name": "Matazu",
+        "description": "Matazu (Matazu Town, Musawa, Malumfashi, Kankara)"
+      },
+      {
+        "name": "Musawa",
+        "description": "Musawa (Musawa Town, Matazu, Malumfashi, Kankara)"
+      },
+      {
+        "name": "Rimi",
+        "description": "Rimi (Rimi Town, Charanchi, Ingawa, Kankia)"
+      },
+      {
+        "name": "Sabuwa",
+        "description": "Sabuwa (Sabuwa Town, Funtua, Dandume, Kankara)"
+      },
+      {
+        "name": "Safana",
+        "description": "Safana (Safana Town, Batsari, Jibia, Katsina)"
+      },
+      {
+        "name": "Sandamu",
+        "description": "Sandamu (Sandamu Town, Daura, Baure, Zango)"
+      },
+      {
+        "name": "Zango",
+        "description": "Zango (Zango Town, Daura, Baure, Sandamu)"
+      }
+    ]
+  },
+  {
+    "state": "Kebbi",
+    "senatorial_districts": [
+      "Kebbi Central",
+      "Kebbi North",
+      "Kebbi South"
+    ],
+    "lgas": [
+      {
+        "name": "Aleiro",
+        "description": "Aleiro (Aleiro Town, Argungu, Bunza, Koko/Besse)"
+      },
+      {
+        "name": "Arewa Dandi",
+        "description": "Arewa Dandi (Arewa Dandi Town, Arewa, Dandi, Koko/Besse)"
+      },
+      {
+        "name": "Argungu",
+        "description": "Argungu (Argungu Town, Aleiro, Birnin Kebbi, Bunza)"
+      },
+      {
+        "name": "Augie",
+        "description": "Augie (Augie Town, Argungu, Birnin Kebbi, Jega)"
+      },
+      {
+        "name": "Bagudo",
+        "description": "Bagudo (Bagudo Town, Suru, Koko/Besse, Bunza)"
+      },
+      {
+        "name": "Birnin Kebbi",
+        "description": "Birnin Kebbi (Birnin Kebbi Town, Gwandu, Aleiro, Kalgo)"
+      },
+      {
+        "name": "Bunza",
+        "description": "Bunza (Bunza Town, Koko/Besse, Suru, Birnin Kebbi)"
+      },
+      {
+        "name": "Dandi",
+        "description": "Dandi (Dandi Town, Arewa Dandi, Koko/Besse, Birnin Kebbi)"
+      },
+      {
+        "name": "Danko-Wasagu",
+        "description": "Danko-Wasagu (Danko-Wasagu Town, Sakaba, Zuru, Fakai)"
+      },
+      {
+        "name": "Fakai",
+        "description": "Fakai (Fakai Town, Danko-Wasagu, Sakaba, Zuru)"
+      },
+      {
+        "name": "Gwandu",
+        "description": "Gwandu (Gwandu Town, Birnin Kebbi, Kalgo, Aliero)"
+      },
+      {
+        "name": "Jega",
+        "description": "Jega (Jega Town, Augie, Argungu, Birnin Kebbi)"
+      },
+      {
+        "name": "Kalgo",
+        "description": "Kalgo (Kalgo Town, Gwandu, Birnin Kebbi, Koko/Besse)"
+      },
+      {
+        "name": "Koko/Besse",
+        "description": "Koko/Besse (Koko/Besse Town, Bunza, Suru, Maiyama)"
+      },
+      {
+        "name": "Maiyama",
+        "description": "Maiyama (Maiyama Town, Koko/Besse, Suru, Arewa)"
+      },
+      {
+        "name": "Ngaski",
+        "description": "Ngaski (Ngaski Town, Sakaba, Danko-Wasagu, Zuru)"
+      },
+      {
+        "name": "Sakaba",
+        "description": "Sakaba (Sakaba Town, Danko-Wasagu, Fakai, Zuru)"
+      },
+      {
+        "name": "Shanga",
+        "description": "Shanga (Shanga Town, Yauri, Ngaski, Sakaba)"
+      },
+      {
+        "name": "Suru",
+        "description": "Suru (Suru Town, Koko/Besse, Bagudo, Bunza)"
+      },
+      {
+        "name": "Yauri",
+        "description": "Yauri (Yauri Town, Shanga, Ngaski, Sakaba)"
+      },
+      {
+        "name": "Zuru",
+        "description": "Zuru (Zuru Town, Danko-Wasagu, Fakai, Sakaba)"
+      }
+    ]
+  },
+  {
+    "state": "Kogi",
+    "senatorial_districts": [
+      "Kogi Central",
+      "Kogi East",
+      "Kogi West"
+    ],
+    "lgas": [
+      {
+        "name": "Adavi",
+        "description": "Adavi (Adavi Town, Okene, Okehi, Eika)"
+      },
+      {
+        "name": "Ajaokuta",
+        "description": "Ajaokuta (Ajaokuta Town, Adogo, Geregu, Itobe)"
+      },
+      {
+        "name": "Ankpa",
+        "description": "Ankpa (Ankpa Town, Enjema, Ochadamu, Abejukolo)"
+      },
+      {
+        "name": "Bassa",
+        "description": "Bassa (Bassa Town, Gbogobiri, Kpata, Fadan)"
+      },
+      {
+        "name": "Dekina",
+        "description": "Dekina (Dekina Town, Anyigba, Odu, Egume)"
+      },
+      {
+        "name": "Ibaji",
+        "description": "Ibaji (Ibaji Town, Onyedega, Odo-Oju, Ugwolawo)"
+      },
+      {
+        "name": "Idah",
+        "description": "Idah (Idah Town, Adumu, Edeke, Ofante)"
+      },
+      {
+        "name": "Igalamela Odolu",
+        "description": "Igalamela Odolu (Igalamela Odolu Town, Ajaka, Odolu, Adumu)"
+      },
+      {
+        "name": "Ijumu",
+        "description": "Ijumu (Ijumu Town, Iyara, Isanlu, Ayetoro)"
+      },
+      {
+        "name": "Kabba/Bunu",
+        "description": "Kabba/Bunu (Kabba, Bunu, Odo-Ape, Egbeda)"
+      },
+      {
+        "name": "Kogi",
+        "description": "Kogi (Kogi Town, Koton-Karfe, Gegu-Beki, Ebe)"
+      },
+      {
+        "name": "Lokoja",
+        "description": "Lokoja (Lokoja Town, Adankolo, Felele, GRA)"
+      },
+      {
+        "name": "Mopa Muro",
+        "description": "Mopa Muro (Mopa Muro Town, Mopa, Odo-Ere, Ayetoro)"
+      },
+      {
+        "name": "Ofu",
+        "description": "Ofu (Ofu Town, Abejukolo, Imane, Odokoro)"
+      },
+      {
+        "name": "Ogori/Magongo",
+        "description": "Ogori/Magongo (Ogori, Magongo, Okehi, Eika)"
+      },
+      {
+        "name": "Okehi",
+        "description": "Okehi (Okehi Town, Eika, Oboroke, Osara)"
+      },
+      {
+        "name": "Okene",
+        "description": "Okene (Okene Town, Ogori, Adavi, Obehira)"
+      },
+      {
+        "name": "Olamaboro",
+        "description": "Olamaboro (Olamaboro Town, Okpo, Imane, Egume)"
+      },
+      {
+        "name": "Omala",
+        "description": "Omala (Omala Town, Abejukolo, Bagana, Imane)"
+      },
+      {
+        "name": "Yagba East",
+        "description": "Yagba East (Yagba East Town, Isanlu, Iyah, Odo-Ere)"
+      },
+      {
+        "name": "Yagba West",
+        "description": "Yagba West (Yagba West Town, Odo-Ere, Isanlu, Egbe)"
+      }
     ]
   },
   {
     "state": "Kwara",
-    "senatorial_districts": ["Kwara Central", "Kwara North", "Kwara South"],
+    "senatorial_districts": [
+      "Kwara Central",
+      "Kwara North",
+      "Kwara South"
+    ],
     "lgas": [
-      "Asa",
-      "Baruten",
-      "Edu",
-      "Ekiti",
-      "Ifelodun",
-      "Ilorin south",
-      "Ilorin west",
-      "Ilorin east",
-      "Irepodun",
-      "Isin",
-      "Kaiama",
-      "Moro",
-      "Offa",
-      "Oke ero",
-      "Oyun",
-      "Pategi"
+      {
+        "name": "Asa",
+        "description": "Asa (Asa Town, Afon, Ogbondoroko, Laduba)"
+      },
+      {
+        "name": "Baruten",
+        "description": "Baruten (Baruten Town, Kosubosu, Ilesha, Okuta)"
+      },
+      {
+        "name": "Edu",
+        "description": "Edu (Edu Town, Lafiagi, Tsonga, Bacita)"
+      },
+      {
+        "name": "Ekiti",
+        "description": "Ekiti (Ekiti Town, Aran-Orin, Oke-Agbo, Omu-Aran)"
+      },
+      {
+        "name": "Ifelodun",
+        "description": "Ifelodun (Ifelodun Town, Offa, Ijagbo, Erin-Ile)"
+      },
+      {
+        "name": "Ilorin East",
+        "description": "Ilorin East (Ilorin City, Oke-Oyi, Omu-Aran, Agbonda)"
+      },
+      {
+        "name": "Ilorin South",
+        "description": "Ilorin South (Ilorin City, Oke-Oyi, Omu-Aran, Agbonda)"
+      },
+      {
+        "name": "Ilorin West",
+        "description": "Ilorin West (Ilorin City Centre, Oke-Oyi, GRA, Agbonda)"
+      },
+      {
+        "name": "Irepodun",
+        "description": "Irepodun (Irepodun Town, Omu-Aran, Aran-Orin, Oke-Agbo)"
+      },
+      {
+        "name": "Isin",
+        "description": "Isin (Isin Town, Oke-Onigbin, Oyun, Oro-Ago)"
+      },
+      {
+        "name": "Kaiama",
+        "description": "Kaiama (Kaiama Town, Kemanji, Bani, Gwanara)"
+      },
+      {
+        "name": "Moro",
+        "description": "Moro (Moro Town, Bode-Saadu, Jebba, Oloru)"
+      },
+      {
+        "name": "Offa",
+        "description": "Offa (Offa Town, Ijagbo, Erin-Ile, Odo-Otin)"
+      },
+      {
+        "name": "Oke-Ero",
+        "description": "Oke-Ero (Oke-Ero Town, Omu-Aran, Aran-Orin, Oke-Agbo)"
+      },
+      {
+        "name": "Oyun",
+        "description": "Oyun (Oyun Town, Offa, Ijagbo, Erin-Ile)"
+      },
+      {
+        "name": "Patigi",
+        "description": "Patigi (Patigi Town, Lade, Kpada, Gbajibo)"
+      }
     ]
   },
   {
     "state": "Lagos",
-    "senatorial_districts": ["Lagos West", "Lagos Central", "Lagos East"],
+    "senatorial_districts": [
+      "Lagos Central",
+      "Lagos East",
+      "Lagos West"
+    ],
     "lgas": [
-      "Agege",
-      "Ajeromi-Ifelodun",
-      "Alimosho",
-      "Amuwo-Odofin",
-      "Apapa",
-      "Badagry",
-      "Epe",
-      "Eti-Osa",
-      "Ibeju-Lekki",
-      "Ifako-Ijaiye",
-      "Ikeja",
-      "Ikorodu",
-      "Kosofe",
-      "Lagos-Island",
-      "Lagos-Mainland",
-      "Mushin",
-      "Ojo",
-      "Oshodi-Isolo",
-      "Shomolu",
-      
-      "Surulere"
+      {
+        "name": "Agege",
+        "description": "Agege (Agege Town, Dopemu, Orile, Isale Odo)"
+      },
+      {
+        "name": "Ajeromi-Ifelodun",
+        "description": "Ajeromi-Ifelodun (Ajeromi-Ifelodun Town, Ajegunle, Tolu, Kirikiri)"
+      },
+      {
+        "name": "Alimosho",
+        "description": "Alimosho (Alimosho Town, Egbeda, Ikotun, Akowonjo)"
+      },
+      {
+        "name": "Amuwo-Odofin",
+        "description": "Amuwo-Odofin (Amuwo-Odofin Town, Festac Town, Mile 2, Oriade)"
+      },
+      {
+        "name": "Apapa",
+        "description": "Apapa (Apapa Town, Tin Can Island, Apapa Quays, Ijora)"
+      },
+      {
+        "name": "Badagry",
+        "description": "Badagry (Badagry Town, Seme, Gberefu, Ajara)"
+      },
+      {
+        "name": "Epe",
+        "description": "Epe (Epe Town, Lekki, Ibeju, Poka)"
+      },
+      {
+        "name": "Eti-Osa",
+        "description": "Eti-Osa (Eti-Osa Town, Ikoyi, Victoria Island, Lekki Phase 1)"
+      },
+      {
+        "name": "Ibeju-Lekki",
+        "description": "Ibeju-Lekki (Ibeju-Lekki Town, Lekki Free Trade Zone, Orimedu, Abijo)"
+      },
+      {
+        "name": "Ifako-Ijaiye",
+        "description": "Ifako-Ijaiye (Ifako-Ijaiye Town, Ogba, Agege, Bariga)"
+      },
+      {
+        "name": "Ikeja",
+        "description": "Ikeja (Ikeja Town, Allen Avenue, Alausa, Opebi)"
+      },
+      {
+        "name": "Ikorodu",
+        "description": "Ikorodu (Ikorodu Town, Agric, Igbogbo, Baiyeku)"
+      },
+      {
+        "name": "Kosofe",
+        "description": "Kosofe (Kosofe Town, Anthony, Ketu, Ogudu)"
+      },
+      {
+        "name": "Lagos-Island",
+        "description": "Lagos-Island (Lagos Island, Marina, Broad Street, Idumota)"
+      },
+      {
+        "name": "Lagos-Mainland",
+        "description": "Lagos-Mainland (Lagos Mainland, Ebute Metta, Yaba, Oyingbo)"
+      },
+      {
+        "name": "Mushin",
+        "description": "Mushin (Mushin Town, Odi-Olowo, Idi-Araba, Alakara)"
+      },
+      {
+        "name": "Ojo",
+        "description": "Ojo (Ojo Town, Alaba, Iba, Okokomaiko)"
+      },
+      {
+        "name": "Oshodi-Isolo",
+        "description": "Oshodi-Isolo (Oshodi Town, Isolo, Mafoluku, Sogunle)"
+      },
+      {
+        "name": "Shomolu",
+        "description": "Shomolu (Shomolu Town, Bariga, Akoka, Fadeyi)"
+      },
+      {
+        "name": "Surulere",
+        "description": "Surulere (Surulere Town, Bode Thomas, Ojuelegba, Lawanson)"
+      }
     ]
   },
   {
-    "state": "Nassarawa",
+    "state": "Nasarawa",
     "senatorial_districts": [
-      "Nassarawa South",
-      "Nassarawa North",
-      "Nassarawa West"
+      "Nasarawa North",
+      "Nasarawa South",
+      "Nasarawa West"
     ],
     "lgas": [
-      "Akwanga",
-      "Awe",
-      "Doma",
-      "Karu",
-      "Keana",
-      "Keffi",
-      "Kokona",
-      "Lafia",
-      "Nassawara",
-      "Nassawara Eggon",
-      "Obi",
-      "Toto",
-      "Wambu"
+      {
+        "name": "Akwanga",
+        "description": "Akwanga (Akwanga Town, Gudi, Ningo, Tattara)"
+      },
+      {
+        "name": "Awe",
+        "description": "Awe (Awe Town, Kanje, Jangaru, Galle)"
+      },
+      {
+        "name": "Doma",
+        "description": "Doma (Doma Town, Riri, Agyaragu, Alizaga)"
+      },
+      {
+        "name": "Karu",
+        "description": "Karu (Karu Town, Masaka, New Karu, Ado)"
+      },
+      {
+        "name": "Keana",
+        "description": "Keana (Keana Town, Agaza, Aloshi, Odu)"
+      },
+      {
+        "name": "Keffi",
+        "description": "Keffi (Keffi Town, Angwan, Ado, Kofar)"
+      },
+      {
+        "name": "Kokona",
+        "description": "Kokona (Kokona Town, Garaku, Akwanga, Nasarawa)"
+      },
+      {
+        "name": "Lafia",
+        "description": "Lafia (Lafia Town, GRA, Tudun Gwandara, Amba)"
+      },
+      {
+        "name": "Nasarawa",
+        "description": "Nasarawa (Nasarawa Town, Loko, Wamba, Cocoa)"
+      },
+      {
+        "name": "Nasarawa Eggon",
+        "description": "Nasarawa Eggon (Nasarawa Eggon Town, Akwanga, Wuse, Wassa)"
+      },
+      {
+        "name": "Obi",
+        "description": "Obi (Obi Town, Daddere, Agyana, Riri)"
+      },
+      {
+        "name": "Toto",
+        "description": "Toto (Toto Town, Udege, Umaisha, Ugya)"
+      },
+      {
+        "name": "Wamba",
+        "description": "Wamba (Wamba Town, Akwanga, Kadarko, Yakwo)"
+      }
     ]
   },
   {
     "state": "Niger",
-    "senatorial_districts": ["Niger East", "Niger North", "Niger South"],
+    "senatorial_districts": [
+      "Niger East",
+      "Niger North",
+      "Niger South"
+    ],
     "lgas": [
-      "Agaie",
-      "Agwara",
-      "Bida",
-      "Borgu",
-      "Bosso",
-      "Chanchaga",
-      "Edati",
-      "Gbako",
-      "Gurara",
-      "Katcha",
-      "Kontagora",
-      "Lapai",
-      "Lavun",
-      "Magama",
-      "Mariga",
-      "Mashegu",
-      "Mokwa",
-      "Moya",
-      "Paikoro",
-      "Rafi",
-      "Rijau",
-      "Shiroro",
-      "Suleja",
-      "Tafa",
-      "Wushishi"
+      {
+        "name": "Agaie",
+        "description": "Agaie (Agaie Town, Ekobade, Bacita, Baro)"
+      },
+      {
+        "name": "Agwara",
+        "description": "Agwara (Agwara Town, Bangi, Kontagora, Magama)"
+      },
+      {
+        "name": "Bida",
+        "description": "Bida (Bida Town, Katcha, Doko, Suleja)"
+      },
+      {
+        "name": "Borgu",
+        "description": "Borgu (Borgu Town, New-Bussa, Babana, Wawa)"
+      },
+      {
+        "name": "Bosso",
+        "description": "Bosso (Bosso Town, Minna, GRA, Koro)"
+      },
+      {
+        "name": "Chanchaga",
+        "description": "Chanchaga (Chanchaga Town, Minna City Centre, Tunga, GRA)"
+      },
+      {
+        "name": "Edati",
+        "description": "Edati (Edati Town, Badeggi, Doko, Etsu)"
+      },
+      {
+        "name": "Gbako",
+        "description": "Gbako (Gbako Town, Bida, Katcha, Doko)"
+      },
+      {
+        "name": "Gurara",
+        "description": "Gurara (Gurara Town, Bida, Katcha, Doko)"
+      },
+      {
+        "name": "Katcha",
+        "description": "Katcha (Katcha Town, Bida, Doko, Baro)"
+      },
+      {
+        "name": "Kontagora",
+        "description": "Kontagora (Kontagora Town, Bangi, Magama, Rijau)"
+      },
+      {
+        "name": "Lapai",
+        "description": "Lapai (Lapai Town, Kwakuti, Gbara, Tashan)"
+      },
+      {
+        "name": "Lavun",
+        "description": "Lavun (Lavun Town, Bida, Doko, Kutigi)"
+      },
+      {
+        "name": "Magama",
+        "description": "Magama (Magama Town, Kontagora, Rijau, Mariga)"
+      },
+      {
+        "name": "Mariga",
+        "description": "Mariga (Mariga Town, Kontagora, Magama, Bangi)"
+      },
+      {
+        "name": "Mashegu",
+        "description": "Mashegu (Mashegu Town, Kontagora, Bangi, Mariga)"
+      },
+      {
+        "name": "Mokwa",
+        "description": "Mokwa (Mokwa Town, Bida, Katcha, Baro)"
+      },
+      {
+        "name": "Muya",
+        "description": "Muya (Muya Town, Bida, Katcha, Doko)"
+      },
+      {
+        "name": "Paikoro",
+        "description": "Paikoro (Paikoro Town, Minna, Kwakuti, GRA)"
+      },
+      {
+        "name": "Rafi",
+        "description": "Rafi (Rafi Town, Tegina, Kusherki, Kagara)"
+      },
+      {
+        "name": "Rijau",
+        "description": "Rijau (Rijau Town, Kontagora, Magama, Mariga)"
+      },
+      {
+        "name": "Shiroro",
+        "description": "Shiroro (Shiroro Town, Kuta, Guni, Bassa)"
+      },
+      {
+        "name": "Suleja",
+        "description": "Suleja (Suleja Town, Tafa, Bida, Kufana)"
+      },
+      {
+        "name": "Tafa",
+        "description": "Tafa (Tafa Town, Suleja, Bida, Kufana)"
+      },
+      {
+        "name": "Wushishi",
+        "description": "Wushishi (Wushishi Town, Bida, Katcha, Doko)"
+      }
     ]
   },
   {
     "state": "Ogun",
-    "senatorial_districts": ["Ogun Central", "Ogun East", "Ogun West"],
+    "senatorial_districts": [
+      "Ogun Central",
+      "Ogun East",
+      "Ogun West"
+    ],
     "lgas": [
-      "Abeokuta-North",
-      "Abeokuta-South",
-      "Ado-Odo/Ota",
-      "Ewekoro",
-      "Ifo",
-      "Ijebu-East",
-      "Ijebu-North",
-      "Ijebu-North-East",
-      "Ijebu-Ode",
-      "Ikenne",
-      "Imeko-Afon",
-      "Ipokia",
-      "Obafemi-Owode",
-      "Odeda",
-      "Odogbolu",
-      "Ogun-Waterside",
-      "Remo-North",
-      "Shagamu",
-      "Yewa North",
-      "Yewa South"
+      {
+        "name": "Abeokuta-North",
+        "description": "Abeokuta-North (Abeokuta Town, Ibara, Sodeke, Adatan)"
+      },
+      {
+        "name": "Abeokuta-South",
+        "description": "Abeokuta-South (Abeokuta Town, Isale-Ake, Itoku, Ijeja)"
+      },
+      {
+        "name": "Ado-Odo/Ota",
+        "description": "Ado-Odo/Ota (Ado-Odo, Ota, Sango-Ota, Iju)"
+      },
+      {
+        "name": "Ewekoro",
+        "description": "Ewekoro (Ewekoro Town, Itori, Papalanto, Oba)"
+      },
+      {
+        "name": "Ifo",
+        "description": "Ifo (Ifo Town, Ota, Agbara, Atan)"
+      },
+      {
+        "name": "Ijebu-East",
+        "description": "Ijebu-East (Ijebu-East Town, Ogbere, Omu, Ijebu-Ife)"
+      },
+      {
+        "name": "Ijebu-North",
+        "description": "Ijebu-North (Ijebu-North Town, Ago-Iwoye, Oru-Awa, Oke-Oyi)"
+      },
+      {
+        "name": "Ijebu-North-East",
+        "description": "Ijebu-North-East (Ijebu-North-East Town, Ijebu-Igbo, Atan, Ago-Iwoye)"
+      },
+      {
+        "name": "Ijebu-Ode",
+        "description": "Ijebu-Ode (Ijebu-Ode Town, Ijebu-Imushin, Igan, Porogun)"
+      },
+      {
+        "name": "Ikenne",
+        "description": "Ikenne (Ikenne Town, Ilishan, Iperu, Ilaro)"
+      },
+      {
+        "name": "Imeko-Afon",
+        "description": "Imeko-Afon (Imeko-Afon Town, Imeko, Idofoi, Afon)"
+      },
+      {
+        "name": "Ipokia",
+        "description": "Ipokia (Ipokia Town, Ohunbe, Idiroko, Agosasa)"
+      },
+      {
+        "name": "Obafemi-Owode",
+        "description": "Obafemi-Owode (Obafemi-Owode Town, Owode, Mowe, Ofada)"
+      },
+      {
+        "name": "Odeda",
+        "description": "Odeda (Odeda Town, Abeokuta, Olodo, Osiele)"
+      },
+      {
+        "name": "Odogbolu",
+        "description": "Odogbolu (Odogbolu Town, Alara, Ijebu-Igbo, Ijebu-Ode)"
+      },
+      {
+        "name": "Ogun-Waterside",
+        "description": "Ogun-Waterside (Ogun-Waterside Town, Abigi, Iwerekeke, Iwopin)"
+      },
+      {
+        "name": "Remo-North",
+        "description": "Remo-North (Remo-North Town, Ode-Remo, Ikenne, Iperu)"
+      },
+      {
+        "name": "Shagamu",
+        "description": "Shagamu (Shagamu Town, Ikenne, Iperu, Ode-Remo)"
+      },
+      {
+        "name": "Yewa-North",
+        "description": "Yewa-North (Yewa-North, Ayetoro, Imeko, Idofoi)"
+      },
+      {
+        "name": "Yewa-South",
+        "description": "Yewa-South (Yewa-South, Ilaro, Owode, Ajilete)"
+      }
     ]
   },
   {
     "state": "Ondo",
-    "senatorial_districts": ["Ondo Central", "Ondo North", "Ondo South"],
+    "senatorial_districts": [
+      "Ondo Central",
+      "Ondo North",
+      "Ondo South"
+    ],
     "lgas": [
-      
-      "Akoko-North-East",
-      "Akoko-North-West",
-      
-      "Akoko-South-East",
-      "Akoko-South-West",
-     
-      "Akure-North",
-      "Akure-South",
-      "Ese-Odo",
-      "Idanre",
-      "Ifedore",
-    
-      
-      "Ilaje",
-      
-      "Ile-Oluji/Okeigbo",
-      "Irele",
-      "Odigbo",
-      
-    
-      "Okiti-Pupa",
-     
-      "Ondo West",
-      "Ondo-East",
-      "Ose",
-      "Owo"
+      {
+        "name": "Akoko-North-East",
+        "description": "Akoko-North-East (Ikare, Okeagbe, Iye, Ase)"
+      },
+      {
+        "name": "Akoko-North-West",
+        "description": "Akoko-North-West (Okeagbe, Ikare, Ase, Iye)"
+      },
+      {
+        "name": "Akoko-South-West",
+        "description": "Akoko-South-West (Akungba, Ikare, Okeagbe, Iye)"
+      },
+      {
+        "name": "Akure-North",
+        "description": "Akure-North (Akure City Centre, Oke-Aro, Obanla, Isikan)"
+      },
+      {
+        "name": "Akure-South",
+        "description": "Akure-South (Akure City Centre, Oke-Aro, Obanla, Isikan)"
+      },
+      {
+        "name": "Ese-Odo",
+        "description": "Ese-Odo (Ese-Odo Town, Igbobini, Itebu, Ajapa)"
+      },
+      {
+        "name": "Idanre",
+        "description": "Idanre (Idanre Town, Ile-Oluji, Owena, Alade)"
+      },
+      {
+        "name": "Ifedore",
+        "description": "Ifedore (Ifedore Town, Ijare, Owena, Idanre)"
+      },
+      {
+        "name": "Ilaje",
+        "description": "Ilaje (Ilaje Town, Igbokoda, Ayetoro, Ugbo)"
+      },
+      {
+        "name": "Ile-Oluji/Okeigbo",
+        "description": "Ile-Oluji/Okeigbo (Ile-Oluji, Okeigbo, Ore, Alade)"
+      },
+      {
+        "name": "Irele",
+        "description": "Irele (Irele Town, Ode- Irele, Akotogbo, Sabomi)"
+      },
+      {
+        "name": "Odigbo",
+        "description": "Odigbo (Odigbo Town, Ore, Igbotako, Aiyesan)"
+      },
+      {
+        "name": "Okitipupa",
+        "description": "Okitipupa (Okitipupa Town, Ikoya, Igbodigo, Ode-Aye)"
+      },
+      {
+        "name": "Ondo East",
+        "description": "Ondo East (Ondo Town, Oke-Ogba, Owo, Idanre)"
+      },
+      {
+        "name": "Ondo West",
+        "description": "Ondo West (Ondo Town, Oke-Ogba, Owo, Idanre)"
+      },
+      {
+        "name": "Ose",
+        "description": "Ose (Ose Town, Ifon, Imoru, Elegbeka)"
+      },
+      {
+        "name": "Owo",
+        "description": "Owo (Owo Town, Emure, Aiyede, Ikare)"
+      }
     ]
   },
   {
     "state": "Osun",
-    "senatorial_districts": ["Osun Central", "Osun East", "Osun West"],
+    "senatorial_districts": [
+      "Osun Central",
+      "Osun East",
+      "Osun West"
+    ],
     "lgas": [
-      "Aiyeda-Ade",
-      "Aiyedire",
-      "Atakumosa East",
-      "Atakumosa West",
-
-      "Boluwaduro",
-      "Boripe",
-      "Ede South",
-      "Ede North",
-      "Egbedore",
-      "Ejigbo",
-      "Ife Central",
-      "Ife East",
-      "Ife North",
-      "Ife-South",
-      "Ifedayo",
-      "Ifelodun",
-      "Ila",
-      "Ilesa-East",
-      "Ilesa-West",
-    
-      
-      "Irepodun",
-      "Irewole",
-      "Isokan",
-      "Iwo",
-      "Obokun",
-      "Odo-Otin",
-      "Ola Oluwa",
-      "Olorunda",
-      "Ori-Ade",
-      "Orolu",
-      "Osogbo"
+      {
+        "name": "Aiyeda-Ade",
+        "description": "Aiyeda-Ade (Aiyeda-Ade Town, Apomu, Ikire, Gbongan)"
+      },
+      {
+        "name": "Aiyedire",
+        "description": "Aiyedire (Ileogbo, Ogudu, Iba, Aiyegunle)"
+      },
+      {
+        "name": "Atakumosa East",
+        "description": "Atakumosa East (Atakumosa East Town, Iperindo, Ipetu-Ijesa, Atakumosa)"
+      },
+      {
+        "name": "Atakumosa West",
+        "description": "Atakumosa West (Atakumosa West Town, Iperindo, Ipetu-Ijesa, Atakumosa)"
+      },
+      {
+        "name": "Boluwaduro",
+        "description": "Boluwaduro (Boluwaduro Town, Otan-Ayegbaju, Ilobu, Iragbiji)"
+      },
+      {
+        "name": "Boripe",
+        "description": "Boripe (Boripe Town, Iragbiji, Ede, Oshogbo)"
+      },
+      {
+        "name": "Ede North",
+        "description": "Ede North (Ede Town, Owode, Igbonnibi, Abere)"
+      },
+      {
+        "name": "Ede South",
+        "description": "Ede South (Ede Town, Owode, Igbonnibi, Abere)"
+      },
+      {
+        "name": "Egbedore",
+        "description": "Egbedore (Egbedore Town, Iwo, Oke-Oye, Abere)"
+      },
+      {
+        "name": "Ejigbo",
+        "description": "Ejigbo (Ejigbo Town, Oke-Oye, Abere, Osogbo)"
+      },
+      {
+        "name": "Ife Central",
+        "description": "Ife Central (Ife Town, Ile-Ife City Centre, Modakeke, Oke-Ogbo)"
+      },
+      {
+        "name": "Ife East",
+        "description": "Ife East (Ife Town, Ile-Ife, Modakeke, Oke-Ogbo)"
+      },
+      {
+        "name": "Ife North",
+        "description": "Ife North (Ife North Town, Ipetumodu, Moro, Yakoyo)"
+      },
+      {
+        "name": "Ife-South",
+        "description": "Ife-South (Ife South Town, Ile-Ife, Modakeke, Oke-Ogbo)"
+      },
+      {
+        "name": "Ifedayo",
+        "description": "Ifedayo (Ifedayo Town, Oke-Ila, Ila, Ijebu)"
+      },
+      {
+        "name": "Ifelodun",
+        "description": "Ifelodun (Ifelodun Town, Ikirun, Ila, Oke-Ogbo)"
+      },
+      {
+        "name": "Ila",
+        "description": "Ila (Ila Town, Ila-Orangun, Oke-Ogbo, Ajaba)"
+      },
+      {
+        "name": "Ilesa-East",
+        "description": "Ilesa-East (Ilesa Town, Ilesa City Centre, Oke-Ogbo, Ijebu)"
+      },
+      {
+        "name": "Ilesa-West",
+        "description": "Ilesa-West (Ilesa Town, Ilesa City Centre, Oke-Ogbo, Ijebu)"
+      },
+      {
+        "name": "Irepodun",
+        "description": "Irepodun (Irepodun Town, Ikirun, Ila, Oke-Ogbo)"
+      },
+      {
+        "name": "Irewole",
+        "description": "Irewole (Irewole Town, Ikire, Apomu, Gbongan)"
+      },
+      {
+        "name": "Isokan",
+        "description": "Isokan (Isokan Town, Apomu, Ikire, Gbongan)"
+      },
+      {
+        "name": "Iwo",
+        "description": "Iwo (Iwo Town, Oke-Oye, Abere, Osogbo)"
+      },
+      {
+        "name": "Obokun",
+        "description": "Obokun (Obokun Town, Ipetu-Ijesa, Ijebu, Oke-Ogbo)"
+      },
+      {
+        "name": "Odo-Otin",
+        "description": "Odo-Otin (Odo-Otin Town, Oyan, Okuku, Ila)"
+      },
+      {
+        "name": "Ola Oluwa",
+        "description": "Ola Oluwa (Ola Oluwa Town, Iwo, Oke-Oye, Abere)"
+      },
+      {
+        "name": "Olorunda",
+        "description": "Olorunda (Olorunda Town, Osogbo, Ede, Iragbiji)"
+      },
+      {
+        "name": "Ori-Ade",
+        "description": "Ori-Ade (Ori-Ade Town, Ile-Ife, Modakeke, Oke-Ogbo)"
+      },
+      {
+        "name": "Orolu",
+        "description": "Orolu (Orolu Town, Ifon, Ilobu, Oke-Ogbo)"
+      },
+      {
+        "name": "Osogbo",
+        "description": "Osogbo (Osogbo City Centre, Oke-Baale, Abere, Oke-Fia)"
+      }
     ]
   },
   {
     "state": "Oyo",
-    "senatorial_districts": ["Oyo Central", "Oyo North", "Oyo South"],
+    "senatorial_districts": [
+      "Oyo Central",
+      "Oyo North",
+      "Oyo South"
+    ],
     "lgas": [
-      "Afijio",
-      "Akinyele",
-      "Atiba",
-      "Atisbo",
-      "Egbeda",
-      "Ibadan-North",
-      "Ibadan-North-East",
-      "Ibadan-North-West",
-      "Ibadan-South-East",
-      "Ibadan-South-West",
-      "Ibarapa-Central",
-      "Ibarapa-East",
-      "Ibarapa-North",
-      "Ido",
-      "Irepo",
-      "Iseyin",
-      "Itseiwaju",
-      "Iwajowa",
-      "Kajola",
-      "Lagelu",
-      "Ogo-Oluwa",
-      "Ogbomosho-North",
-      "Ogbomosho-South",
-      "Olorunsogo",
-      "Oluyole",
-      "Ona-Ara",
-      "Orelope",
-      "Ori-Ire",
-      "Oyo-East",
-      "Oyo-West",
-      "Saki-East",
-      "Saki-West",
-      "Surulere"
+      {
+        "name": "Afijio",
+        "description": "Afijio (Afijio Town, Jobele, Ilora, Awe)"
+      },
+      {
+        "name": "Akinyele",
+        "description": "Akinyele (Akinyele Town, Moniya, Ibadan, Oyo)"
+      },
+      {
+        "name": "Atiba",
+        "description": "Atiba (Atiba Town, Oyo, Offa Meta, Ago)"
+      },
+      {
+        "name": "Atisbo",
+        "description": "Atisbo (Atisbo Town, Tede, Oke-Ogun, Saki)"
+      },
+      {
+        "name": "Egbeda",
+        "description": "Egbeda (Egbeda Town, Ibadan, Oyo, Egbeda)"
+      },
+      {
+        "name": "Ibadan North",
+        "description": "Ibadan North (Ibadan City Centre, Oyo Road, Mokola, Agodi)"
+      },
+      {
+        "name": "Ibadan North-East",
+        "description": "Ibadan North-East (Ibadan City Centre, Oyo Road, Mokola, Agodi)"
+      },
+      {
+        "name": "Ibadan North-West",
+        "description": "Ibadan North-West (Ibadan City Centre, Oyo Road, Mokola, Agodi)"
+      },
+      {
+        "name": "Ibadan South-East",
+        "description": "Ibadan South-East (Ibadan City Centre, Oyo Road, Mokola, Agodi)"
+      },
+      {
+        "name": "Ibadan South-West",
+        "description": "Ibadan South-West (Ibadan City Centre, Oyo Road, Mokola, Agodi)"
+      },
+      {
+        "name": "Ibarapa-Central",
+        "description": "Ibarapa-Central (Ibarapa-Central Town, Igangan, Eruwa, Lanlate)"
+      },
+      {
+        "name": "Ibarapa-East",
+        "description": "Ibarapa-East (Ibarapa-East Town, Eruwa, Igangan, Lanlate)"
+      },
+      {
+        "name": "Ibarapa-North",
+        "description": "Ibarapa-North (Ibarapa-North Town, Eruwa, Igangan, Lanlate)"
+      },
+      {
+        "name": "Ido",
+        "description": "Ido (Ido Town, Ibadan, Oyo, Apete)"
+      },
+      {
+        "name": "Irepo",
+        "description": "Irepo (Irepo Town, Oyo, Oke-Ogun, Saki)"
+      },
+      {
+        "name": "Iseyin",
+        "description": "Iseyin (Iseyin Town, Iseyin, Oke-Ogun, Saki)"
+      },
+      {
+        "name": "Itseiwaju",
+        "description": "Itseiwaju (Itseiwaju Town, Oyo, Oke-Ogun, Saki)"
+      },
+      {
+        "name": "Iwajowa",
+        "description": "Iwajowa (Iwajowa Town, Oyo, Oke-Ogun, Saki)"
+      },
+      {
+        "name": "Kajola",
+        "description": "Kajola (Kajola Town, Oyo, Oke-Ogun, Saki)"
+      },
+      {
+        "name": "Lagelu",
+        "description": "Lagelu (Lagelu Town, Ibadan, Oyo, Apete)"
+      },
+      {
+        "name": "Ogo-Oluwa",
+        "description": "Ogo-Oluwa (Ogo-Oluwa Town, Oyo, Oke-Ogun, Saki)"
+      },
+      {
+        "name": "Ogbomosho-North",
+        "description": "Ogbomosho-North (Ogbomosho Town, Oyo, Oke-Ogun, Ori-Ire)"
+      },
+      {
+        "name": "Ogbomosho-South",
+        "description": "Ogbomosho-South (Ogbomosho Town, Oyo, Oke-Ogun, Ori-Ire)"
+      },
+      {
+        "name": "Olorunsogo",
+        "description": "Olorunsogo (Olorunsogo Town, Oyo, Oke-Ogun, Saki)"
+      },
+      {
+        "name": "Oluyole",
+        "description": "Oluyole (Oluyole Town, Ibadan, Oyo, Apete)"
+      },
+      {
+        "name": "Ona-Ara",
+        "description": "Ona-Ara (Ona-Ara Town, Ibadan, Oyo, Apete)"
+      },
+      {
+        "name": "Orelope",
+        "description": "Orelope (Orelope Town, Oyo, Oke-Ogun, Saki)"
+      },
+      {
+        "name": "Ori-Ire",
+        "description": "Ori-Ire (Ori-Ire Town, Ogbomosho, Oyo, Oke-Ogun)"
+      },
+      {
+        "name": "Oyo East",
+        "description": "Oyo East (Oyo Town, Oke-Ogba, Oyo-West, Ago)"
+      },
+      {
+        "name": "Oyo West",
+        "description": "Oyo West (Oyo Town, Oke-Ogba, Oyo-East, Ago)"
+      },
+      {
+        "name": "Saki East",
+        "description": "Saki East (Saki Town, Oke-Ogun, Iseyin, Oyo)"
+      },
+      {
+        "name": "Saki West",
+        "description": "Saki West (Saki Town, Oke-Ogun, Iseyin, Oyo)"
+      },
+      {
+        "name": "Surulere",
+        "description": "Surulere (Surulere Town, Oyo, Oke-Ogun, Saki)"
+      }
     ]
   },
   {
@@ -930,131 +2971,430 @@
       "Plateau South"
     ],
     "lgas": [
-      "Barkin-Ladi",
-      "Bassa",
-      "Bokkos",
-      "Jos-East",
-      "Jos-North",
-      "Jos-South",
-      "Kanam",
-      "Kanke",
-      "Langtang-North",
-      "Langtang-South",
-      "Mangu",
-      "Mikang",
-      "Pankshin",
-      "Quan'Anpan",
-      "Riyom",
-      "Shendam",
-      "Wase"
+      {
+        "name": "Barkin-Ladi",
+        "description": "Barkin-Ladi (Barkin-Ladi Town, Gwol, Buhit, Foron)"
+      },
+      {
+        "name": "Bassa",
+        "description": "Bassa (Bassa Town, Jebbu, Miango, Rukuba)"
+      },
+      {
+        "name": "Bokkos",
+        "description": "Bokkos (Bokkos Town, Daffo, Mushere, Mangar)"
+      },
+      {
+        "name": "Jos-East",
+        "description": "Jos-East (Jos Town, Angware, Shere, Hawan)"
+      },
+      {
+        "name": "Jos-North",
+        "description": "Jos-North (Jos City Centre, GRA, Tudun Wada, Kabong)"
+      },
+      {
+        "name": "Jos-South",
+        "description": "Jos-South (Jos City Centre, Terminus, Bukuru, Vom)"
+      },
+      {
+        "name": "Kanam",
+        "description": "Kanam (Kanam Town, Dengi, Garga, Kunama)"
+      },
+      {
+        "name": "Kanke",
+        "description": "Kanke (Kanke Town, Amper, Angwan, Mongora)"
+      },
+      {
+        "name": "Langtang-North",
+        "description": "Langtang-North (Langtang Town, Mabudi, Pankshin, Wase)"
+      },
+      {
+        "name": "Langtang-South",
+        "description": "Langtang-South (Langtang Town, Sabon Gida, Pankshin, Wase)"
+      },
+      {
+        "name": "Mangu",
+        "description": "Mangu (Mangu Town, Gindiri, Panyam, Ampang)"
+      },
+      {
+        "name": "Mikang",
+        "description": "Mikang (Mikang Town, Pankshin, Shendam, Wase)"
+      },
+      {
+        "name": "Pankshin",
+        "description": "Pankshin (Pankshin Town, Chakfem, Kadung, Wase)"
+      },
+      {
+        "name": "Quan'Anpan",
+        "description": "Quan'Anpan (Quan'Anpan Town, Shendam, Wase, Pankshin)"
+      },
+      {
+        "name": "Riyom",
+        "description": "Riyom (Riyom Town, Jebbu, Bokkos, Ghash)"
+      },
+      {
+        "name": "Shendam",
+        "description": "Shendam (Shendam Town, Kwalla, Pankshin, Wase)"
+      },
+      {
+        "name": "Wase",
+        "description": "Wase (Wase Town, Wase, Pankshin, Shendam)"
+      }
     ]
   },
   {
     "state": "Rivers",
-    "senatorial_districts": ["Rivers East", "Rivers South East", "Rivers West"],
+    "senatorial_districts": [
+      "Rivers East",
+      "Rivers South East",
+      "Rivers West"
+    ],
     "lgas": [
-      "Aboa/Odual",
-      "Ahoada-East",
-      "Ahoada-West",
-      "Akukutoru",
-      "Andoni",
-      "Asari-Toru",
-      "Bonny",
-  
-      "Degema",
-      "Eleme",
-      
-      "Emuoha",
-      "Etche",
-      "Gokana",
-      "Ikwerre",
-      "Khana",
-      "Obia/Akpor",
-      "Ogba-Egbema-Ndoni",
-      "Ogba/Egbema/Ndoni",
-      "Ogu/Bolo",
-      "Okirika",
-      "Omuma",
-      "Opobo/Nkoro",
-      "Oyigbo",
-      "Port-Harcourt",
-      "Tai"
+      {
+        "name": "Abua/Odual",
+        "description": "Abua/Odual (Abua, Odual, Emughan, Anyu)"
+      },
+      {
+        "name": "Ahoada-East",
+        "description": "Ahoada-East (Ahoada Town, Ula-Ehuda, Ubie, Erema)"
+      },
+      {
+        "name": "Ahoada-West",
+        "description": "Ahoada-West (Ahoada Town, Akinima, Oluomoro, Joinkrama)"
+      },
+      {
+        "name": "Akuku-Toru",
+        "description": "Akuku-Toru (Akuku-Toru Town, Abonnema, Buguma, Ke)"
+      },
+      {
+        "name": "Andoni",
+        "description": "Andoni (Andoni Town, Unyeada, Ikuru, Ngo)"
+      },
+      {
+        "name": "Asari-Toru",
+        "description": "Asari-Toru (Asari-Toru Town, Buguma, Abonnema, Ke)"
+      },
+      {
+        "name": "Bonny",
+        "description": "Bonny (Bonny Town, Finima, Edagberi, Oloma)"
+      },
+      {
+        "name": "Degema",
+        "description": "Degema (Degema Town, Obuama, Bakana, Tombia)"
+      },
+      {
+        "name": "Eleme",
+        "description": "Eleme (Eleme Town, Alode, Onne, Ogale)"
+      },
+      {
+        "name": "Emuoha",
+        "description": "Emuoha (Emuoha Town, Omerelu, Apani, Ubimini)"
+      },
+      {
+        "name": "Etche",
+        "description": "Etche (Etche Town, Okehi, Igbodo, Owerri)"
+      },
+      {
+        "name": "Gokana",
+        "description": "Gokana (Gokana Town, Bodo, Kpor, Deeyor)"
+      },
+      {
+        "name": "Ikwerre",
+        "description": "Ikwerre (Ikwerre Town, Omuanwa, Isiokpo, Ozu)"
+      },
+      {
+        "name": "Khana",
+        "description": "Khana (Khana Town, Bori, Kaa, Bane)"
+      },
+      {
+        "name": "Obia/Akpor",
+        "description": "Obia/Akpor (Obia/Akpor Town, Rumuokoro, Rumurolu, Rumuekini)"
+      },
+      {
+        "name": "Ogba-Egbema-Ndoni",
+        "description": "Ogba-Egbema-Ndoni (Ogba-Egbema-Ndoni Town, Omoku, Egbema, Ndoni)"
+      },
+      {
+        "name": "Ogu/Bolo",
+        "description": "Ogu/Bolo (Ogu/Bolo Town, Ogu, Bolo, Bera)"
+      },
+      {
+        "name": "Okrika",
+        "description": "Okrika (Okrika Town, Okochiri, Okari, Ido)"
+      },
+      {
+        "name": "Omuma",
+        "description": "Omuma (Omuma Town, Ebocha, Eberi, Umuari)"
+      },
+      {
+        "name": "Opobo/Nkoro",
+        "description": "Opobo/Nkoro (Opobo, Nkoro, Kala, Ibonda)"
+      },
+      {
+        "name": "Oyigbo",
+        "description": "Oyigbo (Oyigbo Town, Afam, Komkom, Ele)"
+      },
+      {
+        "name": "Port-Harcourt",
+        "description": "Port-Harcourt (Port Harcourt City Centre, GRA, Diobu, Borokiri)"
+      },
+      {
+        "name": "Tai",
+        "description": "Tai (Tai Town, Saakpenwa, Kira, Bodo)"
+      }
     ]
   },
   {
     "state": "Sokoto",
-    "senatorial_districts": ["Sokoto East", "Sokoto North", "Sokoto South"],
+    "senatorial_districts": [
+      "Sokoto East",
+      "Sokoto North",
+      "Sokoto South"
+    ],
     "lgas": [
-      "Binji",
-      "Bodinga",
-      "Dange-Shuni",
-      "Gada",
-      "Goronyo",
-      "Gudu",
-      "Gwadabawa",
-      "Illela",
-      "Isa",
-      "Kebbe",
-      "Kware",
-      "Rabah",
-      "Sabon-Birni",
-      "Shagari",
-      "Silame",
-      "Sokoto-North",
-      "Sokoto-South",
-      "Tambuwal",
-      "Tangaza",
-      "Tureta",
-      "Wamakko",
-      "Wurno",
-      "Yabo"
+      {
+        "name": "Binji",
+        "description": "Binji (Binji Town, Kware, Tambuwal, Shagari)"
+      },
+      {
+        "name": "Bodinga",
+        "description": "Bodinga (Bodinga Town, Sokoto, Kware, Tambuwal)"
+      },
+      {
+        "name": "Dange-Shuni",
+        "description": "Dange-Shuni (Dange-Shuni Town, Sokoto, Bodinga, Kebbe)"
+      },
+      {
+        "name": "Gada",
+        "description": "Gada (Gada Town, Goronyo, Illela, Sabon Birni)"
+      },
+      {
+        "name": "Goronyo",
+        "description": "Goronyo (Goronyo Town, Gada, Rabah, Isa)"
+      },
+      {
+        "name": "Gudu",
+        "description": "Gudu (Gudu Town, Balle, Dange-Shuni, Sokoto)"
+      },
+      {
+        "name": "Gwadabawa",
+        "description": "Gwadabawa (Gwadabawa Town, Illela, Gada, Sabon Birni)"
+      },
+      {
+        "name": "Illela",
+        "description": "Illela (Illela Town, Gwadabawa, Gada, Sabon Birni)"
+      },
+      {
+        "name": "Isa",
+        "description": "Isa (Isa Town, Sabon Birni, Goronyo, Luku)"
+      },
+      {
+        "name": "Kebbe",
+        "description": "Kebbe (Kebbe Town, Tambuwal, Binji, Shagari)"
+      },
+      {
+        "name": "Kware",
+        "description": "Kware (Kware Town, Sokoto, Bodinga, Binji)"
+      },
+      {
+        "name": "Rabah",
+        "description": "Rabah (Rabah Town, Goronyo, Gada, Isa)"
+      },
+      {
+        "name": "Sabon-Birni",
+        "description": "Sabon-Birni (Sabon-Birni Town, Isa, Gada, Goronyo)"
+      },
+      {
+        "name": "Shagari",
+        "description": "Shagari (Shagari Town, Binji, Kebbe, Tambuwal)"
+      },
+      {
+        "name": "Silame",
+        "description": "Silame (Silame Town, Sokoto, Bodinga, Kware)"
+      },
+      {
+        "name": "Sokoto-North",
+        "description": "Sokoto-North (Sokoto City Centre, GRA, Arkilla, Kofar Atiku)"
+      },
+      {
+        "name": "Sokoto-South",
+        "description": "Sokoto-South (Sokoto City Centre, GRA, Arkilla, Kofar Atiku)"
+      },
+      {
+        "name": "Tambuwal",
+        "description": "Tambuwal (Tambuwal Town, Kebbe, Binji, Shagari)"
+      },
+      {
+        "name": "Tangaza",
+        "description": "Tangaza (Tangaza Town, Gidan Madi, Sabon Birni, Illela)"
+      },
+      {
+        "name": "Tureta",
+        "description": "Tureta (Tureta Town, Sokoto, Bodinga, Kware)"
+      },
+      {
+        "name": "Wamakko",
+        "description": "Wamakko (Wamakko Town, Sokoto, Kware, Bodinga)"
+      },
+      {
+        "name": "Wurno",
+        "description": "Wurno (Wurno Town, Goronyo, Gada, Rabah)"
+      },
+      {
+        "name": "Yabo",
+        "description": "Yabo (Yabo Town, Shagari, Binji, Kebbe)"
+      }
     ]
   },
   {
     "state": "Taraba",
-    "senatorial_districts": ["Taraba Central", "Taraba North", "Taraba South"],
+    "senatorial_districts": [
+      "Taraba Central",
+      "Taraba North",
+      "Taraba South"
+    ],
     "lgas": [
-      "Ardo-Kola",
-      "Bali",
-      "Donga",
-      "Gashaka",
-      "Gassol",
-      "Ibi",
-      "Jalingo",
-      "Karim-Lamido",
-      "Kurmi",
-      "Lau",
-     
-      "Sardauna",
-      "Takum",
-      "Ussa",
-      "Wukari",
-      "Yorro",
-      "Zing"
+      {
+        "name": "Ardo-Kola",
+        "description": "Ardo-Kola (Ardo-Kola Town, Jauro Yinu, Mayo-Ranewo, Kola)"
+      },
+      {
+        "name": "Bali",
+        "description": "Bali (Bali Town, Garba-Chedi, Bantaje, Gangumi)"
+      },
+      {
+        "name": "Donga",
+        "description": "Donga (Donga Town, Takum, Mbamnga, Akwana)"
+      },
+      {
+        "name": "Gashaka",
+        "description": "Gashaka (Gashaka Town, Serti, Chinkai, Yerimaru)"
+      },
+      {
+        "name": "Gassol",
+        "description": "Gassol (Gassol Town, Namnai, Mutum-Biyu, Sabon-Gari)"
+      },
+      {
+        "name": "Ibi",
+        "description": "Ibi (Ibi Town, Sarkin Dawaki, Gassol, Manya)"
+      },
+      {
+        "name": "Jalingo",
+        "description": "Jalingo (Jalingo Town, Wuro-Sarki, GRA, Turaki)"
+      },
+      {
+        "name": "Karim-Lamido",
+        "description": "Karim-Lamido (Karim-Lamido Town, Lamido, Kona, Bal)"
+      },
+      {
+        "name": "Kurmi",
+        "description": "Kurmi (Kurmi Town, Baissa, Lissam, Serti)"
+      },
+      {
+        "name": "Lau",
+        "description": "Lau (Lau Town, Karim-Lamido, Kona, Ardo-Kola)"
+      },
+      {
+        "name": "Sardauna",
+        "description": "Sardauna (Sardauna Town, Chinkai, Gembu, Nguroje)"
+      },
+      {
+        "name": "Takum",
+        "description": "Takum (Takum Town, Chanchanji, Manya, Wukari)"
+      },
+      {
+        "name": "Ussa",
+        "description": "Ussa (Ussa Town, Lissam, Baissa, Kpambo)"
+      },
+      {
+        "name": "Wukari",
+        "description": "Wukari (Wukari Town, Ibi, Avyi, Chinkai)"
+      },
+      {
+        "name": "Yorro",
+        "description": "Yorro (Yorro Town, Yorro, Zing, Ardo-Kola)"
+      },
+      {
+        "name": "Zing",
+        "description": "Zing (Zing Town, Yorro, Pindiga, Ardo-Kola)"
+      }
     ]
   },
   {
     "state": "Yobe",
-    "senatorial_districts": ["Yobe East", "Yobe North", "Yobe South"],
+    "senatorial_districts": [
+      "Yobe East",
+      "Yobe North",
+      "Yobe South"
+    ],
     "lgas": [
-      "Bade",
-      "Bursari",
-      "Damaturu",
-      "Fika",
-      "Fune",
-      "Geidam",
-      
-      "Gujba",
-      "Gulani",
-      "Jakusko",
-      "Karasuwa",
-      "Machina",
-      "Nangere",
-      "Nguru",
-      "Potiskum",
-      "Tarmuwa",
-      "Yunusari",
-      "Yusufari"
+      {
+        "name": "Bade",
+        "description": "Bade (Bade Town, Gashua, Jumbam, Lawan)"
+      },
+      {
+        "name": "Bursari",
+        "description": "Bursari (Bursari Town, Damaturu, Geidam, Bayamari)"
+      },
+      {
+        "name": "Damaturu",
+        "description": "Damaturu (Damaturu Town, Bursari, GRA, Pompomari)"
+      },
+      {
+        "name": "Fika",
+        "description": "Fika (Fika Town, Potiskum, Nguru, Nangere)"
+      },
+      {
+        "name": "Fune",
+        "description": "Fune (Fune Town, Potiskum, Damaturu, Geidam)"
+      },
+      {
+        "name": "Geidam",
+        "description": "Geidam (Geidam Town, Bursari, Damaturu, Gashua)"
+      },
+      {
+        "name": "Gujba",
+        "description": "Gujba (Gujba Town, Buni-Yadi, Damaturu, Gulani)"
+      },
+      {
+        "name": "Gulani",
+        "description": "Gulani (Gulani Town, Buni-Yadi, Gujba, Damaturu)"
+      },
+      {
+        "name": "Jakusko",
+        "description": "Jakusko (Jakusko Town, Gashua, Bade, Potiskum)"
+      },
+      {
+        "name": "Karasuwa",
+        "description": "Karasuwa (Karasuwa Town, Gashua, Bade, Jakusko)"
+      },
+      {
+        "name": "Machina",
+        "description": "Machina (Machina Town, Gashua, Bade, Yusufari)"
+      },
+      {
+        "name": "Nangere",
+        "description": "Nangere (Nangere Town, Potiskum, Fika, Damaturu)"
+      },
+      {
+        "name": "Nguru",
+        "description": "Nguru (Nguru Town, Gashua, Bade, Machina)"
+      },
+      {
+        "name": "Potiskum",
+        "description": "Potiskum (Potiskum Town, GRA, Nangere, Fika)"
+      },
+      {
+        "name": "Tarmuwa",
+        "description": "Tarmuwa (Tarmuwa Town, Damaturu, Gujba, Gulani)"
+      },
+      {
+        "name": "Yunusari",
+        "description": "Yunusari (Yunusari Town, Geidam, Bursari, Yusufari)"
+      },
+      {
+        "name": "Yusufari",
+        "description": "Yusufari (Yusufari Town, Geidam, Bursari, Yunusari)"
+      }
     ]
   },
   {
@@ -1065,22 +3405,62 @@
       "Zamfara West"
     ],
     "lgas": [
-      "Anka",
-      "Bakura",
-      "Birnin Magaji/Kiyaw",
-      "Bukkuyum",
-      "Bungudu",
-      "Gummi",
-      "Gusau",
-      
-      "Kaura-Namoda",
-     
-      "Maradun",
-      "Maru",
-      "Shinkafi",
-      "Talata-Mafara",
-     
-      "Zurmi"
+      {
+        "name": "Anka",
+        "description": "Anka (Anka Town, Gummi, Bukkuyum, Talata Mafara)"
+      },
+      {
+        "name": "Bakura",
+        "description": "Bakura (Bakura Town, Maradun, Talata Mafara, Anka)"
+      },
+      {
+        "name": "Birnin Magaji/Kiyaw",
+        "description": "Birnin Magaji/Kiyaw (Birnin Magaji, Kiyaw, Zurmi, Shinkafi)"
+      },
+      {
+        "name": "Bukkuyum",
+        "description": "Bukkuyum (Bukkuyum Town, Anka, Gummi, Talata Mafara)"
+      },
+      {
+        "name": "Bungudu",
+        "description": "Bungudu (Bungudu Town, Gusau, Maru, Tsafe)"
+      },
+      {
+        "name": "Gummi",
+        "description": "Gummi (Gummi Town, Anka, Bukkuyum, Talata Mafara)"
+      },
+      {
+        "name": "Gusau",
+        "description": "Gusau (Gusau Town, GRA, Bungudu, Tsafe)"
+      },
+      {
+        "name": "Kaura-Namoda",
+        "description": "Kaura-Namoda (Kaura-Namoda Town, Zurmi, Shinkafi, Birnin Magaji)"
+      },
+      {
+        "name": "Maradun",
+        "description": "Maradun (Maradun Town, Bakura, Talata Mafara, Anka)"
+      },
+      {
+        "name": "Maru",
+        "description": "Maru (Maru Town, Bungudu, Gusau, Tsafe)"
+      },
+      {
+        "name": "Shinkafi",
+        "description": "Shinkafi (Shinkafi Town, Zurmi, Kaura-Namoda, Birnin Magaji)"
+      },
+      {
+        "name": "Talata-Mafara",
+        "description": "Talata-Mafara (Talata-Mafara Town, Anka, Bakura, Maradun)"
+      },
+      {
+        "name": "Tsafe",
+        "description": "Tsafe (Tsafe Town, Bungudu, Gusau, Maru)"
+      },
+      {
+        "name": "Zurmi",
+        "description": "Zurmi (Zurmi Town, Shinkafi, Kaura-Namoda, Birnin Magaji)"
+      }
     ]
   }
 ]

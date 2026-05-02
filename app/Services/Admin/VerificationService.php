@@ -1,0 +1,214 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Admin;
+
+use App\Enums\ArtisanProfileStatus;
+use App\Enums\ArtisanVerificationDecisionAction;
+use App\Events\ArtisanApproved;
+use App\Events\ArtisanRejected;
+use App\Models\Admin;
+use App\Models\ArtisanProfile;
+use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+final class VerificationService
+{
+    /** @param array<int|string, mixed> $validated */
+    public function approveArtisan(ArtisanProfile $profile, Admin|User $admin, array $validated = []): ArtisanProfile
+    {
+        $notes = null;
+        if (isset($validated['notes']) && is_string($validated['notes'])) {
+            $notes = $validated['notes'];
+        }
+
+        return $this->recordDecision($profile, $admin, ArtisanVerificationDecisionAction::Approve, $notes);
+    }
+
+    /** @param array{reason:string, notes?:string|null} $validated */
+    public function rejectArtisan(ArtisanProfile $profile, Admin|User $admin, array $validated): ArtisanProfile
+    {
+        $notes = isset($validated['notes']) && is_string($validated['notes']) ? $validated['notes'] : null;
+
+        return $this->recordDecision($profile, $admin, ArtisanVerificationDecisionAction::Reject, $notes, $validated['reason']);
+    }
+
+    /**
+     * @param  non-empty-string  $bucket  incomplete | submitted | verified
+     */
+    public function verificationQueueBucket(string $bucket, int $perPage = 25): LengthAwarePaginator
+    {
+        $perPage = max(5, min(100, $perPage));
+        /** @var Builder<ArtisanProfile> $query */
+        $query = ArtisanProfile::query()->with(['user', 'user.kyc']);
+        $b = strtolower($bucket);
+
+        if ($b === 'verified') {
+            $query->where('profile_status', ArtisanProfileStatus::Approved->value);
+        } elseif ($b === 'incomplete') {
+            $query->whereIn('profile_status', ['incomplete', ArtisanProfileStatus::Draft->value]);
+        } else {
+            $query->where(function (Builder $w): void {
+                $w->where('profile_status', ArtisanProfileStatus::PendingReview->value)
+                    ->orWhere(function (Builder $w2): void {
+                        $w2->whereNotNull('verification_submitted_at')
+                            ->whereNull('verification_reviewed_at');
+                    });
+            });
+        }
+
+        return $query
+            ->orderByDesc('updated_at')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    public function verificationQueue(int $perPage = 25): LengthAwarePaginator
+    {
+        return $this->verificationQueueBucket('submitted', $perPage);
+    }
+
+    public function recordDecision(
+        ArtisanProfile $profile,
+        Admin|User $admin,
+        ArtisanVerificationDecisionAction $action,
+        ?string $notes = null,
+        ?string $rejectionReason = null,
+        ?bool $stampReviewStarted = null,
+    ): ArtisanProfile {
+        return DB::transaction(function () use ($profile, $admin, $action, $notes, $rejectionReason, $stampReviewStarted): ArtisanProfile {
+            $profile->refresh();
+
+            $shouldStamp = $stampReviewStarted ?? true;
+
+            if ($shouldStamp === true && $profile->verification_submitted_at !== null && $profile->verification_review_started_at === null) {
+                $profile->verification_review_started_at = now();
+                $profile->save();
+                $profile->refresh();
+            }
+
+            if ($notes !== null && $notes !== '') {
+                $profile->verification_admin_notes_internal = $notes;
+            }
+
+            match ($action) {
+                ArtisanVerificationDecisionAction::Approve => $this->applyApprove($profile, $admin),
+                ArtisanVerificationDecisionAction::Reject => $this->applyReject($profile, $admin, $rejectionReason ?? $notes ?? ''),
+                ArtisanVerificationDecisionAction::RequestChanges => $this->applyRequestChanges($profile, $admin, $rejectionReason ?? $notes ?? ''),
+            };
+
+            return $profile->fresh([
+                'user',
+                'user.kyc',
+                'preferredCatalogService',
+                'services',
+                'certifications',
+                'portfolioPhotos',
+            ]) ?? $profile;
+        });
+    }
+
+    private function applyApprove(ArtisanProfile $profile, Admin|User $admin): void
+    {
+        $profile->profile_status = ArtisanProfileStatus::Approved;
+        $profile->approved_at = now();
+        $profile->rejection_reason = null;
+        $profile->verification_reviewed_at = now();
+        $profile->verification_last_action = ArtisanVerificationDecisionAction::Approve->value;
+        $profile->save();
+
+        ArtisanApproved::dispatch($profile);
+
+        activity()
+            ->causedBy($admin)
+            ->performedOn($profile)
+            ->log('artisan.approved');
+    }
+
+    private function applyReject(ArtisanProfile $profile, Admin|User $admin, string $reason): void
+    {
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => [trans('A reason is required to reject.')]]);
+        }
+
+        $profile->profile_status = ArtisanProfileStatus::Rejected;
+        $profile->rejection_reason = $reason;
+        $profile->approved_at = null;
+        $profile->verification_submitted_at = null;
+        $profile->verification_reviewed_at = now();
+        $profile->verification_last_action = ArtisanVerificationDecisionAction::Reject->value;
+        $profile->save();
+
+        ArtisanRejected::dispatch($profile);
+
+        activity()
+            ->causedBy($admin)
+            ->performedOn($profile)
+            ->withProperties(['reason' => $reason])
+            ->log('artisan.rejected');
+    }
+
+    private function applyRequestChanges(ArtisanProfile $profile, Admin|User $admin, string $instructions): void
+    {
+        if ($instructions === '') {
+            throw ValidationException::withMessages(['notes' => [trans('Please describe requested changes.')]]);
+        }
+
+        $profile->profile_status = ArtisanProfileStatus::Draft;
+        $profile->rejection_reason = $instructions;
+        $profile->approved_at = null;
+        $profile->verification_submitted_at = null;
+        $profile->verification_reviewed_at = now();
+        $profile->verification_last_action = ArtisanVerificationDecisionAction::RequestChanges->value;
+        $profile->save();
+
+        ArtisanRejected::dispatch($profile);
+
+        activity()
+            ->causedBy($admin)
+            ->performedOn($profile)
+            ->withProperties(['instructions' => $instructions])
+            ->log('artisan.verification_requested_changes');
+    }
+
+    /** @param array{nin_verified?:bool|string, nin_status?:string|null, reason?:string|null} $validated */
+    public function ninOverride(ArtisanProfile $profile, Admin|User $admin, array $validated): void
+    {
+        $user = $profile->user;
+        abort_if(! $user, 404);
+
+        DB::transaction(function () use ($profile, $admin, $validated, $user) {
+            $kyc = $user->kyc;
+            abort_if(! $kyc, 422, 'Customer has no KYC record.');
+            $old = ['nin_verified' => $kyc->nin_verified, 'nin_status' => $kyc->nin_status];
+
+            $verified = isset($validated['nin_verified']) ? filter_var($validated['nin_verified'], FILTER_VALIDATE_BOOLEAN) : null;
+
+            $status = isset($validated['nin_status']) && is_string($validated['nin_status']) && $validated['nin_status'] !== ''
+                ? $validated['nin_status']
+                : $kyc->nin_status;
+
+            if ($verified !== null) {
+                $kyc->nin_verified = $verified;
+            }
+            if ($status !== null) {
+                $kyc->nin_status = $status;
+            }
+            $kyc->save();
+
+            activity()
+                ->causedBy($admin)
+                ->performedOn($profile)
+                ->withProperties([
+                    'reason' => $validated['reason'] ?? null,
+                    'old' => $old,
+                    'new' => ['nin_verified' => $kyc->nin_verified, 'nin_status' => $kyc->nin_status],
+                ])
+                ->log('artisan.nin_override');
+        });
+    }
+}

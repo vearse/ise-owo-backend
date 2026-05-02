@@ -59,4 +59,22 @@ return [
         'secret' => env('PAYSTACK_SECRET_KEY'),
     ],
 
+    'dojah' => [
+        'base_url' => rtrim((string) env('DOJAH_BASE_URL', 'https://api.dojah.io'), '/'),
+        'app_id' => env('DOJAH_APP_ID'),
+        'secret' => env('DOJAH_SECRET'),
+    ],
+
+    /*
+    | Optional: server-side geocoding when users save State + LGA + street only.
+    | Coordinates are stored for dispatch/maps but hidden from API responses.
+    */
+    'google_maps' => [
+        'geocoding_api_key' => env('GOOGLE_MAPS_GEOCODING_API_KEY'),
+    ],
+
+    'admin' => [
+        'default_password' => env('ADMIN_DEFAULT_PASSWORD'),
+    ],
+
 ];

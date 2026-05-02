@@ -86,6 +86,9 @@ class ArtisanJobController extends Controller
     public function show(Request $request, string $uuid): JsonResponse
     {
         $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        if ($job->isDraft() && (int) $request->user()->id !== (int) $job->customer_id) {
+            abort(404);
+        }
         $this->authorize('view', $job);
 
         $with = [

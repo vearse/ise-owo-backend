@@ -17,7 +17,7 @@ class ArtisanPoolBuilder
         }
 
         return ArtisanProfile::query()
-            ->where('profile_status', ArtisanProfileStatus::Approved)
+            ->where('profile_status', ArtisanProfileStatus::Approved->value)
             ->where('is_available', true)
             // Same user account may be an artisan: never offer their own booking.
             ->when(

@@ -19,7 +19,9 @@
     },
     "dependencies": {
         "@inertiajs/react": "^3.0.3",
+        "@tanstack/react-table": "^8.21.3",
         "@vitejs/plugin-react": "^6.0.1",
+        "lucide-react": "^1.14.0",
         "react": "^19.2.5",
         "react-dom": "^19.2.5"
     }

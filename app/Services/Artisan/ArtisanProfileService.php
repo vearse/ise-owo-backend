@@ -7,12 +7,14 @@ use App\Events\ArtisanRejected;
 use App\Events\ArtisanSuspended;
 use App\Models\ArtisanProfile;
 use App\Models\User;
+use App\Services\Marketplace\MarketplaceCoverageService;
 use Illuminate\Validation\ValidationException;
 
 class ArtisanProfileService
 {
     public function __construct(
         private ArtisanReadinessService $readiness,
+        private MarketplaceCoverageService $coverage,
     ) {}
 
     public function completion(User $user): array
@@ -75,6 +77,9 @@ class ArtisanProfileService
         }
 
         $lga = $baseLgaId ? \App\Models\Lga::query()->find($baseLgaId) : null;
+        if ($baseLgaId !== null) {
+            $this->coverage->assertBaseLgaInServicedState($baseLgaId);
+        }
         $profile->forceFill([
             'base_lga_id' => $baseLgaId,
             'base_state_id' => $lga?->state_id,
@@ -92,9 +97,9 @@ class ArtisanProfileService
             ]);
         }
 
+        $profile->verification_submitted_at = now();
         $this->transitionStatus($profile, 'pending_review');
     }
-
     /**
      * @param  'incomplete'|'pending_review'|'approved'|'rejected'|'suspended'  $to
      */

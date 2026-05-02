@@ -152,8 +152,11 @@ class JobBookingFlowTest extends TestCase
         $earning = ArtisanEarning::query()->where('job_id', $job->id)->first();
         $this->assertNotNull($earning);
         $this->assertEqualsWithDelta(12500.0, (float) $earning->gross_amount, 0.01);
-        $this->assertEqualsWithDelta(1250.0, (float) $earning->platform_fee, 0.01);
-        $this->assertEqualsWithDelta(11250.0, (float) $earning->net_amount, 0.01);
+        $pct = (float) config('marketplace.platform_fee_percent', 10);
+        $fee = round(12500.0 * $pct / 100, 2);
+        $net = round(12500.0 - $fee, 2);
+        $this->assertEqualsWithDelta($fee, (float) $earning->platform_fee, 0.01);
+        $this->assertEqualsWithDelta($net, (float) $earning->net_amount, 0.01);
         $this->assertSame('pending', $earning->status);
 
         // Review step omitted here: job_reviews schema must match JobController (e.g. service_id).
@@ -336,7 +339,10 @@ class JobBookingFlowTest extends TestCase
         $this->assertSame(1, ArtisanEarning::query()->where('job_id', $job->id)->count());
         $earning = ArtisanEarning::query()->where('job_id', $job->id)->first();
         $this->assertEqualsWithDelta(10000.0, (float) $earning->gross_amount, 0.01);
-        $this->assertEqualsWithDelta(1000.0, (float) $earning->platform_fee, 0.01);
-        $this->assertEqualsWithDelta(9000.0, (float) $earning->net_amount, 0.01);
+        $pct = (float) config('marketplace.platform_fee_percent', 10);
+        $fee = round(10000.0 * $pct / 100, 2);
+        $net = round(10000.0 - $fee, 2);
+        $this->assertEqualsWithDelta($fee, (float) $earning->platform_fee, 0.01);
+        $this->assertEqualsWithDelta($net, (float) $earning->net_amount, 0.01);
     }
 }

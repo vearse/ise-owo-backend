@@ -8,12 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class State extends Model
 {
-    protected $fillable = ['country_id', 'name', 'code', 'is_active'];
+    protected $fillable = ['country_id', 'name', 'code', 'is_active', 'marketplace_serviced'];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'marketplace_serviced' => 'boolean',
         ];
     }
 

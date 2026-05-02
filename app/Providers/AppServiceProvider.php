@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\ArtisanProfile;
 use App\Models\JobReview;
 use App\Notifications\Channels\ExpoPushChannel;
 use App\Observers\JobReviewObserver;
@@ -9,6 +10,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,6 +23,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Route::bind('artisan', function (string $value): ArtisanProfile {
+            return ArtisanProfile::query()->whereKey($value)->firstOrFail();
+        });
+
         Notification::extend('expo', function ($app) {
             return $app->make(ExpoPushChannel::class);
         });
@@ -36,8 +42,18 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by((string) $request->user()?->id ?: $request->ip());
         });
 
+        RateLimiter::for('address_verify', function (Request $request) {
+            return Limit::perMinute(10)->by((string) $request->user()?->id ?: $request->ip());
+        });
+
         RateLimiter::for('publish_job', function (Request $request) {
             return Limit::perMinute(10)->by((string) $request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('admin-login', function (Request $request) {
+            return Limit::perMinute(5)->by(
+                strtolower($request->input('email', '')).'|'.$request->ip()
+            );
         });
 
         RateLimiter::for('push_tokens', function (Request $request) {
