@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1\Artisan;
 
+use App\Enums\DirectUploadContext;
 use App\Http\Controllers\Controller;
 use App\Models\ArtisanCertification;
 use App\Services\Artisan\ArtisanPortfolioAssetService;
-use App\Services\Artisan\CloudinaryUploadService;
+use App\Services\Media\DirectUploadConfirmationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -13,7 +14,7 @@ class ArtisanCertificationController extends Controller
 {
     public function __construct(
         private ArtisanPortfolioAssetService $assets,
-        private CloudinaryUploadService $cloudinary,
+        private DirectUploadConfirmationService $directUploads,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -26,9 +27,14 @@ class ArtisanCertificationController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $profile = $request->user()->artisanProfile ?? $request->user()->artisanProfile()->create(['profile_status' => 'incomplete']);
-        $data = $request->validate([
-            'file' => ['required', 'file', 'max:5120'],
+        $request->user()->artisanProfile ?? $request->user()->artisanProfile()->create(['profile_status' => 'incomplete']);
+
+        $payload = $request->validate([
+            'public_id' => ['required', 'string', 'max:512'],
+            'secure_url' => ['required', 'url', 'max:2048'],
+            'bytes' => ['required', 'integer', 'min:1'],
+            'resource_type' => ['required', 'string', 'in:image,raw'],
+            'format' => ['required', 'string', 'max:64'],
             'title' => ['required', 'string', 'max:255'],
             'service_category_id' => ['nullable', 'integer', 'exists:service_categories,id'],
             'issuing_body' => ['nullable', 'string', 'max:255'],
@@ -36,17 +42,14 @@ class ArtisanCertificationController extends Controller
             'expiry_date' => ['nullable', 'date'],
         ]);
 
-        $upload = $this->cloudinary->uploadCertification($request->file('file'));
-        $mime = $request->file('file')->getMimeType() ?? '';
-        $fileType = str_contains($mime, 'pdf') ? 'pdf' : 'png';
+        $result = $this->directUploads->confirm($request->user(), array_merge($payload, [
+            'context' => DirectUploadContext::ArtisanCertification->value,
+        ]), $request->header('Idempotency-Key'));
 
-        $cert = $this->assets->addCertification($profile, $upload['url'], $fileType, [
-            'title' => $data['title'],
-            'service_category_id' => $data['service_category_id'] ?? null,
-            'issuing_body' => $data['issuing_body'] ?? null,
-            'issued_date' => $data['issued_date'] ?? null,
-            'expiry_date' => $data['expiry_date'] ?? null,
-        ]);
+        $cert = $result['certification'] ?? null;
+        if (! $cert instanceof ArtisanCertification) {
+            return response()->json(['message' => 'Certification could not be finalized.'], 500);
+        }
 
         return response()->created($cert);
     }

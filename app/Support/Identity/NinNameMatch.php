@@ -15,7 +15,12 @@ final class NinNameMatch
         $first = trim($first);
         $last = trim($last);
         $qoreName = trim($first.' '.$last);
-        $userName = Str::lower(trim($user->name));
+        $profile = trim(implode(' ', array_filter([
+            $user->first_name,
+            $user->middle_name,
+            $user->last_name,
+        ], static fn ($p) => $p !== null && trim((string) $p) !== '')));
+        $userName = Str::lower($profile !== '' ? $profile : trim((string) $user->name));
         $qoreNorm = Str::lower($qoreName);
         similar_text($userName, $qoreNorm, $pct);
 

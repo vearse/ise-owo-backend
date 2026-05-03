@@ -6,18 +6,22 @@ use App\Enums\UserType;
 use App\Models\User;
 use App\Services\Notifications\PushTokenService;
 use App\Services\Referral\ReferralService;
+use App\Services\Sms\SmsMessageContext;
+use App\Services\Sms\SmsService;
 use App\Support\NigerianPhoneNormalizer;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
+use RuntimeException;
 
 class AuthService
 {
-    private const RESET_PREFIX = 'auth_reset_otp:';
-
     public function __construct(
         private OtpService $otp,
+        private OtpSendRateLimiter $otpSendRateLimiter,
+        private SmsService $sms,
         private ReferralService $referrals,
         private PushTokenService $pushTokens,
     ) {}
@@ -40,6 +44,8 @@ class AuthService
         $user = User::query()->where('phone', $normalized)->first();
 
         if (! $user) {
+            $this->otp->clearLoginRateLimit($phone);
+
             return [
                 'registration_required' => true,
                 'phone' => $normalized,
@@ -47,13 +53,15 @@ class AuthService
         }
 
         $this->otp->forget($phone);
+        $this->otp->clearLoginRateLimit($phone);
+
         $user->forceFill(['is_phone_verified' => true])->save();
 
         return array_merge($this->issueToken($user), ['registration_required' => false]);
     }
 
     /**
-     * @param  array{name: string, phone: string, password: string, otp: string, user_type?: string, email?: ?string, referral_code?: ?string}  $data
+     * @param  array{first_name: string, last_name: string, phone: string, password: string, otp: string, middle_name?: ?string, user_type?: string, email?: ?string, referral_code?: ?string}  $data
      */
     public function register(array $data): array
     {
@@ -63,6 +71,7 @@ class AuthService
 
         $phone = NigerianPhoneNormalizer::normalize($data['phone']);
         $this->otp->forget($data['phone']);
+        $this->otp->clearLoginRateLimit($data['phone']);
 
         if (User::query()->where('phone', $phone)->exists()) {
             throw ValidationException::withMessages(['phone' => ['This phone is already registered.']]);
@@ -73,11 +82,20 @@ class AuthService
             $type = UserType::User;
         }
 
-        $username = $this->makeUniqueUsername($data['name'], $phone);
+        $displayName = self::composeFullName(
+            $data['first_name'],
+            $data['middle_name'] ?? null,
+            $data['last_name']
+        );
 
-        return DB::transaction(function () use ($data, $phone, $type, $username): array {
+        $username = $this->makeUniqueUsername($displayName, $phone);
+
+        return DB::transaction(function () use ($data, $phone, $type, $username, $displayName): array {
             $user = User::query()->create([
-                'name' => $data['name'],
+                'first_name' => $data['first_name'],
+                'middle_name' => $data['middle_name'] ?? null,
+                'last_name' => $data['last_name'],
+                'name' => $displayName,
                 'phone' => $phone,
                 'email' => $data['email'] ?? null,
                 'username' => $username,
@@ -129,25 +147,40 @@ class AuthService
             return $normalized;
         }
 
-        $plain = (string) random_int(100000, 999999);
-        $user->forceFill([
-            'reset_otp' => $plain,
-            'reset_otp_expires_at' => now()->addMinutes(15),
-        ])->save();
+        $this->otpSendRateLimiter->validateBeforeSend($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
 
-        if ($this->otpSendResetAvailable()) {
+        $plain = (string) random_int(100000, 999999);
+        $message = "Your Ise Owo password reset code is: {$plain}. Valid for 15 minutes.";
+        $sent = false;
+
+        if ($this->shouldSendSms()) {
             try {
-                app(\App\Services\Sms\SmsService::class)->sendMessage(
-                    new \App\Services\Sms\SmsMessageContext(
-                        $normalized,
-                        "Your Ise Owo password reset code is: {$plain}. Valid for 15 minutes."
-                    )
-                );
-            } catch (\Throwable) {
-                \Illuminate\Support\Facades\Log::info('Reset OTP', ['phone' => $normalized, 'code' => $plain]);
+                $this->sms->sendMessage(new SmsMessageContext($normalized, $message));
+                $sent = true;
+            } catch (\Throwable $e) {
+                Log::warning('Password reset SMS failed', [
+                    'phone' => $this->maskPhone($normalized),
+                    'error' => $e->getMessage(),
+                ]);
+                if (app()->environment('production')) {
+                    throw new RuntimeException('Could not send reset SMS. Try again shortly.');
+                }
             }
         } else {
-            \Illuminate\Support\Facades\Log::info('Reset OTP', ['phone' => $normalized, 'code' => $plain]);
+            Log::info('Password reset SMS skipped (TERMII_API_KEY not set)', [
+                'phone' => $this->maskPhone($normalized),
+                'code' => $plain,
+                'environment' => app()->environment(),
+            ]);
+            $sent = true;
+        }
+
+        if ($sent) {
+            $user->forceFill([
+                'reset_otp' => $plain,
+                'reset_otp_expires_at' => now()->addMinutes(15),
+            ])->save();
+            $this->otpSendRateLimiter->recordSuccessfulSend($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
         }
 
         return $normalized;
@@ -169,6 +202,8 @@ class AuthService
             'reset_otp' => null,
             'reset_otp_expires_at' => null,
         ])->save();
+
+        $this->otpSendRateLimiter->clear($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
     }
 
     /**
@@ -185,11 +220,31 @@ class AuthService
         ];
     }
 
-    private function otpSendResetAvailable(): bool
+    private function shouldSendSms(): bool
     {
         $key = config('services.termii.api_key');
 
         return is_string($key) && $key !== '';
+    }
+
+    public static function composeFullName(string $first, ?string $middle, string $last): string
+    {
+        $parts = array_values(array_filter([
+            trim($first),
+            $middle !== null && trim($middle) !== '' ? trim($middle) : null,
+            trim($last),
+        ], static fn ($p) => $p !== null && $p !== ''));
+
+        return trim(implode(' ', $parts));
+    }
+
+    private function maskPhone(string $e164): string
+    {
+        if (strlen($e164) <= 4) {
+            return '****';
+        }
+
+        return substr($e164, 0, 4).'…'.substr($e164, -2);
     }
 
     private function makeUniqueUsername(string $name, string $phone): string

@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Services\Auth\AuthService;
 use App\Support\ApiUserFormatter;
 use App\Support\PhoneValidation;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 
 class AuthController extends Controller
 {
@@ -20,7 +23,17 @@ class AuthController extends Controller
         $request->validate([
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
         ]);
-        $this->auth->requestOtp($request->string('phone')->toString());
+        try {
+            $this->auth->requestOtp($request->string('phone')->toString());
+        } catch (RuntimeException $e) {
+            if ($e instanceof HttpResponseException) {
+                throw $e;
+            }
+            return response()->error(
+                $e->getMessage(),
+                Response::HTTP_SERVICE_UNAVAILABLE
+            );
+        }
 
         return response()->success(null, 'OTP sent.');
     }
@@ -58,7 +71,9 @@ class AuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:120'],
+            'middle_name' => ['nullable', 'string', 'max:120'],
+            'last_name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
             'otp' => ['required', 'string', 'size:6'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -104,7 +119,17 @@ class AuthController extends Controller
         $request->validate([
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
         ]);
-        $this->auth->forgotPassword($request->string('phone')->toString());
+        try {
+            $this->auth->forgotPassword($request->string('phone')->toString());
+        } catch (RuntimeException $e) {
+            if ($e instanceof HttpResponseException) {
+                throw $e;
+            }
+            return response()->error(
+                $e->getMessage(),
+                Response::HTTP_SERVICE_UNAVAILABLE
+            );
+        }
 
         return response()->success(null, 'If the phone exists, a reset code was sent.');
     }

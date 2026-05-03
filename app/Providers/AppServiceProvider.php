@@ -33,9 +33,7 @@ class AppServiceProvider extends ServiceProvider
 
         JobReview::observe(JobReviewObserver::class);
         RateLimiter::for('otp', function (Request $request) {
-            $phone = (string) $request->input('phone', '');
-
-            return Limit::perHour(3)->by($phone !== '' ? 'otp:'.$phone : $request->ip());
+            return Limit::perMinute(30)->by('otp_ip:'.$request->ip());
         });
 
         RateLimiter::for('nin', function (Request $request) {
@@ -58,6 +56,14 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('push_tokens', function (Request $request) {
             return Limit::perMinute(30)->by((string) $request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('upload_confirm', function (Request $request) {
+            return Limit::perMinute(45)->by((string) $request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('upload_config', function (Request $request) {
+            return Limit::perMinute(120)->by((string) $request->user()?->id ?: $request->ip());
         });
     }
 }

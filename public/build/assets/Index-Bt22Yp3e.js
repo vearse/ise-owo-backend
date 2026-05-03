@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-DFXZTnBm.js";import{t}from"./AdminLayout-lPpYZ1d7.js";import{t as n}from"./PlaceholderSection-s5H8zDbe.js";var r=e();function i(){return(0,r.jsx)(t,{title:`Platform settings`,children:(0,r.jsx)(n,{title:`Global knobs`,description:`Fees, SLA windows, banners, WhatsApp notices, etc.`})})}export{i as default};

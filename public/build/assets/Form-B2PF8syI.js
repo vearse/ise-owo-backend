@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-DFXZTnBm.js";import{t}from"./AdminLayout-DpqkjnqM.js";import{t as n}from"./PlaceholderSection-s5H8zDbe.js";var r=e();function i(){return(0,r.jsx)(t,{title:`Administrator form`,children:(0,r.jsx)(n,{title:`Create admin`,description:`Invitation email + role assignment tooling ships after auth hardening.`})})}export{i as default};

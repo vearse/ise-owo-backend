@@ -10,7 +10,7 @@ class ArtisanService extends Model
 {
     protected $fillable = [
         'artisan_profile_id', 'service_id', 'service_category_id', 'price_type', 'price_amount', 'years_experience',
-        'description', 'service_rating', 'service_jobs_count', 'status',
+        'description', 'image_url', 'service_rating', 'service_jobs_count', 'status',
     ];
 
     protected function casts(): array

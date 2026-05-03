@@ -8,7 +8,6 @@ use App\Models\ServiceCategory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 
 class ServiceCategoryController extends Controller
 {
@@ -45,8 +44,8 @@ class ServiceCategoryController extends Controller
         $grouped = [];
         foreach ($rows as $cat) {
             $rawGroup = $cat->group ?? 'other';
-            $label = $this->catalogGroupLabel($rawGroup);
-            $key = Str::slug($rawGroup);
+            $label = ServiceCategory::catalogGroupLabel($rawGroup);
+            $key = ServiceCategory::catalogGroupKey($rawGroup);
 
             if (! isset($grouped[$key])) {
                 $grouped[$key] = [
@@ -61,24 +60,4 @@ class ServiceCategoryController extends Controller
 
         return array_values($grouped);
     }
-
-    /**
-     * Human-readable section titles for {@see ServiceCategorySeeder} group keys.
-     */
-    private function catalogGroupLabel(string $raw): string
-    {
-        return match ($raw) {
-            'care_wellness' => 'Home chores & care',
-            'blue_collar' => 'Artisans',
-            'home_property' => 'Home & property',
-            'automotive' => 'Automotive',
-            'personal_artisan' => 'Personal & Event',
-            'support' => 'Tech & Support',
-            default => Str::of($raw)->replace('_', ' ')->title()->toString(),
-        };
-    }
-
-    
-
-    
 }

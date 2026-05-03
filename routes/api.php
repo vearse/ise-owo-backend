@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\PushTokenController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\SupportSuggestionController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
+use App\Http\Controllers\Api\V1\UploadController;
 use App\Http\Controllers\Api\V1\UserLocationController;
 use App\Http\Middleware\TouchUserLastSeen;
 use Illuminate\Support\Facades\Route;
@@ -37,7 +38,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function (): void {
     // Auth//->middleware('throttle:otp');
     Route::prefix('auth')->group(function (): void {
-        Route::post('request-otp', [AuthController::class, 'requestOtp']);
+        Route::post('request-otp', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');
         Route::post('verify-otp', [AuthController::class, 'verifyOtp']); // ->middleware('throttle:otp');
         Route::post('register', [AuthController::class, 'register']);
         Route::post('login', [AuthController::class, 'login']);
@@ -84,6 +85,10 @@ Route::prefix('v1')->group(function (): void {
 
         Route::post('push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:push_tokens');
         Route::delete('push-tokens', [PushTokenController::class, 'destroy'])->middleware('throttle:push_tokens');
+
+        Route::get('uploads/config', [UploadController::class, 'config'])->middleware('throttle:upload_config');
+        Route::post('uploads/confirm', [UploadController::class, 'confirm'])->middleware('throttle:upload_confirm');
+        Route::delete('media/{uuid}', [UploadController::class, 'destroyMedia']);
 
         Route::prefix('support')->group(function (): void {
             Route::get('tickets', [SupportTicketController::class, 'index']);

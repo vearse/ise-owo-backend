@@ -10,14 +10,18 @@ use App\Http\Controllers\Admin\Auth\AdminLoginController;
 use App\Http\Controllers\Admin\Auth\AdminLogoutController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DispatchController;
+use App\Http\Controllers\Admin\Disputes\DisputeController;
 use App\Http\Controllers\Admin\Jobs\JobController;
+use App\Http\Controllers\Admin\MarketplaceCoverageController;
 use App\Http\Controllers\Admin\Payments\PaymentController;
 use App\Http\Controllers\Admin\Reports\ReportController;
+use App\Http\Controllers\Admin\Services\CatalogController;
 use App\Http\Controllers\Admin\Services\ServiceCatalogController;
-use App\Http\Controllers\Admin\Services\ServiceCategoryCatalogController;
+use App\Http\Controllers\Admin\Services\ServiceToolsController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\Support\PanelSupportSuggestionController;
 use App\Http\Controllers\Admin\Support\PanelSupportTicketController;
+use App\Http\Controllers\Admin\Tools\ToolLibraryController;
 use App\Http\Controllers\Admin\Users\UserController as PanelUserController;
 use Illuminate\Support\Facades\Route;
 
@@ -69,6 +73,23 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::patch('jobs/{job}/assign', [DispatchController::class, 'assign'])
                 ->middleware('permission:jobs.dispatch,admin')
                 ->name('jobs.assign');
+
+            Route::get('disputes', [DisputeController::class, 'index'])->name('disputes.index');
+            Route::get('disputes/{uuid}', [DisputeController::class, 'show'])
+                ->whereUuid('uuid')
+                ->name('disputes.show');
+        });
+
+        Route::middleware('permission:jobs.resolve_dispute,admin')->group(function (): void {
+            Route::patch('disputes/{uuid}', [DisputeController::class, 'update'])
+                ->whereUuid('uuid')
+                ->name('disputes.update');
+            Route::post('disputes/{uuid}/resolve', [DisputeController::class, 'resolve'])
+                ->whereUuid('uuid')
+                ->name('disputes.resolve');
+            Route::post('disputes/{uuid}/notes', [DisputeController::class, 'storeNote'])
+                ->whereUuid('uuid')
+                ->name('disputes.notes.store');
         });
 
         Route::middleware('permission:jobs.dispatch,admin')->group(function (): void {
@@ -82,15 +103,28 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         });
 
         Route::middleware('permission:services.view,admin')->group(function (): void {
-            Route::get('services', [ServiceCatalogController::class, 'index'])->name('services.index');
-            Route::patch('services/{service}', [ServiceCatalogController::class, 'update'])
-                ->middleware('permission:services.update,admin')
-                ->name('services.update');
+            Route::get('services', static fn () => redirect()->route('admin.catalog.index'))->name('services.index');
+            Route::get('services/{service}/tools', [ServiceToolsController::class, 'edit'])->name('services.tools.edit');
+
+            Route::get('marketplace-coverage', [MarketplaceCoverageController::class, 'index'])->name('marketplace-coverage.index');
+
+            Route::get('tools', [ToolLibraryController::class, 'index'])->name('tools.index');
+        });
+
+        Route::middleware('permission:services.update,admin')->group(function (): void {
+            Route::patch('services/{service}', [ServiceCatalogController::class, 'update'])->name('services.update');
+            Route::post('services/{service}/tools/sync', [ServiceToolsController::class, 'sync'])->name('services.tools.sync');
+
+            Route::patch('marketplace-coverage', [MarketplaceCoverageController::class, 'update'])->name('marketplace-coverage.update');
+            Route::post('tools', [ToolLibraryController::class, 'store'])->name('tools.store');
+            Route::patch('tools/{tool}', [ToolLibraryController::class, 'update'])->name('tools.update');
         });
 
         Route::middleware('permission:services.categories.view,admin')->group(function (): void {
-            Route::get('service-categories', [ServiceCategoryCatalogController::class, 'index'])->name('service-categories.index');
+            Route::get('service-categories', static fn () => redirect()->route('admin.catalog.index'))->name('service-categories.index');
         });
+
+        Route::get('catalog', [CatalogController::class, 'index'])->name('catalog.index');
 
         Route::middleware('permission:support.tickets.view,admin')->group(function (): void {
             Route::get('support/tickets', [PanelSupportTicketController::class, 'index'])->name('support.tickets.index');

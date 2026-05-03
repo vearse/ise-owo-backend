@@ -1,16 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\DirectUploadContext;
 use App\Http\Controllers\Controller;
 use App\Services\Kyc\KycService;
+use App\Services\Media\DirectUploadConfirmationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class KycController extends Controller
 {
     public function __construct(
         private KycService $kyc,
+        private DirectUploadConfirmationService $directUploads,
     ) {}
 
     public function verifyNin(Request $request): JsonResponse
@@ -53,29 +59,40 @@ class KycController extends Controller
 
     public function uploadAltId(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'file' => ['required', 'file', 'max:5120'],
-            'alt_id_type' => ['required', 'in:bvn,drivers_licence,voters_card,passport'],
+        $payload = $request->validate([
+            'public_id' => ['required', 'string', 'max:512'],
+            'secure_url' => ['required', 'url', 'max:2048'],
+            'bytes' => ['required', 'integer', 'min:1'],
+            'resource_type' => ['required', 'string', 'in:image,raw'],
+            'format' => ['required', 'string', 'max:64'],
+            'alt_id_type' => ['required', 'string', Rule::in(['bvn', 'drivers_licence', 'voters_card', 'passport'])],
             'alt_id_number' => ['required', 'string', 'max:50'],
         ]);
 
-        $kyc = $this->kyc->uploadAltId($request->user(), $request->file('file'), [
-            'alt_id_type' => $data['alt_id_type'],
-            'alt_id_number' => $data['alt_id_number'],
-        ]);
+        $result = $this->directUploads->confirm($request->user(), array_merge($payload, [
+            'context' => DirectUploadContext::KycAltId->value,
+        ]), $request->header('Idempotency-Key'));
 
-        return response()->success(['kyc' => $kyc->only(['alt_id_type', 'alt_id_number', 'alt_id_photo', 'alt_id_verified'])], 'Uploaded.');
+        /** @phpstan-ignore offsetAccess.nonOffsetAccessible */
+        return response()->success(['kyc' => $result['kyc'] ?? []], 'Uploaded.');
     }
 
     public function uploadFacePhoto(Request $request): JsonResponse
     {
-        $request->validate([
-            'file' => ['required', 'file', 'max:5120'],
+        $payload = $request->validate([
+            'public_id' => ['required', 'string', 'max:512'],
+            'secure_url' => ['required', 'url', 'max:2048'],
+            'bytes' => ['required', 'integer', 'min:1'],
+            'resource_type' => ['required', 'string', 'in:image,raw'],
+            'format' => ['required', 'string', 'max:64'],
         ]);
 
-        $kyc = $this->kyc->uploadFacePhoto($request->user(), $request->file('file'));
+        $result = $this->directUploads->confirm($request->user(), array_merge($payload, [
+            'context' => DirectUploadContext::KycFacePhoto->value,
+        ]), $request->header('Idempotency-Key'));
 
-        return response()->success(['face_photo' => $kyc->face_photo], 'Uploaded.');
+        /** @phpstan-ignore offsetAccess.nonOffsetAccessible */
+        return response()->success(['face_photo' => $result['face_photo'] ?? null], 'Uploaded.');
     }
 
     public function verifyAddress(Request $request): JsonResponse

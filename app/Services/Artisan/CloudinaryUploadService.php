@@ -2,6 +2,7 @@
 
 namespace App\Services\Artisan;
 
+use Cloudinary\Api\Exception\ApiError;
 use Cloudinary\Cloudinary;
 use Cloudinary\Configuration\Configuration;
 use Illuminate\Http\UploadedFile;
@@ -27,6 +28,23 @@ class CloudinaryUploadService
         ]);
 
         return new Cloudinary($config);
+    }
+
+    /** Server-side uploads reserved for migrations / admin tooling. Prefer client preset uploads + confirm. */
+    public function destroyRemote(string $publicId, string $resourceType = 'image'): void
+    {
+        if ($publicId === '') {
+            throw new RuntimeException('public_id missing.');
+        }
+
+        try {
+            $this->client()->uploadApi()->destroy($publicId, [
+                'resource_type' => $resourceType !== '' ? $resourceType : 'image',
+                'invalidate' => true,
+            ]);
+        } catch (ApiError $e) {
+            throw new RuntimeException('Cloudinary destroy failed: '.$e->getMessage(), 0, $e);
+        }
     }
 
     /**

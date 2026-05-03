@@ -2,18 +2,23 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\DirectUploadContext;
 use App\Enums\UserType;
 use App\Http\Controllers\Controller;
 use App\Services\Artisan\ArtisanProfileService;
+use App\Services\Auth\AuthService;
 use App\Support\ApiUserFormatter;
 use App\Support\PhoneValidation;
+use App\Services\Media\DirectUploadConfirmationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class ProfileController extends Controller
 {
     public function __construct(
         private ArtisanProfileService $artisanProfiles,
+        private DirectUploadConfirmationService $directUploads,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -35,11 +40,31 @@ class ProfileController extends Controller
 
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
+            'first_name' => ['sometimes', 'string', 'max:120'],
+            'middle_name' => ['nullable', 'string', 'max:120'],
+            'last_name' => ['sometimes', 'string', 'max:120'],
             'email' => ['nullable', 'email'],
             'avatar' => ['nullable', 'string', 'max:500'],
             'whatsapp_optin' => ['sometimes', 'boolean'],
             'whatsapp_number' => ['nullable', 'string', PhoneValidation::mobileInternational()],
         ]);
+
+        $structuralNameTouched = isset($data['first_name']) || isset($data['last_name']) || array_key_exists('middle_name', $data);
+        if ($structuralNameTouched) {
+            $first = $data['first_name'] ?? $user->first_name;
+            $last = $data['last_name'] ?? $user->last_name;
+            $middle = array_key_exists('middle_name', $data) ? $data['middle_name'] : $user->middle_name;
+            if ($first === null || trim((string) $first) === '' || $last === null || trim((string) $last) === '') {
+                throw ValidationException::withMessages([
+                    'first_name' => ['Provide both first and last name when editing name fields.'],
+                ]);
+            }
+            $middleNorm = $middle !== null && trim((string) $middle) !== '' ? trim((string) $middle) : null;
+            $data['first_name'] = trim((string) $first);
+            $data['last_name'] = trim((string) $last);
+            $data['middle_name'] = $middleNorm;
+            $data['name'] = AuthService::composeFullName($data['first_name'], $middleNorm, $data['last_name']);
+        }
 
         if (array_key_exists('whatsapp_number', $data)) {
             $wa = $data['whatsapp_number'];
@@ -96,10 +121,7 @@ class ProfileController extends Controller
         );
     }
 
-    /**
-     * Avatars are stored on the `public` disk under `storage/app/public/avatars/{user_id}/`.
-     * Ensure `php artisan storage:link` has been run so `/storage/...` URLs resolve.
-     */
+    /** Confirm a Cloudinary preset upload ({@see DirectUploadContext::ProfileAvatar}). */
     public function uploadAvatar(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -108,17 +130,23 @@ class ProfileController extends Controller
             return response()->unauthorized();
         }
 
-        $request->validate([
-            'photo' => ['required', 'file', 'image', 'max:5120'],
+        $payload = $request->validate([
+            'public_id' => ['required', 'string', 'max:512'],
+            'secure_url' => ['required', 'url', 'max:2048'],
+            'bytes' => ['required', 'integer', 'min:1'],
+            'resource_type' => ['required', 'string', 'in:image,raw'],
+            'format' => ['required', 'string', 'max:64'],
         ]);
 
-        // $upload = $cloudinary->uploadAvatar($request->file('photo'));
+        $result = $this->directUploads->confirm($user, array_merge($payload, [
+            'context' => DirectUploadContext::ProfileAvatar->value,
+        ]), $request->header('Idempotency-Key'));
 
-        $storedPath = $request->file('photo')->store("avatars/{$user->id}", 'public');
-
-        $user->forceFill(['avatar' => $storedPath])->save();
-
-        return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])), 'Avatar updated.');
+        /** @phpstan-ignore offsetAccess.nonOffsetAccessible */
+        return response()->success(
+            $result['user'] ?? ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])),
+            'Avatar updated.'
+        );
     }
 
     public function switchRole(Request $request): JsonResponse

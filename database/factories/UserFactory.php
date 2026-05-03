@@ -17,8 +17,14 @@ class UserFactory extends Factory
      */
     public function definition(): array
     {
+        $first = fake()->firstName();
+        $last = fake()->lastName();
+
         return [
-            'name' => fake()->name(),
+            'first_name' => $first,
+            'middle_name' => null,
+            'last_name' => $last,
+            'name' => trim($first.' '.$last),
             'phone' => '+234'.fake()->unique()->numerify('##########'),
             'email' => fake()->unique()->optional(0.7)->safeEmail(),
             'password' => 'password',

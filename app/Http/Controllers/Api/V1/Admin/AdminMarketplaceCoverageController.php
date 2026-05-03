@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Country;
-use App\Models\Service;
 use App\Models\State;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,8 +21,9 @@ final class AdminMarketplaceCoverageController extends Controller
 
         $states = State::query()
             ->where('country_id', $country->id)
+            ->orderByDesc('is_active')
             ->orderBy('name')
-            ->get(['id', 'name', 'code', 'is_active', 'marketplace_serviced']);
+            ->get(['id', 'name', 'code', 'is_active']);
 
         return response()->success([
             'country' => [
@@ -41,12 +41,12 @@ final class AdminMarketplaceCoverageController extends Controller
         $data = $request->validate([
             'states' => ['required', 'array'],
             'states.*.id' => ['required', 'integer', 'exists:states,id'],
-            'states.*.marketplace_serviced' => ['required', 'boolean'],
+            'states.*.is_active' => ['required', 'boolean'],
         ]);
 
         foreach ($data['states'] as $row) {
             State::query()->whereKey($row['id'])->update([
-                'marketplace_serviced' => (bool) $row['marketplace_serviced'],
+                'is_active' => (bool) $row['is_active'],
             ]);
         }
 

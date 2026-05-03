@@ -8,15 +8,12 @@ use App\DTOs\Artisan\NinVerificationDTO;
 use App\Models\User;
 use App\Models\UserKyc;
 use App\Models\UserLocation;
-use App\Services\Artisan\CloudinaryUploadService;
-use Illuminate\Http\UploadedFile;
 
 class KycService
 {
     public function __construct(
         private IdentityVerificationDriverInterface $identity,
         private AddressVerificationDriverInterface $address,
-        private CloudinaryUploadService $cloudinary,
     ) {}
 
     public function status(User $user): array
@@ -103,36 +100,5 @@ class KycService
         ])->save();
 
         return $location->fresh(['state', 'lga', 'country']);
-    }
-
-    /**
-     * @param  array{alt_id_type: string, alt_id_number: string}  $data
-     */
-    public function uploadAltId(User $user, UploadedFile $file, array $data): UserKyc
-    {
-        $kyc = $user->kyc ?? $user->kyc()->create([]);
-        $upload = $this->cloudinary->uploadCertification($file);
-
-        $kyc->forceFill([
-            'alt_id_type' => $data['alt_id_type'],
-            'alt_id_number' => $data['alt_id_number'],
-            'alt_id_photo' => $upload['url'],
-            'alt_id_verified' => false,
-        ])->save();
-
-        return $kyc->fresh();
-    }
-
-    public function uploadFacePhoto(User $user, UploadedFile $file): UserKyc
-    {
-        $kyc = $user->kyc ?? $user->kyc()->create([]);
-        $upload = $this->cloudinary->uploadCertification($file);
-
-        $kyc->forceFill([
-            'face_photo' => $upload['url'],
-            'face_verified' => false,
-        ])->save();
-
-        return $kyc->fresh();
     }
 }

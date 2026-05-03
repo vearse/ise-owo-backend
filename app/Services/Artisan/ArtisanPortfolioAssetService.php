@@ -5,11 +5,17 @@ namespace App\Services\Artisan;
 use App\Models\ArtisanCertification;
 use App\Models\ArtisanPortfolioPhoto;
 use App\Models\ArtisanProfile;
+use App\Models\Media;
+use App\Services\Media\CloudinaryAssetDestroyService;
 use Illuminate\Validation\ValidationException;
 
 class ArtisanPortfolioAssetService
 {
     public const MAX_PHOTOS_PER_SERVICE = 6;
+
+    public function __construct(
+        private CloudinaryAssetDestroyService $destroyer,
+    ) {}
 
     public function listCertifications(ArtisanProfile $profile): \Illuminate\Database\Eloquent\Collection
     {
@@ -34,7 +40,16 @@ class ArtisanPortfolioAssetService
 
     public function deleteCertification(ArtisanProfile $profile, int $id): void
     {
-        $profile->certifications()->whereKey($id)->delete();
+        /** @phpstan-ignore argument.type */
+        $cert = $profile->certifications()->whereKey($id)->firstOrFail();
+        $media = Media::query()
+            ->where('subject_type', ArtisanCertification::class)
+            ->where('subject_id', $cert->getKey())
+            ->first();
+        if ($media) {
+            $this->destroyer->destroyMediaRecord($media);
+        }
+        $cert->delete();
     }
 
     public function toggleCertVisibility(ArtisanCertification $cert): void
@@ -71,7 +86,16 @@ class ArtisanPortfolioAssetService
 
     public function deletePhoto(ArtisanProfile $profile, int $id): void
     {
-        $profile->portfolioPhotos()->whereKey($id)->delete();
+        /** @phpstan-ignore argument.type */
+        $photo = $profile->portfolioPhotos()->whereKey($id)->firstOrFail();
+        $media = Media::query()
+            ->where('subject_type', ArtisanPortfolioPhoto::class)
+            ->where('subject_id', $photo->getKey())
+            ->first();
+        if ($media) {
+            $this->destroyer->destroyMediaRecord($media);
+        }
+        $photo->delete();
     }
 
     public function updatePhotoCaption(ArtisanPortfolioPhoto $photo, ?string $caption): ArtisanPortfolioPhoto

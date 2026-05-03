@@ -73,6 +73,9 @@ final class ApiUserFormatter
         $data = [
             'id' => $user->id,
             'name' => $user->name,
+            'first_name' => $user->first_name,
+            'middle_name' => $user->middle_name,
+            'last_name' => $user->last_name,
             'username' => $user->username,
             'phone' => $user->phone,
             'email' => $user->email,

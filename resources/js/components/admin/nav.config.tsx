@@ -1,15 +1,21 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+    BadgeAlert,
     Banknote,
     BarChart3,
     Briefcase,
     CalendarCheck,
+    CircleCheck,
+    Clock,
     CreditCard,
+    FolderTree,
+    Globe2,
     Headphones,
     LayoutDashboard,
-    Layers,
     Layers2,
     ListChecks,
+    MessageSquare,
+    Radar,
     Route,
     ScrollText,
     Settings2,
@@ -17,6 +23,8 @@ import {
     Sparkles,
     UserCog,
     Users,
+    Wrench,
+    XCircle,
 } from 'lucide-react';
 
 export const adminIconProps = {
@@ -29,19 +37,66 @@ export type AdminNavLeaf = {
     href: string;
     Icon: LucideIcon;
     permission?: string | null;
+    /** Visible if the admin has any of these permissions (OR). */
+    permissionsAny?: string[];
 };
+
+export type AdminNavCollapsible = {
+    type: 'collapsible';
+    label: string;
+    Icon: LucideIcon;
+    defaultOpen?: boolean;
+    children: AdminNavLeaf[];
+};
+
+export type AdminNavItem = AdminNavLeaf | AdminNavCollapsible;
 
 export type AdminNavSection = {
     title: string;
-    items: AdminNavLeaf[];
+    items: AdminNavItem[];
 };
+
+function filterLeaf(
+    item: AdminNavLeaf,
+    admin: { permissions: string[]; role: string | null },
+    isSuper: boolean,
+): boolean {
+    if (item.permission === '__super_admin__') {
+        return isSuper;
+    }
+
+    if (item.permissionsAny?.length) {
+        return item.permissionsAny.some((p) => admin.permissions.includes(p));
+    }
+
+    return item.permission === null || item.permission === undefined || admin.permissions.includes(item.permission);
+}
+
+function filterItem(
+    item: AdminNavItem,
+    admin: { permissions: string[]; role: string | null },
+    isSuper: boolean,
+): AdminNavItem | null {
+    if ('type' in item && item.type === 'collapsible') {
+        const children = item.children.filter((c) => filterLeaf(c, admin, isSuper));
+        if (children.length === 0) {
+            return null;
+        }
+
+        return { ...item, children };
+    }
+
+    if ('href' in item) {
+        return filterLeaf(item, admin, isSuper) ? item : null;
+    }
+
+    return null;
+}
 
 export function adminNavigationSections(admin: {
     permissions: string[];
     role: string | null;
 }): AdminNavSection[] {
-
-
     const isSuper = admin.role === 'super_admin';
 
     const sections: AdminNavSection[] = [
@@ -73,7 +128,7 @@ export function adminNavigationSections(admin: {
             title: 'Job management',
             items: [
                 { label: 'All jobs', href: '/admin/jobs', Icon: CalendarCheck, permission: 'jobs.view' },
-                { label: 'Pending', href: '/admin/jobs?status=pending', Icon: ListChecks, permission: 'jobs.view' },
+
                 {
                     label: 'Active',
                     href: '/admin/jobs?status=active',
@@ -83,26 +138,54 @@ export function adminNavigationSections(admin: {
                 {
                     label: 'Completed',
                     href: '/admin/jobs?status=completed',
-                    Icon: ListChecks,
+                    Icon: CircleCheck,
                     permission: 'jobs.view',
                 },
-                { label: 'Unassigned', href: '/admin/jobs?assignment=unassigned', Icon: Layers2, permission: 'jobs.view' },
-                { label: 'Dispatch', href: '/admin/dispatch', Icon: Route, permission: 'jobs.dispatch' },
+
+                { label: 'Cancelled', href: '/admin/jobs?status=cancelled', Icon: XCircle, permission: 'jobs.view' },
+
+                {
+                    type: 'collapsible',
+                    label: 'Pending & Dispatching',
+                    Icon: Clock,
+                    children: [
+                        { label: 'Pending', href: '/admin/jobs?status=pending', Icon: Clock, permission: 'jobs.view' },
+                        { label: 'Dispatching', href: '/admin/jobs?status=dispatching', Icon: Radar, permission: 'jobs.view' },
+                        { label: 'Unassigned', href: '/admin/jobs?assignment=unassigned', Icon: Layers2, permission: 'jobs.view' },
+                        { label: 'Dispatch desk', href: '/admin/dispatch', Icon: Route, permission: 'jobs.dispatch' },
+                    ],
+                },
+                {
+                    type: 'collapsible',
+                    label: 'Disputes & reports',
+                    Icon: ListChecks,
+                    children: [
+                        { label: 'Disputed jobs', href: '/admin/jobs?status=disputed', Icon: BadgeAlert, permission: 'jobs.view' },
+                        { label: 'Disputes', href: '/admin/disputes', Icon: ListChecks, permission: 'jobs.view' },
+                        { label: 'Reports', href: '/admin/reports', Icon: BarChart3, permission: 'reports.view' },
+                    ],
+                },
             ],
         },
         {
-            title: 'Services',
+            title: 'Catalog & coverage',
             items: [
                 {
-                    label: 'Categories',
-                    href: '/admin/service-categories',
-                    Icon: Layers,
-                    permission: 'services.categories.view',
+                    label: 'Catalog',
+                    href: '/admin/catalog',
+                    Icon: FolderTree,
+                    permissionsAny: ['services.view', 'services.categories.view'],
                 },
                 {
-                    label: 'Services',
-                    href: '/admin/services',
-                    Icon: Layers2,
+                    label: 'Marketplace coverage',
+                    href: '/admin/marketplace-coverage',
+                    Icon: Globe2,
+                    permission: 'services.view',
+                },
+                {
+                    label: 'Tools',
+                    href: '/admin/tools',
+                    Icon: Wrench,
                     permission: 'services.view',
                 },
             ],
@@ -126,7 +209,7 @@ export function adminNavigationSections(admin: {
                 {
                     label: 'Suggestions',
                     href: '/admin/support/suggestions',
-                    Icon: Sparkles,
+                    Icon: MessageSquare,
                     permission: 'support.suggestions.view',
                 },
             ],
@@ -134,7 +217,6 @@ export function adminNavigationSections(admin: {
         {
             title: 'Platform',
             items: [
-                { label: 'Reports', href: '/admin/reports', Icon: BarChart3, permission: 'reports.view' },
                 {
                     label: 'Admin accounts',
                     href: '/admin/admins',
@@ -145,18 +227,10 @@ export function adminNavigationSections(admin: {
         },
     ];
 
-    const filterLeaf = (item: AdminNavLeaf): boolean => {
-        if (item.permission === '__super_admin__') {
-            return isSuper;
-        }
-
-        return item.permission === null || item.permission === undefined || admin.permissions.includes(item.permission);
-    };
-
     const out: AdminNavSection[] = [];
 
     for (const section of sections) {
-        const items = section.items.filter(filterLeaf);
+        const items = section.items.map((i) => filterItem(i, admin, isSuper)).filter(Boolean) as AdminNavItem[];
         if (items.length > 0) {
             out.push({ title: section.title, items });
         }

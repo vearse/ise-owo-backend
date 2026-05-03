@@ -17,7 +17,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable([
-    'name', 'username', 'phone', 'email', 'password', 'avatar', 'user_type', 'is_active', 'is_phone_verified',
+    'name', 'first_name', 'middle_name', 'last_name', 'username', 'phone', 'email', 'password', 'avatar', 'user_type', 'is_active', 'is_phone_verified',
     'otp', 'otp_expires_at', 'otp_attempts', 'otp_last_sent_at', 'reset_otp', 'reset_otp_expires_at',
     'device_token', 'whatsapp_optin', 'whatsapp_number', 'whatsapp_linked_at',
     'referral_code', 'referred_by_user_id', 'referral_signup_count', 'last_seen_at', 'last_reengagement_notification_at',

@@ -35,6 +35,8 @@ class KycNinMockTest extends TestCase
 
         $user = User::factory()->create([
             'user_type' => UserType::Artisan,
+            'first_name' => 'John',
+            'last_name' => 'Doe',
             'name' => 'John Doe',
         ]);
         $user->artisanProfile()->create(['profile_status' => 'incomplete']);

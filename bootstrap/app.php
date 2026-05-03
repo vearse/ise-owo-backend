@@ -57,6 +57,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('plans:send-due')->everyFiveMinutes();
         $schedule->command('reengagement:dispatch')->daily();
+        $schedule->command('media:prune-abandoned-direct-uploads')->daily();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         RenderJsonExceptions::register($exceptions);

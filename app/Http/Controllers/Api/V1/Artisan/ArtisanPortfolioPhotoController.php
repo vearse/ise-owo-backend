@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1\Artisan;
 
+use App\Enums\DirectUploadContext;
 use App\Http\Controllers\Controller;
 use App\Models\ArtisanPortfolioPhoto;
 use App\Services\Artisan\ArtisanPortfolioAssetService;
-use App\Services\Artisan\CloudinaryUploadService;
+use App\Services\Media\DirectUploadConfirmationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -13,7 +14,7 @@ class ArtisanPortfolioPhotoController extends Controller
 {
     public function __construct(
         private ArtisanPortfolioAssetService $assets,
-        private CloudinaryUploadService $cloudinary,
+        private DirectUploadConfirmationService $directUploads,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -26,20 +27,26 @@ class ArtisanPortfolioPhotoController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $profile = $request->user()->artisanProfile ?? $request->user()->artisanProfile()->create(['profile_status' => 'incomplete']);
-        $data = $request->validate([
-            'file' => ['required', 'file', 'max:8192'],
+        $request->user()->artisanProfile ?? $request->user()->artisanProfile()->create(['profile_status' => 'incomplete']);
+
+        $payload = $request->validate([
+            'public_id' => ['required', 'string', 'max:512'],
+            'secure_url' => ['required', 'url', 'max:2048'],
+            'bytes' => ['required', 'integer', 'min:1'],
+            'resource_type' => ['required', 'string', 'in:image,raw'],
+            'format' => ['required', 'string', 'max:64'],
             'service_category_id' => ['nullable', 'integer', 'exists:service_categories,id'],
             'caption' => ['nullable', 'string', 'max:150'],
         ]);
 
-        $upload = $this->cloudinary->uploadCertification($request->file('file'));
-        $photo = $this->assets->addPhoto(
-            $profile,
-            $upload['url'],
-            $data['service_category_id'] ?? null,
-            $data['caption'] ?? null
-        );
+        $result = $this->directUploads->confirm($request->user(), array_merge($payload, [
+            'context' => DirectUploadContext::ArtisanPortfolio->value,
+        ]), $request->header('Idempotency-Key'));
+
+        $photo = $result['portfolio_photo'] ?? null;
+        if (! $photo instanceof ArtisanPortfolioPhoto) {
+            return response()->json(['message' => 'Portfolio photo could not be finalized.'], 500);
+        }
 
         return response()->created($photo);
     }

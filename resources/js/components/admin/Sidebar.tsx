@@ -1,10 +1,16 @@
 import { Link, usePage } from '@inertiajs/react';
-import { LogOut } from 'lucide-react';
+import { ChevronDown, LogOut } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 import type { AppSharedProps } from '@/types/admin';
 
 import RoleBadge from './RoleBadge';
-import { adminFooterNav, adminIconProps, adminNavigationSections } from './nav.config';
+import {
+    adminFooterNav,
+    adminIconProps,
+    adminNavigationSections,
+    type AdminNavCollapsible,
+} from './nav.config';
 
 function normalizePath(raw: string): string {
     if (raw === '' || raw === '/') {
@@ -45,6 +51,73 @@ function matchesNavHref(pageUrl: string, href: string): boolean {
     const currentFull = `${currentPath}${currentQs}`;
     const targetFull = `${targetPath}${targetQs}`;
     return currentFull === targetFull;
+}
+
+function CollapsibleNavGroup({
+    sectionTitle,
+    item,
+    pageUrl,
+    iconProps,
+}: {
+    sectionTitle: string;
+    item: AdminNavCollapsible;
+    pageUrl: string;
+    iconProps: typeof adminIconProps;
+}) {
+    const anyActive = item.children.some((c) => matchesNavHref(pageUrl, c.href));
+    const [open, setOpen] = useState(anyActive || item.defaultOpen === true);
+
+    useEffect(() => {
+        if (anyActive) {
+            setOpen(true);
+        }
+    }, [anyActive]);
+
+    const HeaderIcon = item.Icon;
+
+    return (
+        <div className="flex flex-col gap-0.5">
+            <button
+                type="button"
+                onClick={() => setOpen((o) => !o)}
+                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left font-medium transition hover:bg-white/5 ${
+                    anyActive ? 'bg-[#1A6B4A]/90 text-white' : ''
+                }`}
+                style={{ color: anyActive ? '#fff' : 'rgba(232,245,238,0.7)' }}
+                aria-expanded={open}
+            >
+                <HeaderIcon {...iconProps} />
+                <span className="min-w-0 flex-1 text-sm">{item.label}</span>
+                <ChevronDown
+                    className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+                    strokeWidth={2}
+                />
+            </button>
+            {open ? (
+                <div className="ml-2 flex flex-col gap-0.5 border-l border-white/15 pl-2">
+                    {item.children.map((child) => {
+                        const ChildIcon = child.Icon;
+                        const active = matchesNavHref(pageUrl, child.href);
+
+                        return (
+                            <Link
+                                key={`${sectionTitle}-${child.href}`}
+                                href={child.href}
+                                prefetch
+                                className={`flex items-center gap-3 rounded-lg px-3 py-2 font-medium transition hover:bg-white/5 ${
+                                    active ? 'bg-[#1A6B4A] text-white' : ''
+                                }`}
+                                style={{ color: active ? '#fff' : 'rgba(232,245,238,0.65)' }}
+                            >
+                                <ChildIcon {...iconProps} />
+                                <span className="text-sm">{child.label}</span>
+                            </Link>
+                        );
+                    })}
+                </div>
+            ) : null}
+        </div>
+    );
 }
 
 export default function Sidebar() {
@@ -91,6 +164,22 @@ export default function Sidebar() {
                         </p>
                         <div className="flex flex-col gap-1">
                             {section.items.map((item) => {
+                                if ('type' in item && item.type === 'collapsible') {
+                                    return (
+                                        <CollapsibleNavGroup
+                                            key={`${section.title}-${item.label}`}
+                                            sectionTitle={section.title}
+                                            item={item}
+                                            pageUrl={prefixedUrl}
+                                            iconProps={iconProps}
+                                        />
+                                    );
+                                }
+
+                                if (!('href' in item)) {
+                                    return null;
+                                }
+
                                 const Icon = item.Icon;
                                 const active = matchesNavHref(prefixedUrl, item.href);
 

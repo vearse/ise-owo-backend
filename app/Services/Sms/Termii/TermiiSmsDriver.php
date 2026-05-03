@@ -5,7 +5,6 @@ namespace App\Services\Sms\Termii;
 use App\Contracts\Sms\SmsDriverInterface;
 use App\Services\Sms\SmsMessageContext;
 use App\Support\NigerianPhoneNormalizer;
-use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class TermiiSmsDriver implements SmsDriverInterface
@@ -21,21 +20,23 @@ class TermiiSmsDriver implements SmsDriverInterface
             throw new RuntimeException('Termii API key is not configured.');
         }
 
-        $from = $context->from ?? (string) config('services.termii.sender_id', 'NokAlert');
         $to = $this->formatDestinationForTermii($context->to);
 
-        $payload = [
+        $from = $context->from ?? config('services.termii.sender_id');
+        if (! is_string($from) || trim($from) === '') {
+            throw new RuntimeException(
+                'TERMII_SENDER_ID is not configured. Register an alphanumeric sender ID for your Termii application.'
+            );
+        }
+
+        $response = $this->client->sendSms([
             'api_key' => $apiKey,
             'to' => $to,
-            'from' => $from,
+            'from' => trim($from),
             'sms' => $context->message,
             'type' => 'plain',
             'channel' => 'generic',
-        ];
-
-        // Log::info('Termii SMS payload', ['payload' => ($payload)]);
-
-        $response = $this->client->sendSms($payload);
+        ]);
 
         if (! $response->successful()) {
             throw new RuntimeException('Termii SMS request failed: '.$response->body());

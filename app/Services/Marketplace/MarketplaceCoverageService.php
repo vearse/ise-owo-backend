@@ -24,12 +24,6 @@ final class MarketplaceCoverageService
                 'location' => [trans('Selected state is not available.')],
             ]);
         }
-
-        if (! ($state->marketplace_serviced ?? true)) {
-            throw ValidationException::withMessages([
-                'location' => [trans('The marketplace does not operate in this state yet.')],
-            ]);
-        }
     }
 
     public function assertBaseLgaInServicedState(?int $lgaId): void
