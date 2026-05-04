@@ -59,11 +59,34 @@ final class DirectUploadConfirmationService
     }
 
     /**
+     * {@see CLOUDINARY_CLOUD_NAME} must be the short cloud id. If a full URL was pasted, extract the id.
+     */
+    public function normalizeCloudinaryCloudName(?string $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+        $s = trim($raw);
+        if ($s === '') {
+            return null;
+        }
+        if (preg_match('#res\.cloudinary\.com/([^/?#]+)#i', $s, $m) === 1) {
+            return $m[1];
+        }
+        if (preg_match('#/v1_1/([^/?#]+)#i', $s, $m) === 1) {
+            return $m[1];
+        }
+
+        return $s;
+    }
+
+    /**
      * @return array{cloud_name: string|null, upload_preset: string|null, public_id_prefix: string, upload_url_template: string, max_bytes: int, resource_types: list<string>, formats: list<string>}
      */
     public function configPayloadFor(DirectUploadContext $context): array
     {
-        $cloud = config('services.cloudinary.cloud');
+        $cloudRaw = config('services.cloudinary.cloud');
+        $cloud = $this->normalizeCloudinaryCloudName(is_string($cloudRaw) ? $cloudRaw : null);
         /** @phpstan-ignore nextLine */
         $ctx = config('cloudinary_uploads.contexts.'.$context->value);
         $preset = $this->presetForContext($context);
@@ -76,10 +99,10 @@ final class DirectUploadConfirmationService
 
         /** @phpstan-ignore offsetAccess.invalidOffset */
         return [
-            'cloud_name' => is_string($cloud) ? $cloud : null,
+            'cloud_name' => $cloud,
             'upload_preset' => $preset,
             'public_id_prefix' => isset($ctx['public_id_prefix']) && is_string($ctx['public_id_prefix']) ? $ctx['public_id_prefix'] : '',
-            'upload_url_template' => sprintf('https://api.cloudinary.com/v1_1/%s/{resource}/upload', is_string($cloud) ? $cloud : ''),
+            'upload_url_template' => sprintf('https://api.cloudinary.com/v1_1/%s/{resource}/upload', $cloud ?? ''),
             'max_bytes' => isset($ctx['max_bytes']) ? (int) $ctx['max_bytes'] : 5 * 1024 * 1024,
             'resource_types' => $resourceTypes,
             'formats' => isset($ctx['formats']) && is_array($ctx['formats']) ? array_values(array_map(strval(...), $ctx['formats'])) : [],
@@ -180,8 +203,9 @@ final class DirectUploadConfirmationService
             throw ValidationException::withMessages(['context' => ['Unsupported context.']]);
         }
 
-        $cloud = config('services.cloudinary.cloud');
-        if (! is_string($cloud) || $cloud === '') {
+        $cloudRaw = config('services.cloudinary.cloud');
+        $cloud = $this->normalizeCloudinaryCloudName(is_string($cloudRaw) ? $cloudRaw : null);
+        if ($cloud === null || $cloud === '') {
             throw ValidationException::withMessages(['cloudinary' => ['Cloudinary cloud name not configured on server.']]);
         }
 
