@@ -147,7 +147,7 @@ class RolesAndPermissionsSeeder extends Seeder
         }
 
         $admin = Admin::query()->updateOrCreate(
-            ['email' => 'admin@iseowo.com'],
+            ['email' => 'admin@iseowoapp.com'],
             [
                 'name' => 'Ise Owo Admin',
                 'password' => Hash::make($plain),

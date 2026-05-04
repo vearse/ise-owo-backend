@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\UserType;
 use App\Models\ArtisanProfile;
+use App\Models\ArtisanService;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\User;
@@ -123,12 +124,36 @@ class ArtisanServiceCapTest extends TestCase
         $b = $this->createCatalogServiceId();
 
         $this->postJson('/api/v1/artisan/services', ['service_id' => $a])->assertCreated();
+        $this->assertSame($a, (int) $profile->fresh()->preferred_catalog_service_id);
+
         $this->postJson('/api/v1/artisan/services', ['service_id' => $b])->assertCreated();
+        $this->assertSame($a, (int) $profile->fresh()->preferred_catalog_service_id);
 
         $this->postJson('/api/v1/artisan/services/preferred', [
             'service_id' => $b,
         ])->assertOk();
 
         $this->assertSame($b, (int) $profile->fresh()->preferred_catalog_service_id);
+    }
+
+    public function test_destroy_soft_deletes_service_row(): void
+    {
+        $user = User::factory()->create(['user_type' => UserType::Artisan]);
+        $profile = ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'incomplete']);
+        Sanctum::actingAs($user);
+
+        $a = $this->createCatalogServiceId();
+        $b = $this->createCatalogServiceId();
+
+        $this->postJson('/api/v1/artisan/services', ['service_id' => $a])->assertCreated();
+        $this->postJson('/api/v1/artisan/services', ['service_id' => $b])->assertCreated();
+
+        $rowB = $profile->fresh()->services()->where('service_id', $b)->first();
+        $this->assertNotNull($rowB);
+
+        $this->deleteJson("/api/v1/artisan/services/{$rowB->id}")->assertOk();
+
+        $this->assertNull($profile->fresh()->services()->where('service_id', $b)->first());
+        $this->assertNotNull(ArtisanService::withTrashed()->find($rowB->id)?->deleted_at);
     }
 }

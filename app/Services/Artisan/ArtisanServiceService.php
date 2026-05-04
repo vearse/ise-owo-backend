@@ -5,6 +5,7 @@ namespace App\Services\Artisan;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
 use App\Models\Service;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -12,7 +13,7 @@ class ArtisanServiceService
 {
     public const MAX_SERVICES = 5;
 
-    public function listForProfile(ArtisanProfile $profile): \Illuminate\Database\Eloquent\Collection
+    public function listForProfile(ArtisanProfile $profile): Collection
     {
         return $profile->services()->with(['service', 'serviceCategory'])->orderBy('id')->get();
     }
@@ -22,39 +23,74 @@ class ArtisanServiceService
      */
     public function add(ArtisanProfile $profile, array $data): ArtisanService
     {
-        $count = $profile->services()->count();
-        if ($count >= self::MAX_SERVICES) {
-            throw ValidationException::withMessages([
-                'service_id' => ['You can offer at most '.self::MAX_SERVICES.' services.'],
-            ]);
-        }
-
+        $countBefore = $profile->services()->count();
         $serviceId = (int) $data['service_id'];
         $catalog = Service::query()->find($serviceId);
         if (! $catalog) {
             throw ValidationException::withMessages(['service_id' => ['Invalid service.']]);
         }
 
-        if ($profile->services()->where('service_id', $serviceId)->exists()) {
-            throw ValidationException::withMessages(['service_id' => ['This service is already on your profile.']]);
+        $trashed = ArtisanService::onlyTrashed()
+            ->where('artisan_profile_id', $profile->id)
+            ->where('service_id', $serviceId)
+            ->first();
+
+        if ($trashed) {
+            if ($countBefore >= self::MAX_SERVICES) {
+                throw ValidationException::withMessages([
+                    'service_id' => ['You can offer at most '.self::MAX_SERVICES.' services.'],
+                ]);
+            }
+            $priceType = $data['price_type'] ?? 'hourly';
+            $priceAmount = array_key_exists('price_amount', $data) ? $data['price_amount'] : null;
+            if ($priceAmount === null && $catalog->price !== null) {
+                $priceAmount = $catalog->price;
+                $priceType = 'hourly';
+            }
+            $trashed->restore();
+            $trashed->forceFill([
+                'service_category_id' => $catalog->service_category_id,
+                'price_type' => $priceType,
+                'price_amount' => $priceAmount,
+                'years_experience' => $data['years_experience'] ?? 0,
+                'description' => $data['description'] ?? null,
+                'status' => 'active',
+            ])->save();
+            $row = $trashed->fresh();
+        } else {
+            if ($countBefore >= self::MAX_SERVICES) {
+                throw ValidationException::withMessages([
+                    'service_id' => ['You can offer at most '.self::MAX_SERVICES.' services.'],
+                ]);
+            }
+
+            if ($profile->services()->where('service_id', $serviceId)->exists()) {
+                throw ValidationException::withMessages(['service_id' => ['This service is already on your profile.']]);
+            }
+
+            $priceType = $data['price_type'] ?? 'hourly';
+            $priceAmount = array_key_exists('price_amount', $data) ? $data['price_amount'] : null;
+            if ($priceAmount === null && $catalog->price !== null) {
+                $priceAmount = $catalog->price;
+                $priceType = 'hourly';
+            }
+
+            $row = $profile->services()->create([
+                'service_id' => $serviceId,
+                'service_category_id' => $catalog->service_category_id,
+                'price_type' => $priceType,
+                'price_amount' => $priceAmount,
+                'years_experience' => $data['years_experience'] ?? 0,
+                'description' => $data['description'] ?? null,
+                'status' => 'active',
+            ]);
         }
 
-        $priceType = $data['price_type'] ?? 'hourly';
-        $priceAmount = array_key_exists('price_amount', $data) ? $data['price_amount'] : null;
-        if ($priceAmount === null && $catalog->price !== null) {
-            $priceAmount = $catalog->price;
-            $priceType = 'hourly';
+        if ($countBefore === 0) {
+            $profile->forceFill(['preferred_catalog_service_id' => $row->service_id])->save();
         }
 
-        return $profile->services()->create([
-            'service_id' => $serviceId,
-            'service_category_id' => $catalog->service_category_id,
-            'price_type' => $priceType,
-            'price_amount' => $priceAmount,
-            'years_experience' => $data['years_experience'] ?? 0,
-            'description' => $data['description'] ?? null,
-            'status' => 'active',
-        ]);
+        return $row;
     }
 
     /**
@@ -90,7 +126,17 @@ class ArtisanServiceService
             ]);
         }
 
+        $catalogId = (int) $service->service_id;
+        $wasPreferred = (int) $profile->preferred_catalog_service_id === $catalogId;
+
         $service->delete();
+
+        if ($wasPreferred) {
+            $replacement = $profile->services()->where('status', 'active')->orderBy('id')->first();
+            $profile->forceFill([
+                'preferred_catalog_service_id' => $replacement?->service_id,
+            ])->save();
+        }
     }
 
     public function pause(ArtisanService $service): void
@@ -132,6 +178,26 @@ class ArtisanServiceService
     }
 
     /**
+     * When preferred catalog service is missing from current (non-deleted) offerings, pick the first row.
+     */
+    public function reconcilePreferredCatalogService(ArtisanProfile $profile): void
+    {
+        $profile->refresh();
+        $ids = $profile->services()->pluck('service_id')->map(static fn ($id) => (int) $id)->all();
+        if ($ids === []) {
+            $profile->forceFill(['preferred_catalog_service_id' => null])->save();
+
+            return;
+        }
+
+        $pref = $profile->preferred_catalog_service_id;
+        if ($pref === null || ! in_array((int) $pref, $ids, true)) {
+            $first = $profile->services()->orderBy('id')->first();
+            $profile->forceFill(['preferred_catalog_service_id' => $first?->service_id])->save();
+        }
+    }
+
+    /**
      * @param  list<array{service_id:int, price_type?:string, price_amount?:float|null, description?:string|null}>  $items
      */
     public function syncFromRequest(ArtisanProfile $profile, array $items): void
@@ -161,7 +227,9 @@ class ArtisanServiceService
                 throw ValidationException::withMessages(['services' => ['No valid services provided.']]);
             }
 
-            $profile->services()->whereNotIn('service_id', $ids)->delete();
+            $profile->services()->whereNotIn('service_id', $ids)->get()->each(function (ArtisanService $s): void {
+                $s->delete();
+            });
 
             foreach ($items as $row) {
                 $sid = (int) ($row['service_id'] ?? 0);
@@ -172,19 +240,34 @@ class ArtisanServiceService
                 if (! $catalog) {
                     continue;
                 }
-                ArtisanService::query()->updateOrCreate(
-                    [
-                        'artisan_profile_id' => $profile->id,
-                        'service_id' => $sid,
-                    ],
-                    [
+                $existing = ArtisanService::withTrashed()
+                    ->where('artisan_profile_id', $profile->id)
+                    ->where('service_id', $sid)
+                    ->first();
+                if ($existing) {
+                    if ($existing->trashed()) {
+                        $existing->restore();
+                    }
+                    $existing->forceFill([
                         'service_category_id' => $catalog->service_category_id,
                         'price_type' => $row['price_type'] ?? 'negotiable',
                         'price_amount' => $row['price_amount'] ?? null,
                         'status' => 'active',
-                    ]
-                );
+                    ])->save();
+                } else {
+                    ArtisanService::query()->create([
+                        'artisan_profile_id' => $profile->id,
+                        'service_id' => $sid,
+                        'service_category_id' => $catalog->service_category_id,
+                        'price_type' => $row['price_type'] ?? 'negotiable',
+                        'price_amount' => $row['price_amount'] ?? null,
+                        'years_experience' => 0,
+                        'status' => 'active',
+                    ]);
+                }
             }
+
+            $this->reconcilePreferredCatalogService($profile);
         });
     }
 }

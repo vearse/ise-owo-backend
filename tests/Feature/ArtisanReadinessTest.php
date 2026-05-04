@@ -65,14 +65,10 @@ class ArtisanReadinessTest extends TestCase
             'avg_hours' => 2,
         ]);
 
-        $profile->services()->create([
-            'service_id' => $svc->id,
-            'service_category_id' => $cat->id,
-            'status' => 'active',
-        ]);
-        $profile->forceFill(['preferred_catalog_service_id' => $svc->id])->save();
-
         Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/artisan/services', ['service_id' => $svc->id])->assertCreated();
+        $this->assertSame($svc->id, (int) $profile->fresh()->preferred_catalog_service_id);
 
         $res = $this->getJson('/api/v1/artisan/profile/readiness')->assertOk();
         $this->assertFalse($res->json('data.steps.coverage_area'));
