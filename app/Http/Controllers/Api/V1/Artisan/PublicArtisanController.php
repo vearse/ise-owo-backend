@@ -66,9 +66,17 @@ class PublicArtisanController extends Controller
             ->with([
                 'user',
                 'preferredCatalogService',
-                'services' => fn ($q) => $q->where('status', 'active')->with(['serviceCategory', 'service']),
+                'services' => fn ($q) => $q->where('status', 'active')->with([
+                    'serviceCategory',
+                    'service',
+                    'portfolioPhotos' => fn ($q2) => $q2->where('is_visible', true)
+                        ->whereNotNull('artisan_service_id')
+                        ->orderBy('sort_order'),
+                ]),
                 'certifications' => fn ($q) => $q->where('is_visible', true),
-                'portfolioPhotos' => fn ($q) => $q->where('is_visible', true)->orderBy('sort_order'),
+                'portfolioPhotos' => fn ($q) => $q->where('is_visible', true)
+                    ->whereNotNull('artisan_service_id')
+                    ->orderBy('sort_order'),
                 'availability',
                 'baseLga',
             ])

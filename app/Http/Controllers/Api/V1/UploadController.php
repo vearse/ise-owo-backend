@@ -9,7 +9,9 @@ use App\Http\Controllers\Controller;
 use App\Models\ArtisanCertification;
 use App\Models\ArtisanPortfolioPhoto;
 use App\Models\ArtisanService;
+use App\Models\JobMedia;
 use App\Models\Media;
+use App\Models\SupportTicket;
 use App\Models\User;
 use App\Services\Media\CloudinaryAssetDestroyService;
 use App\Services\Media\DirectUploadConfirmationService;
@@ -17,6 +19,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class UploadController extends Controller
 {
@@ -48,6 +52,8 @@ class UploadController extends Controller
             ], Response::HTTP_SERVICE_UNAVAILABLE);
         }
 
+        info('config', [$this->directUploads->configPayloadFor($enum)]);
+
         return response()->success($this->directUploads->configPayloadFor($enum));
     }
 
@@ -60,6 +66,8 @@ class UploadController extends Controller
 
         /** @phpstan-ignore argument.type */
         $payload = $this->directUploads->confirm($user, $request->all(), $idempotencyKey);
+
+        info('confirm', [$payload]);
 
         return response()->success($payload, 'Upload confirmed.');
     }
@@ -84,6 +92,8 @@ class UploadController extends Controller
             DirectUploadContext::ArtisanPortfolio->value => $this->assertPortfolioSubjectOwned($subject, $user),
             DirectUploadContext::ArtisanCertification->value => $this->assertCertificationSubjectOwned($subject, $user),
             DirectUploadContext::ArtisanServiceImage->value => $this->assertServiceSubjectOwned($subject, $user),
+            DirectUploadContext::SupportTicketAttachment->value => $this->assertSupportTicketAttachmentOwned($subject, $user),
+            DirectUploadContext::JobMedia->value => $this->assertJobMediaSubjectOwned($subject, $user),
             default => null,
         };
 
@@ -102,12 +112,14 @@ class UploadController extends Controller
             $subject->delete();
         } elseif ($subject instanceof ArtisanCertification) {
             $subject->delete();
+        } elseif ($subject instanceof JobMedia) {
+            $subject->delete();
         }
 
         return response()->success(null, 'Media removed.');
     }
 
-    /** @throws \Symfony\Component\HttpKernel\Exception\HttpException|\Symfony\Component\HttpKernel\Exception\NotFoundHttpException */
+    /** @throws HttpException|NotFoundHttpException */
     private function assertPortfolioSubjectOwned(mixed $subject, User $user): void
     {
         if (! ($subject instanceof ArtisanPortfolioPhoto)) {
@@ -116,7 +128,7 @@ class UploadController extends Controller
         abort_if($subject->artisanProfile?->user_id !== $user->id, 403);
     }
 
-    /** @throws \Symfony\Component\HttpKernel\Exception\HttpException|\Symfony\Component\HttpKernel\Exception\NotFoundHttpException */
+    /** @throws HttpException|NotFoundHttpException */
     private function assertCertificationSubjectOwned(mixed $subject, User $user): void
     {
         if (! ($subject instanceof ArtisanCertification)) {
@@ -125,12 +137,32 @@ class UploadController extends Controller
         abort_if($subject->artisanProfile?->user_id !== $user->id, 403);
     }
 
-    /** @throws \Symfony\Component\HttpKernel\Exception\HttpException|\Symfony\Component\HttpKernel\Exception\NotFoundHttpException */
+    /** @throws HttpException|NotFoundHttpException */
     private function assertServiceSubjectOwned(mixed $subject, User $user): void
     {
         if (! ($subject instanceof ArtisanService)) {
             abort(422, 'This media reference is incompatible with artisan service imagery.');
         }
         abort_if($subject->artisanProfile?->user_id !== $user->id, 403);
+    }
+
+    /** @throws HttpException|NotFoundHttpException */
+    private function assertSupportTicketAttachmentOwned(mixed $subject, User $user): void
+    {
+        if (! ($subject instanceof SupportTicket)) {
+            abort(422, 'This media reference is incompatible with support ticket attachments.');
+        }
+        abort_if($subject->user_id !== $user->id, 403);
+    }
+
+    /** @throws HttpException|NotFoundHttpException */
+    private function assertJobMediaSubjectOwned(mixed $subject, User $user): void
+    {
+        if (! ($subject instanceof JobMedia)) {
+            abort(422, 'This media reference is incompatible with job uploads.');
+        }
+        $subject->loadMissing('job');
+        $job = $subject->job;
+        abort_if(! $job || (int) $job->customer_id !== (int) $user->id, 403);
     }
 }

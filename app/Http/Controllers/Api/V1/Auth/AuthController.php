@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\Auth\AuthService;
 use App\Support\ApiUserFormatter;
 use App\Support\PhoneValidation;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -24,30 +26,40 @@ class AuthController extends Controller
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
         ]);
         try {
-            $this->auth->requestOtp($request->string('phone')->toString());
+            $canonicalPhone = $this->auth->requestOtp($request->string('phone')->toString());
         } catch (RuntimeException $e) {
             if ($e instanceof HttpResponseException) {
                 throw $e;
             }
+
             return response()->error(
                 $e->getMessage(),
                 Response::HTTP_SERVICE_UNAVAILABLE
             );
         }
 
-        return response()->success(null, 'OTP sent.');
+        return response()->success([
+            'phone' => $canonicalPhone,
+        ], 'OTP sent.');
     }
 
     public function verifyOtp(Request $request): JsonResponse
     {
         $request->validate([
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
-            'code' => ['required', 'string', 'size:6'],
+            'code' => ['required', 'string'],
         ]);
+
+        $code = preg_replace('/[^0-9]/', '', $request->string('code')->toString()) ?? '';
+        if (strlen($code) !== 6) {
+            throw ValidationException::withMessages([
+                'code' => ['Enter a valid 6-digit code.'],
+            ]);
+        }
 
         $result = $this->auth->verifyOtp(
             $request->string('phone')->toString(),
-            $request->string('code')->toString(),
+            $code,
         );
 
         if (($result['registration_required'] ?? false) === true) {
@@ -57,7 +69,7 @@ class AuthController extends Controller
             ], 'Phone verified. Complete registration.');
         }
 
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = $result['user'];
 
         return response()->success([
@@ -75,15 +87,23 @@ class AuthController extends Controller
             'middle_name' => ['nullable', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
-            'otp' => ['required', 'string', 'size:6'],
+            'otp' => ['required', 'string'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'email' => ['nullable', 'email'],
             'user_type' => ['nullable', 'in:user,artisan'],
             'referral_code' => ['nullable', 'string', 'max:16'],
         ]);
 
+        $otp = preg_replace('/[^0-9]/', '', (string) ($data['otp'] ?? '')) ?? '';
+        if (strlen($otp) !== 6) {
+            throw ValidationException::withMessages([
+                'otp' => ['Enter a valid 6-digit code.'],
+            ]);
+        }
+        $data['otp'] = $otp;
+
         $result = $this->auth->register($data);
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = $result['user'];
 
         return response()->created([
@@ -104,7 +124,7 @@ class AuthController extends Controller
             $request->string('phone')->toString(),
             $request->string('password')->toString(),
         );
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = $result['user'];
 
         return response()->success([
@@ -125,6 +145,7 @@ class AuthController extends Controller
             if ($e instanceof HttpResponseException) {
                 throw $e;
             }
+
             return response()->error(
                 $e->getMessage(),
                 Response::HTTP_SERVICE_UNAVAILABLE

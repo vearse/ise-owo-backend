@@ -43,4 +43,10 @@ class ArtisanService extends Model
     {
         return $this->hasMany(JobReview::class, 'artisan_service_id');
     }
+
+    /** @return HasMany<ArtisanPortfolioPhoto, $this> */
+    public function portfolioPhotos(): HasMany
+    {
+        return $this->hasMany(ArtisanPortfolioPhoto::class, 'artisan_service_id');
+    }
 }

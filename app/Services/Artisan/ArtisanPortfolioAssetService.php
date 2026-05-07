@@ -5,8 +5,10 @@ namespace App\Services\Artisan;
 use App\Models\ArtisanCertification;
 use App\Models\ArtisanPortfolioPhoto;
 use App\Models\ArtisanProfile;
+use App\Models\ArtisanService;
 use App\Models\Media;
 use App\Services\Media\CloudinaryAssetDestroyService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
 class ArtisanPortfolioAssetService
@@ -17,7 +19,7 @@ class ArtisanPortfolioAssetService
         private CloudinaryAssetDestroyService $destroyer,
     ) {}
 
-    public function listCertifications(ArtisanProfile $profile): \Illuminate\Database\Eloquent\Collection
+    public function listCertifications(ArtisanProfile $profile): Collection
     {
         return $profile->certifications()->with('serviceCategory')->orderBy('id')->get();
     }
@@ -57,27 +59,34 @@ class ArtisanPortfolioAssetService
         $cert->forceFill(['is_visible' => ! $cert->is_visible])->save();
     }
 
-    public function listPhotos(ArtisanProfile $profile): \Illuminate\Database\Eloquent\Collection
+    public function listPhotos(ArtisanProfile $profile): Collection
     {
-        return $profile->portfolioPhotos()->with('serviceCategory')->orderBy('sort_order')->get();
+        return $profile->portfolioPhotos()
+            ->with(['serviceCategory', 'artisanService.service'])
+            ->orderBy('sort_order')
+            ->get();
     }
 
-    public function addPhoto(ArtisanProfile $profile, string $photoUrl, ?int $serviceCategoryId, ?string $caption): ArtisanPortfolioPhoto
+    public function addPhoto(ArtisanProfile $profile, string $photoUrl, int $artisanServiceId, ?string $caption): ArtisanPortfolioPhoto
     {
-        $q = $profile->portfolioPhotos();
-        if ($serviceCategoryId) {
-            $count = (clone $q)->where('service_category_id', $serviceCategoryId)->count();
-            if ($count >= self::MAX_PHOTOS_PER_SERVICE) {
-                throw ValidationException::withMessages([
-                    'service_category_id' => ['Maximum '.self::MAX_PHOTOS_PER_SERVICE.' photos for this service.'],
-                ]);
-            }
+        /** @phpstan-ignore argument.type */
+        $service = ArtisanService::query()
+            ->whereKey($artisanServiceId)
+            ->where('artisan_profile_id', $profile->id)
+            ->firstOrFail();
+
+        $count = $profile->portfolioPhotos()->where('artisan_service_id', $artisanServiceId)->count();
+        if ($count >= self::MAX_PHOTOS_PER_SERVICE) {
+            throw ValidationException::withMessages([
+                'artisan_service_id' => ['Maximum '.self::MAX_PHOTOS_PER_SERVICE.' photos for this offering.'],
+            ]);
         }
 
         $sort = (int) $profile->portfolioPhotos()->max('sort_order') + 1;
 
         return $profile->portfolioPhotos()->create([
-            'service_category_id' => $serviceCategoryId,
+            'artisan_service_id' => $service->id,
+            'service_category_id' => $service->service_category_id,
             'photo_url' => $photoUrl,
             'caption' => $caption,
             'sort_order' => $sort,

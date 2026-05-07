@@ -10,6 +10,7 @@ use App\Services\Sms\SmsMessageContext;
 use App\Services\Sms\SmsService;
 use App\Support\NigerianPhoneNormalizer;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -118,10 +119,9 @@ class AuthService
 
     public function login(string $phone, string $password): array
     {
-        // || ! $user->password  || ! Hash::check($password, $user->password)
         $normalized = NigerianPhoneNormalizer::normalize($phone);
         $user = User::query()->where('phone', $normalized)->first();
-        if (! $user ) {
+        if (! $user || ! $user->password || ! Hash::check($password, $user->password)) {
             throw ValidationException::withMessages(['phone' => ['Invalid phone or password.']]);
         }
 

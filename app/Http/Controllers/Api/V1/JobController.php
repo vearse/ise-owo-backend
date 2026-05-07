@@ -12,8 +12,10 @@ use App\Models\ArtisanService;
 use App\Models\Job;
 use App\Models\JobMedia;
 use App\Models\JobReview;
+use App\Models\Media;
 use App\Services\Jobs\JobBookingService;
 use App\Services\Jobs\JobEventLogger;
+use App\Services\Media\CloudinaryAssetDestroyService;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,6 +28,7 @@ class JobController extends Controller
     public function __construct(
         private JobBookingService $bookings,
         private JobEventLogger $jobEvents,
+        private CloudinaryAssetDestroyService $cloudinaryDestroyer,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -325,7 +328,18 @@ class JobController extends Controller
         $this->authorize('manageMedia', $job);
 
         $media = JobMedia::query()->where('job_id', $job->id)->findOrFail($mediaId);
-        Storage::disk($media->disk)->delete($media->path);
+
+        $cloudRow = Media::query()
+            ->where('subject_type', JobMedia::class)
+            ->where('subject_id', $media->id)
+            ->first();
+
+        if ($cloudRow) {
+            $this->cloudinaryDestroyer->destroyMediaRecord($cloudRow);
+        } elseif ($media->disk === 'public' && ! preg_match('#^https?://#i', (string) $media->path)) {
+            Storage::disk($media->disk)->delete($media->path);
+        }
+
         $media->delete();
 
         return response()->success(null, 'Removed');

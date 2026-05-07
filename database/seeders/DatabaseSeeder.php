@@ -17,7 +17,6 @@ class DatabaseSeeder extends Seeder
             StateLgaSeeder::class,
             ServiceCategorySeeder::class,
             ServicePackageSeeder::class,
-            AdminSeeder::class,
             ToolSeeder::class,
             ServiceToolSeeder::class,
         ]);

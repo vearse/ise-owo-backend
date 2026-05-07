@@ -8,7 +8,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ArtisanPortfolioPhoto extends Model
 {
     protected $fillable = [
-        'artisan_profile_id', 'service_category_id', 'photo_url', 'caption', 'sort_order', 'is_visible',
+        'artisan_profile_id',
+        'artisan_service_id',
+        'service_category_id',
+        'photo_url',
+        'caption',
+        'sort_order',
+        'is_visible',
     ];
 
     protected function casts(): array
@@ -26,5 +32,10 @@ class ArtisanPortfolioPhoto extends Model
     public function serviceCategory(): BelongsTo
     {
         return $this->belongsTo(ServiceCategory::class, 'service_category_id');
+    }
+
+    public function artisanService(): BelongsTo
+    {
+        return $this->belongsTo(ArtisanService::class, 'artisan_service_id');
     }
 }

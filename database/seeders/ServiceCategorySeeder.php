@@ -23,11 +23,11 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'cleaning-services',
                     'icon' => 'MaterialIcons/cleaning-services',
                     'services' => [
-                        ['name' => 'General house cleaning', 'price' => 1500, 'icon' => 'MaterialIcons/cleaning-services', 'avg_hours' => 2],
-                        ['name' => 'Deep cleaning', 'price' => 2000, 'icon' => 'MaterialIcons/sanitizer', 'avg_hours' => 5],
-                        ['name' => 'Post-construction cleaning', 'price' => 2500, 'icon' => 'MaterialIcons/construction', 'avg_hours' => 6],
-                        ['name' => 'Laundry & ironing', 'price' => 1500, 'icon' => 'MaterialIcons/local-laundry-service', 'avg_hours' => 2],
-                        ['name' => 'Dish washing', 'price' => 1300, 'icon' => 'MaterialIcons/dishwasher', 'avg_hours' => 1],
+                        ['name' => 'General house cleaning', 'slug' => 'general-house-cleaning', 'price' => 1500, 'icon' => 'MaterialIcons/cleaning-services', 'avg_hours' => 2],
+                        ['name' => 'Deep cleaning', 'slug' => 'deep-cleaning', 'price' => 2000, 'icon' => 'MaterialIcons/sanitizer', 'avg_hours' => 5],
+                        ['name' => 'Post-construction cleaning', 'slug' => 'post-construction-cleaning', 'price' => 2500, 'icon' => 'MaterialIcons/construction', 'avg_hours' => 6],
+                        ['name' => 'Laundry & ironing', 'slug' => 'laundry-ironing', 'price' => 1500, 'icon' => 'MaterialIcons/local-laundry-service', 'avg_hours' => 2],
+                        ['name' => 'Dish washing', 'slug' => 'dish-washing', 'price' => 1300, 'icon' => 'MaterialIcons/dishwasher', 'avg_hours' => 1],
                     ],
                 ],
                 [
@@ -35,17 +35,12 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'cooking-kitchen',
                     'icon' => 'MaterialIcons/restaurant',
                     'services' => [
-                        // Core cooking – covers daily meals, soups, stews, rice, swallows, party food
-                        // ['name' => 'Meal cooking', 'price' => 2000, 'icon' => 'MaterialIcons/restaurant', 'avg_hours' => 3],
-                        
                         // Bulk / weekly prep
-                        ['name' => 'Meal prep service', 'price' => 2000, 'icon' => 'MaterialIcons/food-bank', 'avg_hours' => 3],
-                        
+                        ['name' => 'Meal prep service', 'slug' => 'meal-prep-service', 'price' => 2000, 'icon' => 'MaterialIcons/food-bank', 'avg_hours' => 3],
                         // Small chops & finger foods – very high demand for events & home delivery
-                        ['name' => 'Small chops & snacks', 'price' => 2000, 'icon' => 'MaterialIcons/fastfood', 'avg_hours' => 2],
-                        
+                        ['name' => 'Small chops & snacks', 'slug' => 'small-chops-snacks', 'price' => 2000, 'icon' => 'MaterialIcons/fastfood', 'avg_hours' => 2],
                         // Drinks service for parties (zobo, chapman, cocktails, fresh juice)
-                        ['name' => 'Drinks & cocktail service', 'price' => 2500, 'icon' => 'MaterialIcons/local-bar', 'avg_hours' => 2],
+                        ['name' => 'Drinks & cocktail service', 'slug' => 'drinks-cocktail-service', 'price' => 2500, 'icon' => 'MaterialIcons/local-bar', 'avg_hours' => 2],
                     ],
                 ],
                 // =========================
@@ -57,14 +52,12 @@ class ServiceCategorySeeder extends Seeder
                     'display_group' => 'care_wellness',
                     'icon' => 'MaterialIcons/school',
                     'services' => [
-                        ['name' => 'Home tutoring', 'price' => 2000, 'icon' => 'MaterialIcons/home', 'avg_hours' => 2],
-                        // ['name' => 'Online tutoring', 'price' => 1800, 'icon' => 'MaterialIcons/computer'],
-                        ['name' => 'Exam prep', 'price' => 2000, 'icon' => 'MaterialIcons/assignment', 'avg_hours' => 2],
-                        ['name' => 'Music lessons', 'price' => 200, 'icon' => 'MaterialIcons/piano', 'avg_hours' => 2],
-                        ['name' => 'Language lessons', 'price' => 2000, 'icon' => 'MaterialIcons/language', 'avg_hours' => 2],
-                        ['name' => 'Computer training', 'price' => 2000, 'icon' => 'MaterialIcons/laptop', 'avg_hours' => 2],
-                        // ['name' => 'Coding lessons', 'price' => 2500, 'icon' => 'MaterialIcons/code'],
-                        ['name' => 'Fitness training', 'price' => 2000, 'icon' => 'MaterialIcons/fitness-center', 'avg_hours' => 1],
+                        ['name' => 'Home tutoring', 'slug' => 'home-tutoring', 'price' => 2000, 'icon' => 'MaterialIcons/home', 'avg_hours' => 2],
+                        ['name' => 'Exam prep', 'slug' => 'exam-prep', 'price' => 2000, 'icon' => 'MaterialIcons/assignment', 'avg_hours' => 2],
+                        ['name' => 'Music lessons', 'slug' => 'music-lessons', 'price' => 200, 'icon' => 'MaterialIcons/piano', 'avg_hours' => 2],
+                        ['name' => 'Language lessons', 'slug' => 'language-lessons', 'price' => 2000, 'icon' => 'MaterialIcons/language', 'avg_hours' => 2],
+                        ['name' => 'Computer training', 'slug' => 'computer-training', 'price' => 2000, 'icon' => 'MaterialIcons/laptop', 'avg_hours' => 2],
+                        ['name' => 'Fitness training', 'slug' => 'fitness-training', 'price' => 2000, 'icon' => 'MaterialIcons/fitness-center', 'avg_hours' => 1],
                     ],
                 ],
                 [
@@ -73,10 +66,10 @@ class ServiceCategorySeeder extends Seeder
                     'icon' => 'MaterialIcons/favorite',
                     'services' => [
                         // ⚠️ HIGH TRUST: Should require background check / certification
-                        ['name' => 'Babysitting', 'price' => 1200, 'icon' => 'MaterialIcons/child-care', 'avg_hours' => 4],
-                        ['name' => 'Nanny service', 'price' => 1300, 'icon' => 'MaterialIcons/child-friendly', 'avg_hours' => 8],
-                        ['name' => 'Elderly care', 'price' => 1600, 'icon' => 'MaterialIcons/elderly', 'avg_hours' => 4],
-                        ['name' => 'Home assistance', 'price' => 1500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 3],
+                        ['name' => 'Babysitting', 'slug' => 'babysitting', 'price' => 1200, 'icon' => 'MaterialIcons/child-care', 'avg_hours' => 4],
+                        ['name' => 'Nanny service', 'slug' => 'nanny-service', 'price' => 1300, 'icon' => 'MaterialIcons/child-friendly', 'avg_hours' => 8],
+                        ['name' => 'Elderly care', 'slug' => 'elderly-care', 'price' => 1600, 'icon' => 'MaterialIcons/elderly', 'avg_hours' => 4],
+                        ['name' => 'Home assistance', 'slug' => 'home-assistance-caregiving', 'price' => 1500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 3],
                     ],
                 ],
             ],
@@ -93,17 +86,23 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'plumbing-water',
                     'icon' => 'MaterialIcons/plumbing',
                     'services' => [
-                        // ['name' => 'General plumbing', 'price' => 2500, 'icon' => 'MaterialIcons/plumbing'],
-                        ['name' => 'Leak repair', 'price' => 2000, 'icon' => 'MaterialIcons/water-damage', 'avg_hours' => 2],
-                        ['name' => 'Burst pipe repair', 'price' => 3000, 'icon' => 'MaterialIcons/water-drop', 'avg_hours' => 3],
-                        ['name' => 'Toilet repair & installation', 'price' => 2500, 'icon' => 'MaterialIcons/wc', 'avg_hours' => 2],
-                        ['name' => 'Sink & tap installation', 'price' => 2000, 'icon' => 'MaterialIcons/faucet', 'avg_hours' => 2],
-                        ['name' => 'Shower installation', 'price' => 2500, 'icon' => 'MaterialIcons/shower', 'avg_hours' => 3],
-                        ['name' => 'Water heater installation', 'price' => 3500, 'icon' => 'MaterialIcons/hot-tub', 'avg_hours' => 3],
+                        ['name' => 'Leak repair', 'slug' => 'leak-repair', 'price' => 2000, 'icon' => 'MaterialIcons/water-damage', 'avg_hours' => 2],
+                        ['name' => 'Burst pipe repair', 'slug' => 'burst-pipe-repair', 'price' => 3000, 'icon' => 'MaterialIcons/water-drop', 'avg_hours' => 3],
+                        ['name' => 'Toilet repair & installation', 'slug' => 'toilet-repair-installation', 'price' => 2500, 'icon' => 'MaterialIcons/wc', 'avg_hours' => 2],
+                        ['name' => 'Sink & tap installation', 'slug' => 'sink-tap-installation', 'price' => 2000, 'icon' => 'MaterialIcons/faucet', 'avg_hours' => 2],
+                        ['name' => 'Shower installation', 'slug' => 'shower-installation', 'price' => 2500, 'icon' => 'MaterialIcons/shower', 'avg_hours' => 3],
+                        ['name' => 'Water heater installation', 'slug' => 'water-heater-installation', 'price' => 3500, 'icon' => 'MaterialIcons/hot-tub', 'avg_hours' => 3],
+                        [
+                            'name' => 'Water Pump & Booster Installation',
+                            'slug' => 'water-pump-booster-installation',
+                            'price' => 3500,
+                            'icon' => 'MaterialIcons/water-pump',
+                            'avg_hours' => 3,
+                        ],
                         // ⚠️ HIGH TRUST: Drinking water contamination risk
-                        ['name' => 'Borehole repair', 'price' => 4000, 'icon' => 'MaterialIcons/water-pump', 'avg_hours' => 4],
-                        ['name' => 'Water tank installation', 'price' => 3000, 'icon' => 'MaterialIcons/storage', 'avg_hours' => 4],
-                        ['name' => 'Pipe replacement', 'price' => 2500, 'icon' => 'MaterialIcons/pipe', 'avg_hours' => 3],
+                        ['name' => 'Borehole repair', 'slug' => 'borehole-repair', 'price' => 4000, 'icon' => 'MaterialIcons/water-pump', 'avg_hours' => 4],
+                        ['name' => 'Water tank installation', 'slug' => 'water-tank-installation', 'price' => 3000, 'icon' => 'MaterialIcons/storage', 'avg_hours' => 4],
+                        ['name' => 'Pipe replacement', 'slug' => 'pipe-replacement', 'price' => 2500, 'icon' => 'MaterialIcons/pipe', 'avg_hours' => 3],
                     ],
                 ],
                 [
@@ -112,31 +111,30 @@ class ServiceCategorySeeder extends Seeder
                     'icon' => 'MaterialIcons/electrical-services',
                     'services' => [
                         // ⚠️ HIGH TRUST: All electrical work should require certification
-                        // ['name' => 'General electrical work', 'price' => 2500, 'icon' => 'MaterialIcons/electrical-services'],
-                        ['name' => 'House wiring', 'price' => 2800, 'icon' => 'MaterialIcons/cable', 'avg_hours' => 8],
-                        ['name' => 'Fault detection & repair', 'price' => 2300, 'icon' => 'MaterialIcons/troubleshoot', 'avg_hours' => 2],
-                        ['name' => 'Socket & switch installation', 'price' => 1800, 'icon' => 'MaterialIcons/power', 'avg_hours' => 1],
-                        ['name' => 'Lighting installation', 'price' => 2300, 'icon' => 'MaterialIcons/lightbulb', 'avg_hours' => 2],
+                        ['name' => 'House wiring', 'slug' => 'house-wiring', 'price' => 2800, 'icon' => 'MaterialIcons/cable', 'avg_hours' => 8],
+                        ['name' => 'Fault detection & repair', 'slug' => 'fault-detection-repair', 'price' => 2300, 'icon' => 'MaterialIcons/troubleshoot', 'avg_hours' => 2],
+                        ['name' => 'Socket & switch installation', 'slug' => 'socket-switch-installation', 'price' => 1800, 'icon' => 'MaterialIcons/power', 'avg_hours' => 1],
+                        ['name' => 'Lighting installation', 'slug' => 'lighting-installation', 'price' => 2300, 'icon' => 'MaterialIcons/lightbulb', 'avg_hours' => 2],
                         // ⭐ NEW: Generator servicing
-                        ['name' => 'Generator servicing & installation', 'price' => 2800, 'icon' => 'MaterialIcons/engineering', 'avg_hours' => 2],
-                        ['name' => 'Inverter installation', 'price' => 3500, 'icon' => 'MaterialIcons/battery-charging-full', 'avg_hours' => 3],
+                        ['name' => 'Generator servicing & installation', 'slug' => 'generator-servicing-installation', 'price' => 2800, 'icon' => 'MaterialIcons/engineering', 'avg_hours' => 2],
+                        ['name' => 'Inverter installation', 'slug' => 'inverter-installation', 'price' => 3500, 'icon' => 'MaterialIcons/battery-charging-full', 'avg_hours' => 3],
                         // ⚠️ HIGH TRUST: High value equipment
-                        ['name' => 'Solar panel installation', 'price' => 3800, 'icon' => 'MaterialIcons/solar-power', 'avg_hours' => 6],
-                        ['name' => 'Electrical maintenance', 'price' => 2500, 'icon' => 'MaterialIcons/build-circle', 'avg_hours' => 2],
+                        ['name' => 'Solar panel installation', 'slug' => 'solar-panel-installation', 'price' => 3800, 'icon' => 'MaterialIcons/solar-power', 'avg_hours' => 6],
+                        ['name' => 'Electrical maintenance', 'slug' => 'electrical-maintenance', 'price' => 2500, 'icon' => 'MaterialIcons/build-circle', 'avg_hours' => 2],
                     ],
                 ],
                 [
-                    'name' => 'Home Appliances ',
+                    'name' => 'Home Appliances',
                     'slug' => 'home-appliances',
                     'icon' => 'MaterialIcons/ac-unit',
                     'services' => [
-                        ['name' => 'AC installation', 'price' => 3500, 'icon' => 'MaterialIcons/ac-unit', 'avg_hours' => 4],
-                        ['name' => 'AC servicing & gas refill', 'price' => 2500, 'icon' => 'MaterialIcons/air', 'avg_hours' => 2],
-                        ['name' => 'Refrigerator repair', 'price' => 2500, 'icon' => 'MaterialIcons/kitchen', 'avg_hours' => 2],
-                        ['name' => 'Washing machine repair', 'price' => 2500, 'icon' => 'MaterialIcons/local-laundry-service', 'avg_hours' => 2],
-                        ['name' => 'Microwave repair', 'price' => 2000, 'icon' => 'MaterialIcons/microwave', 'avg_hours' => 2],
-                        ['name' => 'Fan repair', 'price' => 1500, 'icon' => 'MaterialIcons/mode-fan', 'avg_hours' => 2],
-                        ['name' => 'TV repair', 'price' => 2500, 'icon' => 'MaterialIcons/tv', 'avg_hours' => 3],
+                        ['name' => 'AC installation', 'slug' => 'ac-installation', 'price' => 3500, 'icon' => 'MaterialIcons/ac-unit', 'avg_hours' => 4],
+                        ['name' => 'AC servicing & gas refill', 'slug' => 'ac-servicing-gas-refill', 'price' => 2500, 'icon' => 'MaterialIcons/air', 'avg_hours' => 2],
+                        ['name' => 'Fridge & Freezer  repair',  'slug' => 'fridge-freezer-repair', 'price' => 2500, 'icon' => 'MaterialIcons/kitchen', 'avg_hours' => 2],
+                        ['name' => 'Washing machine repair', 'slug' => 'washing-machine-repair', 'price' => 2500, 'icon' => 'MaterialIcons/local-laundry-service', 'avg_hours' => 2],
+                        ['name' => 'Microwave repair', 'slug' => 'microwave-repair', 'price' => 2000, 'icon' => 'MaterialIcons/microwave', 'avg_hours' => 2],
+                        ['name' => 'Fan repair', 'slug' => 'fan-repair', 'price' => 1500, 'icon' => 'MaterialIcons/mode-fan', 'avg_hours' => 2],
+                        ['name' => 'TV repair', 'slug' => 'tv-repair', 'price' => 2500, 'icon' => 'MaterialIcons/tv', 'avg_hours' => 3],
                     ],
                 ],
                 [
@@ -144,15 +142,22 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'carpentry-furniture',
                     'icon' => 'MaterialIcons/carpenter',
                     'services' => [
-                        ['name' => 'Furniture making', 'price' => 2800, 'icon' => 'MaterialIcons/chair', 'avg_hours' => 8],
-                        ['name' => 'Furniture repair', 'price' => 2500, 'icon' => 'MaterialIcons/handyman', 'avg_hours' => 2],
-                        ['name' => 'Wardrobe installation', 'price' => 3000, 'icon' => 'MaterialIcons/checkroom', 'avg_hours' => 3],
-                        ['name' => 'Kitchen cabinet installation', 'price' => 3000, 'icon' => 'MaterialIcons/kitchen', 'avg_hours' => 4],
-                        ['name' => 'Bed frame making', 'price' => 3000, 'icon' => 'MaterialIcons/bed', 'avg_hours' => 5],
-                        ['name' => 'Door installation', 'price' => 2500, 'icon' => 'MaterialIcons/door-front', 'avg_hours' => 3],
-                        ['name' => 'Lock installation', 'price' => 1500, 'icon' => 'MaterialIcons/lock', 'avg_hours' => 1],
-                        ['name' => 'Curtain & blind installation', 'price' => 2000, 'icon' => 'MaterialIcons/blinds', 'avg_hours' => 2],
-                        ['name' => 'Mirror framing & installation', 'price' => 4000, 'icon' => 'MaterialIcons/aspect-ratio', 'avg_hours' => 4],
+                        ['name' => 'Furniture making', 'slug' => 'furniture-making', 'price' => 2800, 'icon' => 'MaterialIcons/chair', 'avg_hours' => 8],
+                        ['name' => 'Furniture repair', 'slug' => 'furniture-repair', 'price' => 2500, 'icon' => 'MaterialIcons/handyman', 'avg_hours' => 2],
+                        ['name' => 'Wardrobe installation', 'slug' => 'wardrobe-installation', 'price' => 3000, 'icon' => 'MaterialIcons/checkroom', 'avg_hours' => 3],
+                        ['name' => 'Kitchen cabinet installation', 'slug' => 'kitchen-cabinet-installation', 'price' => 3000, 'icon' => 'MaterialIcons/kitchen', 'avg_hours' => 4],
+                        ['name' => 'Bed frame making', 'slug' => 'bed-frame-making', 'price' => 3000, 'icon' => 'MaterialIcons/bed', 'avg_hours' => 5],
+                        ['name' => 'Door installation', 'slug' => 'door-installation', 'price' => 2500, 'icon' => 'MaterialIcons/door-front', 'avg_hours' => 3],
+                        ['name' => 'Lock installation', 'slug' => 'lock-installation', 'price' => 1500, 'icon' => 'MaterialIcons/lock', 'avg_hours' => 1],
+                        ['name' => 'Curtain & blind installation', 'slug' => 'curtain-blind-installation', 'price' => 2000, 'icon' => 'MaterialIcons/blinds', 'avg_hours' => 2],
+                        ['name' => 'Mirror framing & installation', 'slug' => 'mirror-framing-installation', 'price' => 4000, 'icon' => 'MaterialIcons/aspect-ratio', 'avg_hours' => 4],
+                        [
+                            'name' => 'Sofa & Upholstery Repair',
+                            'slug' => 'sofa-upholstery-repair',
+                            'price' => 3500,
+                            'icon' => 'MaterialIcons/chair',
+                            'avg_hours' => 4,
+                        ],
                     ],
                 ],
                 [
@@ -160,12 +165,19 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'welding-fabrication',
                     'icon' => 'MaterialIcons/precision-manufacturing',
                     'services' => [
-                        ['name' => 'Gate fabrication', 'price' => 3000, 'icon' => 'MaterialIcons/gate', 'avg_hours' => 10],
-                        ['name' => 'Window burglar proof', 'price' => 2500, 'icon' => 'MaterialIcons/security', 'avg_hours' => 6],
-                        ['name' => 'Staircase railing', 'price' => 2500, 'icon' => 'MaterialIcons/stairs', 'avg_hours' => 8],
-                        ['name' => 'Metal door repair', 'price' => 2300, 'icon' => 'MaterialIcons/door-back', 'avg_hours' => 2],
-                        ['name' => 'General welding', 'price' => 2800, 'icon' => 'MaterialIcons/build', 'avg_hours' => 2],
-                        ['name' => 'Tank stand fabrication', 'price' => 2800, 'icon' => 'MaterialIcons/water-tank', 'avg_hours' => 6],
+                        ['name' => 'Gate fabrication', 'slug' => 'gate-fabrication', 'price' => 3000, 'icon' => 'MaterialIcons/gate', 'avg_hours' => 10],
+                        ['name' => 'Window burglar proof', 'slug' => 'window-burglar-proof', 'price' => 2500, 'icon' => 'MaterialIcons/security', 'avg_hours' => 6],
+                        ['name' => 'Staircase railing', 'slug' => 'staircase-railing', 'price' => 2500, 'icon' => 'MaterialIcons/stairs', 'avg_hours' => 8],
+                        ['name' => 'Metal door repair', 'slug' => 'metal-door-repair', 'price' => 2300, 'icon' => 'MaterialIcons/door-back', 'avg_hours' => 2],
+                        ['name' => 'General welding', 'slug' => 'general-welding', 'price' => 2800, 'icon' => 'MaterialIcons/build', 'avg_hours' => 2],
+                        [
+                            'name' => 'Generator Repair & Overhaul',
+                            'slug' => 'generator-repair-overhaul',
+                            'price' => 3500,
+                            'icon' => 'MaterialIcons/engineering',
+                            'avg_hours' => 4,
+                        ],
+                        ['name' => 'Tank stand fabrication', 'slug' => 'tank-stand-fabrication', 'price' => 2800, 'icon' => 'MaterialIcons/water-tank', 'avg_hours' => 6],
                     ],
                 ],
                 [
@@ -174,20 +186,15 @@ class ServiceCategorySeeder extends Seeder
                     'icon' => 'MaterialIcons/handyman',
                     'services' => [
                         // Covers custom shoes, sandals, traditional footwear
-                        ['name' => 'Shoe & sandal making', 'price' => 3500, 'icon' => 'MaterialIcons/ice-skating', 'avg_hours' => 10],
-                        
+                        ['name' => 'Shoe & sandal making', 'slug' => 'shoe-sandal-making', 'price' => 3500, 'icon' => 'MaterialIcons/ice-skating', 'avg_hours' => 10],
                         // Covers sole replacement, stitching, polishing, dyeing
-                        ['name' => 'Shoe repair & restoration', 'price' => 2000, 'icon' => 'MaterialIcons/build-circle', 'avg_hours' => 2],
-                        
+                        ['name' => 'Shoe repair & restoration', 'slug' => 'shoe-repair-restoration', 'price' => 2000, 'icon' => 'MaterialIcons/build-circle', 'avg_hours' => 2],
                         // Covers bags, wallets, belts, purses
-                        ['name' => 'Bag & accessory making', 'price' => 4000, 'icon' => 'MaterialIcons/shopping-bag', 'avg_hours' => 8],
-                        
+                        ['name' => 'Bag & accessory making', 'slug' => 'bag-accessory-making', 'price' => 4000, 'icon' => 'MaterialIcons/shopping-bag', 'avg_hours' => 8],
                         // Covers bag, belt, wallet repair
-                        ['name' => 'Bag & accessory repair', 'price' => 2500, 'icon' => 'MaterialIcons/handyman', 'avg_hours' => 2],
-                        
+                        ['name' => 'Bag & accessory repair', 'slug' => 'bag-accessory-repair', 'price' => 2500, 'icon' => 'MaterialIcons/handyman', 'avg_hours' => 2],
                         // Covers car seats, furniture, leather dyeing
-                        // ['name' => 'Leather upholstery & dyeing', 'price' => 3000, 'icon' => 'MaterialIcons/chair', 'avg_hours' => 4],
-                        ['name' => 'Traditional footwear', 'price' => 2500, 'icon' => 'MaterialIcons/history', 'avg_hours' => 8],
+                        ['name' => 'Traditional footwear', 'slug' => 'traditional-footwear', 'price' => 2500, 'icon' => 'MaterialIcons/history', 'avg_hours' => 8],
                     ],
                 ],
             ],
@@ -204,15 +211,22 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'painting-finishing',
                     'icon' => 'MaterialIcons/format-paint',
                     'services' => [
-                        ['name' => 'Decorative Finishing', 'price' => 2500, 'icon' => 'MaterialIcons/format-paint', 'avg_hours' => 4],
-                        ['name' => 'Interior painting', 'price' => 2500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 8],
-                        ['name' => 'Exterior painting', 'price' => 2800, 'icon' => 'MaterialIcons/house', 'avg_hours' => 12],
-                        ['name' => 'POP ceiling installation', 'price' => 3200, 'icon' => 'MaterialIcons/ceiling', 'avg_hours' => 10],
-                        ['name' => 'Screeding', 'price' => 2800, 'icon' => 'MaterialIcons/square-foot', 'avg_hours' => 6],
-                        ['name' => 'Wall finishing', 'price' => 2500, 'icon' => 'MaterialIcons/wallpaper', 'avg_hours' => 4],
-                        ['name' => 'Wallpaper installation', 'price' => 2800, 'icon' => 'MaterialIcons/wallpaper', 'avg_hours' => 6],
-                        ['name' => 'Vinyl & wall decal printing', 'price' => 3500, 'icon' => 'MaterialIcons/wallpaper', 'avg_hours' => 2],
-                        ['name' => 'Tiling', 'price' => 3200, 'icon' => 'MaterialIcons/grid-on', 'avg_hours' => 9],
+                        ['name' => 'Decorative Finishing', 'slug' => 'decorative-finishing', 'price' => 2500, 'icon' => 'MaterialIcons/format-paint', 'avg_hours' => 4],
+                        ['name' => 'Interior painting', 'slug' => 'interior-painting', 'price' => 2500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 8],
+                        ['name' => 'Exterior painting', 'slug' => 'exterior-painting', 'price' => 2800, 'icon' => 'MaterialIcons/house', 'avg_hours' => 12],
+                        ['name' => 'POP ceiling installation', 'slug' => 'pop-ceiling-installation', 'price' => 3200, 'icon' => 'MaterialIcons/ceiling', 'avg_hours' => 10],
+                        ['name' => 'Screeding', 'slug' => 'screeding', 'price' => 2800, 'icon' => 'MaterialIcons/square-foot', 'avg_hours' => 6],
+                        ['name' => 'Wall finishing', 'slug' => 'wall-finishing', 'price' => 2500, 'icon' => 'MaterialIcons/wallpaper', 'avg_hours' => 4],
+                        ['name' => 'Wallpaper installation', 'slug' => 'wallpaper-installation', 'price' => 2800, 'icon' => 'MaterialIcons/wallpaper', 'avg_hours' => 6],
+                        ['name' => 'Vinyl & wall decal printing', 'slug' => 'vinyl-wall-decal-printing', 'price' => 3500, 'icon' => 'MaterialIcons/wallpaper', 'avg_hours' => 2],
+                        ['name' => 'Tiling', 'slug' => 'tiling', 'price' => 3200, 'icon' => 'MaterialIcons/grid-on', 'avg_hours' => 9],
+                         [
+                            'name' => 'Carpet & Rug Fitting',
+                            'slug' => 'carpet-rug-fitting',
+                            'price' => 2500,
+                            'icon' => 'MaterialIcons/carpenter',
+                            'avg_hours' => 4,
+                        ],
                     ],
                 ],
                 [
@@ -220,12 +234,12 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'masonry-bricklaying',
                     'icon' => 'MaterialIcons/construction',
                     'services' => [
-                        ['name' => 'Block laying', 'price' => 3000, 'icon' => 'MaterialIcons/view-module', 'avg_hours' => 8],
-                        ['name' => 'Plastering', 'price' => 2500, 'icon' => 'MaterialIcons/texture', 'avg_hours' => 6],
-                        ['name' => 'Concrete work', 'price' => 3000, 'icon' => 'MaterialIcons/square-foot', 'avg_hours' => 6],
-                        ['name' => 'Foundation repair', 'price' => 3200, 'icon' => 'MaterialIcons/foundation', 'avg_hours' => 8],
-                        ['name' => 'Fence construction', 'price' => 3000, 'icon' => 'MaterialIcons/fence', 'avg_hours' => 12],
-                        ['name' => 'Interlock paving', 'price' => 3300, 'icon' => 'MaterialIcons/grid-on', 'avg_hours' => 10],
+                        ['name' => 'Block laying', 'slug' => 'block-laying', 'price' => 3000, 'icon' => 'MaterialIcons/view-module', 'avg_hours' => 8],
+                        ['name' => 'Plastering', 'slug' => 'plastering', 'price' => 2500, 'icon' => 'MaterialIcons/texture', 'avg_hours' => 6],
+                        ['name' => 'Concrete work', 'slug' => 'concrete-work', 'price' => 3000, 'icon' => 'MaterialIcons/square-foot', 'avg_hours' => 6],
+                        ['name' => 'Foundation repair', 'slug' => 'foundation-repair', 'price' => 3200, 'icon' => 'MaterialIcons/foundation', 'avg_hours' => 8],
+                        ['name' => 'Fence construction', 'slug' => 'fence-construction', 'price' => 3000, 'icon' => 'MaterialIcons/fence', 'avg_hours' => 12],
+                        ['name' => 'Interlock paving', 'slug' => 'interlock-paving', 'price' => 3300, 'icon' => 'MaterialIcons/grid-on', 'avg_hours' => 10],
                     ],
                 ],
                 [
@@ -233,13 +247,13 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'garden-outdoor',
                     'icon' => 'MaterialIcons/yard',
                     'services' => [
-                        ['name' => 'Grass cutting', 'price' => 1500, 'icon' => 'MaterialIcons/grass', 'avg_hours' => 2],
-                        ['name' => 'Gardening', 'price' => 1500, 'icon' => 'MaterialIcons/local-florist', 'avg_hours' => 3],
-                        ['name' => 'Weed control', 'price' => 1500, 'icon' => 'MaterialIcons/eco', 'avg_hours' => 2],
-                        ['name' => 'Pool cleaning', 'price' => 3500, 'icon' => 'MaterialIcons/pool', 'avg_hours' => 3],
-                        ['name' => 'Gutter cleaning', 'price' => 2000, 'icon' => 'MaterialIcons/waterfall-chart', 'avg_hours' => 2],
+                        ['name' => 'Grass cutting', 'slug' => 'grass-cutting', 'price' => 1500, 'icon' => 'MaterialIcons/grass', 'avg_hours' => 2],
+                        ['name' => 'Gardening', 'slug' => 'gardening', 'price' => 1500, 'icon' => 'MaterialIcons/local-florist', 'avg_hours' => 3],
+                        ['name' => 'Weed control', 'slug' => 'weed-control', 'price' => 1500, 'icon' => 'MaterialIcons/eco', 'avg_hours' => 2],
+                        ['name' => 'Pool cleaning', 'slug' => 'pool-cleaning', 'price' => 3500, 'icon' => 'MaterialIcons/pool', 'avg_hours' => 3],
+                        ['name' => 'Gutter cleaning', 'slug' => 'gutter-cleaning', 'price' => 2000, 'icon' => 'MaterialIcons/waterfall-chart', 'avg_hours' => 2],
                         // ⚠️ HIGH TRUST: Chemical handling
-                        ['name' => 'Fumigation', 'price' => 2500, 'icon' => 'MaterialIcons/pest-control', 'avg_hours' => 3],
+                        ['name' => 'Fumigation', 'slug' => 'fumigation', 'price' => 2500, 'icon' => 'MaterialIcons/pest-control', 'avg_hours' => 3],
                     ],
                 ],
             ],
@@ -256,9 +270,9 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'driving-services',
                     'icon' => 'MaterialIcons/drive-eta',
                     'services' => [
-                        ['name' => 'Personal driver', 'price' => 2000, 'icon' => 'MaterialIcons/person', 'avg_hours' => 4],
-                        ['name' => 'Errand driver', 'price' => 1800, 'icon' => 'MaterialIcons/local-shipping', 'avg_hours' => 2],
-                        ['name' => 'Airport pickup/drop-off', 'price' => 2500, 'icon' => 'MaterialIcons/flight', 'avg_hours' => 3],
+                        ['name' => 'Personal driver', 'slug' => 'personal-driver', 'price' => 2000, 'icon' => 'MaterialIcons/person', 'avg_hours' => 4],
+                        ['name' => 'Errand driver', 'slug' => 'errand-driver', 'price' => 1800, 'icon' => 'MaterialIcons/local-shipping', 'avg_hours' => 2],
+                        ['name' => 'Airport pickup/drop-off', 'slug' => 'airport-pickup-dropoff', 'price' => 2500, 'icon' => 'MaterialIcons/flight', 'avg_hours' => 3],
                     ],
                 ],
                 [
@@ -266,14 +280,14 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'automotive-care',
                     'icon' => 'MaterialIcons/car-repair',
                     'services' => [
-                        ['name' => 'Car wash', 'price' => 1600, 'icon' => 'MaterialIcons/local-car-wash', 'avg_hours' => 1],
-                        ['name' => 'Car detailing', 'price' => 2000, 'icon' => 'MaterialIcons/auto-awesome', 'avg_hours' => 3],
-                        ['name' => 'Battery jumpstart', 'price' => 1500, 'icon' => 'MaterialIcons/battery-charging-full', 'avg_hours' => 1],
-                        ['name' => 'Tyre change', 'price' => 1500, 'icon' => 'MaterialIcons/tire-repair', 'avg_hours' => 1],
+                        ['name' => 'Car wash', 'slug' => 'car-wash', 'price' => 1600, 'icon' => 'MaterialIcons/local-car-wash', 'avg_hours' => 1],
+                        ['name' => 'Car detailing', 'slug' => 'car-detailing', 'price' => 2000, 'icon' => 'MaterialIcons/auto-awesome', 'avg_hours' => 3],
+                        ['name' => 'Battery jumpstart', 'slug' => 'battery-jumpstart', 'price' => 1500, 'icon' => 'MaterialIcons/battery-charging-full', 'avg_hours' => 1],
+                        ['name' => 'Tyre change', 'slug' => 'tyre-change', 'price' => 1500, 'icon' => 'MaterialIcons/tire-repair', 'avg_hours' => 1],
                         // ⭐ NEW: Vulcanizer service
-                        ['name' => 'Vulcanizer (tyre repair/inflation)', 'price' => 1000, 'icon' => 'MaterialIcons/tire-repair', 'avg_hours' => 1],
-                        ['name' => 'Basic car diagnosis', 'price' => 2500, 'icon' => 'MaterialIcons/car-repair', 'avg_hours' => 1],
-                        ['name' => 'Oil change service', 'price' => 1800, 'icon' => 'MaterialIcons/oil-barrel', 'avg_hours' => 1],
+                        ['name' => 'Vulcanizer (tyre repair/inflation)', 'slug' => 'vulcanizer-tyre-repair-inflation', 'price' => 1000, 'icon' => 'MaterialIcons/tire-repair', 'avg_hours' => 1],
+                        ['name' => 'Basic car diagnosis', 'slug' => 'basic-car-diagnosis', 'price' => 2500, 'icon' => 'MaterialIcons/car-repair', 'avg_hours' => 1],
+                        ['name' => 'Oil change service', 'slug' => 'oil-change-service', 'price' => 1800, 'icon' => 'MaterialIcons/oil-barrel', 'avg_hours' => 1],
                     ],
                 ],
             ],
@@ -290,16 +304,19 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'beauty-grooming',
                     'icon' => 'MaterialIcons/face',
                     'services' => [
-                        // ['name' => 'Haircut', 'price' => 1300, 'icon' => 'MaterialIcons/content-cut'],
-                        ['name' => 'Barbing', 'price' => 1500, 'icon' => 'MaterialIcons/face', 'avg_hours' => 1],
-                        ['name' => 'Makeup', 'price' => 2500, 'icon' => 'MaterialIcons/brush', 'avg_hours' => 2],
-                        ['name' => 'Bridal makeup', 'price' => 3500, 'icon' => 'MaterialIcons/favorite', 'avg_hours' => 3],
-                        ['name' => 'Hair styling', 'price' => 2000, 'icon' => 'MaterialIcons/auto-fix-high', 'avg_hours' => 2],
-                        ['name' => 'Hair treatment', 'price' => 2000, 'icon' => 'MaterialIcons/health-and-beauty', 'avg_hours' => 2],
-                        ['name' => 'Manicure & pedicure', 'price' => 1800, 'icon' => 'MaterialIcons/pan-tool', 'avg_hours' => 2],
-                        ['name' => 'Gele tying', 'price' => 1500, 'icon' => 'MaterialIcons/auto-awesome', 'avg_hours' => 1],
-                        ['name' => 'Eyelash extensions', 'price' => 2000, 'icon' => 'MaterialIcons/visibility', 'avg_hours' => 2],
-                        ['name' => 'Waxing', 'price' => 1800, 'icon' => 'MaterialIcons/spa', 'avg_hours' => 1],
+                        ['name' => 'Barbing', 'slug' => 'barbing', 'price' => 1500, 'icon' => 'MaterialIcons/face', 'avg_hours' => 1],
+                        ['name' => 'Makeup', 'slug' => 'makeup', 'price' => 2500, 'icon' => 'MaterialIcons/brush', 'avg_hours' => 2],
+                        ['name' => 'Bridal makeup', 'slug' => 'bridal-makeup', 'price' => 3500, 'icon' => 'MaterialIcons/favorite', 'avg_hours' => 3],
+                        ['name' => 'Hair styling', 'slug' => 'hair-styling', 'price' => 2000, 'icon' => 'MaterialIcons/auto-fix-high', 'avg_hours' => 2],
+                        [
+                            'name' => 'Nail Extensions & Fixing', 'slug' => 'nail-extensions-fixing', 'price' => 2500,
+                            'icon' => 'MaterialIcons/pan-tool',  'avg_hours' => 2,
+                        ],
+                        ['name' => 'Hair treatment', 'slug' => 'hair-treatment', 'price' => 2000, 'icon' => 'MaterialIcons/health-and-beauty', 'avg_hours' => 2],
+                        ['name' => 'Manicure & pedicure', 'slug' => 'manicure-pedicure', 'price' => 1800, 'icon' => 'MaterialIcons/pan-tool', 'avg_hours' => 2],
+                        ['name' => 'Gele tying', 'slug' => 'gele-tying', 'price' => 1500, 'icon' => 'MaterialIcons/auto-awesome', 'avg_hours' => 1],
+                        ['name' => 'Eyelash extensions', 'slug' => 'eyelash-extensions', 'price' => 2000, 'icon' => 'MaterialIcons/visibility', 'avg_hours' => 2],
+                        ['name' => 'Waxing', 'slug' => 'waxing', 'price' => 1800, 'icon' => 'MaterialIcons/spa', 'avg_hours' => 1],
                     ],
                 ],
                 [
@@ -307,12 +324,12 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'tailoring-fashion',
                     'icon' => 'MaterialIcons/checkroom',
                     'services' => [
-                        ['name' => 'Quick Clothes Fixing', 'price' => 1300, 'icon' => 'MaterialIcons/straighten', 'avg_hours' => 1],
-                        ['name' => 'General Tailoring', 'price' => 1500, 'icon' => 'MaterialIcons/sewing', 'avg_hours' => 3],
-                        ['name' => 'Native Wear (Ankara & Others)', 'price' => 1700, 'icon' => 'MaterialIcons/pattern', 'avg_hours' => 4],
-                        ['name' => 'African Wear (Agbada & kaftan)', 'price' => 2500, 'icon' => 'MaterialIcons/checkroom', 'avg_hours' => 8],
-                        ['name' => 'Bridal wear', 'price' => 3000, 'icon' => 'MaterialIcons/favorite', 'avg_hours' => 15],
-                        ['name' => 'Uniform sewing', 'price' => 2000, 'icon' => 'MaterialIcons/groups', 'avg_hours' => 5],
+                        ['name' => 'Quick Clothes Fixing', 'slug' => 'quick-clothes-fixing', 'price' => 1300, 'icon' => 'MaterialIcons/straighten', 'avg_hours' => 1],
+                        ['name' => 'General Tailoring', 'slug' => 'general-tailoring', 'price' => 1500, 'icon' => 'MaterialIcons/sewing', 'avg_hours' => 3],
+                        ['name' => 'Native Wear (Ankara & Others)', 'slug' => 'native-wear-ankara', 'price' => 1700, 'icon' => 'MaterialIcons/pattern', 'avg_hours' => 4],
+                        ['name' => 'African Wear (Agbada & kaftan)', 'slug' => 'african-wear-agbada-kaftan', 'price' => 2500, 'icon' => 'MaterialIcons/checkroom', 'avg_hours' => 8],
+                        ['name' => 'Bridal wear', 'slug' => 'bridal-wear', 'price' => 3000, 'icon' => 'MaterialIcons/favorite', 'avg_hours' => 15],
+                        ['name' => 'Uniform sewing', 'slug' => 'uniform-sewing', 'price' => 2000, 'icon' => 'MaterialIcons/groups', 'avg_hours' => 5],
                     ],
                 ],
                 [
@@ -320,11 +337,11 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'event-services',
                     'icon' => 'MaterialIcons/celebration',
                     'services' => [
-                        ['name' => 'DJ services', 'price' => 3200, 'icon' => 'MaterialIcons/music-note', 'avg_hours' => 5],
-                        ['name' => 'MC services', 'price' => 3000, 'icon' => 'MaterialIcons/mic', 'avg_hours' => 4],
-                        ['name' => 'Event decoration', 'price' => 2800, 'icon' => 'MaterialIcons/auto-awesome', 'avg_hours' => 4],
-                        ['name' => 'Sound system setup', 'price' => 2000, 'icon' => 'MaterialIcons/speaker', 'avg_hours' => 2],
-                        ['name' => 'Singing & Ushering services', 'price' => 2000, 'icon' => 'MaterialIcons/group', 'avg_hours' => 5],
+                        ['name' => 'DJ services', 'slug' => 'dj-services', 'price' => 3200, 'icon' => 'MaterialIcons/music-note', 'avg_hours' => 5],
+                        ['name' => 'MC services', 'slug' => 'mc-services', 'price' => 3000, 'icon' => 'MaterialIcons/mic', 'avg_hours' => 4],
+                        ['name' => 'Event decoration', 'slug' => 'event-decoration', 'price' => 2800, 'icon' => 'MaterialIcons/auto-awesome', 'avg_hours' => 4],
+                        ['name' => 'Sound system setup', 'slug' => 'sound-system-setup', 'price' => 2000, 'icon' => 'MaterialIcons/speaker', 'avg_hours' => 2],
+                        ['name' => 'Singing & Ushering services', 'slug' => 'singing-ushering-services', 'price' => 2000, 'icon' => 'MaterialIcons/group', 'avg_hours' => 5],
                     ],
                 ],
                 [
@@ -332,9 +349,24 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'catering-baking',
                     'icon' => 'MaterialIcons/restaurant',
                     'services' => [
-                        ['name' => 'Catering services', 'price' => 2500, 'icon' => 'MaterialIcons/restaurant', 'avg_hours' => 6],
-                        ['name' => 'Cake baking', 'price' => 2500, 'icon' => 'MaterialIcons/cake', 'avg_hours' => 4],
-                        ['name' => 'Small chops catering', 'price' => 2000, 'icon' => 'MaterialIcons/fastfood', 'avg_hours' => 3],
+                        ['name' => 'Catering services', 'slug' => 'catering-services', 'price' => 2500, 'icon' => 'MaterialIcons/restaurant', 'avg_hours' => 6],
+                        ['name' => 'Cake baking', 'slug' => 'cake-baking', 'price' => 2500, 'icon' => 'MaterialIcons/cake', 'avg_hours' => 4],
+                        [
+                            'name' => 'Shawarma & Small Chops Party Pack',
+                            'slug' => 'shawarma-small-chops-party-pack',
+                            'price' => 3500,
+                            'icon' => 'MaterialIcons/fastfood',
+                            'avg_hours' => 3,
+                        ],
+                        [
+                            'name' => 'Bread & Pastry Baking', 'slug' => 'bread-pastry-baking',  'price' => 2500,
+                            'icon' => 'MaterialIcons/cake', 'avg_hours' => 4,
+                        ],
+                        [
+                            'name' => 'Zobo, Chapman & Cocktail Drinks', 'slug' => 'zobo-chapman-cocktail-drinks', 'price' => 2000, 
+                            'icon' => 'MaterialIcons/local-bar', 'avg_hours' => 2,
+                        ],
+
                     ],
                 ],
                 [
@@ -342,11 +374,11 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'photography-video',
                     'icon' => 'MaterialIcons/photo-camera',
                     'services' => [
-                        ['name' => 'Portrait photography', 'price' => 3000, 'icon' => 'MaterialIcons/portrait', 'avg_hours' => 2],
-                        ['name' => 'Event photography', 'price' => 3000, 'icon' => 'MaterialIcons/event', 'avg_hours' => 5],
-                        ['name' => 'Passport photograph', 'price' => 1300, 'icon' => 'MaterialIcons/camera', 'avg_hours' => 1],
-                        ['name' => 'Event videography', 'price' => 3500, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 5],
-                        ['name' => 'Video editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
+                        ['name' => 'Portrait photography', 'slug' => 'portrait-photography', 'price' => 3000, 'icon' => 'MaterialIcons/portrait', 'avg_hours' => 2],
+                        ['name' => 'Event photography', 'slug' => 'event-photography', 'price' => 3000, 'icon' => 'MaterialIcons/event', 'avg_hours' => 5],
+                        ['name' => 'Passport photograph', 'slug' => 'passport-photograph', 'price' => 1300, 'icon' => 'MaterialIcons/camera', 'avg_hours' => 1],
+                        ['name' => 'Event videography', 'slug' => 'event-videography', 'price' => 3500, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 5],
+                        ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
                     ],
                 ],
                [
@@ -355,23 +387,23 @@ class ServiceCategorySeeder extends Seeder
                     'icon' => 'MaterialIcons/print',
                     'services' => [
                         // ——— Printing ———
-                        ['name' => 'Digital & document printing (A4/A3)', 'price' => 2500, 'icon' => 'MaterialIcons/print', 'avg_hours' => 1],
-                        ['name' => 'Large format printing (banners & posters)', 'price' => 3500, 'icon' => 'MaterialIcons/photo', 'avg_hours' => 2],
-                        ['name' => 'Screen printing (t‑shirts & branded wear)', 'price' => 5000, 'icon' => 'MaterialIcons/style', 'avg_hours' => 3],
-                        ['name' => 'Photocopy, lamination & ID card printing', 'price' => 1800, 'icon' => 'MaterialIcons/file-copy', 'avg_hours' => 1],
-                        ['name' => 'Binding & finishing (books/proposals)', 'price' => 2500, 'icon' => 'MaterialIcons/book', 'avg_hours' => 2],
+                        ['name' => 'Digital & document printing (A4/A3)', 'slug' => 'digital-document-printing', 'price' => 2500, 'icon' => 'MaterialIcons/print', 'avg_hours' => 1],
+                        ['name' => 'Large format printing (banners & posters)', 'slug' => 'large-format-printing', 'price' => 3500, 'icon' => 'MaterialIcons/photo', 'avg_hours' => 2],
+                        ['name' => 'Screen printing (t‑shirts & branded wear)', 'slug' => 'screen-printing', 'price' => 5000, 'icon' => 'MaterialIcons/style', 'avg_hours' => 3],
+                        ['name' => 'Photocopy, lamination & ID card printing', 'slug' => 'photocopy-lamination-id-card', 'price' => 1800, 'icon' => 'MaterialIcons/file-copy', 'avg_hours' => 1],
+                        ['name' => 'Binding & finishing (books/proposals)', 'slug' => 'binding-finishing', 'price' => 2500, 'icon' => 'MaterialIcons/book', 'avg_hours' => 2],
                         // ——— Framing ———
-                        ['name' => 'Picture, canvas & photo framing', 'price' => 3000, 'icon' => 'MaterialIcons/crop-original', 'avg_hours' => 2.5],
-                        ['name' => 'Certificate & document framing', 'price' => 2000, 'icon' => 'MaterialIcons/description', 'avg_hours' => 1.5],
-                        ['name' => 'Event signage framing (welcome boards)', 'price' => 4500, 'icon' => 'MaterialIcons/celebration', 'avg_hours' => 3],
-                        ['name' => 'Frame repair & glass replacement', 'price' => 2000, 'icon' => 'MaterialIcons/build', 'avg_hours' => 1],
+                        ['name' => 'Picture, canvas & photo framing', 'slug' => 'picture-canvas-photo-framing', 'price' => 3000, 'icon' => 'MaterialIcons/crop-original', 'avg_hours' => 2.5],
+                        ['name' => 'Certificate & document framing', 'slug' => 'certificate-document-framing', 'price' => 2000, 'icon' => 'MaterialIcons/description', 'avg_hours' => 1.5],
+                        ['name' => 'Event signage framing (welcome boards)', 'slug' => 'event-signage-framing', 'price' => 4500, 'icon' => 'MaterialIcons/celebration', 'avg_hours' => 3],
+                        ['name' => 'Frame repair & glass replacement', 'slug' => 'frame-repair-glass-replacement', 'price' => 2000, 'icon' => 'MaterialIcons/build', 'avg_hours' => 1],
                     ],
                 ],
             ],
         ],
 
         // ============================================================
-        // GROUP: creative → Creative & media
+        // GROUP: support → Support services
         // ============================================================
         [
             'group' => 'support',
@@ -381,15 +413,15 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'tech-support',
                     'icon' => 'MaterialIcons/devices',
                     'services' => [
-                        ['name' => 'Phone repair', 'price' => 3000, 'icon' => 'MaterialIcons/phone-android', 'avg_hours' => 2],
-                        ['name' => 'Internet & WiFi setup', 'price' => 2500, 'icon' => 'MaterialIcons/wifi', 'avg_hours' => 2],
-                        ['name' => 'Smart TV installation', 'price' => 2500, 'icon' => 'MaterialIcons/smart-tv', 'avg_hours' => 1],
-                        ['name' => 'Software & Operating System installation', 'price' => 2000, 'icon' => 'MaterialIcons/install-desktop', 'avg_hours' => 2],
-                        ['name' => 'Phone flashing & Data recovery', 'price' => 1800, 'icon' => 'MaterialIcons/phone-android', 'avg_hours' => 2],
-                        ['name' => 'Laptop repair', 'price' => 3000, 'icon' => 'MaterialIcons/laptop', 'avg_hours' => 3],
+                        ['name' => 'Phone repair', 'slug' => 'phone-repair', 'price' => 3000, 'icon' => 'MaterialIcons/phone-android', 'avg_hours' => 2],
+                        ['name' => 'Internet & WiFi setup', 'slug' => 'internet-wifi-setup', 'price' => 2500, 'icon' => 'MaterialIcons/wifi', 'avg_hours' => 2],
+                        ['name' => 'Smart TV installation', 'slug' => 'smart-tv-installation', 'price' => 2500, 'icon' => 'MaterialIcons/smart-tv', 'avg_hours' => 1],
+                        ['name' => 'Software & Operating System installation', 'slug' => 'software-os-installation', 'price' => 2000, 'icon' => 'MaterialIcons/install-desktop', 'avg_hours' => 2],
+                        ['name' => 'Phone flashing & Data recovery', 'slug' => 'phone-flashing-data-recovery', 'price' => 1800, 'icon' => 'MaterialIcons/phone-android', 'avg_hours' => 2],
+                        ['name' => 'Laptop repair', 'slug' => 'laptop-repair', 'price' => 3000, 'icon' => 'MaterialIcons/laptop', 'avg_hours' => 3],
                         // ⚠️ HIGH TRUST: Access to home security system
-                        ['name' => 'CCTV installation', 'price' => 3000, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 4],
-                        ['name' => 'Satellite/DSTV installation', 'price' => 2300, 'icon' => 'MaterialIcons/satellite-alt', 'avg_hours' => 3],
+                        ['name' => 'CCTV installation', 'slug' => 'cctv-installation', 'price' => 3000, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 4],
+                        ['name' => 'Satellite/DSTV installation', 'slug' => 'satellite-dstv-installation', 'price' => 2300, 'icon' => 'MaterialIcons/satellite-alt', 'avg_hours' => 3],
                     ],
                 ],
                 
@@ -398,11 +430,11 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'moving-labour',
                     'icon' => 'MaterialIcons/local-shipping',
                     'services' => [
-                        ['name' => 'House moving', 'price' => 2000, 'icon' => 'MaterialIcons/local-shipping', 'avg_hours' => 5],
-                        ['name' => 'Furniture moving', 'price' => 2000, 'icon' => 'MaterialIcons/chair', 'avg_hours' => 3],
-                        ['name' => 'Loading & unloading', 'price' => 1500, 'icon' => 'MaterialIcons/upload', 'avg_hours' => 2],
-                        ['name' => 'General labour', 'price' => 1300, 'icon' => 'MaterialIcons/engineering', 'avg_hours' => 4],
-                        ['name' => 'Site cleanup', 'price' => 1500, 'icon' => 'MaterialIcons/delete-sweep', 'avg_hours' => 3],
+                        ['name' => 'House moving', 'slug' => 'house-moving', 'price' => 2000, 'icon' => 'MaterialIcons/local-shipping', 'avg_hours' => 5],
+                        ['name' => 'Furniture moving', 'slug' => 'furniture-moving', 'price' => 2000, 'icon' => 'MaterialIcons/chair', 'avg_hours' => 3],
+                        ['name' => 'Loading & unloading', 'slug' => 'loading-unloading', 'price' => 1500, 'icon' => 'MaterialIcons/upload', 'avg_hours' => 2],
+                        ['name' => 'General labour', 'slug' => 'general-labour', 'price' => 1300, 'icon' => 'MaterialIcons/engineering', 'avg_hours' => 4],
+                        ['name' => 'Site cleanup', 'slug' => 'site-cleanup', 'price' => 1500, 'icon' => 'MaterialIcons/delete-sweep', 'avg_hours' => 3],
                     ],
                 ],
                 [
@@ -411,11 +443,11 @@ class ServiceCategorySeeder extends Seeder
                     'icon' => 'MaterialIcons/support-agent',
                     'services' => [
                         // Moved from Moving & Labour
-                        ['name' => 'Market errands', 'price' => 1300, 'icon' => 'MaterialIcons/shopping-bag', 'avg_hours' => 2],
+                        ['name' => 'Market errands', 'slug' => 'market-errands', 'price' => 1300, 'icon' => 'MaterialIcons/shopping-bag', 'avg_hours' => 2],
                         // New
-                        ['name' => 'Security guard (event/compound)', 'price' => 2000, 'icon' => 'MaterialIcons/security', 'avg_hours' => 8],
-                        ['name' => 'Errand services', 'price' => 1300, 'icon' => 'MaterialIcons/directions-run', 'avg_hours' => 2],
-                        ['name' => 'Home assistance', 'price' => 1500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 3],
+                        ['name' => 'Security guard (event/compound)', 'slug' => 'security-guard', 'price' => 2000, 'icon' => 'MaterialIcons/security', 'avg_hours' => 8],
+                        ['name' => 'Errand services', 'slug' => 'errand-services', 'price' => 1300, 'icon' => 'MaterialIcons/directions-run', 'avg_hours' => 2],
+                        ['name' => 'Home assistance', 'slug' => 'home-assistance-casual', 'price' => 1500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 3],
                     ],
                 ],
             ],
@@ -446,7 +478,7 @@ class ServiceCategorySeeder extends Seeder
                     $service = Service::updateOrCreate(
                         [
                             'service_category_id' => $category->id,
-                            'slug' => Str::slug($serviceData['name']),
+                            'slug' => $serviceData['slug'],
                         ],
                         [
                             'name' => $serviceData['name'],

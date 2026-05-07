@@ -24,16 +24,21 @@ class LocationService
     }
 
     /**
-     * @return list<array{id:int, name:string}>
+     * @return list<array{id:int, name:string, code:string, phone_code:string}>
      */
     public function countries(): array
     {
-        return $this->cache()->remember('locations:v1:countries', self::TTL, function () {
+        return $this->cache()->remember('locations:v2:countries', self::TTL, function () {
             return Country::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
-                ->get(['id', 'name'])
-                ->map(fn (Country $c) => ['id' => $c->id, 'name' => $c->name])
+                ->get(['id', 'name', 'code', 'phone_code'])
+                ->map(fn (Country $c) => [
+                    'id' => $c->id,
+                    'name' => $c->name,
+                    'code' => $c->code,
+                    'phone_code' => $c->phone_code,
+                ])
                 ->all();
         });
     }

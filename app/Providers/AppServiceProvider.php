@@ -6,6 +6,8 @@ use App\Models\ArtisanProfile;
 use App\Models\JobReview;
 use App\Notifications\Channels\ExpoPushChannel;
 use App\Observers\JobReviewObserver;
+use App\Services\Artisan\ArtisanGrowthConfigRepository;
+use App\Services\Artisan\ArtisanGrowthProgressService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -19,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->register(ResponseServiceProvider::class);
         $this->app->register(SmsServiceProvider::class);
+
+        $this->app->singleton(ArtisanGrowthConfigRepository::class);
+        $this->app->singleton(ArtisanGrowthProgressService::class);
     }
 
     public function boot(): void
@@ -65,5 +70,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('upload_config', function (Request $request) {
             return Limit::perMinute(120)->by((string) $request->user()?->id ?: $request->ip());
         });
+
+        RateLimiter::for('growth', function (Request $request) {
+            return Limit::perMinute(120)->by((string) $request->user()?->id ?: $request->ip());
+        });
+
+        app(ArtisanGrowthConfigRepository::class)->assertValid();
     }
 }

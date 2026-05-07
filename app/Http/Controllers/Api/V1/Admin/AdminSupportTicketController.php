@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Enums\SupportTicketStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SupportTicketResource;
+use App\Models\SupportTicket;
 use App\Services\Support\SupportTicketAdminService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,7 @@ class AdminSupportTicketController extends Controller
         $this->support->applyTicketUpdates($ticket, $adminReply, $status, $request->user(), null);
 
         $ticket->refresh();
+        $ticket->load('attachments');
 
         return response()->success(new SupportTicketResource($ticket), 'Ticket updated.');
     }

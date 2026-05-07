@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Api\V1\Admin\AdminDisputeController;
 use App\Http\Controllers\Api\V1\Admin\AdminDispatchApiController;
+use App\Http\Controllers\Api\V1\Admin\AdminDisputeController;
 use App\Http\Controllers\Api\V1\Admin\AdminMarketplaceCoverageController;
 use App\Http\Controllers\Api\V1\Admin\AdminSupportSuggestionController;
 use App\Http\Controllers\Api\V1\Admin\AdminSupportTicketController;
@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Artisan\ArtisanAvailabilityController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanBankAccountController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanCertificationController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanEarningsController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanGrowthController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanJobController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanPortfolioPhotoController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanProfileController;
@@ -19,8 +20,8 @@ use App\Http\Controllers\Api\V1\Artisan\ArtisanServicesController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanToolController;
 use App\Http\Controllers\Api\V1\Artisan\PublicArtisanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
-use App\Http\Controllers\Api\V1\JobDisputeController;
 use App\Http\Controllers\Api\V1\JobController;
+use App\Http\Controllers\Api\V1\JobDisputeController;
 use App\Http\Controllers\Api\V1\KycController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -174,6 +175,9 @@ Route::prefix('v1')->group(function (): void {
 
         // Artisan
         Route::prefix('artisan')->middleware('artisan')->group(function (): void {
+            Route::get('growth', [ArtisanGrowthController::class, 'show'])
+                ->middleware('throttle:growth');
+
             Route::get('profile', [ArtisanProfileController::class, 'show']);
             Route::put('profile', [ArtisanProfileController::class, 'update']);
             Route::post('profile/coverage', [ArtisanProfileController::class, 'coverage']);

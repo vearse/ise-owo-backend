@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Auth\OtpService;
 use App\Services\Sms\SmsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
@@ -18,7 +20,7 @@ class AuthApiTest extends TestCase
         $this->mock(SmsService::class, function ($mock): void {
             $mock->shouldReceive('sendMessage')->zeroOrMoreTimes()->andReturn();
         });
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(ThrottleRequests::class);
     }
 
     public function test_request_otp_returns_success(): void
@@ -28,7 +30,8 @@ class AuthApiTest extends TestCase
         ]);
 
         $response->assertOk()
-            ->assertJsonPath('success', true);
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.phone', '+2348012345678');
     }
 
     public function test_request_otp_enforces_cooldown(): void
@@ -68,7 +71,7 @@ class AuthApiTest extends TestCase
 
         $this->postJson('/api/v1/auth/request-otp', ['phone' => $phone])->assertOk();
 
-        $key = 'auth_otp:'.$phone;
+        $key = OtpService::cacheKeyForNormalizedPhone($phone);
         $hash = Cache::get($key);
         $this->assertNotNull($hash);
         $plain = '123456';
@@ -107,7 +110,7 @@ class AuthApiTest extends TestCase
 
         $this->postJson('/api/v1/auth/request-otp', ['phone' => $phone])->assertOk();
 
-        $key = 'auth_otp:'.$phone;
+        $key = OtpService::cacheKeyForNormalizedPhone($phone);
         $plain = '654321';
         Cache::put($key, password_hash($plain, PASSWORD_BCRYPT), now()->addMinutes(10));
 

@@ -9,6 +9,7 @@ use App\Services\Artisan\ArtisanPortfolioAssetService;
 use App\Services\Media\DirectUploadConfirmationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ArtisanPortfolioPhotoController extends Controller
 {
@@ -27,7 +28,8 @@ class ArtisanPortfolioPhotoController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $request->user()->artisanProfile ?? $request->user()->artisanProfile()->create(['profile_status' => 'incomplete']);
+        $profile = $request->user()->artisanProfile ?? $request->user()->artisanProfile()->create(['profile_status' => 'incomplete']);
+        abort_unless($profile->id, 400, 'No artisan profile.');
 
         $payload = $request->validate([
             'public_id' => ['required', 'string', 'max:512'],
@@ -35,7 +37,13 @@ class ArtisanPortfolioPhotoController extends Controller
             'bytes' => ['required', 'integer', 'min:1'],
             'resource_type' => ['required', 'string', 'in:image,raw'],
             'format' => ['required', 'string', 'max:64'],
-            'service_category_id' => ['nullable', 'integer', 'exists:service_categories,id'],
+            'artisan_service_id' => [
+                'required',
+                'integer',
+                Rule::exists('artisan_services', 'id')
+                    ->where('artisan_profile_id', $profile->id)
+                    ->whereNull('deleted_at'),
+            ],
             'caption' => ['nullable', 'string', 'max:150'],
         ]);
 

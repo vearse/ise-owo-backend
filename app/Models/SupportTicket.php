@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\SupportTicketStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Str;
 
 class SupportTicket extends Model
 {
@@ -32,7 +34,7 @@ class SupportTicket extends Model
     {
         static::creating(function (SupportTicket $ticket): void {
             if (empty($ticket->uuid)) {
-                $ticket->uuid = (string) \Illuminate\Support\Str::uuid();
+                $ticket->uuid = (string) Str::uuid();
             }
         });
     }
@@ -45,5 +47,11 @@ class SupportTicket extends Model
     public function adminUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'admin_user_id');
+    }
+
+    /** @return MorphMany<Media, $this> */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Media::class, 'subject');
     }
 }
