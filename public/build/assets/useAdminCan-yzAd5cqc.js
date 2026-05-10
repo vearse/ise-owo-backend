@@ -1,0 +1,1 @@
+import{o as e}from"./jsx-runtime-DFXZTnBm.js";function t(t){let n=e().props.auth.admin?.permissions;return n?n.includes(t):!1}export{t};

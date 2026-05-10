@@ -19,6 +19,7 @@ class BroadcastDispatcher
     public function __construct(
         private JobEventLogger $events,
         private JobLifecycleNotifier $jobNotifications,
+        private JobStatusTransitionService $statusTransitions,
     ) {}
 
     /**
@@ -43,6 +44,7 @@ class BroadcastDispatcher
             $notified[] = $uid;
         }
 
+        $this->statusTransitions->assertTransition($job, $job->status, JobStatus::Dispatching);
         $job->update(['status' => JobStatus::Dispatching]);
 
         $this->events->log($job, JobEventName::BroadcastStarted, $actor, JobStatus::Pending, JobStatus::Dispatching, [

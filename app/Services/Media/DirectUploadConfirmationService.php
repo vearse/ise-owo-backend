@@ -6,12 +6,17 @@ namespace App\Services\Media;
 
 use App\Enums\DirectUploadContext;
 use App\Models\ArtisanService;
+use App\Models\Job;
+use App\Models\JobMedia;
 use App\Models\Media;
+use App\Models\SupportTicket;
 use App\Models\User;
-use App\Support\ApiUserFormatter;
 use App\Services\Artisan\ArtisanPortfolioAssetService;
+use App\Support\ApiUserFormatter;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -70,10 +75,10 @@ final class DirectUploadConfirmationService
         if ($s === '') {
             return null;
         }
-        if (preg_match('#res\.cloudinary\.com/([^/?#]+)#i', $s, $m) === 1) {
+        if (preg_match('~res\.cloudinary\.com/([^/?#]+)~i', $s, $m) === 1) {
             return $m[1];
         }
-        if (preg_match('#/v1_1/([^/?#]+)#i', $s, $m) === 1) {
+        if (preg_match('~/v1_1/([^/?#]+)~i', $s, $m) === 1) {
             return $m[1];
         }
 
@@ -125,7 +130,7 @@ final class DirectUploadConfirmationService
             }
         }
 
-        $validated = $this->validatePayload($input);
+        $validated = $this->validatePayload($user, $input);
         $enum = DirectUploadContext::from($validated['context']);
 
         if ($enum === DirectUploadContext::ArtisanPortfolio || $enum === DirectUploadContext::ArtisanCertification) {
@@ -143,6 +148,8 @@ final class DirectUploadConfirmationService
             DirectUploadContext::ArtisanServiceImage => $this->finalizeArtisanServiceImage($user, $validated),
             DirectUploadContext::KycAltId => $this->finalizeKycAltId($user, $validated),
             DirectUploadContext::KycFacePhoto => $this->finalizeKycFace($user, $validated),
+            DirectUploadContext::SupportTicketAttachment => $this->finalizeSupportTicketAttachment($user, $validated),
+            DirectUploadContext::JobMedia => $this->finalizeJobMedia($user, $validated),
         };
 
         if ($cacheKey !== null) {
@@ -156,7 +163,7 @@ final class DirectUploadConfirmationService
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
-    private function validatePayload(array $input): array
+    private function validatePayload(User $user, array $input): array
     {
         $contextStrings = DirectUploadContext::strings();
 
@@ -176,6 +183,8 @@ final class DirectUploadConfirmationService
             'artisan_service_id' => ['nullable', 'integer', 'exists:artisan_services,id'],
             'alt_id_type' => ['nullable', 'string', Rule::in(['bvn', 'drivers_licence', 'voters_card', 'passport'])],
             'alt_id_number' => ['nullable', 'string', 'max:50'],
+            'support_ticket_uuid' => ['nullable', 'string', 'uuid'],
+            'job_uuid' => ['nullable', 'string', 'uuid'],
         ])->validate();
         $enum = DirectUploadContext::from($data['context']);
 
@@ -195,6 +204,38 @@ final class DirectUploadConfirmationService
             Validator::make($input, [
                 'alt_id_type' => ['required', 'string', Rule::in(['bvn', 'drivers_licence', 'voters_card', 'passport'])],
                 'alt_id_number' => ['required', 'string', 'max:50'],
+            ])->validate();
+        }
+
+        if ($enum === DirectUploadContext::SupportTicketAttachment) {
+            Validator::make($input, [
+                'support_ticket_uuid' => [
+                    'required',
+                    'uuid',
+                    Rule::exists('support_tickets', 'uuid')->where('user_id', $user->id),
+                ],
+            ])->validate();
+        }
+
+        if ($enum === DirectUploadContext::JobMedia) {
+            Validator::make($input, [
+                'job_uuid' => ['required', 'string', 'uuid', Rule::exists('jobs', 'uuid')],
+            ])->validate();
+        }
+
+        if ($enum === DirectUploadContext::ArtisanPortfolio) {
+            $profile = $user->artisanProfile;
+            if ($profile === null) {
+                throw ValidationException::withMessages(['artisan_service_id' => ['Artisan profile required.']]);
+            }
+            Validator::make($input, [
+                'artisan_service_id' => [
+                    'required',
+                    'integer',
+                    Rule::exists('artisan_services', 'id')
+                        ->where('artisan_profile_id', $profile->id)
+                        ->whereNull('deleted_at'),
+                ],
             ])->validate();
         }
 
@@ -249,7 +290,10 @@ final class DirectUploadConfirmationService
         /** @phpstan-ignore argument.invalidType */
         if ($prefix !== '' && ! Str::startsWith((string) $data['public_id'], $prefix.'/')) {
             throw ValidationException::withMessages([
-                'public_id' => ['Uploaded asset folder does not match expected prefix for '.$enum->value.'.'],
+                'public_id' => [
+                    'Uploaded asset folder does not match expected prefix for '.$enum->value.'. '
+                    .'Send public_id under the API public_id_prefix (mobile helper does this) or set the same folder on your unsigned Cloudinary preset.',
+                ],
             ]);
         }
 
@@ -302,17 +346,17 @@ final class DirectUploadConfirmationService
         abort_if(! $profile, 400, 'Artisan profile required.');
 
         $secureUrl = (string) $validated['secure_url'];
-        /** @phpstan-ignore cast.string */
-        $cat = isset($validated['service_category_id']) ? (int) $validated['service_category_id'] : null;
+        /** @phpstan-ignore cast.int */
+        $artisanServiceId = (int) $validated['artisan_service_id'];
         $caption = isset($validated['caption']) && is_string($validated['caption']) ? $validated['caption'] : null;
 
-        return DB::transaction(function () use ($profile, $user, $validated, $secureUrl, $cat, $caption): array {
-            $photo = $this->portfolioAssets->addPhoto($profile, $secureUrl, $cat ?: null, $caption);
+        return DB::transaction(function () use ($profile, $user, $validated, $secureUrl, $artisanServiceId, $caption): array {
+            $photo = $this->portfolioAssets->addPhoto($profile, $secureUrl, $artisanServiceId, $caption);
             $media = $this->createMediaRecord($user, DirectUploadContext::ArtisanPortfolio, $validated, $photo);
 
             return [
                 'media' => $this->mediaBrief($media),
-                'portfolio_photo' => $photo->fresh(['serviceCategory']),
+                'portfolio_photo' => $photo->fresh(['serviceCategory', 'artisanService.service']),
             ];
         });
     }
@@ -442,13 +486,83 @@ final class DirectUploadConfirmationService
         });
     }
 
+    /** @phpstan-return array<mixed> */
+    private function finalizeSupportTicketAttachment(User $user, array $validated): array
+    {
+        /** @phpstan-ignore cast.string */
+        $ticketUuid = (string) $validated['support_ticket_uuid'];
+        $ticket = SupportTicket::query()
+            ->where('uuid', $ticketUuid)
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        return DB::transaction(function () use ($user, $validated, $ticket): array {
+            $media = $this->createMediaRecord($user, DirectUploadContext::SupportTicketAttachment, $validated, $ticket);
+
+            return [
+                'media' => $this->mediaBrief($media),
+                'support_ticket_uuid' => $ticket->uuid,
+                'attachments' => $ticket->attachments()->orderBy('id')->get()->map(fn (Media $m) => $this->mediaBrief($m))->values()->all(),
+            ];
+        });
+    }
+
+    /** @phpstan-return array<mixed> */
+    private function finalizeJobMedia(User $user, array $validated): array
+    {
+        /** @phpstan-ignore cast.string */
+        $jobUuid = (string) $validated['job_uuid'];
+        $job = Job::query()->where('uuid', $jobUuid)->firstOrFail();
+
+        Gate::forUser($user)->authorize('manageMedia', $job);
+
+        if ($job->media()->count() >= 4) {
+            throw ValidationException::withMessages([
+                'job_uuid' => ['Maximum of 4 images allowed.'],
+            ]);
+        }
+
+        $secureUrl = (string) $validated['secure_url'];
+        /** @phpstan-ignore cast.string */
+        $fmt = isset($validated['format_normalized']) && is_string($validated['format_normalized'])
+            ? $validated['format_normalized']
+            : 'jpg';
+        $mime = match ($fmt) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'image/jpeg',
+        };
+
+        return DB::transaction(function () use ($user, $validated, $job, $secureUrl, $mime): array {
+            $sort = (int) $job->media()->max('sort_order') + 1;
+
+            $jobMedia = JobMedia::query()->create([
+                'job_id' => $job->id,
+                'disk' => 'cloudinary',
+                'path' => $secureUrl,
+                'mime' => $mime,
+                'size' => (int) $validated['bytes'],
+                'sort_order' => $sort,
+            ]);
+
+            $media = $this->createMediaRecord($user, DirectUploadContext::JobMedia, $validated, $jobMedia);
+
+            return [
+                'job_media' => [
+                    'id' => $jobMedia->id,
+                    'url' => $jobMedia->url(),
+                ],
+                'media' => $this->mediaBrief($media),
+            ];
+        });
+    }
+
     private function createMediaRecord(
         User $user,
         DirectUploadContext $context,
         array $validated,
-        ?\Illuminate\Database\Eloquent\Model $subject,
-    ): Media
-    {
+        ?Model $subject,
+    ): Media {
         $payload = [
             'uploaded_by' => $user->id,
             'context' => $context->value,
@@ -459,7 +573,7 @@ final class DirectUploadConfirmationService
             'bytes' => (int) $validated['bytes'],
         ];
 
-        if ($subject instanceof \Illuminate\Database\Eloquent\Model) {
+        if ($subject instanceof Model) {
             $payload['subject_type'] = $subject::class;
             $payload['subject_id'] = $subject->getKey();
         }
@@ -502,5 +616,4 @@ final class DirectUploadConfirmationService
             $this->destroyer->destroyMediaRecord($row);
         }
     }
-
 }

@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Users;
+
+use App\Enums\UserType;
+use App\Http\Controllers\Controller;
+use App\Models\Admin;
+use App\Models\State;
+use App\Models\User;
+use App\Services\Admin\UserManagementService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class UserController extends Controller
+{
+    public function __construct(
+        private UserManagementService $users,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $perPage = (int) $request->input('per_page', 15);
+        $perPage = max(5, min(100, $perPage));
+
+        $userTypeRaw = $request->input('user_type');
+        $userType = UserType::tryFrom(is_string($userTypeRaw) ? $userTypeRaw : '');
+
+        $paginator = $this->users->decorateUsersPaginator(
+            $this->users->paginatedUsers(
+                perPage: $perPage,
+                search: $request->string('search')->toString() ?: null,
+                status: $request->string('status')->toString() ?: null,
+                userType: $userType,
+                stateId: $request->filled('state_id') ? (int) $request->input('state_id') : null,
+                dateFrom: $request->string('date_from')->toString() ?: null,
+                dateTo: $request->string('date_to')->toString() ?: null,
+            )
+        );
+
+        return Inertia::render('Admin/Users/Index', [
+            'filters' => [
+                'search' => $request->input('search'),
+                'status' => $request->input('status'),
+                'user_type' => $userTypeRaw,
+                'state_id' => $request->input('state_id'),
+                'date_from' => $request->input('date_from'),
+                'date_to' => $request->input('date_to'),
+                'per_page' => $perPage,
+            ],
+            'states' => State::query()->orderBy('name')->get(['id', 'name']),
+            'usersPaginator' => $paginator,
+        ]);
+    }
+
+    public function show(User $user): Response
+    {
+        $resolved = $this->users->userForDetail($user);
+        $bookings = $this->users->recentBookingsFor($resolved);
+
+        return Inertia::render('Admin/Users/Show', [
+            'user' => $resolved,
+            'bookings' => $bookings,
+        ]);
+    }
+
+    public function suspend(User $user): RedirectResponse
+    {
+        /** @var Admin $admin */
+        $admin = Auth::guard('admin')->user();
+        $this->users->suspendUser($user, $admin);
+
+        return redirect()->back()->with('success', 'Account suspended.');
+    }
+
+    public function reinstate(User $user): RedirectResponse
+    {
+        /** @var Admin $admin */
+        $admin = Auth::guard('admin')->user();
+        $this->users->reinstateUser($user, $admin);
+
+        return redirect()->back()->with('success', 'Account reactivated.');
+    }
+}

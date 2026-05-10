@@ -1,29 +1,38 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\AdminDispatchApiController;
+use App\Http\Controllers\Api\V1\Admin\AdminDisputeController;
+use App\Http\Controllers\Api\V1\Admin\AdminMarketplaceCoverageController;
+use App\Http\Controllers\Api\V1\Admin\AdminSupportSuggestionController;
+use App\Http\Controllers\Api\V1\Admin\AdminSupportTicketController;
+use App\Http\Controllers\Api\V1\Admin\AdminToolController;
+use App\Http\Controllers\Api\V1\Admin\AdminVerificationApiController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanAvailabilityController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanBankAccountController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanCertificationController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanEarningsController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanGrowthController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanJobController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanPortfolioPhotoController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanProfileController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanReviewController;
-use App\Http\Controllers\Api\V1\Artisan\ArtisanToolController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanServicesController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanToolController;
 use App\Http\Controllers\Api\V1\Artisan\PublicArtisanController;
-use App\Http\Controllers\Api\V1\Admin\AdminSupportSuggestionController;
-use App\Http\Controllers\Api\V1\Admin\AdminSupportTicketController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
-use App\Http\Controllers\Api\V1\SupportSuggestionController;
-use App\Http\Controllers\Api\V1\SupportTicketController;
+use App\Http\Controllers\Api\V1\JobController;
+use App\Http\Controllers\Api\V1\JobDisputeController;
+use App\Http\Controllers\Api\V1\JobSosController;
 use App\Http\Controllers\Api\V1\KycController;
 use App\Http\Controllers\Api\V1\LocationController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\ProfileController;
-use App\Http\Controllers\Api\V1\Artisan\ArtisanJobController;
-use App\Http\Controllers\Api\V1\JobController;
-use App\Http\Controllers\Api\V1\ServiceCategoryController;
-use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PushTokenController;
+use App\Http\Controllers\Api\V1\ServiceCategoryController;
+use App\Http\Controllers\Api\V1\SupportSuggestionController;
+use App\Http\Controllers\Api\V1\SupportTicketController;
+use App\Http\Controllers\Api\V1\UploadController;
 use App\Http\Controllers\Api\V1\UserLocationController;
 use App\Http\Middleware\TouchUserLastSeen;
 use Illuminate\Support\Facades\Route;
@@ -31,8 +40,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function (): void {
     // Auth//->middleware('throttle:otp');
     Route::prefix('auth')->group(function (): void {
-        Route::post('request-otp', [AuthController::class, 'requestOtp']);
-        Route::post('verify-otp', [AuthController::class, 'verifyOtp']);//->middleware('throttle:otp');
+        Route::post('request-otp', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');
+        Route::post('verify-otp', [AuthController::class, 'verifyOtp']); // ->middleware('throttle:otp');
         Route::post('register', [AuthController::class, 'register']);
         Route::post('login', [AuthController::class, 'login']);
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:otp');
@@ -41,6 +50,10 @@ Route::prefix('v1')->group(function (): void {
         Route::middleware(['auth:sanctum', TouchUserLastSeen::class])->group(function (): void {
             Route::post('logout', [AuthController::class, 'logout']);
             Route::get('me', [AuthController::class, 'me']);
+            Route::post('pin', [AuthController::class, 'setPin']);
+            Route::put('pin', [AuthController::class, 'changePin'])->middleware('throttle:unlock');
+            Route::post('unlock', [AuthController::class, 'unlock'])->middleware('throttle:unlock');
+            Route::patch('pin-preferences', [AuthController::class, 'patchPinPreferences']);
         });
     });
 
@@ -58,15 +71,19 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('optional.sanctum')->group(function (): void {
         Route::get('artisans', [PublicArtisanController::class, 'index']);
         Route::get('artisans/{id}', [PublicArtisanController::class, 'show']);
+        Route::get('artisans/{id}/reviews', [PublicArtisanController::class, 'reviews']);
     });
 
     // User
     Route::middleware(['auth:sanctum', TouchUserLastSeen::class])->group(function (): void {
         Route::get('profile', [ProfileController::class, 'show']);
         Route::put('profile', [ProfileController::class, 'update']);
+        Route::put('profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:unlock');
         Route::post('profile/avatar', [ProfileController::class, 'uploadAvatar']);
         Route::post('profile/switch-role', [ProfileController::class, 'switchRole']);
         Route::post('profile/become-artisan', [ProfileController::class, 'becomeArtisan']);
+        Route::post('profile/code-of-conduct', [ProfileController::class, 'acknowledgeCodeOfConduct'])
+            ->middleware('throttle:30,1');
 
         Route::get('plans', [PlanController::class, 'index']);
         Route::post('plans', [PlanController::class, 'store']);
@@ -78,6 +95,10 @@ Route::prefix('v1')->group(function (): void {
 
         Route::post('push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:push_tokens');
         Route::delete('push-tokens', [PushTokenController::class, 'destroy'])->middleware('throttle:push_tokens');
+
+        Route::get('uploads/config', [UploadController::class, 'config'])->middleware('throttle:upload_config');
+        Route::post('uploads/confirm', [UploadController::class, 'confirm'])->middleware('throttle:upload_confirm');
+        Route::delete('media/{uuid}', [UploadController::class, 'destroyMedia']);
 
         Route::prefix('support')->group(function (): void {
             Route::get('tickets', [SupportTicketController::class, 'index']);
@@ -95,6 +116,31 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('suggestions/{uuid}', [AdminSupportSuggestionController::class, 'update']);
         });
 
+        Route::middleware('admin')->prefix('admin')->group(function (): void {
+            Route::get('disputes', [AdminDisputeController::class, 'index']);
+            Route::get('disputes/{uuid}', [AdminDisputeController::class, 'show']);
+            Route::patch('disputes/{uuid}', [AdminDisputeController::class, 'update']);
+            Route::post('disputes/{uuid}/resolve', [AdminDisputeController::class, 'resolve']);
+            Route::post('disputes/{uuid}/notes', [AdminDisputeController::class, 'storeNote']);
+
+            Route::get('verification/queue', [AdminVerificationApiController::class, 'queue']);
+            Route::get('artisans/{id}/verification-detail', [AdminVerificationApiController::class, 'detail'])->whereNumber('id');
+            Route::post('artisans/{id}/verification/decision', [AdminVerificationApiController::class, 'decision'])->whereNumber('id');
+
+            Route::get('marketplace/coverage', [AdminMarketplaceCoverageController::class, 'show']);
+            Route::patch('marketplace/coverage', [AdminMarketplaceCoverageController::class, 'update']);
+
+            Route::get('tools', [AdminToolController::class, 'index']);
+            Route::post('tools', [AdminToolController::class, 'store']);
+            Route::patch('tools/{tool}', [AdminToolController::class, 'update']);
+            Route::get('catalog/services/{service}/tools', [AdminToolController::class, 'toolsForService'])->whereNumber('service');
+            Route::post('catalog/services/{service}/tools/sync', [AdminToolController::class, 'syncService'])->whereNumber('service');
+
+            Route::get('dispatch/queue', [AdminDispatchApiController::class, 'queue']);
+            Route::get('dispatch/candidates', [AdminDispatchApiController::class, 'candidates']);
+            Route::patch('jobs/{uuid}/assign', [AdminDispatchApiController::class, 'assign']);
+        });
+
         Route::prefix('jobs')->group(function (): void {
             Route::get('/', [JobController::class, 'index']);
             Route::post('/', [JobController::class, 'store']);
@@ -105,10 +151,19 @@ Route::prefix('v1')->group(function (): void {
             Route::post('{uuid}/reschedule', [JobController::class, 'reschedule']);
             Route::post('{uuid}/acknowledge-work-started', [JobController::class, 'acknowledgeWorkStarted']);
             Route::post('{uuid}/confirm-complete', [JobController::class, 'confirmComplete']);
+            Route::post('{uuid}/sos', [JobSosController::class, 'store'])->middleware('throttle:sos_start');
+            Route::post('{uuid}/sos/{alertUuid}/ping', [JobSosController::class, 'ping'])
+                ->middleware('throttle:sos_ping')
+                ->whereUuid('alertUuid');
+            Route::post('{uuid}/sos/{alertUuid}/end', [JobSosController::class, 'end'])
+                ->middleware('throttle:sos_ping')
+                ->whereUuid('alertUuid');
             Route::post('{uuid}/report-issue', [JobController::class, 'reportIssue']);
             Route::post('{uuid}/media', [JobController::class, 'storeMedia']);
             Route::delete('{uuid}/media/{mediaId}', [JobController::class, 'destroyMedia']);
             Route::post('{uuid}/review', [JobController::class, 'storeReview']);
+            Route::get('{uuid}/disputes', [JobDisputeController::class, 'index']);
+            Route::post('{uuid}/disputes', [JobDisputeController::class, 'store']);
         });
 
         Route::prefix('user')->group(function (): void {
@@ -128,12 +183,17 @@ Route::prefix('v1')->group(function (): void {
             Route::post('verify-nin', [KycController::class, 'verifyNin'])->middleware('throttle:nin');
             Route::post('save-nin', [KycController::class, 'saveNin'])->middleware('throttle:nin');
             Route::get('status', [KycController::class, 'status']);
+            Route::post('verify-address', [KycController::class, 'verifyAddress'])->middleware('throttle:address_verify');
+            Route::post('sync-address-verification', [KycController::class, 'syncAddressVerification'])->middleware('throttle:address_verify');
             Route::post('upload-alt-id', [KycController::class, 'uploadAltId']);
             Route::post('upload-face-photo', [KycController::class, 'uploadFacePhoto']);
         });
 
         // Artisan
         Route::prefix('artisan')->middleware('artisan')->group(function (): void {
+            Route::get('growth', [ArtisanGrowthController::class, 'show'])
+                ->middleware('throttle:growth');
+
             Route::get('profile', [ArtisanProfileController::class, 'show']);
             Route::put('profile', [ArtisanProfileController::class, 'update']);
             Route::post('profile/coverage', [ArtisanProfileController::class, 'coverage']);

@@ -260,7 +260,8 @@ return new class extends Migration
             $table->foreignId('customer_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('artisan_profile_id')->constrained('artisan_profiles')->cascadeOnDelete();
             $table->foreignId('artisan_service_id')->nullable()->constrained('artisan_services')->nullOnDelete();
-            $table->foreignId('service_category_id')->constrained();
+            $table->foreignId('service_category_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('service_id')->constrained('services');
 
             $table->unsignedTinyInteger('rating');
             $table->text('comment')->nullable();

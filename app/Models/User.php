@@ -7,22 +7,24 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable([
-    'name', 'username', 'phone', 'email', 'password', 'avatar', 'user_type', 'is_active', 'is_phone_verified',
+    'name', 'first_name', 'middle_name', 'last_name', 'username', 'phone', 'email', 'password', 'avatar', 'user_type', 'is_active', 'is_phone_verified',
     'otp', 'otp_expires_at', 'otp_attempts', 'otp_last_sent_at', 'reset_otp', 'reset_otp_expires_at',
+    'pin_hash', 'pin_set_at', 'require_pin_for_sensitive_actions',
     'device_token', 'whatsapp_optin', 'whatsapp_number', 'whatsapp_linked_at',
     'referral_code', 'referred_by_user_id', 'referral_signup_count', 'last_seen_at', 'last_reengagement_notification_at',
 ])]
-#[Hidden(['password', 'remember_token', 'otp', 'reset_otp'])]
+#[Hidden(['password', 'remember_token', 'otp', 'reset_otp', 'pin_hash'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -32,9 +34,11 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'pin_hash' => 'hashed',
             'is_active' => 'boolean',
             'is_phone_verified' => 'boolean',
             'whatsapp_optin' => 'boolean',
+            'require_pin_for_sensitive_actions' => 'boolean',
             'otp_expires_at' => 'datetime',
             'otp_last_sent_at' => 'datetime',
             'reset_otp_expires_at' => 'datetime',
@@ -42,6 +46,9 @@ class User extends Authenticatable
             'user_type' => UserType::class,
             'last_seen_at' => 'datetime',
             'last_reengagement_notification_at' => 'datetime',
+            'pin_set_at' => 'datetime',
+            'code_of_conduct_publish_accepted_at' => 'datetime',
+            'code_of_conduct_artisan_accepted_at' => 'datetime',
         ];
     }
 
@@ -57,7 +64,7 @@ class User extends Authenticatable
     public static function generateUniqueReferralCode(): string
     {
         do {
-            $code = strtoupper(\Illuminate\Support\Str::random(8));
+            $code = strtoupper(Str::random(8));
         } while (self::query()->where('referral_code', $code)->exists());
 
         return $code;
@@ -127,11 +134,6 @@ class User extends Authenticatable
     public function isArtisan(): bool
     {
         return $this->user_type === UserType::Artisan;
-    }
-
-    public function isAdmin(): bool
-    {
-        return $this->user_type === UserType::Admin || $this->user_type === UserType::SubAdmin;
     }
 
     public function hasCompletedKyc(): bool

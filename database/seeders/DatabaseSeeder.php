@@ -12,17 +12,13 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
+            RolesAndPermissionsSeeder::class,
             CountrySeeder::class,
             StateLgaSeeder::class,
             ServiceCategorySeeder::class,
             ServicePackageSeeder::class,
-            AdminSeeder::class,
             ToolSeeder::class,
             ServiceToolSeeder::class,
         ]);
-
-        // if (app()->environment('local')) {
-        //     $this->call(DemoUsersSeeder::class);
-        // }
     }
 }

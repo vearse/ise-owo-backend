@@ -7,16 +7,27 @@ use App\Services\Sms\SmsService;
 use App\Support\NigerianPhoneNormalizer;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 class OtpService
 {
     private const CACHE_PREFIX = 'auth_otp:';
 
-    private const TTL_SECONDS = 600;
+    /** Login / registration SMS OTP lifetime (cache + user-facing copy must match). */
+    private const TTL_SECONDS = 900;
 
     public function __construct(
         private SmsService $sms,
+        private OtpSendRateLimiter $otpSendRateLimiter,
     ) {}
+
+    /**
+     * Cache key for the normalized E.164 value (hash avoids store-specific issues with "+" / punctuation).
+     */
+    public static function cacheKeyForNormalizedPhone(string $normalizedE164): string
+    {
+        return self::CACHE_PREFIX.hash('sha256', $normalizedE164);
+    }
 
     public function normalizePhone(string $raw): string
     {
@@ -29,25 +40,49 @@ class OtpService
     public function sendLoginOtp(string $rawPhone): string
     {
         $phone = $this->normalizePhone($rawPhone);
+        $this->otpSendRateLimiter->validateBeforeSend($phone, OtpSendRateLimiter::PURPOSE_LOGIN);
+
         $plain = (string) random_int(100000, 999999);
-        $key = self::CACHE_PREFIX.$phone;
+        $key = self::cacheKeyForNormalizedPhone($phone);
         Cache::put($key, password_hash($plain, PASSWORD_BCRYPT), now()->addSeconds(self::TTL_SECONDS));
 
-        $message = "Your Ise Owo verification code is: {$plain}. Valid for 10 minutes.";
-        info($message);
+        $message = "Your Ise Owo verification code is: {$plain}. Valid for 15 minutes.";
+        if (! app()->environment('production')) {
+            Log::info('OTP generated (non-production)', [
+                'phone' => $this->maskPhone($phone),
+                'plain' => $plain,
+                'purpose' => OtpSendRateLimiter::PURPOSE_LOGIN,
+            ]);
+        }
+
+        $sent = false;
 
         if ($this->shouldSendSms()) {
             try {
                 $this->sms->sendMessage(new SmsMessageContext($phone, $message));
+                $sent = true;
             } catch (\Throwable $e) {
-                Log::warning('OTP SMS failed', ['phone' => $phone, 'error' => $e->getMessage()]);
-                // Allow request to succeed when SMS provider is misconfigured or down (OTP remains in cache).
-                // if (! app()->environment('local', 'testing')) {
-                //     throw $e;
-                // }
+                Log::warning('OTP SMS failed', [
+                    'phone' => $this->maskPhone($phone),
+                    'error' => $e->getMessage(),
+                ]);
+                if (app()->environment('production')) {
+                    Cache::forget($key);
+                    throw new RuntimeException('Could not send verification SMS. Try again shortly.');
+                }
+                // Non-production: keep cached OTP so verify/register still work using the logged code.
             }
         } else {
-            Log::info('OTP (SMS skipped — configure TERMII_API_KEY)', ['phone' => $phone, 'code' => $plain]);
+            Log::info('OTP SMS skipped (TERMII_API_KEY not set)', [
+                'phone' => $this->maskPhone($phone),
+                'code' => $plain,
+                'environment' => app()->environment(),
+            ]);
+            $sent = true;
+        }
+
+        if ($sent) {
+            $this->otpSendRateLimiter->recordSuccessfulSend($phone, OtpSendRateLimiter::PURPOSE_LOGIN);
         }
 
         return $phone;
@@ -56,7 +91,7 @@ class OtpService
     public function matches(string $rawPhone, string $plainOtp): bool
     {
         $phone = $this->normalizePhone($rawPhone);
-        $hash = Cache::get(self::CACHE_PREFIX.$phone);
+        $hash = Cache::get(self::cacheKeyForNormalizedPhone($phone));
         if (! is_string($hash) || $hash === '') {
             return false;
         }
@@ -67,7 +102,7 @@ class OtpService
     public function forget(string $rawPhone): void
     {
         $phone = $this->normalizePhone($rawPhone);
-        Cache::forget(self::CACHE_PREFIX.$phone);
+        Cache::forget(self::cacheKeyForNormalizedPhone($phone));
     }
 
     public function verify(string $rawPhone, string $plainOtp): bool
@@ -80,10 +115,24 @@ class OtpService
         return true;
     }
 
+    public function clearLoginRateLimit(string $rawPhone): void
+    {
+        $this->otpSendRateLimiter->clear($this->normalizePhone($rawPhone), OtpSendRateLimiter::PURPOSE_LOGIN);
+    }
+
     private function shouldSendSms(): bool
     {
         $key = config('services.termii.api_key');
 
         return is_string($key) && $key !== '';
+    }
+
+    private function maskPhone(string $e164): string
+    {
+        if (strlen($e164) <= 4) {
+            return '****';
+        }
+
+        return substr($e164, 0, 4).'…'.substr($e164, -2);
     }
 }

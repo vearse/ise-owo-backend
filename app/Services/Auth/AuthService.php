@@ -4,22 +4,29 @@ namespace App\Services\Auth;
 
 use App\Enums\UserType;
 use App\Models\User;
+use App\Services\Artisan\ArtisanProfileService;
 use App\Services\Notifications\PushTokenService;
 use App\Services\Referral\ReferralService;
+use App\Services\Sms\SmsMessageContext;
+use App\Services\Sms\SmsService;
 use App\Support\NigerianPhoneNormalizer;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
+use RuntimeException;
 
 class AuthService
 {
-    private const RESET_PREFIX = 'auth_reset_otp:';
-
     public function __construct(
         private OtpService $otp,
+        private OtpSendRateLimiter $otpSendRateLimiter,
+        private SmsService $sms,
         private ReferralService $referrals,
         private PushTokenService $pushTokens,
+        private ArtisanProfileService $artisanProfiles,
     ) {}
 
     public function requestOtp(string $phone): string
@@ -40,6 +47,8 @@ class AuthService
         $user = User::query()->where('phone', $normalized)->first();
 
         if (! $user) {
+            $this->otp->clearLoginRateLimit($phone);
+
             return [
                 'registration_required' => true,
                 'phone' => $normalized,
@@ -47,13 +56,15 @@ class AuthService
         }
 
         $this->otp->forget($phone);
+        $this->otp->clearLoginRateLimit($phone);
+
         $user->forceFill(['is_phone_verified' => true])->save();
 
         return array_merge($this->issueToken($user), ['registration_required' => false]);
     }
 
     /**
-     * @param  array{name: string, phone: string, password: string, otp: string, user_type?: string, email?: ?string, referral_code?: ?string}  $data
+     * @param  array{first_name: string, last_name: string, phone: string, password: string, otp: string, middle_name?: ?string, user_type?: string, email?: ?string, referral_code?: ?string, lga_id?: ?int, state_id?: ?int, street_address?: ?string, brand_name?: ?string}  $data
      */
     public function register(array $data): array
     {
@@ -63,6 +74,7 @@ class AuthService
 
         $phone = NigerianPhoneNormalizer::normalize($data['phone']);
         $this->otp->forget($data['phone']);
+        $this->otp->clearLoginRateLimit($data['phone']);
 
         if (User::query()->where('phone', $phone)->exists()) {
             throw ValidationException::withMessages(['phone' => ['This phone is already registered.']]);
@@ -73,11 +85,20 @@ class AuthService
             $type = UserType::User;
         }
 
-        $username = $this->makeUniqueUsername($data['name'], $phone);
+        $displayName = self::composeFullName(
+            $data['first_name'],
+            $data['middle_name'] ?? null,
+            $data['last_name']
+        );
 
-        return DB::transaction(function () use ($data, $phone, $type, $username): array {
+        $username = $this->makeUniqueUsername($displayName, $phone);
+
+        return DB::transaction(function () use ($data, $phone, $type, $username, $displayName): array {
             $user = User::query()->create([
-                'name' => $data['name'],
+                'first_name' => $data['first_name'],
+                'middle_name' => $data['middle_name'] ?? null,
+                'last_name' => $data['last_name'],
+                'name' => $displayName,
                 'phone' => $phone,
                 'email' => $data['email'] ?? null,
                 'username' => $username,
@@ -87,9 +108,21 @@ class AuthService
             ]);
 
             if ($type === UserType::Artisan) {
-                $user->artisanProfile()->create([
+                $profile = $user->artisanProfile()->create([
                     'profile_status' => 'incomplete',
                 ]);
+                $lgaId = isset($data['lga_id']) ? (int) $data['lga_id'] : 0;
+                if ($lgaId > 0) {
+                    $this->artisanProfiles->setCoverage($profile, $lgaId, []);
+                }
+                $street = isset($data['street_address']) ? trim((string) $data['street_address']) : '';
+                $brand = isset($data['brand_name']) ? trim((string) $data['brand_name']) : '';
+                $brandNorm = $brand !== '' ? mb_substr($brand, 0, 120) : null;
+                $profile->refresh();
+                $profile->forceFill(array_filter([
+                    'work_address' => $street !== '' ? $street : null,
+                    'brand_name' => $brandNorm,
+                ], fn ($v) => $v !== null))->save();
             }
 
             $this->referrals->applyReferralToNewUser($user, $data['referral_code'] ?? null);
@@ -100,10 +133,9 @@ class AuthService
 
     public function login(string $phone, string $password): array
     {
-        // || ! $user->password  || ! Hash::check($password, $user->password)
         $normalized = NigerianPhoneNormalizer::normalize($phone);
         $user = User::query()->where('phone', $normalized)->first();
-        if (! $user ) {
+        if (! $user || ! $user->password || ! Hash::check($password, $user->password)) {
             throw ValidationException::withMessages(['phone' => ['Invalid phone or password.']]);
         }
 
@@ -129,25 +161,40 @@ class AuthService
             return $normalized;
         }
 
-        $plain = (string) random_int(100000, 999999);
-        $user->forceFill([
-            'reset_otp' => $plain,
-            'reset_otp_expires_at' => now()->addMinutes(15),
-        ])->save();
+        $this->otpSendRateLimiter->validateBeforeSend($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
 
-        if ($this->otpSendResetAvailable()) {
+        $plain = (string) random_int(100000, 999999);
+        $message = "Your Ise Owo password reset code is: {$plain}. Valid for 15 minutes.";
+        $sent = false;
+
+        if ($this->shouldSendSms()) {
             try {
-                app(\App\Services\Sms\SmsService::class)->sendMessage(
-                    new \App\Services\Sms\SmsMessageContext(
-                        $normalized,
-                        "Your Ise Owo password reset code is: {$plain}. Valid for 15 minutes."
-                    )
-                );
-            } catch (\Throwable) {
-                \Illuminate\Support\Facades\Log::info('Reset OTP', ['phone' => $normalized, 'code' => $plain]);
+                $this->sms->sendMessage(new SmsMessageContext($normalized, $message));
+                $sent = true;
+            } catch (\Throwable $e) {
+                Log::warning('Password reset SMS failed', [
+                    'phone' => $this->maskPhone($normalized),
+                    'error' => $e->getMessage(),
+                ]);
+                if (app()->environment('production')) {
+                    throw new RuntimeException('Could not send reset SMS. Try again shortly.');
+                }
             }
         } else {
-            \Illuminate\Support\Facades\Log::info('Reset OTP', ['phone' => $normalized, 'code' => $plain]);
+            Log::info('Password reset SMS skipped (TERMII_API_KEY not set)', [
+                'phone' => $this->maskPhone($normalized),
+                'code' => $plain,
+                'environment' => app()->environment(),
+            ]);
+            $sent = true;
+        }
+
+        if ($sent) {
+            $user->forceFill([
+                'reset_otp' => $plain,
+                'reset_otp_expires_at' => now()->addMinutes(15),
+            ])->save();
+            $this->otpSendRateLimiter->recordSuccessfulSend($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
         }
 
         return $normalized;
@@ -168,28 +215,198 @@ class AuthService
             'password' => $password,
             'reset_otp' => null,
             'reset_otp_expires_at' => null,
+            'pin_hash' => null,
+            'pin_set_at' => null,
+            'require_pin_for_sensitive_actions' => false,
+        ])->save();
+
+        $user->tokens()->delete();
+
+        $this->otpSendRateLimiter->clear($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
+    }
+
+    public function setPinFirstTime(User $user, string $pin, string $pinConfirmation): void
+    {
+        if (filled($user->pin_hash)) {
+            throw ValidationException::withMessages([
+                'pin' => ['A PIN is already set. Use change PIN instead.'],
+            ]);
+        }
+
+        $this->validateNewPin($pin, $pinConfirmation);
+
+        $user->forceFill([
+            'pin_hash' => $pin,
+            'pin_set_at' => now(),
+        ])->save();
+    }
+
+    public function changePin(User $user, ?string $currentPin, ?string $currentPassword, string $newPin, string $newPinConfirmation): void
+    {
+        if (! filled($user->pin_hash)) {
+            throw ValidationException::withMessages([
+                'pin' => ['No PIN is set.'],
+            ]);
+        }
+
+        $currentPinNorm = $currentPin !== null && $currentPin !== '' ? $this->normalizePinDigits($currentPin) : '';
+        $currentPasswordNorm = $currentPassword !== null ? trim($currentPassword) : '';
+
+        $verified = false;
+        if ($currentPinNorm !== '' && Hash::check($currentPinNorm, $user->pin_hash)) {
+            $verified = true;
+        }
+        if (! $verified && $currentPasswordNorm !== '' && $user->password && Hash::check($currentPasswordNorm, $user->password)) {
+            $verified = true;
+        }
+        if (! $verified) {
+            throw ValidationException::withMessages([
+                'current_pin' => ['Enter your current PIN or account password.'],
+            ]);
+        }
+
+        $this->validateNewPin($newPin, $newPinConfirmation);
+
+        $user->forceFill([
+            'pin_hash' => $newPin,
+            'pin_set_at' => now(),
         ])->save();
     }
 
     /**
-     * @return array{user: User, token: string, token_type: string}
+     * Confirms PIN or password while the API session (Sanctum token) is valid — app unlock layer.
+     *
+     * @throws ValidationException
+     */
+    public function verifyUnlock(User $user, ?string $pin, ?string $password): void
+    {
+        $hasPin = filled($user->pin_hash);
+        $hasPassword = filled($user->password);
+
+        if (! $hasPin && ! $hasPassword) {
+            throw ValidationException::withMessages([
+                'pin' => ['Unlock is not available for this account. Set a PIN or password first.'],
+            ]);
+        }
+
+        $pinNorm = $pin !== null && $pin !== '' ? $this->normalizePinDigits($pin) : '';
+        $passwordNorm = $password !== null && $password !== '' ? $password : '';
+
+        if ($hasPin && $pinNorm !== '' && Hash::check($pinNorm, $user->pin_hash)) {
+            return;
+        }
+
+        if ($hasPassword && $passwordNorm !== '' && Hash::check($passwordNorm, $user->password)) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'pin' => ['Incorrect PIN or password.'],
+        ]);
+    }
+
+    public function updatePinPreferences(User $user, bool $requireForSensitiveActions): void
+    {
+        $user->forceFill([
+            'require_pin_for_sensitive_actions' => $requireForSensitiveActions,
+        ])->save();
+    }
+
+    /**
+     * @return array{user: User, token: string, token_type: string, token_expires_at: string}
+     */
+    public function changePassword(User $user, string $currentPassword, string $newPassword, string $newPasswordConfirmation): array
+    {
+        if (! $user->password) {
+            throw ValidationException::withMessages([
+                'password' => ['No password is set for this account.'],
+            ]);
+        }
+        if (! Hash::check($currentPassword, $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['Current password is incorrect.'],
+            ]);
+        }
+        if ($newPassword !== $newPasswordConfirmation) {
+            throw ValidationException::withMessages([
+                'password_confirmation' => ['Confirmation does not match.'],
+            ]);
+        }
+        if (strlen($newPassword) < 8) {
+            throw ValidationException::withMessages([
+                'password' => ['Password must be at least 8 characters.'],
+            ]);
+        }
+
+        $user->forceFill(['password' => $newPassword])->save();
+        $user->tokens()->delete();
+
+        return $this->issueToken($user->fresh());
+    }
+
+    /**
+     * @return array{user: User, token: string, token_type: string, token_expires_at: string, registration_required?: bool}
      */
     private function issueToken(User $user): array
     {
-        $token = $user->createToken('api')->plainTextToken;
+        $days = max(1, (int) config('sanctum.token_ttl_days', 90));
+        $expiresAt = now()->addDays($days);
+        $plainTextToken = $user->createToken('api', ['*'], $expiresAt)->plainTextToken;
 
         return [
             'user' => $user->load('artisanProfile'),
-            'token' => $token,
+            'token' => $plainTextToken,
             'token_type' => 'Bearer',
+            'token_expires_at' => $expiresAt->toIso8601String(),
         ];
     }
 
-    private function otpSendResetAvailable(): bool
+    private function validateNewPin(string $pin, string $pinConfirmation): void
+    {
+        $p = $this->normalizePinDigits($pin);
+        $c = $this->normalizePinDigits($pinConfirmation);
+        if (strlen($p) < 4 || strlen($p) > 6) {
+            throw ValidationException::withMessages([
+                'pin' => ['PIN must be 4–6 digits.'],
+            ]);
+        }
+        if ($p !== $c) {
+            throw ValidationException::withMessages([
+                'pin_confirmation' => ['PIN confirmation does not match.'],
+            ]);
+        }
+    }
+
+    private function normalizePinDigits(string $pin): string
+    {
+        return preg_replace('/\D/', '', $pin) ?? '';
+    }
+
+    private function shouldSendSms(): bool
     {
         $key = config('services.termii.api_key');
 
         return is_string($key) && $key !== '';
+    }
+
+    public static function composeFullName(string $first, ?string $middle, string $last): string
+    {
+        $parts = array_values(array_filter([
+            trim($first),
+            $middle !== null && trim($middle) !== '' ? trim($middle) : null,
+            trim($last),
+        ], static fn ($p) => $p !== null && $p !== ''));
+
+        return trim(implode(' ', $parts));
+    }
+
+    private function maskPhone(string $e164): string
+    {
+        if (strlen($e164) <= 4) {
+            return '****';
+        }
+
+        return substr($e164, 0, 4).'…'.substr($e164, -2);
     }
 
     private function makeUniqueUsername(string $name, string $phone): string

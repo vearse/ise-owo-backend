@@ -3,11 +3,13 @@
 namespace App\Http\Resources;
 
 use App\Enums\JobStatus;
+use App\Models\Job;
+use App\Services\Jobs\JobLifecycle;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin \App\Models\Job */
+/** @mixin Job */
 class JobResource extends JsonResource
 {
     /**
@@ -34,6 +36,10 @@ class JobResource extends JsonResource
             'scheduled_time' => $this->scheduled_time,
             'scheduled_at' => $this->scheduled_at,
             'rescheduled_at' => $this->rescheduled_at,
+            'reschedule_requested_at' => $this->reschedule_requested_at,
+            'needs_reschedule_ack' => (bool) $this->needs_reschedule_ack,
+            'lifecycle_phase' => JobLifecycle::lifecyclePhase($this->resource)->value,
+            'fulfillment_signals' => JobLifecycle::fulfillmentSignals($this->resource),
             'follow_up_at' => $this->follow_up_at,
             'completed_at' => $this->completed_at,
             'cancellation' => $this->when(
@@ -43,13 +49,21 @@ class JobResource extends JsonResource
             'service_category' => CatalogCategoryResource::make($this->whenLoaded('serviceCategory')),
             'service' => ServiceResource::make($this->whenLoaded('service')),
             'service_package' => ServicePackageResource::make($this->whenLoaded('servicePackage')),
-            'location' => $this->whenLoaded('userLocation', fn () => [
-                'id' => $this->userLocation->id,
-                'label' => $this->userLocation->label,
-                'street_address' => $this->userLocation->street_address,
-                'area' => $this->userLocation->area,
-                'lga_id' => $this->userLocation->lga_id,
-            ]),
+            'location' => $this->whenLoaded('userLocation', function () {
+                $loc = $this->userLocation;
+                $loc->loadMissing(['state', 'lga']);
+
+                return [
+                    'id' => $loc->id,
+                    'label' => $loc->label,
+                    'street_address' => $loc->street_address,
+                    'area' => $loc->area,
+                    'state' => $loc->state ? ['id' => $loc->state->id, 'name' => $loc->state->name] : null,
+                    'lga' => $loc->lga ? ['id' => $loc->lga->id, 'name' => $loc->lga->name] : null,
+                    'state_id' => $loc->state_id,
+                    'lga_id' => $loc->lga_id,
+                ];
+            }),
             'country_id' => $this->country_id,
             'state_id' => $this->state_id,
             'lga_id' => $this->lga_id,

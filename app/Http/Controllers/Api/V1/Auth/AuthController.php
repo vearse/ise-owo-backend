@@ -3,11 +3,18 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Rules\StrongPassword;
 use App\Services\Auth\AuthService;
 use App\Support\ApiUserFormatter;
 use App\Support\PhoneValidation;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 
 class AuthController extends Controller
 {
@@ -20,21 +27,41 @@ class AuthController extends Controller
         $request->validate([
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
         ]);
-        $this->auth->requestOtp($request->string('phone')->toString());
+        try {
+            $canonicalPhone = $this->auth->requestOtp($request->string('phone')->toString());
+        } catch (RuntimeException $e) {
+            if ($e instanceof HttpResponseException) {
+                throw $e;
+            }
 
-        return response()->success(null, 'OTP sent.');
+            return response()->error(
+                $e->getMessage(),
+                Response::HTTP_SERVICE_UNAVAILABLE
+            );
+        }
+
+        return response()->success([
+            'phone' => $canonicalPhone,
+        ], 'OTP sent.');
     }
 
     public function verifyOtp(Request $request): JsonResponse
     {
         $request->validate([
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
-            'code' => ['required', 'string', 'size:6'],
+            'code' => ['required', 'string'],
         ]);
+
+        $code = preg_replace('/[^0-9]/', '', $request->string('code')->toString()) ?? '';
+        if (strlen($code) !== 6) {
+            throw ValidationException::withMessages([
+                'code' => ['Enter a valid 6-digit code.'],
+            ]);
+        }
 
         $result = $this->auth->verifyOtp(
             $request->string('phone')->toString(),
-            $request->string('code')->toString(),
+            $code,
         );
 
         if (($result['registration_required'] ?? false) === true) {
@@ -44,13 +71,14 @@ class AuthController extends Controller
             ], 'Phone verified. Complete registration.');
         }
 
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = $result['user'];
 
         return response()->success([
             'registration_required' => false,
             'access_token' => $result['token'],
             'token_type' => $result['token_type'],
+            'token_expires_at' => $result['token_expires_at'] ?? null,
             'user' => ApiUserFormatter::toArray($user),
         ], 'Logged in.');
     }
@@ -58,22 +86,48 @@ class AuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:120'],
+            'middle_name' => ['nullable', 'string', 'max:120'],
+            'last_name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
-            'otp' => ['required', 'string', 'size:6'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'otp' => ['required', 'string'],
+            'password' => ['required', 'string', 'confirmed', new StrongPassword],
             'email' => ['nullable', 'email'],
             'user_type' => ['nullable', 'in:user,artisan'],
             'referral_code' => ['nullable', 'string', 'max:16'],
+            'state_id' => ['nullable', 'integer', 'exists:states,id'],
+            'lga_id' => [
+                Rule::requiredIf(static fn () => $request->input('user_type') === 'artisan'),
+                'nullable',
+                'integer',
+                'exists:lgas,id',
+            ],
+            'street_address' => [
+                Rule::requiredIf(static fn () => $request->input('user_type') === 'artisan'),
+                'nullable',
+                'string',
+                'min:10',
+                'max:500',
+            ],
+            'brand_name' => ['nullable', 'string', 'max:120'],
         ]);
 
+        $otp = preg_replace('/[^0-9]/', '', (string) ($data['otp'] ?? '')) ?? '';
+        if (strlen($otp) !== 6) {
+            throw ValidationException::withMessages([
+                'otp' => ['Enter a valid 6-digit code.'],
+            ]);
+        }
+        $data['otp'] = $otp;
+
         $result = $this->auth->register($data);
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = $result['user'];
 
         return response()->created([
             'access_token' => $result['token'],
             'token_type' => $result['token_type'],
+            'token_expires_at' => $result['token_expires_at'] ?? null,
             'user' => ApiUserFormatter::toArray($user),
         ], 'Registration successful.');
     }
@@ -89,12 +143,13 @@ class AuthController extends Controller
             $request->string('phone')->toString(),
             $request->string('password')->toString(),
         );
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = $result['user'];
 
         return response()->success([
             'access_token' => $result['token'],
             'token_type' => $result['token_type'],
+            'token_expires_at' => $result['token_expires_at'] ?? null,
             'user' => ApiUserFormatter::toArray($user),
         ], 'Logged in.');
     }
@@ -104,7 +159,18 @@ class AuthController extends Controller
         $request->validate([
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
         ]);
-        $this->auth->forgotPassword($request->string('phone')->toString());
+        try {
+            $this->auth->forgotPassword($request->string('phone')->toString());
+        } catch (RuntimeException $e) {
+            if ($e instanceof HttpResponseException) {
+                throw $e;
+            }
+
+            return response()->error(
+                $e->getMessage(),
+                Response::HTTP_SERVICE_UNAVAILABLE
+            );
+        }
 
         return response()->success(null, 'If the phone exists, a reset code was sent.');
     }
@@ -114,7 +180,7 @@ class AuthController extends Controller
         $request->validate([
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
             'code' => ['required', 'string', 'size:6'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'confirmed', new StrongPassword],
         ]);
         $this->auth->resetPassword(
             $request->string('phone')->toString(),
@@ -146,6 +212,106 @@ class AuthController extends Controller
             return response()->unauthorized();
         }
 
-        return response()->success(ApiUserFormatter::toArray($user->load('artisanProfile')));
+        return response()->success(ApiUserFormatter::toArray($user->load(['artisanProfile', 'kyc'])));
+    }
+
+    public function setPin(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->unauthorized();
+        }
+
+        $data = $request->validate([
+            'pin' => ['required', 'string'],
+            'pin_confirmation' => ['required', 'string'],
+        ]);
+
+        $this->auth->setPinFirstTime($user, $data['pin'], $data['pin_confirmation']);
+
+        return response()->success(
+            ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])),
+            'PIN set.'
+        );
+    }
+
+    public function changePin(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->unauthorized();
+        }
+
+        $data = $request->validate([
+            'current_pin' => ['nullable', 'string'],
+            'current_password' => ['nullable', 'string'],
+            'pin' => ['required', 'string'],
+            'pin_confirmation' => ['required', 'string'],
+        ]);
+
+        $currentPin = $data['current_pin'] ?? null;
+        $currentPassword = $data['current_password'] ?? null;
+        if (($currentPin === null || $currentPin === '') && ($currentPassword === null || $currentPassword === '')) {
+            throw ValidationException::withMessages([
+                'current_pin' => ['Enter your current PIN or account password.'],
+            ]);
+        }
+
+        $this->auth->changePin(
+            $user,
+            $currentPin,
+            $currentPassword,
+            $data['pin'],
+            $data['pin_confirmation'],
+        );
+
+        return response()->success(
+            ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])),
+            'PIN updated.'
+        );
+    }
+
+    public function unlock(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->unauthorized();
+        }
+
+        $data = $request->validate([
+            'pin' => ['nullable', 'string'],
+            'password' => ['nullable', 'string'],
+        ]);
+
+        $pin = $data['pin'] ?? null;
+        $password = $data['password'] ?? null;
+        if (($pin === null || $pin === '') && ($password === null || $password === '')) {
+            throw ValidationException::withMessages([
+                'pin' => ['Enter your PIN or password.'],
+            ]);
+        }
+
+        $this->auth->verifyUnlock($user, $pin, $password);
+
+        return response()->success(null, 'Unlocked.');
+    }
+
+    public function patchPinPreferences(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->unauthorized();
+        }
+
+        $data = $request->validate([
+            'require_pin_for_sensitive_actions' => ['required', 'boolean'],
+        ]);
+
+        $this->auth->updatePinPreferences($user, (bool) $data['require_pin_for_sensitive_actions']);
+
+        return response()->success(
+            ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])),
+            'Preferences updated.'
+        );
     }
 }

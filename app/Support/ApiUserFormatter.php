@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Enums\JobStatus;
+use App\Models\AppSetting;
+use App\Models\Job;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 
@@ -73,6 +76,9 @@ final class ApiUserFormatter
         $data = [
             'id' => $user->id,
             'name' => $user->name,
+            'first_name' => $user->first_name,
+            'middle_name' => $user->middle_name,
+            'last_name' => $user->last_name,
             'username' => $user->username,
             'phone' => $user->phone,
             'email' => $user->email,
@@ -84,6 +90,24 @@ final class ApiUserFormatter
             'whatsapp_linked_at' => $user->whatsapp_linked_at?->toIso8601String(),
             'referral_code' => $user->referral_code,
             'referrals_count' => $user->referrals()->count(),
+            'customer_completed_jobs_count' => Job::query()
+                ->where('customer_id', $user->id)
+                ->where('status', JobStatus::Completed)
+                ->count(),
+            'customer_booking_kyc_job_threshold' => AppSetting::getInt(
+                AppSetting::KEY_CUSTOMER_BOOKING_KYC_JOB_THRESHOLD,
+                1
+            ),
+            'code_of_conduct_publish_accept_count' => (int) ($user->code_of_conduct_publish_accept_count ?? 0),
+            'code_of_conduct_artisan_accept_count' => (int) ($user->code_of_conduct_artisan_accept_count ?? 0),
+            'code_of_conduct_required_acceptances' => AppSetting::getInt(
+                AppSetting::KEY_CODE_OF_CONDUCT_REQUIRED_ACCEPTANCES,
+                2
+            ),
+            'has_pin' => filled($user->pin_hash),
+            'has_password' => filled($user->password),
+            'require_pin_for_sensitive_actions' => (bool) ($user->require_pin_for_sensitive_actions ?? false),
+            'pin_set_at' => $user->pin_set_at?->toIso8601String(),
         ];
 
         if ($user->kyc) {
@@ -109,6 +133,10 @@ final class ApiUserFormatter
                 'average_rating' => $p->average_rating,
                 'total_jobs' => $p->total_jobs,
                 'preferred_catalog_service_id' => $p->preferred_catalog_service_id,
+                'base_lga_id' => $p->base_lga_id,
+                'base_state_id' => $p->base_state_id,
+                'work_address' => $p->work_address,
+                'brand_name' => $p->brand_name,
             ];
         } else {
             $data['artisan_profile'] = null;

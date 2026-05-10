@@ -2,14 +2,16 @@
 
 namespace App\Services\Jobs;
 
+use App\Enums\CancellationParty;
+use App\Enums\CancellationReasonCode;
 use App\Enums\JobAssignmentMode;
 use App\Enums\JobDispatchStatus;
 use App\Enums\JobEventName;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
-use App\Enums\CancellationParty;
-use App\Enums\CancellationReasonCode;
 use App\Enums\UserType;
+use App\Models\AppSetting;
+use App\Models\ArtisanProfile;
 use App\Models\Job;
 use App\Models\JobCancellation;
 use App\Models\JobDispatch;
@@ -19,6 +21,7 @@ use App\Models\ServicePackage;
 use App\Models\User;
 use App\Models\UserLocation;
 use App\Services\Artisan\ArtisanEarningRecorderService;
+use App\Services\Marketplace\MarketplaceCoverageService;
 use App\Services\Notifications\JobLifecycleNotifier;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -34,10 +37,57 @@ class JobBookingService
         private BroadcastDispatcher $broadcaster,
         private JobLifecycleNotifier $jobNotifications,
         private ArtisanEarningRecorderService $artisanEarnings,
+        private JobStatusTransitionService $statusTransitions,
+        private MarketplaceCoverageService $marketplaceCoverage,
     ) {}
+
+    /**
+     * After a customer completes {@see AppSetting::KEY_CUSTOMER_BOOKING_KYC_JOB_THRESHOLD} jobs they must have
+     * NIN verified, a non-empty name, and at least one saved address before starting or publishing another booking.
+     */
+    private function assertCustomerBookingKycSatisfied(User $customer): void
+    {
+        if ($customer->user_type !== UserType::User) {
+            return;
+        }
+
+        $threshold = AppSetting::getInt(AppSetting::KEY_CUSTOMER_BOOKING_KYC_JOB_THRESHOLD, 1);
+
+        $completed = Job::query()
+            ->where('customer_id', $customer->id)
+            ->where('status', JobStatus::Completed)
+            ->count();
+
+        if ($completed < $threshold) {
+            return;
+        }
+
+        $customer->loadMissing('kyc');
+
+        $kyc = $customer->kyc;
+        $ninOk = $kyc && $kyc->nin_verified;
+
+        $first = trim((string) $customer->first_name);
+        $last = trim((string) $customer->last_name);
+        $nameOk = $first !== '' && $last !== '';
+
+        $hasLocation = UserLocation::query()
+            ->where('user_id', $customer->id)
+            ->exists();
+
+        if ($ninOk && $nameOk && $hasLocation) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'booking' => 'Identity verification and a saved address are required before you can create or publish another booking. Complete verification in your profile, then try again.',
+        ]);
+    }
 
     public function createDraft(User $customer, array $data): Job
     {
+        $this->assertCustomerBookingKycSatisfied($customer);
+
         $job = Job::query()->create(array_merge($this->normalizeDraftPayload($data), [
             'customer_id' => $customer->id,
             'publication_status' => JobPublicationStatus::Draft,
@@ -58,6 +108,7 @@ class JobBookingService
     public function updateDraft(Job $job, User $customer, array $data): Job
     {
         $this->assertCustomer($job, $customer);
+        $this->assertCustomerBookingKycSatisfied($customer);
         if (! $job->isDraft()) {
             throw ValidationException::withMessages(['job' => 'Only draft bookings can be updated this way.']);
         }
@@ -80,6 +131,7 @@ class JobBookingService
     public function publish(Job $job, User $customer, array $context = []): Job
     {
         $this->assertCustomer($job, $customer);
+        $this->assertCustomerBookingKycSatisfied($customer);
 
         if (! $job->isDraft()) {
             throw ValidationException::withMessages(['job' => 'Job is already published.']);
@@ -90,9 +142,9 @@ class JobBookingService
         }
 
         $service = Service::query()->with('category')
-                        ->where('id', $job->service_id)
-                        ->where('is_active', true)
-                        ->firstOrFail();
+            ->where('id', $job->service_id)
+            ->where('is_active', true)
+            ->firstOrFail();
 
         if ((int) $service->service_category_id !== (int) $job->service_category_id) {
             $job->service_category_id = $service->service_category_id;
@@ -126,6 +178,8 @@ class JobBookingService
         if (! $job->country_id || ! $job->state_id || ! $job->lga_id || ! $job->street_address) {
             throw ValidationException::withMessages(['location' => 'Complete location is required.']);
         }
+
+        $this->marketplaceCoverage->assertStateServiced((int) $job->state_id);
 
         $mode = $job->assignment_mode ?? JobAssignmentMode::Broadcast;
 
@@ -166,7 +220,7 @@ class JobBookingService
                 if (! $profile) {
                     throw ValidationException::withMessages(['target_artisan_id' => 'Artisan is not available for this service.']);
                 }
-                
+
                 $slice = collect([$profile]);
             } else {
                 $slice = $profiles->take($cap);
@@ -198,7 +252,8 @@ class JobBookingService
         }
 
         return DB::transaction(function () use ($job, $actor, $reasonCode, $note, $party): Job {
-            $from = $job->status;
+            $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+            $this->statusTransitions->assertTransition($job, $from, JobStatus::Cancelled);
             JobDispatch::query()
                 ->where('job_id', $job->id)
                 ->where('status', JobDispatchStatus::Sent)
@@ -247,6 +302,8 @@ class JobBookingService
             if (! $dispatch) {
                 throw ValidationException::withMessages(['job' => 'No open offer for you on this job.']);
             }
+
+            $this->statusTransitions->assertTransition($locked, $locked->status, JobStatus::Accepted);
 
             JobDispatch::query()
                 ->where('job_id', $locked->id)
@@ -316,7 +373,8 @@ class JobBookingService
         if ($job->status !== JobStatus::Accepted) {
             throw ValidationException::withMessages(['job' => 'Job must be accepted first.']);
         }
-        $from = $job->status;
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+        $this->statusTransitions->assertTransition($job, $from, JobStatus::OnTheWay);
         $job->update(['status' => JobStatus::OnTheWay]);
         $this->events->log($job, JobEventName::StatusChanged, $artisan, $from, JobStatus::OnTheWay);
 
@@ -335,6 +393,9 @@ class JobBookingService
             throw ValidationException::withMessages(['job' => 'You can only mark arrival while en route.']);
         }
 
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+        $this->statusTransitions->assertTransition($job, $from, JobStatus::ArtisanArrived);
+
         $already = JobEvent::query()
             ->where('job_id', $job->id)
             ->where('event', JobEventName::ArtisanArrived->value)
@@ -344,7 +405,6 @@ class JobBookingService
             return $job->fresh();
         }
 
-        $from = $job->status;
         $job->update(['status' => JobStatus::ArtisanArrived]);
         $this->events->log($job, JobEventName::ArtisanArrived, $artisan, $from, JobStatus::ArtisanArrived);
 
@@ -361,7 +421,8 @@ class JobBookingService
             throw ValidationException::withMessages(['job' => 'Work can only be started after the artisan is en route or has arrived.']);
         }
 
-        $from = $job->status;
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+        $this->statusTransitions->assertTransition($job, $from, JobStatus::InProgress);
         $job->update(['status' => JobStatus::InProgress]);
         $this->events->log($job, JobEventName::StatusChanged, $customer, $from, JobStatus::InProgress);
 
@@ -375,9 +436,10 @@ class JobBookingService
             throw ValidationException::withMessages(['job' => 'Job must be in progress to confirm completion.']);
         }
 
-        $from = $job->status;
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
 
         $fresh = DB::transaction(function () use ($job, $customer, $from): Job {
+            $this->statusTransitions->assertTransition($job, $from, JobStatus::Completed);
             $job->update([
                 'status' => JobStatus::Completed,
                 'completed_at' => now(),
@@ -386,6 +448,7 @@ class JobBookingService
 
             $out = $job->fresh();
             $this->artisanEarnings->recordForCompletedJob($out);
+            $this->incrementArtisanTotalJobsForCompletedJob($out);
 
             return $out;
         });
@@ -403,9 +466,10 @@ class JobBookingService
         if ($job->status !== JobStatus::InProgress) {
             throw ValidationException::withMessages(['job' => 'Job cannot be completed from this state.']);
         }
-        $from = $job->status;
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
 
         $fresh = DB::transaction(function () use ($job, $artisan, $from): Job {
+            $this->statusTransitions->assertTransition($job, $from, JobStatus::Completed);
             $job->update([
                 'status' => JobStatus::Completed,
                 'completed_at' => now(),
@@ -414,6 +478,7 @@ class JobBookingService
 
             $out = $job->fresh();
             $this->artisanEarnings->recordForCompletedJob($out);
+            $this->incrementArtisanTotalJobsForCompletedJob($out);
 
             return $out;
         });
@@ -423,18 +488,40 @@ class JobBookingService
         return $fresh;
     }
 
+    /**
+     * Bump the assigned artisan's completed-job tally once per completion (inside the same DB transaction).
+     */
+    private function incrementArtisanTotalJobsForCompletedJob(Job $job): void
+    {
+        if ($job->artisan_id === null) {
+            return;
+        }
+
+        $profile = ArtisanProfile::query()
+            ->where('user_id', $job->artisan_id)
+            ->lockForUpdate()
+            ->first();
+
+        if ($profile) {
+            $profile->increment('total_jobs');
+        }
+    }
+
     public function reschedule(Job $job, User $customer, string $scheduledDate, string $scheduledTime): Job
     {
         $this->assertCustomer($job, $customer);
-        $fromStatus = $job->status;
+        $fromStatus = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
         $job->scheduled_date = $scheduledDate;
         $job->scheduled_time = $scheduledTime;
         $job->rescheduled_at = now();
+        $job->reschedule_requested_at = now();
+        $job->needs_reschedule_ack = true;
         $this->syncScheduledTimestamp($job);
         $job->save();
         $this->events->log($job, JobEventName::Rescheduled, $customer);
 
         if (in_array($fromStatus, [JobStatus::Accepted, JobStatus::OnTheWay, JobStatus::ArtisanArrived], true)) {
+            $this->statusTransitions->assertTransition($job, $fromStatus, JobStatus::InProgress);
             $job->update(['status' => JobStatus::InProgress]);
             $this->events->log($job, JobEventName::StatusChanged, $customer, $fromStatus, JobStatus::InProgress);
         }
@@ -497,7 +584,7 @@ class JobBookingService
     private function syncScheduledTimestamp(Job $job): void
     {
         if ($job->scheduled_date && $job->scheduled_time) {
-            $d = $job->scheduled_date instanceof Carbon                ? $job->scheduled_date->format('Y-m-d')
+            $d = $job->scheduled_date instanceof Carbon ? $job->scheduled_date->format('Y-m-d')
                 : (string) $job->scheduled_date;
             $job->scheduled_at = Carbon::parse($d.' '.$job->scheduled_time);
         }

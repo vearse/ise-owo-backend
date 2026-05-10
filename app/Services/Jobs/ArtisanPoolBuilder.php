@@ -2,22 +2,23 @@
 
 namespace App\Services\Jobs;
 
+use App\Enums\ArtisanProfileStatus;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
-use App\Enums\ArtisanProfileStatus;
 
 class ArtisanPoolBuilder
 {
     public function eligibleProfiles(Job $job): Collection
     {
-        //|| ! $job->lga_id
-        if (! $job->service_category_id ) {
+        // || ! $job->lga_id
+        if (! $job->service_category_id) {
             return collect();
         }
 
         return ArtisanProfile::query()
-            ->where('profile_status', ArtisanProfileStatus::Approved)
+            ->where('profile_status', ArtisanProfileStatus::Approved->value)
             ->where('is_available', true)
             // Same user account may be an artisan: never offer their own booking.
             ->when(
@@ -28,6 +29,17 @@ class ArtisanPoolBuilder
                 $q->where('service_category_id', $job->service_category_id)
                     ->where('status', 'active');
             })
+            ->when($job->scheduled_at !== null, function ($q) use ($job): void {
+                $at = $job->scheduled_at;
+                if (! $at instanceof CarbonInterface) {
+                    return;
+                }
+                $dow = $at->dayOfWeek;
+                $q->whereDoesntHave('availability', function ($aq) use ($dow): void {
+                    $aq->where('day_of_week', $dow)->where('is_available', false);
+                });
+            })
+            ->with('availability')
             // Remove coverage check for now
             // ->where(function ($q) use ($job): void {
             //     $lgaId = $job->lga_id;

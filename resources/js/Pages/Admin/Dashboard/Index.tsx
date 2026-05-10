@@ -1,0 +1,419 @@
+import { Link, router } from '@inertiajs/react';
+import { useEffect } from 'react';
+
+import AdminLayout from '@/Layouts/AdminLayout';
+import StatsCard from '@/components/admin/StatsCard';
+import { useAdminCan } from '@/hooks/useAdminCan';
+
+type Metrics = Partial<{
+    total_users: number;
+    active_users_last_two_months: number;
+    total_artisans: number;
+    active_artisans_approved: number;
+    active_jobs: number;
+    pending_jobs: number;
+    completed_jobs: number;
+    jobs_today: number;
+    revenue_month: number;
+    pending_verification: number;
+    open_sos_alerts: number;
+}>;
+
+type RecentUser = {
+    id: number;
+    name: string;
+    phone: string | null;
+    avatar_url: string | null;
+    created_at: string | null;
+    location_label: string | null;
+};
+
+type RecentArtisan = {
+    id: number;
+    user_id: number | null;
+    name: string;
+    avatar_url: string | null;
+    profile_status: string;
+    created_at: string | null;
+};
+
+type RecentJobRow = {
+    id: number;
+    uuid: string;
+    title: string | null;
+    status: string;
+    customer_name: string;
+    service_name: string;
+    created_at: string | null;
+};
+
+type SosPreviewRow = {
+    uuid: string;
+    started_at: string | null;
+    job_id: number;
+    job_uuid: string;
+    job_title: string | null;
+    customer_name: string;
+};
+
+type QueueBucket = {
+    count: number;
+    items: RecentJobRow[] | VerificationRow[] | SosPreviewRow[];
+};
+
+type VerificationRow = {
+    id: number;
+    user_id: number | null;
+    name: string;
+    updated_at: string | null;
+};
+
+type QuickAction = { label: string; href: string; permission: string };
+
+type Props = {
+    metrics: Metrics;
+    recent: {
+        users: RecentUser[] | null;
+        artisans: RecentArtisan[] | null;
+        jobs: RecentJobRow[] | null;
+    };
+    action_queue: {
+        pending_jobs: QueueBucket | null;
+        unassigned_jobs: QueueBucket | null;
+        pending_verifications: QueueBucket | null;
+        open_sos_alerts: { count: number; items: SosPreviewRow[] } | null;
+    };
+    quick_actions: QuickAction[];
+    generated_at: string;
+};
+
+const RELOAD_KEYS: (keyof Props)[] = ['metrics', 'recent', 'action_queue', 'generated_at', 'quick_actions'];
+
+export default function Dashboard({ metrics, recent, action_queue, quick_actions, generated_at }: Props) {
+    const canVerify = useAdminCan('artisans.verify');
+    const canJobs = useAdminCan('jobs.view');
+
+    useEffect(() => {
+        const id = window.setInterval(() => {
+            router.reload({
+                preserveScroll: true,
+                only: [...RELOAD_KEYS],
+            });
+        }, 60000);
+
+        return () => window.clearInterval(id);
+    }, []);
+
+    const ngnFmt = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 });
+
+    const fmtDt = (iso: string | null) =>
+        iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+
+    return (
+        <AdminLayout title="Dashboard">
+            <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
+                {metrics.total_users != null ? (
+                    <StatsCard title="Total users" value={String(metrics.total_users)} subtitle="Customers" />
+                ) : null}
+                {metrics.active_users_last_two_months != null ? (
+                    <StatsCard
+                        title="Active users"
+                        value={String(metrics.active_users_last_two_months)}
+                        subtitle="Used the app in the last 2 months"
+                    />
+                ) : null}
+                {metrics.total_artisans != null ? (
+                    <StatsCard title="Registered artisans" value={String(metrics.total_artisans)} subtitle="Profiles" />
+                ) : null}
+                {metrics.active_artisans_approved != null ? (
+                    <StatsCard title="Approved artisans" value={String(metrics.active_artisans_approved)} subtitle="Active profiles" />
+                ) : null}
+                {canVerify && metrics.pending_verification != null ? (
+                    <StatsCard
+                        title="Awaiting verification"
+                        value={String(metrics.pending_verification)}
+                        subtitle="Artisan profiles in review"
+                        className={metrics.pending_verification > 0 ? 'ring-2 ring-amber-400/60' : undefined}
+                    />
+                ) : null}
+                {metrics.active_jobs != null ? (
+                    <StatsCard title="Active jobs" value={String(metrics.active_jobs)} subtitle="Accepted → in progress" />
+                ) : null}
+                {metrics.pending_jobs != null ? (
+                    <StatsCard
+                        title="Pending jobs"
+                        value={String(metrics.pending_jobs)}
+                        subtitle="Awaiting pickup / dispatch"
+                        className={metrics.pending_jobs > 0 ? 'ring-2 ring-amber-400/60' : undefined}
+                    />
+                ) : null}
+                {canJobs && metrics.open_sos_alerts != null ? (
+                    <StatsCard
+                        title="Open SOS"
+                        value={String(metrics.open_sos_alerts)}
+                        subtitle="Live safety sessions"
+                        className={metrics.open_sos_alerts > 0 ? 'ring-2 ring-rose-400/70' : undefined}
+                    />
+                ) : null}
+                {metrics.completed_jobs != null ? (
+                    <StatsCard title="Completed jobs" value={String(metrics.completed_jobs)} subtitle="All time" />
+                ) : null}
+                {metrics.jobs_today != null ? <StatsCard title="Jobs today" value={String(metrics.jobs_today)} subtitle="Created" /> : null}
+                {metrics.revenue_month != null ? (
+                    <StatsCard
+                        title="Completed job value"
+                        value={ngnFmt.format(metrics.revenue_month / 100)}
+                        subtitle="This month · minor ×100"
+                    />
+                ) : null}
+            </div>
+
+            {quick_actions.length > 0 ? (
+                <div className="mb-10 flex flex-wrap gap-2">
+                    {quick_actions.map((qa) => (
+                        <Link
+                            key={qa.href}
+                            href={qa.href}
+                            prefetch
+                            className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-brand shadow-sm hover:bg-neutral-50"
+                        >
+                            {qa.label}
+                        </Link>
+                    ))}
+                </div>
+            ) : null}
+
+            {canJobs && metrics.pending_jobs != null && metrics.pending_jobs > 0 ? (
+                <Link
+                    href="/admin/jobs?status=pending"
+                    prefetch
+                    className="mb-8 block rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-950 shadow-sm hover:bg-amber-100/80"
+                >
+                    There are{' '}
+                    <span className="font-semibold">{metrics.pending_jobs}</span> job{metrics.pending_jobs === 1 ? '' : 's'} pending or dispatching —
+                    open filtered list →
+                </Link>
+            ) : null}
+
+            {canJobs && metrics.open_sos_alerts != null && metrics.open_sos_alerts > 0 ? (
+                <Link
+                    href="/admin/sos"
+                    prefetch
+                    className="mb-8 block rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-950 shadow-sm hover:bg-rose-100/80"
+                >
+                    <span className="font-semibold">{metrics.open_sos_alerts}</span> open SOS
+                    {metrics.open_sos_alerts === 1 ? '' : ' alerts'} — open SOS desk for maps, contacts, and ping trail →
+                </Link>
+            ) : null}
+
+            {canVerify && metrics.pending_verification != null && metrics.pending_verification > 0 ? (
+                <div className="mb-8 rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-950">
+                    <span className="font-semibold">{metrics.pending_verification}</span> artisan profile
+                    {metrics.pending_verification === 1 ? '' : 's'} pending verification —
+                    <Link href="/admin/verification" className="ml-2 font-semibold text-brand underline underline-offset-2">
+                        Open queue
+                    </Link>
+                </div>
+            ) : null}
+
+            <div className="mb-10 grid gap-8 lg:grid-cols-2">
+                {action_queue.pending_jobs && canJobs ? (
+                    <QueuePreview title={`Pending (${action_queue.pending_jobs.count})`} href="/admin/jobs?status=pending" rows={action_queue.pending_jobs.items} />
+                ) : null}
+                {action_queue.unassigned_jobs && canJobs ? (
+                    <QueuePreview
+                        title={`Unassigned (${action_queue.unassigned_jobs.count})`}
+                        href="/admin/dispatch"
+                        rows={action_queue.unassigned_jobs.items}
+                    />
+                ) : null}
+            </div>
+
+            {action_queue.open_sos_alerts && canJobs && action_queue.open_sos_alerts.count > 0 ? (
+                <div className="mb-10 overflow-auto rounded-xl border border-rose-200 bg-white shadow-sm">
+                    <div className="flex items-center justify-between border-b border-rose-100 bg-rose-50/80 px-4 py-3">
+                        <h3 className="text-sm font-semibold text-rose-950">Open SOS alerts</h3>
+                        <Link href="/admin/sos" prefetch className="text-xs font-semibold text-brand hover:underline">
+                            View all
+                        </Link>
+                    </div>
+                    <table className="min-w-full divide-y text-sm">
+                        <thead className="bg-neutral-50 text-left text-[11px] font-semibold uppercase tracking-wide text-neutral-600">
+                            <tr>
+                                <th className="px-4 py-2">Started</th>
+                                <th className="px-4 py-2">Customer</th>
+                                <th className="px-4 py-2">Job</th>
+                                <th className="px-4 py-2">Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                            {action_queue.open_sos_alerts.items.map((row) => (
+                                <tr key={row.uuid} className="hover:bg-rose-50/40">
+                                    <td className="whitespace-nowrap px-4 py-2 text-xs text-neutral-700">{fmtDt(row.started_at)}</td>
+                                    <td className="px-4 py-2 text-xs">{row.customer_name}</td>
+                                    <td className="px-4 py-2">
+                                        <Link href={`/admin/jobs/${row.job_id}`} className="font-medium text-brand hover:underline">
+                                            {row.job_title ?? `#${row.job_id}`}
+                                        </Link>
+                                    </td>
+                                    <td className="px-4 py-2">
+                                        <Link
+                                            href={`/admin/sos/${row.uuid}`}
+                                            prefetch
+                                            className="text-xs font-semibold text-brand underline"
+                                        >
+                                            Full detail & map
+                                        </Link>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ) : null}
+
+            {action_queue.pending_verifications && canVerify ? (
+                <div className="mb-12 overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+                    <div className="flex items-center justify-between border-b px-4 py-3">
+                        <h3 className="text-sm font-semibold text-neutral-800">Verification queue preview</h3>
+                        <Link href="/admin/verification" prefetch className="text-xs font-semibold text-brand hover:underline">
+                            View all
+                        </Link>
+                    </div>
+                    <table className="min-w-full divide-y text-sm">
+                        <thead className="bg-neutral-50 text-left text-[11px] font-semibold uppercase tracking-wide text-neutral-600">
+                            <tr>
+                                <th className="px-4 py-2">Artisan</th>
+                                <th className="px-4 py-2">Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                            {(action_queue.pending_verifications.items as VerificationRow[]).map((r) => (
+                                <tr key={r.id}>
+                                    <td className="px-4 py-2">
+                                        <Link href={`/admin/artisans/${r.id}`} className="font-medium text-brand hover:underline">
+                                            {r.name}
+                                        </Link>
+                                    </td>
+                                    <td className="px-4 py-2 text-xs text-neutral-600">{fmtDt(r.updated_at)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ) : null}
+
+            <div className="grid gap-8 xl:grid-cols-3">
+                <RecentTable title="Recent users" rows={recent.users ?? []} />
+                <RecentArtisanTable rows={recent.artisans ?? []} />
+                <RecentJobsTable rows={recent.jobs ?? []} fmtDt={fmtDt} />
+            </div>
+
+            <p className="mt-8 text-[11px] text-neutral-500">Snapshot updated {fmtDt(generated_at)} · auto-refresh every 60s</p>
+        </AdminLayout>
+    );
+}
+
+function QueuePreview({ title, href, rows }: { title: string; href: string; rows: RecentJobRow[] | VerificationRow[] }) {
+    return (
+        <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between border-b px-4 py-3">
+                <h3 className="text-sm font-semibold text-neutral-800">{title}</h3>
+                <Link href={href} prefetch className="text-xs font-semibold text-brand hover:underline">
+                    Open
+                </Link>
+            </div>
+            <ul className="divide-y divide-neutral-100">
+                {(rows as RecentJobRow[]).map((job) => (
+                    <li key={job.id} className="px-4 py-2.5">
+                        <Link href={`/admin/jobs/${job.id}`} className="block text-sm font-medium text-brand hover:underline">
+                            {job.title ?? `#${job.id}`}
+                        </Link>
+                        <p className="text-xs text-neutral-600">
+                            {job.customer_name} · {job.service_name} · <span className="uppercase">{job.status}</span>
+                        </p>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function RecentTable({ title, rows }: { title: string; rows: RecentUser[] }) {
+    if (!rows.length) return null;
+    return (
+        <div className="overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <h3 className="border-b bg-neutral-50 px-4 py-3 text-sm font-semibold text-neutral-800">{title}</h3>
+            <ul className="divide-y divide-neutral-100">
+                {rows.map((u) => (
+                    <li key={u.id} className="flex gap-3 px-4 py-3">
+                        <Avatar url={u.avatar_url} fallback={u.name.charAt(0)} />
+                        <div className="min-w-0 flex-1">
+                            <Link href={`/admin/users/${u.id}`} className="truncate text-sm font-medium text-brand hover:underline">
+                                {u.name}
+                            </Link>
+                            <p className="truncate text-xs text-neutral-600">
+                                {u.phone ?? ''} · {u.location_label ?? '—'}
+                            </p>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function RecentArtisanTable({ rows }: { rows: RecentArtisan[] }) {
+    if (!rows.length) return null;
+    return (
+        <div className="overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
+            <h3 className="border-b bg-neutral-50 px-4 py-3 text-sm font-semibold text-neutral-800">Recent artisans</h3>
+            <ul className="divide-y divide-neutral-100">
+                {rows.map((a) => (
+                    <li key={a.id} className="flex gap-3 px-4 py-3">
+                        <Avatar url={a.avatar_url} fallback={a.name.charAt(0)} />
+                        <div className="min-w-0 flex-1">
+                            <Link href={`/admin/artisans/${a.id}`} className="truncate text-sm font-medium text-brand hover:underline">
+                                {a.name}
+                            </Link>
+                            <p className="truncate text-xs text-neutral-600 uppercase">{a.profile_status.replace(/_/g, ' ')}</p>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function RecentJobsTable({ rows, fmtDt }: { rows: RecentJobRow[]; fmtDt: (s: string | null) => string }) {
+    if (!rows.length) return null;
+    return (
+        <div className="overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm xl:col-span-1">
+            <h3 className="border-b bg-neutral-50 px-4 py-3 text-sm font-semibold text-neutral-800">Recent jobs</h3>
+            <ul className="divide-y divide-neutral-100">
+                {rows.map((j) => (
+                    <li key={j.id} className="px-4 py-3">
+                        <Link href={`/admin/jobs/${j.id}`} className="text-sm font-medium text-brand hover:underline">
+                            {j.title ?? `#${j.id}`}
+                        </Link>
+                        <p className="text-xs text-neutral-600">
+                            {j.customer_name} · {j.service_name} · {fmtDt(j.created_at)}
+                        </p>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function Avatar({ url, fallback }: { url: string | null; fallback: string }) {
+    if (url) {
+        return <img src={url} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />;
+    }
+
+    return (
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xs font-bold text-neutral-700">
+            {fallback.toUpperCase()}
+        </span>
+    );
+}

@@ -10,7 +10,7 @@ class Tool extends Model
     /** @use HasFactory<\Database\Factories\ToolFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'slug', 'icon', 'category', 'is_active'];
+    protected $fillable = ['name', 'slug', 'icon', 'category', 'description', 'is_active'];
 
     public function services()
     {

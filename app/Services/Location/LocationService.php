@@ -24,16 +24,21 @@ class LocationService
     }
 
     /**
-     * @return list<array{id:int, name:string}>
+     * @return list<array{id:int, name:string, code:string, phone_code:string}>
      */
     public function countries(): array
     {
-        return $this->cache()->remember('locations:v1:countries', self::TTL, function () {
+        return $this->cache()->remember('locations:v2:countries', self::TTL, function () {
             return Country::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
-                ->get(['id', 'name'])
-                ->map(fn (Country $c) => ['id' => $c->id, 'name' => $c->name])
+                ->get(['id', 'name', 'code', 'phone_code'])
+                ->map(fn (Country $c) => [
+                    'id' => $c->id,
+                    'name' => $c->name,
+                    'code' => $c->code,
+                    'phone_code' => $c->phone_code,
+                ])
                 ->all();
         });
     }
@@ -43,10 +48,10 @@ class LocationService
      */
     public function states(?int $countryId): array
     {
-        $key = 'locations:v1:states:'.($countryId ?? 'all');
+        $key = 'locations:v2:states:'.($countryId ?? 'all');
 
         return $this->cache()->remember($key, self::TTL, function () use ($countryId) {
-            $q = State::query()->orderBy('name');
+            $q = State::query()->orderByDesc('is_active')->orderBy('name');
             if ($countryId !== null) {
                 $q->where('country_id', $countryId);
             }
@@ -62,7 +67,7 @@ class LocationService
     }
 
     /**
-     * @return list<array{id:int, name:string, is_active:bool}>
+     * @return list<array{id:int, name:string, description:null|string, is_active:bool}>
      */
     public function lgas(?int $stateId): array
     {
@@ -70,16 +75,17 @@ class LocationService
             return [];
         }
 
-        $key = 'locations:v1:lgas:'.$stateId;
+        $key = 'locations:v2:lgas:'.$stateId;
 
         return $this->cache()->remember($key, self::TTL, function () use ($stateId) {
             return Lga::query()
                 ->where('state_id', $stateId)
                 ->orderBy('name')
-                ->get(['id', 'name', 'is_active'])
+                ->get(['id', 'name', 'description', 'is_active'])
                 ->map(fn (Lga $l) => [
                     'id' => $l->id,
                     'name' => $l->name,
+                    'description' => $l->description,
                     'is_active' => $l->is_active,
                 ])
                 ->all();

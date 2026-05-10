@@ -50,6 +50,7 @@ class SupportTicketController extends Controller
         $ticket = SupportTicket::query()
             ->where('uuid', $uuid)
             ->where('user_id', $request->user()->id)
+            ->with(['attachments'])
             ->first();
 
         if (! $ticket) {

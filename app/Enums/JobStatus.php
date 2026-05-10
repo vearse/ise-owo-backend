@@ -13,4 +13,21 @@ enum JobStatus: string
     case Completed = 'completed';
     case Cancelled = 'cancelled';
     case Disputed = 'disputed';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Pending => 'Pending',
+            self::Dispatching => 'Dispatching',
+            self::Accepted => 'Accepted',
+            self::OnTheWay => 'On the Way',
+            self::ArtisanArrived => 'Artisan Arrived',
+            self::InProgress => 'In Progress',
+            self::Completed => 'Completed',
+            self::Cancelled => 'Cancelled',
+            self::Disputed => 'Disputed',
+        };
+    }
+
+    
 }

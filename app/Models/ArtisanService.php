@@ -5,12 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ArtisanService extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'artisan_profile_id', 'service_id', 'service_category_id', 'price_type', 'price_amount', 'years_experience',
-        'description', 'service_rating', 'service_jobs_count', 'status',
+        'description', 'image_url', 'service_rating', 'service_jobs_count', 'status',
     ];
 
     protected function casts(): array
@@ -39,5 +42,11 @@ class ArtisanService extends Model
     public function jobReviews(): HasMany
     {
         return $this->hasMany(JobReview::class, 'artisan_service_id');
+    }
+
+    /** @return HasMany<ArtisanPortfolioPhoto, $this> */
+    public function portfolioPhotos(): HasMany
+    {
+        return $this->hasMany(ArtisanPortfolioPhoto::class, 'artisan_service_id');
     }
 }
