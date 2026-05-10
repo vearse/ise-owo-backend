@@ -3,6 +3,7 @@ import { Link, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import FilterToolbar from '@/components/admin/FilterToolbar';
 import StatusBadge from '@/components/admin/StatusBadge';
+import { useAdminCan } from '@/hooks/useAdminCan';
 
 type LaravelPaginator<T> = {
     data: T[];
@@ -44,6 +45,7 @@ export default function Index({
     filters: { status?: string; per_page?: number };
     statusLabels: Record<string, string>;
 }) {
+    const canJobs = useAdminCan('jobs.view');
     const applyFilters = (status: string) => {
         const q: Record<string, string | number> = {};
 
@@ -59,9 +61,11 @@ export default function Index({
     return (
         <AdminLayout title="Disputes">
             <div className="mb-4 flex items-center gap-3 text-sm">
-                <Link href="/admin/jobs" className="font-semibold text-brand underline">
-                    ← Jobs
-                </Link>
+                {canJobs ? (
+                    <Link href="/admin/jobs" className="font-semibold text-brand underline">
+                        ← Jobs
+                    </Link>
+                ) : null}
             </div>
 
             <FilterToolbar>
@@ -106,9 +110,13 @@ export default function Index({
                                 <td className="px-4 py-3 text-xs">
                                     {row.job ? (
                                         <>
-                                            <Link href={`/admin/jobs/${row.job?.id ?? ''}`} prefetch className="font-medium hover:underline">
-                                                {row.job.title ?? row.job.uuid}
-                                            </Link>
+                                            {canJobs ? (
+                                                <Link href={`/admin/jobs/${row.job?.id ?? ''}`} prefetch className="font-medium hover:underline">
+                                                    {row.job.title ?? row.job.uuid}
+                                                </Link>
+                                            ) : (
+                                                <span className="font-medium text-neutral-800">{row.job.title ?? row.job.uuid}</span>
+                                            )}
                                             <div className="mt-1 text-neutral-500">Job status: {rawStatus(row.job.status)}</div>
                                         </>
                                     ) : (

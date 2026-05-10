@@ -14,6 +14,7 @@ import {
     LayoutDashboard,
     Layers2,
     ListChecks,
+    MapPin,
     MessageSquare,
     Route,
     ScrollText,
@@ -62,6 +63,10 @@ function filterLeaf(
 ): boolean {
     if (item.permission === '__super_admin__') {
         return isSuper;
+    }
+
+    if (isSuper) {
+        return true;
     }
 
     if (item.permissionsAny?.length) {
@@ -117,10 +122,24 @@ export function adminNavigationSections(admin: {
                 { label: 'Users', href: '/admin/users', Icon: Users, permission: 'users.view' },
                 { label: 'Artisans', href: '/admin/artisans', Icon: Briefcase, permission: 'artisans.view' },
                 {
+                    type: 'collapsible',
                     label: 'Verification',
-                    href: '/admin/verification',
                     Icon: ShieldCheck,
-                    permission: 'artisans.verify',
+                    defaultOpen: true,
+                    children: [
+                        {
+                            label: 'Artisan',
+                            href: '/admin/verification',
+                            Icon: ShieldCheck,
+                            permission: 'artisans.verify',
+                        },
+                        {
+                            label: 'Address verification',
+                            href: '/admin/verification/addresses',
+                            Icon: MapPin,
+                            permissionsAny: ['identity.address_verify', 'artisans.verify'],
+                        },
+                    ],
                 },
             ],
         },

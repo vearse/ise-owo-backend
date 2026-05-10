@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Events\ArtisanApproved;
 use App\Listeners\SendArtisanApprovedPushNotification;
+use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\JobReview;
 use App\Notifications\Channels\ExpoPushChannel;
@@ -13,6 +14,7 @@ use App\Services\Artisan\ArtisanGrowthProgressService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +33,19 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        /** Full access for panel super-admin (matches new permissions without re-seeding roles). */
+        Gate::before(function (?\Illuminate\Contracts\Auth\Authenticatable $user, string $ability): ?bool {
+            if (! $user instanceof Admin) {
+                return null;
+            }
+
+            if ($user->hasRole('super_admin')) {
+                return true;
+            }
+
+            return null;
+        });
+
         Route::bind('artisan', function (string $value): ArtisanProfile {
             return ArtisanProfile::query()->whereKey($value)->firstOrFail();
         });

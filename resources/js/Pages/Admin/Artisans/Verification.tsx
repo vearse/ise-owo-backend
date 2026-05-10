@@ -56,6 +56,7 @@ export default function Verification({
         nin_verified: false,
         nin_status: 'verified',
         reason: '',
+        admin_details: '',
     });
     const [showReject, setShowReject] = useState(false);
     const [showNin, setShowNin] = useState(false);
@@ -253,6 +254,16 @@ export default function Verification({
                                 placeholder="Audit reason…"
                                 value={ninForm.data.reason}
                                 onChange={(event) => ninForm.setData('reason', event.target.value)}
+                            />
+                            <label className="mt-3 block text-xs font-semibold text-neutral-600">
+                                Additional details (internal / emergency)
+                            </label>
+                            <textarea
+                                className="mt-1 w-full rounded border px-3 py-2 text-sm"
+                                rows={4}
+                                placeholder="Optional — stored on KYC for compliance / handover."
+                                value={ninForm.data.admin_details}
+                                onChange={(event) => ninForm.setData('admin_details', event.target.value)}
                             />
                             <div className="mt-4 flex justify-end gap-2">
                                 <button type="button" className="rounded border px-3 py-2 text-sm" onClick={() => setShowNin(false)}>

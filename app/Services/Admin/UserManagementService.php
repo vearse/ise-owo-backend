@@ -19,7 +19,7 @@ final class UserManagementService
     {
         $query = User::query()
             ->with(['locations' => fn ($q) => $q->where('is_default', true)])
-            ->with(['locations.state', 'locations.lga', 'artisanProfile']);
+            ->with(['locations.state', 'locations.lga', 'artisanProfile', 'kyc']);
 
         if ($search !== null && $search !== '') {
             $term = trim($search);
@@ -57,7 +57,7 @@ final class UserManagementService
     }
 
     /**
-     * @param LengthAwarePaginator<int, User> $paginator
+     * @param  LengthAwarePaginator<int, User>  $paginator
      * @return LengthAwarePaginator<int, array<string, mixed>>
      */
     public function decorateUsersPaginator(LengthAwarePaginator $paginator): LengthAwarePaginator
@@ -77,6 +77,17 @@ final class UserManagementService
             }
             $locLabel = $locBits !== [] ? implode(', ', $locBits) : null;
 
+            $kyc = $user->relationLoaded('kyc') ? $user->kyc : null;
+            $kycSummary = null;
+            if ($kyc !== null) {
+                $kycSummary = trim(($kyc->nin_status ?? '—').($kyc->nin_verified ? ' · NIN ✓' : ''));
+            }
+            $ap = $user->relationLoaded('artisanProfile') ? $user->artisanProfile : null;
+            $profileStatus = null;
+            if ($ap !== null) {
+                $profileStatus = is_string($ap->profile_status) ? $ap->profile_status : (string) $ap->profile_status;
+            }
+
             return [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -86,11 +97,20 @@ final class UserManagementService
                 'user_type' => $user->user_type instanceof UserType ? $user->user_type->value : (string) $user->user_type,
                 'is_active' => $user->is_active,
                 'created_at' => $user->created_at?->toIso8601String() ?? '',
+                'last_seen_at' => $user->last_seen_at?->toIso8601String(),
+                'is_phone_verified' => (bool) $user->is_phone_verified,
+                'whatsapp_number' => $user->whatsapp_number,
+                'kyc_summary' => $kycSummary,
+                'artisan_profile_status' => $profileStatus,
+                'default_address_verified' => $loc !== null ? (bool) $loc->address_verified : null,
+                'default_address_verification_status' => $loc?->address_verification_status,
                 'locations' => $locations->map(static function ($l): array {
                     return [
                         'is_default' => (bool) $l->is_default,
                         'state' => $l->relationLoaded('state') ? ['name' => $l->state?->name] : null,
                         'lga' => $l->relationLoaded('lga') ? ['name' => $l->lga?->name] : null,
+                        'address_verified' => (bool) $l->address_verified,
+                        'address_verification_status' => $l->address_verification_status,
                     ];
                 })->values()->all(),
                 'avatar_url' => ApiUserFormatter::publicAvatarUrl($user->avatar),
@@ -120,6 +140,86 @@ final class UserManagementService
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function formatUserForAdminDetail(User $user): array
+    {
+        $kyc = $user->kyc;
+        $locations = $user->locations->map(function ($l): array {
+            return [
+                'id' => $l->id,
+                'is_default' => (bool) $l->is_default,
+                'label' => $l->label,
+                'area' => $l->area,
+                'street_address' => $l->street_address,
+                'country' => $l->relationLoaded('country') && $l->country ? ['id' => $l->country->id, 'name' => $l->country->name] : null,
+                'state' => $l->relationLoaded('state') && $l->state ? ['id' => $l->state->id, 'name' => $l->state->name] : null,
+                'lga' => $l->relationLoaded('lga') && $l->lga ? ['id' => $l->lga->id, 'name' => $l->lga->name] : null,
+                'address_verified' => (bool) $l->address_verified,
+                'address_verification_status' => $l->address_verification_status,
+                'address_verified_at' => $l->address_verified_at?->toIso8601String(),
+                'address_manual_verified_at' => $l->address_manual_verified_at?->toIso8601String(),
+                'address_manual_verification_note' => $l->address_manual_verification_note,
+            ];
+        })->values()->all();
+
+        $ap = $user->artisanProfile;
+
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'first_name' => $user->first_name,
+            'middle_name' => $user->middle_name,
+            'last_name' => $user->last_name,
+            'username' => $user->username,
+            'phone' => $user->phone,
+            'email' => $user->email,
+            'is_active' => $user->is_active,
+            'is_phone_verified' => (bool) $user->is_phone_verified,
+            'user_type' => $user->user_type instanceof UserType ? $user->user_type->value : (string) $user->user_type,
+            'created_at' => $user->created_at?->toIso8601String() ?? '',
+            'last_seen_at' => $user->last_seen_at?->toIso8601String(),
+            'avatar' => ApiUserFormatter::publicAvatarUrl($user->avatar),
+            'whatsapp_number' => $user->whatsapp_number,
+            'whatsapp_optin' => (bool) $user->whatsapp_optin,
+            'whatsapp_linked_at' => $user->whatsapp_linked_at?->toIso8601String(),
+            'referral_code' => $user->referral_code,
+            'referral_signup_count' => (int) ($user->referral_signup_count ?? 0),
+            'locations' => $locations,
+            'kyc' => $kyc !== null ? [
+                'nin_status' => $kyc->nin_status,
+                'nin_verified' => (bool) $kyc->nin_verified,
+                'nin_masked' => $this->maskSensitiveId($kyc->nin),
+                'kyc_status' => $kyc->kyc_status,
+                'nin_admin_verification_detail' => $kyc->nin_admin_verification_detail,
+            ] : null,
+            'artisan_profile' => $ap !== null ? [
+                'id' => $ap->id,
+                'profile_status' => is_string($ap->profile_status) ? $ap->profile_status : (string) $ap->profile_status,
+                'tier' => $ap->tier,
+                'bio' => $ap->bio,
+                'brand_name' => $ap->brand_name,
+                'is_available' => (bool) $ap->is_available,
+                'average_rating' => $ap->average_rating !== null ? (string) $ap->average_rating : null,
+                'total_jobs' => $ap->total_jobs,
+            ] : null,
+        ];
+    }
+
+    private function maskSensitiveId(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $len = mb_strlen($value);
+        if ($len <= 4) {
+            return str_repeat('•', $len);
+        }
+
+        return str_repeat('•', $len - 4).mb_substr($value, -4);
     }
 
     public function suspendUser(User $user, Admin $admin): void

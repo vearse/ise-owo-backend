@@ -93,6 +93,9 @@ final class VerificationController extends Controller
             $validated['nin_status'] = $request->string('nin_status')->toString();
         }
         $validated['reason'] = $request->string('reason')->toString();
+        if ($request->filled('admin_details')) {
+            $validated['admin_details'] = $request->string('admin_details')->toString();
+        }
 
         $this->verification->ninOverride($artisan, $admin, $validated);
 
