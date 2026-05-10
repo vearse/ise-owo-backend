@@ -7,6 +7,7 @@ import { useAdminCan } from '@/hooks/useAdminCan';
 
 type Metrics = Partial<{
     total_users: number;
+    active_users_last_two_months: number;
     total_artisans: number;
     active_artisans_approved: number;
     active_jobs: number;
@@ -15,6 +16,7 @@ type Metrics = Partial<{
     jobs_today: number;
     revenue_month: number;
     pending_verification: number;
+    open_sos_alerts: number;
 }>;
 
 type RecentUser = {
@@ -45,9 +47,18 @@ type RecentJobRow = {
     created_at: string | null;
 };
 
+type SosPreviewRow = {
+    uuid: string;
+    started_at: string | null;
+    job_id: number;
+    job_uuid: string;
+    job_title: string | null;
+    customer_name: string;
+};
+
 type QueueBucket = {
     count: number;
-    items: RecentJobRow[] | VerificationRow[];
+    items: RecentJobRow[] | VerificationRow[] | SosPreviewRow[];
 };
 
 type VerificationRow = {
@@ -70,6 +81,7 @@ type Props = {
         pending_jobs: QueueBucket | null;
         unassigned_jobs: QueueBucket | null;
         pending_verifications: QueueBucket | null;
+        open_sos_alerts: { count: number; items: SosPreviewRow[] } | null;
     };
     quick_actions: QuickAction[];
     generated_at: string;
@@ -103,11 +115,26 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                 {metrics.total_users != null ? (
                     <StatsCard title="Total users" value={String(metrics.total_users)} subtitle="Customers" />
                 ) : null}
+                {metrics.active_users_last_two_months != null ? (
+                    <StatsCard
+                        title="Active users"
+                        value={String(metrics.active_users_last_two_months)}
+                        subtitle="Used the app in the last 2 months"
+                    />
+                ) : null}
                 {metrics.total_artisans != null ? (
                     <StatsCard title="Registered artisans" value={String(metrics.total_artisans)} subtitle="Profiles" />
                 ) : null}
                 {metrics.active_artisans_approved != null ? (
                     <StatsCard title="Approved artisans" value={String(metrics.active_artisans_approved)} subtitle="Active profiles" />
+                ) : null}
+                {canVerify && metrics.pending_verification != null ? (
+                    <StatsCard
+                        title="Awaiting verification"
+                        value={String(metrics.pending_verification)}
+                        subtitle="Artisan profiles in review"
+                        className={metrics.pending_verification > 0 ? 'ring-2 ring-amber-400/60' : undefined}
+                    />
                 ) : null}
                 {metrics.active_jobs != null ? (
                     <StatsCard title="Active jobs" value={String(metrics.active_jobs)} subtitle="Accepted → in progress" />
@@ -118,6 +145,14 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                         value={String(metrics.pending_jobs)}
                         subtitle="Awaiting pickup / dispatch"
                         className={metrics.pending_jobs > 0 ? 'ring-2 ring-amber-400/60' : undefined}
+                    />
+                ) : null}
+                {canJobs && metrics.open_sos_alerts != null ? (
+                    <StatsCard
+                        title="Open SOS"
+                        value={String(metrics.open_sos_alerts)}
+                        subtitle="Live safety sessions"
+                        className={metrics.open_sos_alerts > 0 ? 'ring-2 ring-rose-400/70' : undefined}
                     />
                 ) : null}
                 {metrics.completed_jobs != null ? (
@@ -160,6 +195,17 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                 </Link>
             ) : null}
 
+            {canJobs && metrics.open_sos_alerts != null && metrics.open_sos_alerts > 0 ? (
+                <Link
+                    href="/admin/sos"
+                    prefetch
+                    className="mb-8 block rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-950 shadow-sm hover:bg-rose-100/80"
+                >
+                    <span className="font-semibold">{metrics.open_sos_alerts}</span> open SOS
+                    {metrics.open_sos_alerts === 1 ? '' : ' alerts'} — open SOS desk for maps, contacts, and ping trail →
+                </Link>
+            ) : null}
+
             {canVerify && metrics.pending_verification != null && metrics.pending_verification > 0 ? (
                 <div className="mb-8 rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-950">
                     <span className="font-semibold">{metrics.pending_verification}</span> artisan profile
@@ -182,6 +228,49 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                     />
                 ) : null}
             </div>
+
+            {action_queue.open_sos_alerts && canJobs && action_queue.open_sos_alerts.count > 0 ? (
+                <div className="mb-10 overflow-auto rounded-xl border border-rose-200 bg-white shadow-sm">
+                    <div className="flex items-center justify-between border-b border-rose-100 bg-rose-50/80 px-4 py-3">
+                        <h3 className="text-sm font-semibold text-rose-950">Open SOS alerts</h3>
+                        <Link href="/admin/sos" prefetch className="text-xs font-semibold text-brand hover:underline">
+                            View all
+                        </Link>
+                    </div>
+                    <table className="min-w-full divide-y text-sm">
+                        <thead className="bg-neutral-50 text-left text-[11px] font-semibold uppercase tracking-wide text-neutral-600">
+                            <tr>
+                                <th className="px-4 py-2">Started</th>
+                                <th className="px-4 py-2">Customer</th>
+                                <th className="px-4 py-2">Job</th>
+                                <th className="px-4 py-2">Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                            {action_queue.open_sos_alerts.items.map((row) => (
+                                <tr key={row.uuid} className="hover:bg-rose-50/40">
+                                    <td className="whitespace-nowrap px-4 py-2 text-xs text-neutral-700">{fmtDt(row.started_at)}</td>
+                                    <td className="px-4 py-2 text-xs">{row.customer_name}</td>
+                                    <td className="px-4 py-2">
+                                        <Link href={`/admin/jobs/${row.job_id}`} className="font-medium text-brand hover:underline">
+                                            {row.job_title ?? `#${row.job_id}`}
+                                        </Link>
+                                    </td>
+                                    <td className="px-4 py-2">
+                                        <Link
+                                            href={`/admin/sos/${row.uuid}`}
+                                            prefetch
+                                            className="text-xs font-semibold text-brand underline"
+                                        >
+                                            Full detail & map
+                                        </Link>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ) : null}
 
             {action_queue.pending_verifications && canVerify ? (
                 <div className="mb-12 overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm">

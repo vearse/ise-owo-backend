@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Events\ArtisanApproved;
+use App\Listeners\SendArtisanApprovedPushNotification;
 use App\Models\ArtisanProfile;
 use App\Models\JobReview;
 use App\Notifications\Channels\ExpoPushChannel;
@@ -10,6 +12,7 @@ use App\Services\Artisan\ArtisanGrowthConfigRepository;
 use App\Services\Artisan\ArtisanGrowthProgressService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
         Notification::extend('expo', function ($app) {
             return $app->make(ExpoPushChannel::class);
         });
+
+        Event::listen(ArtisanApproved::class, SendArtisanApprovedPushNotification::class);
 
         JobReview::observe(JobReviewObserver::class);
         RateLimiter::for('otp', function (Request $request) {
@@ -73,6 +78,18 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('growth', function (Request $request) {
             return Limit::perMinute(120)->by((string) $request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('sos_start', function (Request $request) {
+            return Limit::perMinute(5)->by((string) $request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('sos_ping', function (Request $request) {
+            return Limit::perMinute(120)->by((string) $request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('unlock', function (Request $request) {
+            return Limit::perMinute(10)->by((string) $request->user()?->id ?: 'guest:'.$request->ip());
         });
 
         app(ArtisanGrowthConfigRepository::class)->assertValid();

@@ -77,6 +77,8 @@ class ArtisanProfileController extends Controller
         $data = $request->validate([
             'bio' => ['nullable', 'string', 'max:2000'],
             'years_experience' => ['nullable', 'integer', 'min:0', 'max:80'],
+            'work_address' => ['nullable', 'string', 'max:500'],
+            'brand_name' => ['nullable', 'string', 'max:120'],
             'face_photo' => ['nullable', 'string', 'max:500'],
             'is_available' => ['sometimes', 'boolean'],
             // 'avatar' => ['nullable', 'string', 'max:500'],
@@ -90,7 +92,7 @@ class ArtisanProfileController extends Controller
 
         return response()->success([
             'artisan_profile' => $profile->only([
-                'id', 'bio', 'years_experience', 'profile_status', 'is_available',
+                'id', 'bio', 'years_experience', 'profile_status', 'is_available', 'work_address', 'brand_name',
             ]),
             'user' => ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])),
         ], 'Profile updated.');

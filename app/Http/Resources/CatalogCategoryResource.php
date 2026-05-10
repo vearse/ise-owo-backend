@@ -2,10 +2,11 @@
 
 namespace App\Http\Resources;
 
+use App\Models\ServiceCategory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin \App\Models\ServiceCategory */
+/** @mixin ServiceCategory */
 class CatalogCategoryResource extends JsonResource
 {
     /**
@@ -49,6 +50,7 @@ class CatalogCategoryResource extends JsonResource
                 'price' => 2300,
                 'sort_order' => $this->sort_order,
                 'avg_hours' => null,
+                'available_artisans_count' => 0,
                 'packages' => [],
             ],
         ];

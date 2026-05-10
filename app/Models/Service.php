@@ -34,7 +34,21 @@ class Service extends Model
     public function tools()
     {
         return $this->belongsToMany(Tool::class, 'service_tools')
-                    ->withPivot('is_required', 'is_recommended', 'priority')
-                    ->withTimestamps();
+            ->withPivot('is_required', 'is_recommended', 'priority')
+            ->withTimestamps();
+    }
+
+    /**
+     * Active catalog offerings from approved artisan profiles (discoverability parity with public artisan search).
+     *
+     * @return HasMany<ArtisanService, $this>
+     */
+    public function approvedActiveArtisanServices(): HasMany
+    {
+        return $this->hasMany(ArtisanService::class, 'service_id')
+            ->where('artisan_services.status', 'active')
+            ->whereHas('artisanProfile', function ($q): void {
+                $q->where('profile_status', 'approved');
+            });
     }
 }

@@ -2,11 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
-use App\Models\ServicePackage;
 use App\Models\Service;
+use App\Models\ServicePackage;
+use Illuminate\Database\Seeder;
 
 class ServicePackageSeeder extends Seeder
 {
@@ -33,6 +31,7 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Studio / 1 Bedroom', 'description' => 'Inside cabinets & appliances', 'price' => 8000, 'estimated_hours' => 5],
             ['name' => '2-3 Bedroom Flat', 'description' => 'Full deep clean', 'price' => 15000, 'estimated_hours' => 8],
             ['name' => '4+ Bedroom / Duplex', 'description' => 'Whole house deep clean', 'price' => 25000, 'estimated_hours' => 12],
+            ['name' => 'Restroom Deep Cleaning', 'description' => 'Thorough scrub, disinfection, and deodorizing of toilets, sinks, and tiles', 'price' => 6000, 'estimated_hours' => 2],
         ];
 
         $this->tierMap['post-construction-cleaning'] = [
@@ -53,7 +52,7 @@ class ServicePackageSeeder extends Seeder
         ];
 
         // -------------------------------------------------------------
-        // COOKING & KITCHEN
+        // CATERING, COOKING & BAKING (combined)
         // -------------------------------------------------------------
         $this->tierMap['meal-prep-service'] = [
             ['name' => 'Small (1-2 people, 3 days)', 'description' => '9 meals', 'price' => 8000, 'estimated_hours' => 4],
@@ -61,11 +60,41 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Large (family of 5+, 7 days)', 'description' => '35+ meals', 'price' => 35000, 'estimated_hours' => 14],
         ];
 
-        $this->tierMap['small-chops-snacks'] = [
-            ['name' => 'Small (50 pieces)', 'price' => 8000, 'estimated_hours' => 3],
-            ['name' => 'Medium (100 pieces)', 'price' => 15000, 'estimated_hours' => 5],
-            ['name' => 'Large (200 pieces)', 'price' => 28000, 'estimated_hours' => 8],
-            ['name' => 'Party pack (500 pieces)', 'price' => 65000, 'estimated_hours' => 14],
+        $this->tierMap['nigerian-soups-swallows'] = [
+            ['name' => 'Single soup + swallow (for 4 persons)', 'price' => 6000, 'estimated_hours' => 3],
+            ['name' => 'Two soups + assorted swallows (for 6–8)', 'price' => 12000, 'estimated_hours' => 5],
+            ['name' => 'Large party pot (serves 20+)', 'price' => 30000, 'estimated_hours' => 8],
+        ];
+
+        $this->tierMap['catering-services'] = [
+            ['name' => 'Small event (20 guests)', 'price' => 40000, 'estimated_hours' => 8],
+            ['name' => 'Medium (50 guests)', 'price' => 100000, 'estimated_hours' => 16],
+            ['name' => 'Large (100+ guests)', 'price' => 250000, 'estimated_hours' => 30],
+        ];
+
+        $this->tierMap['small-chops-finger-foods'] = [
+            ['name' => '100 pieces', 'price' => 18000, 'estimated_hours' => 4],
+            ['name' => '200 pieces', 'price' => 35000, 'estimated_hours' => 7],
+            ['name' => '500 pieces', 'price' => 80000, 'estimated_hours' => 14],
+        ];
+
+        $this->tierMap['shawarma-party-pack'] = [
+            ['name' => '10 rolls', 'price' => 8000, 'estimated_hours' => 2],
+            ['name' => '25 rolls', 'price' => 18000, 'estimated_hours' => 3],
+            ['name' => '50 rolls', 'price' => 35000, 'estimated_hours' => 5],
+            ['name' => '100 rolls (party pack)', 'price' => 65000, 'estimated_hours' => 8],
+        ];
+
+        $this->tierMap['cake-baking'] = [
+            ['name' => 'Small (6‑8 inch)', 'price' => 15000, 'estimated_hours' => 4],
+            ['name' => 'Medium (10‑12 inch)', 'price' => 30000, 'estimated_hours' => 6],
+            ['name' => 'Tiered wedding cake', 'price' => 100000, 'estimated_hours' => 20],
+        ];
+
+        $this->tierMap['bread-pastry-baking'] = [
+            ['name' => 'Fresh bread (6 loaves)', 'price' => 4000, 'estimated_hours' => 3],
+            ['name' => 'Pastry assorted (2 dozen)', 'price' => 6000, 'estimated_hours' => 4],
+            ['name' => 'Bulk bread (20 loaves)', 'price' => 12000, 'estimated_hours' => 7],
         ];
 
         $this->tierMap['drinks-cocktail-service'] = [
@@ -134,7 +163,7 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Overnight (12 hrs)', 'price' => 16000, 'estimated_hours' => 12],
         ];
 
-        $this->tierMap['home-assistance'] = [
+        $this->tierMap['home-assistance-casual'] = [
             ['name' => 'Half day (4 hrs)', 'price' => 5000, 'estimated_hours' => 4],
             ['name' => 'Full day (8 hrs)', 'price' => 9000, 'estimated_hours' => 8],
         ];
@@ -187,6 +216,11 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Whole house repipe', 'price' => 80000, 'estimated_hours' => 16],
         ];
 
+        $this->tierMap['water-pump-booster-installation'] = [
+            ['name' => 'Basic booster pump install', 'price' => 15000, 'estimated_hours' => 3],
+            ['name' => 'Solar pump system setup', 'price' => 50000, 'estimated_hours' => 6],
+        ];
+
         // -------------------------------------------------------------
         // ELECTRICAL
         // -------------------------------------------------------------
@@ -216,6 +250,11 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Installation (new gen)', 'price' => 25000, 'estimated_hours' => 4],
         ];
 
+        $this->tierMap['generator-repair-overhaul'] = [
+            ['name' => 'Minor repair (coil/carburetor)', 'price' => 10000, 'estimated_hours' => 3],
+            ['name' => 'Major overhaul (engine/alternator)', 'price' => 30000, 'estimated_hours' => 6],
+        ];
+
         $this->tierMap['inverter-installation'] = [
             ['name' => '1-2 kVA system', 'price' => 30000, 'estimated_hours' => 4],
             ['name' => '3.5-5 kVA system', 'price' => 50000, 'estimated_hours' => 6],
@@ -233,7 +272,7 @@ class ServicePackageSeeder extends Seeder
         ];
 
         // -------------------------------------------------------------
-        // HOME APPLIANCES
+        // HOME & KITCHEN APPLIANCES
         // -------------------------------------------------------------
         $this->tierMap['ac-installation'] = [
             ['name' => 'Split unit (1 HP)', 'price' => 20000, 'estimated_hours' => 4],
@@ -246,9 +285,10 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Servicing + gas refill', 'price' => 15000, 'estimated_hours' => 2.5],
         ];
 
-        $this->tierMap['refrigerator-repair'] = [
+        $this->tierMap['fridge-freezer-repair'] = [
             ['name' => 'Diagnosis + minor fix', 'price' => 8000, 'estimated_hours' => 2],
-            ['name' => 'Compressor / major repair', 'price' => 25000, 'estimated_hours' => 4],
+            ['name' => 'Compressor / gas refill', 'price' => 20000, 'estimated_hours' => 3],
+            ['name' => 'Complete overhaul', 'price' => 35000, 'estimated_hours' => 5],
         ];
 
         $this->tierMap['washing-machine-repair'] = [
@@ -283,6 +323,12 @@ class ServicePackageSeeder extends Seeder
         $this->tierMap['furniture-repair'] = [
             ['name' => 'Minor fix (loose joint)', 'price' => 5000, 'estimated_hours' => 2],
             ['name' => 'Major repair (broken leg)', 'price' => 15000, 'estimated_hours' => 5],
+        ];
+
+        $this->tierMap['sofa-upholstery-repair'] = [
+            ['name' => 'Re‑stuff cushion', 'price' => 8000, 'estimated_hours' => 3],
+            ['name' => 'Full re‑upholstery (standard sofa)', 'price' => 35000, 'estimated_hours' => 12],
+            ['name' => 'Leather / fabric repair', 'price' => 12000, 'estimated_hours' => 4],
         ];
 
         $this->tierMap['wardrobe-installation'] = [
@@ -423,6 +469,12 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Living room (large)', 'price' => 80000, 'estimated_hours' => 30],
         ];
 
+        $this->tierMap['carpet-rug-fitting'] = [
+            ['name' => 'Small rug (2x3 ft)', 'price' => 3000, 'estimated_hours' => 1],
+            ['name' => 'Medium carpet (room)', 'price' => 12000, 'estimated_hours' => 3],
+            ['name' => 'Wall‑to‑wall carpet (full flat)', 'price' => 35000, 'estimated_hours' => 6],
+        ];
+
         // -------------------------------------------------------------
         // MASONRY & BRICKLAYING
         // -------------------------------------------------------------
@@ -500,7 +552,7 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Multiple stops (half day)', 'price' => 6000, 'estimated_hours' => 3],
         ];
 
-        $this->tierMap['airport-pickupdrop-off'] = [
+        $this->tierMap['airport-pickup-dropoff'] = [
             ['name' => 'Local airport (Lagos/Abuja)', 'price' => 8000, 'estimated_hours' => 2],
             ['name' => 'Interstate', 'price' => 30000, 'estimated_hours' => 4],
         ];
@@ -527,9 +579,9 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'All 4 tyres', 'price' => 6000, 'estimated_hours' => 1.5],
         ];
 
-        $this->tierMap['vulcanizer-tyre-repairinflation'] = [
+        $this->tierMap['vulcanizer-tyre-repair-inflation'] = [
             ['name' => 'Puncture repair', 'price' => 1000, 'estimated_hours' => 0.5],
-            ['name' => 'Tyre inflation (all 4)', 'price' => 500, 'estimated_hours' => 0.25],
+            ['name' => 'Tyre inflation (all 4)', 'price' => 200, 'estimated_hours' => 0.5],
         ];
 
         $this->tierMap['basic-car-diagnosis'] = [
@@ -576,6 +628,12 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Both', 'price' => 6000, 'estimated_hours' => 2],
         ];
 
+        $this->tierMap['nail-extensions-fixing'] = [
+            ['name' => 'Acrylic full set', 'price' => 6000, 'estimated_hours' => 2],
+            ['name' => 'Gel extensions', 'price' => 8000, 'estimated_hours' => 2.5],
+            ['name' => 'Repair (single nail)', 'price' => 1500, 'estimated_hours' => 0.5],
+        ];
+
         $this->tierMap['gele-tying'] = [
             ['name' => 'Standard gele', 'price' => 3000, 'estimated_hours' => 0.5],
             ['name' => 'Premium / Avant‑garde', 'price' => 7000, 'estimated_hours' => 1],
@@ -605,7 +663,7 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Trouser / shirt', 'price' => 7000, 'estimated_hours' => 4],
         ];
 
-        $this->tierMap['native-wear-ankara-others'] = [
+        $this->tierMap['native-wear-ankara'] = [
             ['name' => 'Ankara top & wrapper', 'price' => 8000, 'estimated_hours' => 5],
             ['name' => 'Ankara gown', 'price' => 12000, 'estimated_hours' => 8],
         ];
@@ -655,27 +713,6 @@ class ServicePackageSeeder extends Seeder
         ];
 
         // -------------------------------------------------------------
-        // CATERING & BAKING
-        // -------------------------------------------------------------
-        $this->tierMap['catering-services'] = [
-            ['name' => 'Small event (20 guests)', 'price' => 40000, 'estimated_hours' => 8],
-            ['name' => 'Medium (50 guests)', 'price' => 100000, 'estimated_hours' => 16],
-            ['name' => 'Large (100+ guests)', 'price' => 250000, 'estimated_hours' => 30],
-        ];
-
-        $this->tierMap['cake-baking'] = [
-            ['name' => 'Small (6‑8 inch)', 'price' => 15000, 'estimated_hours' => 4],
-            ['name' => 'Medium (10‑12 inch)', 'price' => 30000, 'estimated_hours' => 6],
-            ['name' => 'Tiered wedding cake', 'price' => 100000, 'estimated_hours' => 20],
-        ];
-
-        $this->tierMap['small-chops-catering'] = [
-            ['name' => '100 pieces', 'price' => 20000, 'estimated_hours' => 5],
-            ['name' => '200 pieces', 'price' => 38000, 'estimated_hours' => 8],
-            ['name' => '500 pieces', 'price' => 90000, 'estimated_hours' => 15],
-        ];
-
-        // -------------------------------------------------------------
         // PHOTOGRAPHY & VIDEO
         // -------------------------------------------------------------
         $this->tierMap['portrait-photography'] = [
@@ -703,78 +740,76 @@ class ServicePackageSeeder extends Seeder
         ];
 
         // -------------------------------------------------------------
-        // Printing & Framing
-        //--------------------------------------------------------------
-    $this->tierMap['digital-document-printing-a4a3'] = [
-        ['name' => 'Small (1-50 copies)', 'price' => 2000, 'estimated_hours' => 0.5],
-        ['name' => 'Medium (50-200 copies)', 'price' => 5000, 'estimated_hours' => 1.5],
-        ['name' => 'Large (200-500 copies)', 'price' => 12000, 'estimated_hours' => 3],
-        ['name' => 'Bulk (500+ copies)', 'price' => 25000, 'estimated_hours' => 5],
-    ];
+        // PRINTING & FRAMING
+        // -------------------------------------------------------------
+        $this->tierMap['digital-document-printing'] = [
+            ['name' => 'Small (1-50 copies)', 'price' => 2000, 'estimated_hours' => 0.5],
+            ['name' => 'Medium (50-200 copies)', 'price' => 5000, 'estimated_hours' => 1.5],
+            ['name' => 'Large (200-500 copies)', 'price' => 12000, 'estimated_hours' => 3],
+            ['name' => 'Bulk (500+ copies)', 'price' => 25000, 'estimated_hours' => 5],
+        ];
 
-    $this->tierMap['large-format-printing-banners-posters'] = [
-        ['name' => 'Small banner (3x4 ft)', 'price' => 4000, 'estimated_hours' => 1],
-        ['name' => 'Medium banner (4x8 ft)', 'price' => 8000, 'estimated_hours' => 2],
-        ['name' => 'Large banner (6x12 ft)', 'price' => 15000, 'estimated_hours' => 3],
-        ['name' => 'Multiple banners (3+)', 'price' => 25000, 'estimated_hours' => 5],
-    ];
+        $this->tierMap['large-format-printing'] = [
+            ['name' => 'Small banner (3x4 ft)', 'price' => 4000, 'estimated_hours' => 1],
+            ['name' => 'Medium banner (4x8 ft)', 'price' => 8000, 'estimated_hours' => 2],
+            ['name' => 'Large banner (6x12 ft)', 'price' => 15000, 'estimated_hours' => 3],
+            ['name' => 'Multiple banners (3+)', 'price' => 25000, 'estimated_hours' => 5],
+        ];
 
-    $this->tierMap['screen-printing-tshirts-branded-wear'] = [
-        ['name' => 'Small run (10-20 pieces)', 'price' => 15000, 'estimated_hours' => 4],
-        ['name' => 'Medium run (50 pieces)', 'price' => 35000, 'estimated_hours' => 8],
-        ['name' => 'Large run (100+ pieces)', 'price' => 60000, 'estimated_hours' => 14],
-    ];
+        $this->tierMap['screen-printing'] = [
+            ['name' => 'Small run (10-20 pieces)', 'price' => 15000, 'estimated_hours' => 4],
+            ['name' => 'Medium run (50 pieces)', 'price' => 35000, 'estimated_hours' => 8],
+            ['name' => 'Large run (100+ pieces)', 'price' => 60000, 'estimated_hours' => 14],
+        ];
 
-    $this->tierMap['photocopy-lamination-id-card-printing'] = [
-        ['name' => 'Small (1-20 copies)', 'price' => 1500, 'estimated_hours' => 0.5],
-        ['name' => 'Medium (20-100 copies)', 'price' => 3000, 'estimated_hours' => 1],
-        ['name' => 'Bulk (100+ copies)', 'price' => 6000, 'estimated_hours' => 2],
-    ];
+        $this->tierMap['photocopy-lamination-id-card'] = [
+            ['name' => 'Small (1-20 copies)', 'price' => 1500, 'estimated_hours' => 0.5],
+            ['name' => 'Medium (20-100 copies)', 'price' => 3000, 'estimated_hours' => 1],
+            ['name' => 'Bulk (100+ copies)', 'price' => 6000, 'estimated_hours' => 2],
+        ];
 
-    $this->tierMap['binding-finishing-booksproposals'] = [
-        ['name' => 'Single document (spiral)', 'price' => 2000, 'estimated_hours' => 0.5],
-        ['name' => 'Bulk (5-10 documents)', 'price' => 6000, 'estimated_hours' => 2],
-        ['name' => 'Project / thesis (multiple copies)', 'price' => 12000, 'estimated_hours' => 4],
-    ];
+        $this->tierMap['binding-finishing'] = [
+            ['name' => 'Single document (spiral)', 'price' => 2000, 'estimated_hours' => 0.5],
+            ['name' => 'Bulk (5-10 documents)', 'price' => 6000, 'estimated_hours' => 2],
+            ['name' => 'Project / thesis (multiple copies)', 'price' => 12000, 'estimated_hours' => 4],
+        ];
 
-    $this->tierMap['vinyl-wall-decal-printing'] = [
-        ['name' => 'Small decal (1-2 sq ft)', 'price' => 3000, 'estimated_hours' => 1],
-        ['name' => 'Medium wall (10 sq ft)', 'price' => 12000, 'estimated_hours' => 3],
-        ['name' => 'Full wall / shop branding', 'price' => 35000, 'estimated_hours' => 8],
-    ];
+        $this->tierMap['vinyl-wall-decal-printing'] = [
+            ['name' => 'Small decal (1-2 sq ft)', 'price' => 3000, 'estimated_hours' => 1],
+            ['name' => 'Medium wall (10 sq ft)', 'price' => 12000, 'estimated_hours' => 3],
+            ['name' => 'Full wall / shop branding', 'price' => 35000, 'estimated_hours' => 8],
+        ];
 
-    // ==================== FRAMING ====================
+        $this->tierMap['picture-canvas-photo-framing'] = [
+            ['name' => 'Small (A4/A3)', 'price' => 3000, 'estimated_hours' => 1.5],
+            ['name' => 'Medium (20x24 inch)', 'price' => 6000, 'estimated_hours' => 3],
+            ['name' => 'Large (30x40 inch and above)', 'price' => 12000, 'estimated_hours' => 5],
+            ['name' => 'Canvas stretching only', 'price' => 4000, 'estimated_hours' => 2],
+        ];
 
-    $this->tierMap['picture-canvas-photo-framing'] = [
-        ['name' => 'Small (A4/A3)', 'price' => 3000, 'estimated_hours' => 1.5],
-        ['name' => 'Medium (20x24 inch)', 'price' => 6000, 'estimated_hours' => 3],
-        ['name' => 'Large (30x40 inch and above)', 'price' => 12000, 'estimated_hours' => 5],
-        ['name' => 'Canvas stretching only', 'price' => 4000, 'estimated_hours' => 2],
-    ];
+        $this->tierMap['certificate-document-framing'] = [
+            ['name' => 'Single certificate (A4)', 'price' => 3000, 'estimated_hours' => 1],
+            ['name' => 'Multiple (3-5 certificates)', 'price' => 8000, 'estimated_hours' => 3],
+            ['name' => 'Bulk (10+ certificates)', 'price' => 18000, 'estimated_hours' => 5],
+        ];
 
-    $this->tierMap['certificate-document-framing'] = [
-        ['name' => 'Single certificate (A4)', 'price' => 3000, 'estimated_hours' => 1],
-        ['name' => 'Multiple (3-5 certificates)', 'price' => 8000, 'estimated_hours' => 3],
-        ['name' => 'Bulk (10+ certificates)', 'price' => 18000, 'estimated_hours' => 5],
-    ];
+        $this->tierMap['mirror-framing-installation'] = [
+            ['name' => 'Small mirror (up to 2 ft)', 'price' => 6000, 'estimated_hours' => 3],
+            ['name' => 'Medium mirror (3-5 ft)', 'price' => 12000, 'estimated_hours' => 5],
+            ['name' => 'Large / wall mirror', 'price' => 25000, 'estimated_hours' => 8],
+        ];
 
-    $this->tierMap['mirror-framing-installation'] = [
-        ['name' => 'Small mirror (up to 2 ft)', 'price' => 6000, 'estimated_hours' => 3],
-        ['name' => 'Medium mirror (3-5 ft)', 'price' => 12000, 'estimated_hours' => 5],
-        ['name' => 'Large / wall mirror', 'price' => 25000, 'estimated_hours' => 8],
-    ];
+        $this->tierMap['event-signage-framing'] = [
+            ['name' => 'Single welcome board', 'price' => 8000, 'estimated_hours' => 3],
+            ['name' => 'Set (welcome board + table plan + easel)', 'price' => 20000, 'estimated_hours' => 6],
+            ['name' => 'Full event package', 'price' => 50000, 'estimated_hours' => 12],
+        ];
 
-    $this->tierMap['event-signage-framing-welcome-boards'] = [
-        ['name' => 'Single welcome board', 'price' => 8000, 'estimated_hours' => 3],
-        ['name' => 'Set (welcome board + table plan + easel)', 'price' => 20000, 'estimated_hours' => 6],
-        ['name' => 'Full event package', 'price' => 50000, 'estimated_hours' => 12],
-    ];
-
-    $this->tierMap['frame-repair-glass-replacement'] = [
-        ['name' => 'Glass replacement (small)', 'price' => 2000, 'estimated_hours' => 0.5],
-        ['name' => 'Glass replacement (large)', 'price' => 4000, 'estimated_hours' => 1],
-        ['name' => 'Full frame repair + glass', 'price' => 5000, 'estimated_hours' => 1.5],
-    ];
+        $this->tierMap['frame-repair-glass-replacement'] = [
+            ['name' => 'Glass replacement (small)', 'price' => 2000, 'estimated_hours' => 0.5],
+            ['name' => 'Glass replacement (large)', 'price' => 4000, 'estimated_hours' => 1],
+            ['name' => 'Full frame repair + glass', 'price' => 5000, 'estimated_hours' => 1.5],
+        ];
 
         // -------------------------------------------------------------
         // TECH & SUPPORT
@@ -794,7 +829,7 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Wall mount + setup', 'price' => 8000, 'estimated_hours' => 1.5],
         ];
 
-        $this->tierMap['software-operating-system-installation'] = [
+        $this->tierMap['software-os-installation'] = [
             ['name' => 'Windows / macOS install', 'price' => 5000, 'estimated_hours' => 1.5],
             ['name' => 'Software suite (Office, etc.)', 'price' => 3000, 'estimated_hours' => 1],
         ];
@@ -816,7 +851,7 @@ class ServicePackageSeeder extends Seeder
             ['name' => '8 cameras', 'price' => 180000, 'estimated_hours' => 16],
         ];
 
-        $this->tierMap['satellitedstv-installation'] = [
+        $this->tierMap['satellite-dstv-installation'] = [
             ['name' => 'New installation', 'price' => 10000, 'estimated_hours' => 2],
             ['name' => 'Relocation / repair', 'price' => 5000, 'estimated_hours' => 1.5],
         ];
@@ -858,7 +893,7 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Multiple errands', 'price' => 5000, 'estimated_hours' => 3],
         ];
 
-        $this->tierMap['security-guard-eventcompound'] = [
+        $this->tierMap['security-guard'] = [
             ['name' => 'Event (per shift)', 'price' => 10000, 'estimated_hours' => 8],
             ['name' => 'Compound (per night)', 'price' => 7000, 'estimated_hours' => 12],
         ];
@@ -868,7 +903,7 @@ class ServicePackageSeeder extends Seeder
             ['name' => 'Half day', 'price' => 5000, 'estimated_hours' => 4],
         ];
 
-        $this->tierMap['home-assistance'] = [
+        $this->tierMap['home-assistance-caregiving'] = [
             ['name' => 'Half day (4 hrs)', 'price' => 5000, 'estimated_hours' => 4],
             ['name' => 'Full day (8 hrs)', 'price' => 9000, 'estimated_hours' => 8],
         ];
@@ -878,8 +913,9 @@ class ServicePackageSeeder extends Seeder
     {
         foreach ($this->tierMap as $slug => $tiers) {
             $service = Service::where('slug', $slug)->first();
-            if (!$service) {
+            if (! $service) {
                 $this->command?->warn("Service not found for slug: {$slug}");
+
                 continue;
             }
 

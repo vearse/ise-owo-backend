@@ -4,9 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Service;
 use App\Models\ServiceCategory;
-use App\Models\ServiceRequirement;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
 
 class ServiceCategorySeeder extends Seeder
@@ -31,18 +29,28 @@ class ServiceCategorySeeder extends Seeder
                     ],
                 ],
                 [
-                    'name' => 'Cooking & Kitchen',
-                    'slug' => 'cooking-kitchen',
+                    'name' => 'Catering, Cooking & Baking',
+                    'slug' => 'catering-cooking-baking',
                     'icon' => 'MaterialIcons/restaurant',
                     'services' => [
-                        // Bulk / weekly prep
+                        // Daily cooking
                         ['name' => 'Meal prep service', 'slug' => 'meal-prep-service', 'price' => 2000, 'icon' => 'MaterialIcons/food-bank', 'avg_hours' => 3],
-                        // Small chops & finger foods – very high demand for events & home delivery
-                        ['name' => 'Small chops & snacks', 'slug' => 'small-chops-snacks', 'price' => 2000, 'icon' => 'MaterialIcons/fastfood', 'avg_hours' => 2],
-                        // Drinks service for parties (zobo, chapman, cocktails, fresh juice)
+                        ['name' => 'Nigerian soups & swallows', 'slug' => 'nigerian-soups-swallows', 'price' => 3000, 'icon' => 'MaterialIcons/food-bank', 'avg_hours' => 4],
+
+                        // Catering
+                        ['name' => 'Catering services', 'slug' => 'catering-services', 'price' => 2500, 'icon' => 'MaterialIcons/restaurant', 'avg_hours' => 6],
+                        ['name' => 'Small chops & finger foods', 'slug' => 'small-chops-finger-foods', 'price' => 2500, 'icon' => 'MaterialIcons/fastfood', 'avg_hours' => 3],
+                        ['name' => 'Shawarma party pack', 'slug' => 'shawarma-party-pack', 'price' => 4000, 'icon' => 'MaterialIcons/fastfood', 'avg_hours' => 3],
+
+                        // Baking
+                        ['name' => 'Cake baking', 'slug' => 'cake-baking', 'price' => 3000, 'icon' => 'MaterialIcons/cake', 'avg_hours' => 4],
+                        ['name' => 'Bread & pastry baking', 'slug' => 'bread-pastry-baking', 'price' => 2500, 'icon' => 'MaterialIcons/cake', 'avg_hours' => 4],
+
+                        // Drinks
                         ['name' => 'Drinks & cocktail service', 'slug' => 'drinks-cocktail-service', 'price' => 2500, 'icon' => 'MaterialIcons/local-bar', 'avg_hours' => 2],
                     ],
                 ],
+
                 // =========================
                 // 🎓 TUTORING & TRAINING
                 // =========================
@@ -220,7 +228,7 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Wallpaper installation', 'slug' => 'wallpaper-installation', 'price' => 2800, 'icon' => 'MaterialIcons/wallpaper', 'avg_hours' => 6],
                         ['name' => 'Vinyl & wall decal printing', 'slug' => 'vinyl-wall-decal-printing', 'price' => 3500, 'icon' => 'MaterialIcons/wallpaper', 'avg_hours' => 2],
                         ['name' => 'Tiling', 'slug' => 'tiling', 'price' => 3200, 'icon' => 'MaterialIcons/grid-on', 'avg_hours' => 9],
-                         [
+                        [
                             'name' => 'Carpet & Rug Fitting',
                             'slug' => 'carpet-rug-fitting',
                             'price' => 2500,
@@ -345,31 +353,6 @@ class ServiceCategorySeeder extends Seeder
                     ],
                 ],
                 [
-                    'name' => 'Catering & Baking',
-                    'slug' => 'catering-baking',
-                    'icon' => 'MaterialIcons/restaurant',
-                    'services' => [
-                        ['name' => 'Catering services', 'slug' => 'catering-services', 'price' => 2500, 'icon' => 'MaterialIcons/restaurant', 'avg_hours' => 6],
-                        ['name' => 'Cake baking', 'slug' => 'cake-baking', 'price' => 2500, 'icon' => 'MaterialIcons/cake', 'avg_hours' => 4],
-                        [
-                            'name' => 'Shawarma & Small Chops Party Pack',
-                            'slug' => 'shawarma-small-chops-party-pack',
-                            'price' => 3500,
-                            'icon' => 'MaterialIcons/fastfood',
-                            'avg_hours' => 3,
-                        ],
-                        [
-                            'name' => 'Bread & Pastry Baking', 'slug' => 'bread-pastry-baking',  'price' => 2500,
-                            'icon' => 'MaterialIcons/cake', 'avg_hours' => 4,
-                        ],
-                        [
-                            'name' => 'Zobo, Chapman & Cocktail Drinks', 'slug' => 'zobo-chapman-cocktail-drinks', 'price' => 2000, 
-                            'icon' => 'MaterialIcons/local-bar', 'avg_hours' => 2,
-                        ],
-
-                    ],
-                ],
-                [
                     'name' => 'Photography & Video',
                     'slug' => 'photography-video',
                     'icon' => 'MaterialIcons/photo-camera',
@@ -381,7 +364,7 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
                     ],
                 ],
-               [
+                [
                     'name' => 'Printing & Framing',
                     'slug' => 'printing-framing',
                     'icon' => 'MaterialIcons/print',
@@ -424,7 +407,7 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Satellite/DSTV installation', 'slug' => 'satellite-dstv-installation', 'price' => 2300, 'icon' => 'MaterialIcons/satellite-alt', 'avg_hours' => 3],
                     ],
                 ],
-                
+
                 [
                     'name' => 'Moving & Labour',
                     'slug' => 'moving-labour',

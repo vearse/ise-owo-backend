@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-DFXZTnBm.js";import{t}from"./AdminLayout-B7tIAXaC.js";import{t as n}from"./PlaceholderSection-s5H8zDbe.js";var r=e();function i(){return(0,r.jsx)(t,{title:`Payouts`,children:(0,r.jsx)(n,{title:`Artisan payouts`,description:`Batch settlement + manual mark-as-sent controls live in this surface.`})})}export{i as default};

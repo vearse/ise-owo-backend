@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\Artisan\PublicArtisanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\JobController;
 use App\Http\Controllers\Api\V1\JobDisputeController;
+use App\Http\Controllers\Api\V1\JobSosController;
 use App\Http\Controllers\Api\V1\KycController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -49,6 +50,10 @@ Route::prefix('v1')->group(function (): void {
         Route::middleware(['auth:sanctum', TouchUserLastSeen::class])->group(function (): void {
             Route::post('logout', [AuthController::class, 'logout']);
             Route::get('me', [AuthController::class, 'me']);
+            Route::post('pin', [AuthController::class, 'setPin']);
+            Route::put('pin', [AuthController::class, 'changePin'])->middleware('throttle:unlock');
+            Route::post('unlock', [AuthController::class, 'unlock'])->middleware('throttle:unlock');
+            Route::patch('pin-preferences', [AuthController::class, 'patchPinPreferences']);
         });
     });
 
@@ -66,15 +71,19 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('optional.sanctum')->group(function (): void {
         Route::get('artisans', [PublicArtisanController::class, 'index']);
         Route::get('artisans/{id}', [PublicArtisanController::class, 'show']);
+        Route::get('artisans/{id}/reviews', [PublicArtisanController::class, 'reviews']);
     });
 
     // User
     Route::middleware(['auth:sanctum', TouchUserLastSeen::class])->group(function (): void {
         Route::get('profile', [ProfileController::class, 'show']);
         Route::put('profile', [ProfileController::class, 'update']);
+        Route::put('profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:unlock');
         Route::post('profile/avatar', [ProfileController::class, 'uploadAvatar']);
         Route::post('profile/switch-role', [ProfileController::class, 'switchRole']);
         Route::post('profile/become-artisan', [ProfileController::class, 'becomeArtisan']);
+        Route::post('profile/code-of-conduct', [ProfileController::class, 'acknowledgeCodeOfConduct'])
+            ->middleware('throttle:30,1');
 
         Route::get('plans', [PlanController::class, 'index']);
         Route::post('plans', [PlanController::class, 'store']);
@@ -142,6 +151,13 @@ Route::prefix('v1')->group(function (): void {
             Route::post('{uuid}/reschedule', [JobController::class, 'reschedule']);
             Route::post('{uuid}/acknowledge-work-started', [JobController::class, 'acknowledgeWorkStarted']);
             Route::post('{uuid}/confirm-complete', [JobController::class, 'confirmComplete']);
+            Route::post('{uuid}/sos', [JobSosController::class, 'store'])->middleware('throttle:sos_start');
+            Route::post('{uuid}/sos/{alertUuid}/ping', [JobSosController::class, 'ping'])
+                ->middleware('throttle:sos_ping')
+                ->whereUuid('alertUuid');
+            Route::post('{uuid}/sos/{alertUuid}/end', [JobSosController::class, 'end'])
+                ->middleware('throttle:sos_ping')
+                ->whereUuid('alertUuid');
             Route::post('{uuid}/report-issue', [JobController::class, 'reportIssue']);
             Route::post('{uuid}/media', [JobController::class, 'storeMedia']);
             Route::delete('{uuid}/media/{mediaId}', [JobController::class, 'destroyMedia']);

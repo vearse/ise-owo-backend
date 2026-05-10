@@ -20,9 +20,5 @@ class DatabaseSeeder extends Seeder
             ToolSeeder::class,
             ServiceToolSeeder::class,
         ]);
-
-        // if (app()->environment('local')) {
-        //     $this->call(DemoUsersSeeder::class);
-        // }
     }
 }

@@ -12,6 +12,8 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DispatchController;
 use App\Http\Controllers\Admin\Disputes\DisputeController;
 use App\Http\Controllers\Admin\Jobs\JobController;
+use App\Http\Controllers\Admin\Jobs\JobSosAlertController;
+use App\Http\Controllers\Admin\JobSosDeskController;
 use App\Http\Controllers\Admin\MarketplaceCoverageController;
 use App\Http\Controllers\Admin\Payments\PaymentController;
 use App\Http\Controllers\Admin\Reports\ReportController;
@@ -69,7 +71,12 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::middleware('permission:jobs.view,admin')->group(function (): void {
             Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
+            Route::get('sos', [JobSosDeskController::class, 'index'])->name('sos.index');
+            Route::get('sos/{job_sos_alert}', [JobSosDeskController::class, 'show'])->name('sos.show');
             Route::get('jobs/{job}', [JobController::class, 'show'])->name('jobs.show');
+            Route::patch('jobs/{job}/sos-alerts/{alertUuid}', [JobSosAlertController::class, 'update'])
+                ->whereUuid('alertUuid')
+                ->name('jobs.sos-alerts.update');
             Route::patch('jobs/{job}/assign', [DispatchController::class, 'assign'])
                 ->middleware('permission:jobs.dispatch,admin')
                 ->name('jobs.assign');
@@ -160,6 +167,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::middleware('permission:platform_settings.view,admin')->group(function (): void {
             Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
+        });
+
+        Route::middleware('permission:platform_settings.update,admin')->group(function (): void {
+            Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
         });
     });
 });

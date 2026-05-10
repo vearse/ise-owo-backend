@@ -73,6 +73,8 @@ final class JobDisputeController extends Controller
             'category' => ['nullable', 'string', 'max:64'],
         ]);
 
+        info(['data' => $data]);
+
         $dispute = $this->disputes->raise($job, $request->user(), [
             'title' => $data['title'],
             'description' => $data['description'],

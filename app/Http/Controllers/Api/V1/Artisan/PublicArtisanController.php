@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Artisan;
 
 use App\Http\Controllers\Controller;
 use App\Models\ArtisanProfile;
+use App\Models\JobReview;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -79,6 +80,7 @@ class PublicArtisanController extends Controller
                     ->orderBy('sort_order'),
                 'availability',
                 'baseLga',
+                'baseState',
             ])
             ->where('profile_status', 'approved')
             ->findOrFail($id);
@@ -89,5 +91,35 @@ class PublicArtisanController extends Controller
         }
 
         return response()->success(['portfolio' => $profile]);
+    }
+
+    public function reviews(Request $request, int $id): JsonResponse
+    {
+        $profile = ArtisanProfile::query()
+            ->where('profile_status', 'approved')
+            ->findOrFail($id);
+
+        $viewer = $request->user();
+        if ($viewer instanceof User && (int) $profile->user_id === (int) $viewer->id) {
+            abort(404);
+        }
+
+        $request->validate([
+            'service_category_id' => ['nullable', 'integer', 'exists:service_categories,id'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $q = JobReview::query()
+            ->where('artisan_profile_id', $profile->id)
+            ->where('is_published', true)
+            ->with(['customer:id,name,avatar', 'serviceCategory:id,name']);
+
+        if ($request->filled('service_category_id')) {
+            $q->where('service_category_id', (int) $request->query('service_category_id'));
+        }
+
+        $perPage = min(50, max(1, (int) $request->query('per_page', 20)));
+
+        return response()->success($q->orderByDesc('id')->paginate($perPage));
     }
 }

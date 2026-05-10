@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\CancellationParty;
+use App\Enums\CancellationReasonCode;
 use App\Enums\JobAssignmentMode;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
-use App\Enums\CancellationParty;
-use App\Enums\CancellationReasonCode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Job extends Model
 {
@@ -58,7 +59,7 @@ class Job extends Model
     {
         static::creating(function (Job $job): void {
             if (empty($job->uuid)) {
-                $job->uuid = (string) \Illuminate\Support\Str::uuid();
+                $job->uuid = (string) Str::uuid();
             }
         });
     }
@@ -161,6 +162,21 @@ class Job extends Model
     public function dispatchEvents(): HasMany
     {
         return $this->hasMany(JobDispatchEvent::class);
+    }
+
+    public function jobSosAlerts(): HasMany
+    {
+        return $this->hasMany(JobSosAlert::class);
+    }
+
+    /**
+     * Single open SOS session for this job (ended_at null), latest by id.
+     *
+     * @return HasOne<JobSosAlert, Job>
+     */
+    public function openSosAlert(): HasOne
+    {
+        return $this->hasOne(JobSosAlert::class)->whereNull('job_sos_alerts.ended_at')->orderByDesc('job_sos_alerts.id');
     }
 
     /**

@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\DirectUploadContext;
 use App\Enums\UserType;
 use App\Http\Controllers\Controller;
+use App\Models\AppSetting;
+use App\Models\User;
+use App\Rules\StrongPassword;
 use App\Services\Artisan\ArtisanProfileService;
 use App\Services\Auth\AuthService;
+use App\Services\Media\DirectUploadConfirmationService;
 use App\Support\ApiUserFormatter;
 use App\Support\PhoneValidation;
-use App\Services\Media\DirectUploadConfirmationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +22,7 @@ class ProfileController extends Controller
     public function __construct(
         private ArtisanProfileService $artisanProfiles,
         private DirectUploadConfirmationService $directUploads,
+        private AuthService $auth,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -103,6 +107,8 @@ class ProfileController extends Controller
             'base_lga_id' => ['required', 'integer', 'exists:lgas,id'],
             'coverage_lga_ids' => ['nullable', 'array', 'max:5'],
             'coverage_lga_ids.*' => ['integer', 'exists:lgas,id'],
+            'work_address' => ['required', 'string', 'min:10', 'max:500'],
+            'brand_name' => ['nullable', 'string', 'max:120'],
         ]);
 
         $user->user_type = UserType::Artisan;
@@ -112,6 +118,12 @@ class ProfileController extends Controller
         ]);
 
         $this->artisanProfiles->setCoverage($profile, (int) $data['base_lga_id'], $data['coverage_lga_ids'] ?? []);
+
+        $brandRaw = isset($data['brand_name']) ? trim((string) $data['brand_name']) : '';
+        $profile->forceFill([
+            'work_address' => mb_substr(trim($data['work_address']), 0, 500),
+            'brand_name' => $brandRaw !== '' ? mb_substr($brandRaw, 0, 120) : null,
+        ])->save();
 
         $user->save();
 
@@ -172,5 +184,84 @@ class ProfileController extends Controller
         $user->save();
 
         return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])), 'Role updated.');
+    }
+
+    /** Record a marketplace Code of Conduct acknowledgement (bounded by configurable required count). */
+    public function acknowledgeCodeOfConduct(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->unauthorized();
+        }
+
+        $data = $request->validate([
+            'context' => ['required', 'string', 'in:publish_job,accept_job'],
+        ]);
+
+        $required = AppSetting::getInt(AppSetting::KEY_CODE_OF_CONDUCT_REQUIRED_ACCEPTANCES, 2);
+
+        if ($data['context'] === 'publish_job') {
+            if ($user->user_type !== UserType::User) {
+                return response()->forbidden('Customer account required for publishing.');
+            }
+
+            if ((int) ($user->code_of_conduct_publish_accept_count ?? 0) >= $required) {
+                return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])));
+            }
+
+            $user->forceFill([
+                'code_of_conduct_publish_accept_count' => ((int) $user->code_of_conduct_publish_accept_count) + 1,
+                'code_of_conduct_publish_accepted_at' => now(),
+            ])->save();
+        }
+
+        if ($data['context'] === 'accept_job') {
+            if ($user->user_type !== UserType::Artisan) {
+                return response()->forbidden('Artisan account required.');
+            }
+
+            if ((int) ($user->code_of_conduct_artisan_accept_count ?? 0) >= $required) {
+                return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])));
+            }
+
+            $user->forceFill([
+                'code_of_conduct_artisan_accept_count' => ((int) $user->code_of_conduct_artisan_accept_count) + 1,
+                'code_of_conduct_artisan_accepted_at' => now(),
+            ])->save();
+        }
+
+        return response()->success(
+            ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc']))
+        );
+    }
+
+    public function updatePassword(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->unauthorized();
+        }
+
+        $data = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'confirmed', new StrongPassword],
+        ]);
+
+        $result = $this->auth->changePassword(
+            $user,
+            $data['current_password'],
+            $data['password'],
+            $data['password_confirmation'] ?? $data['password'],
+        );
+
+        /** @var User $freshUser */
+        $freshUser = $result['user'];
+
+        return response()->success([
+            'access_token' => $result['token'],
+            'token_type' => $result['token_type'],
+            'token_expires_at' => $result['token_expires_at'],
+            'user' => ApiUserFormatter::toArray($freshUser->load(['artisanProfile', 'kyc'])),
+        ], 'Password updated. Other signed-in devices will need to sign in again.');
     }
 }

@@ -83,8 +83,8 @@ class AuthApiTest extends TestCase
             'last_name' => 'User',
             'phone' => $phone,
             'otp' => $plain,
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123',
             'user_type' => 'user',
             'referral_code' => 'FRIEND123',
         ])->assertCreated()
@@ -94,7 +94,7 @@ class AuthApiTest extends TestCase
 
         $this->postJson('/api/v1/auth/login', [
             'phone' => $phone,
-            'password' => 'password123',
+            'password' => 'Password123',
         ])->assertOk()
             ->assertJsonStructure(['data' => ['access_token', 'user']]);
     }
@@ -104,7 +104,7 @@ class AuthApiTest extends TestCase
         $phone = '+2348077766655';
         User::factory()->create([
             'phone' => $phone,
-            'password' => 'password123',
+            'password' => 'Password123',
             'is_phone_verified' => false,
         ]);
 
@@ -125,7 +125,7 @@ class AuthApiTest extends TestCase
     public function test_forgot_password_respects_same_limiter_as_distinct_purpose(): void
     {
         $phone = '+2348033333333';
-        User::factory()->create(['phone' => $phone, 'password' => 'password123']);
+        User::factory()->create(['phone' => $phone, 'password' => 'Password123']);
 
         $this->postJson('/api/v1/auth/forgot-password', ['phone' => $phone])->assertOk();
         $this->postJson('/api/v1/auth/forgot-password', ['phone' => $phone])
@@ -133,5 +133,27 @@ class AuthApiTest extends TestCase
             ->assertJsonPath('errors.code', 'otp_cooldown');
 
         $this->postJson('/api/v1/auth/request-otp', ['phone' => $phone])->assertOk();
+    }
+
+    public function test_register_rejects_weak_password(): void
+    {
+        $phone = '+2348098877665';
+
+        $this->postJson('/api/v1/auth/request-otp', ['phone' => $phone])->assertOk();
+
+        $key = OtpService::cacheKeyForNormalizedPhone($phone);
+        $plain = '123456';
+        Cache::put($key, password_hash($plain, PASSWORD_BCRYPT), now()->addMinutes(10));
+
+        $this->postJson('/api/v1/auth/register', [
+            'first_name' => 'Test',
+            'last_name' => 'User',
+            'phone' => $phone,
+            'otp' => $plain,
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'user_type' => 'user',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['password']);
     }
 }

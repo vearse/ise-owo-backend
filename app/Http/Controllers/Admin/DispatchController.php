@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Admin;
 use App\Models\Job;
 use App\Models\User;
 use App\Services\Admin\JobManualDispatchService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,9 +25,16 @@ final class DispatchController extends Controller
     public function index(Request $request): Response
     {
         $paginator = $this->dispatch->paginateUnassignedJobs((int) $request->input('per_page', 25));
+        $preselect = $request->query('job_id');
+        $initialJobId = null;
+        if ($preselect !== null && $preselect !== '') {
+            $parsed = (int) $preselect;
+            $initialJobId = $parsed > 0 ? $parsed : null;
+        }
 
         return Inertia::render('Admin/Dispatch/Index', [
             'unassignedPaginator' => $paginator,
+            'initialJobId' => $initialJobId,
         ]);
     }
 
@@ -48,7 +56,7 @@ final class DispatchController extends Controller
         ]);
 
         $artisanUser = User::query()->findOrFail((int) $data['artisan_user_id']);
-        /** @var \App\Models\Admin $admin */
+        /** @var Admin $admin */
         $admin = Auth::guard('admin')->user();
 
         $this->dispatch->assignArtisan($job, $artisanUser, $admin);

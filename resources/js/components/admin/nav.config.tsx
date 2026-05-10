@@ -15,7 +15,6 @@ import {
     Layers2,
     ListChecks,
     MessageSquare,
-    Radar,
     Route,
     ScrollText,
     Settings2,
@@ -109,6 +108,7 @@ export function adminNavigationSections(admin: {
                     Icon: LayoutDashboard,
                     permission: null,
                 },
+                { label: 'SOS alerts', href: '/admin/sos', Icon: BadgeAlert, permission: 'jobs.view' },
             ],
         },
         {
@@ -149,8 +149,12 @@ export function adminNavigationSections(admin: {
                     label: 'Pending & Dispatching',
                     Icon: Clock,
                     children: [
-                        { label: 'Pending', href: '/admin/jobs?status=pending', Icon: Clock, permission: 'jobs.view' },
-                        { label: 'Dispatching', href: '/admin/jobs?status=dispatching', Icon: Radar, permission: 'jobs.view' },
+                        {
+                            label: 'Pending + dispatching',
+                            href: '/admin/jobs?status=pending',
+                            Icon: Clock,
+                            permission: 'jobs.view',
+                        },
                         { label: 'Unassigned', href: '/admin/jobs?assignment=unassigned', Icon: Layers2, permission: 'jobs.view' },
                         { label: 'Dispatch desk', href: '/admin/dispatch', Icon: Route, permission: 'jobs.dispatch' },
                     ],

@@ -23,6 +23,8 @@ class KycController extends Controller
     {
         $data = $request->validate([
             'nin' => ['required', 'digits:11'],
+        ], [
+            'nin.digits' => 'Input a valid NIN',
         ]);
 
         $dto = $this->kyc->verifyNin($request->user(), $data['nin']);
@@ -39,6 +41,8 @@ class KycController extends Controller
     {
         $data = $request->validate([
             'nin' => ['required', 'digits:11'],
+        ], [
+            'nin.digits' => 'Input a valid NIN',
         ]);
 
         $kyc = $this->kyc->saveNinStub($request->user(), $data['nin']);
@@ -54,6 +58,8 @@ class KycController extends Controller
 
     public function status(Request $request): JsonResponse
     {
+        info('status', $this->kyc->status($request->user()));
+
         return response()->success($this->kyc->status($request->user()));
     }
 

@@ -6,6 +6,7 @@ use App\Events\ArtisanApproved;
 use App\Events\ArtisanRejected;
 use App\Events\ArtisanSuspended;
 use App\Models\ArtisanProfile;
+use App\Models\Lga;
 use App\Models\User;
 use App\Services\Marketplace\MarketplaceCoverageService;
 use Illuminate\Validation\ValidationException;
@@ -45,6 +46,14 @@ class ArtisanProfileService
             'bio' => $data['bio'] ?? $profile->bio,
             'years_experience' => $data['years_experience'] ?? $profile->years_experience,
         ];
+        if (array_key_exists('work_address', $data)) {
+            $wa = $data['work_address'];
+            $attributes['work_address'] = $wa === null || $wa === '' ? null : mb_substr(trim((string) $wa), 0, 500);
+        }
+        if (array_key_exists('brand_name', $data)) {
+            $bn = $data['brand_name'];
+            $attributes['brand_name'] = $bn === null || trim((string) $bn) === '' ? null : mb_substr(trim((string) $bn), 0, 120);
+        }
         if (array_key_exists('is_available', $data)) {
             $attributes['is_available'] = (bool) $data['is_available'];
         }
@@ -76,7 +85,7 @@ class ArtisanProfileService
             ]);
         }
 
-        $lga = $baseLgaId ? \App\Models\Lga::query()->find($baseLgaId) : null;
+        $lga = $baseLgaId ? Lga::query()->find($baseLgaId) : null;
         if ($baseLgaId !== null) {
             $this->coverage->assertBaseLgaInServicedState($baseLgaId);
         }
@@ -100,6 +109,7 @@ class ArtisanProfileService
         $profile->verification_submitted_at = now();
         $this->transitionStatus($profile, 'pending_review');
     }
+
     /**
      * @param  'incomplete'|'pending_review'|'approved'|'rejected'|'suspended'  $to
      */

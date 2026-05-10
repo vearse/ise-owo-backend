@@ -42,8 +42,9 @@ final class JobDisputeService
             }
 
             $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
-
             $this->statusTransitions->assertTransition($job, $from, JobStatus::Disputed);
+            // info(['from' => $from]);
+
             $dispute = JobDispute::query()->create([
                 'job_id' => $job->id,
                 'raised_by_user_id' => $raisedBy->id,

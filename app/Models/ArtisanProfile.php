@@ -21,6 +21,7 @@ class ArtisanProfile extends Model
         'total_jobs', 'total_reviews', 'tier',
         'verification_submitted_at', 'verification_review_started_at', 'verification_reviewed_at',
         'verification_last_action', 'verification_admin_notes_internal', 'completeness_score',
+        'work_address', 'brand_name',
     ];
 
     protected function casts(): array

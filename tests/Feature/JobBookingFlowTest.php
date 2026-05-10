@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\JobPublicationStatus;
+use App\Enums\JobStatus;
 use App\Enums\UserType;
+use App\Models\ArtisanAvailability;
 use App\Models\ArtisanEarning;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
@@ -16,6 +19,7 @@ use App\Models\ServicePackage;
 use App\Models\State;
 use App\Models\User;
 use App\Models\UserLocation;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Laravel\Sanctum\Sanctum;
@@ -158,6 +162,13 @@ class JobBookingFlowTest extends TestCase
         $this->assertEqualsWithDelta($fee, (float) $earning->platform_fee, 0.01);
         $this->assertEqualsWithDelta($net, (float) $earning->net_amount, 0.01);
         $this->assertSame('pending', $earning->status);
+
+        $artisanProfile = ArtisanProfile::query()->where('user_id', $artisan->id)->firstOrFail();
+        $this->assertSame(1, (int) $artisanProfile->total_jobs);
+
+        $me = $this->getJson('/api/v1/auth/me')->assertOk();
+        $me->assertJsonPath('data.customer_booking_kyc_job_threshold', 1);
+        $this->assertSame(1, (int) $me->json('data.customer_completed_jobs_count'));
 
         // Review step omitted here: job_reviews schema must match JobController (e.g. service_id).
         // Earning is asserted above after confirm-complete.
@@ -337,6 +348,9 @@ class JobBookingFlowTest extends TestCase
 
         $job = Job::query()->where('uuid', $uuid)->firstOrFail();
         $this->assertSame(1, ArtisanEarning::query()->where('job_id', $job->id)->count());
+
+        $artisanProfile = ArtisanProfile::query()->where('user_id', $artisan->id)->firstOrFail();
+        $this->assertSame(1, (int) $artisanProfile->total_jobs);
         $earning = ArtisanEarning::query()->where('job_id', $job->id)->first();
         $this->assertEqualsWithDelta(10000.0, (float) $earning->gross_amount, 0.01);
         $pct = (float) config('marketplace.platform_fee_percent', 10);
@@ -344,5 +358,181 @@ class JobBookingFlowTest extends TestCase
         $net = round(10000.0 - $fee, 2);
         $this->assertEqualsWithDelta($fee, (float) $earning->platform_fee, 0.01);
         $this->assertEqualsWithDelta($net, (float) $earning->net_amount, 0.01);
+
+        Sanctum::actingAs($customer);
+        $this->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('data.customer_completed_jobs_count', 1)
+            ->assertJsonPath('data.customer_booking_kyc_job_threshold', 1);
+    }
+
+    public function test_customer_cannot_create_draft_after_completed_job_threshold_without_verified_nin(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+
+        $customer = User::factory()->create([
+            'user_type' => UserType::User,
+            'first_name' => 'Gate',
+            'last_name' => 'Test',
+        ]);
+
+        $customer->kyc()->create([
+            'nin_verified' => false,
+            'nin_status' => 'pending',
+            'kyc_status' => 'not_started',
+        ]);
+
+        UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '10 Gate Street',
+            'is_default' => true,
+        ]);
+
+        foreach ([1, 2] as $n) {
+            Job::query()->create([
+                'customer_id' => $customer->id,
+                'service_category_id' => $x['cat']->id,
+                'service_id' => $x['service']->id,
+                'country_id' => $x['country']->id,
+                'state_id' => $x['state']->id,
+                'lga_id' => $x['lga']->id,
+                'street_address' => "{$n} Past Street",
+                'publication_status' => JobPublicationStatus::Published,
+                'status' => JobStatus::Completed,
+                'title' => "Past job {$n}",
+                'completed_at' => now()->subDays($n),
+            ]);
+        }
+
+        Sanctum::actingAs($customer);
+
+        $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['booking']);
+    }
+
+    public function test_customer_cannot_publish_draft_after_threshold_crossed_without_verified_nin(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+
+        $customer = User::factory()->create([
+            'user_type' => UserType::User,
+            'first_name' => 'Pub',
+            'last_name' => 'Gate',
+        ]);
+
+        $customer->kyc()->create([
+            'nin_verified' => false,
+            'nin_status' => 'pending',
+            'kyc_status' => 'not_started',
+        ]);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '20 Pub Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+
+        foreach ([1, 2] as $n) {
+            Job::query()->create([
+                'customer_id' => $customer->id,
+                'service_category_id' => $x['cat']->id,
+                'service_id' => $x['service']->id,
+                'country_id' => $x['country']->id,
+                'state_id' => $x['state']->id,
+                'lga_id' => $x['lga']->id,
+                'street_address' => "{$n} History Street",
+                'publication_status' => JobPublicationStatus::Published,
+                'status' => JobStatus::Completed,
+                'title' => "History {$n}",
+                'completed_at' => now()->subDays($n + 1),
+            ]);
+        }
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => 'The guest bathroom toilet is leaking from the base and needs repair detail here.',
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-10',
+            'scheduled_time' => '09:30',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['booking']);
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['booking']);
+    }
+
+    public function test_publish_excludes_artisan_who_marked_scheduled_weekday_off(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+        $profile = ArtisanProfile::query()->where('user_id', $artisan->id)->firstOrFail();
+
+        $scheduledDate = '2026-05-01';
+        $offDow = Carbon::parse($scheduledDate)->dayOfWeek;
+
+        foreach (range(0, 6) as $dow) {
+            ArtisanAvailability::query()->create([
+                'artisan_profile_id' => $profile->id,
+                'day_of_week' => $dow,
+                'start_time' => '09:00:00',
+                'end_time' => '17:00:00',
+                'is_available' => $dow !== $offDow,
+            ]);
+        }
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '99 Weekoff Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => 'The guest bathroom toilet is leaking from the base and needs repair.',
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => $scheduledDate,
+            'scheduled_time' => '09:30',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['dispatch']);
     }
 }

@@ -2,10 +2,11 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** @mixin \App\Models\Service */
+/** @mixin Service */
 class ServiceResource extends JsonResource
 {
     /**
@@ -30,6 +31,7 @@ class ServiceResource extends JsonResource
             'price' => $this->price !== null ? (string) $this->price : null,
             'sort_order' => $this->sort_order,
             'avg_hours' => $this->avg_hours !== null ? (string) $this->avg_hours : null,
+            'available_artisans_count' => (int) ($this->available_artisans_count ?? 0),
             'packages' => ServicePackageResource::collection($packages)->resolve($request),
             'tools' => $this->whenLoaded('tools', function () {
                 return $this->tools

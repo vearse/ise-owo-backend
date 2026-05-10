@@ -53,7 +53,7 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Knife Set', 'required' => true],
             ['tool' => 'Food Containers', 'required' => false, 'recommended' => true],
         ];
-        $this->serviceToolMap['small-chops-snacks'] = [
+        $this->serviceToolMap['small-chops-finger-foods'] = [
             ['tool' => 'Deep Fryer', 'required' => false, 'recommended' => true],
             ['tool' => 'Mixing Bowls', 'required' => true],
             ['tool' => 'Baking Sheets', 'required' => false, 'recommended' => true],
@@ -86,7 +86,8 @@ class ServiceToolSeeder extends Seeder
         $this->serviceToolMap['babysitting'] = [];
         $this->serviceToolMap['nanny-service'] = [];
         $this->serviceToolMap['elderly-care'] = [];
-        $this->serviceToolMap['home-assistance'] = [];
+        $this->serviceToolMap['home-assistance-casual'] = [];
+        $this->serviceToolMap['home-assistance-caregiving'] = [];
 
         // ==================== PLUMBING ====================
         $plumbingTools = [
@@ -144,10 +145,6 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Screwdriver Set', 'required' => true],
             ['tool' => 'Multimeter', 'required' => false, 'recommended' => true],
             ['tool' => 'Gas Manifold Gauge', 'required' => true],
-        ];
-        $this->serviceToolMap['refrigerator-repair'] = [
-            ['tool' => 'Multimeter', 'required' => true],
-            ['tool' => 'Screwdriver Set', 'required' => true],
         ];
         $this->serviceToolMap['washing-machine-repair'] = [
             ['tool' => 'Multimeter', 'required' => true],
@@ -322,7 +319,7 @@ class ServiceToolSeeder extends Seeder
         $this->serviceToolMap['errand-driver'] = [
             ['tool' => 'Bicycle', 'required' => true],
         ];
-        $this->serviceToolMap['airport-pickupdrop-off'] = [
+        $this->serviceToolMap['airport-pickup-dropoff'] = [
             // ['tool' => 'Car', 'required' => true],
         ];
 
@@ -343,7 +340,7 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Car Jack', 'required' => true],
             ['tool' => 'Tyre Iron', 'required' => true],
         ];
-        $this->serviceToolMap['vulcanizer-tyre-repairinflation'] = [
+        $this->serviceToolMap['vulcanizer-tyre-repair-inflation'] = [
             ['tool' => 'Tyre Repair Kit', 'required' => true],
             ['tool' => 'Pressure Gauge', 'required' => true],
         ];
@@ -398,7 +395,7 @@ class ServiceToolSeeder extends Seeder
         ];
         $this->serviceToolMap['quick-clothes-fixing'] = $tailoringTools;
         $this->serviceToolMap['general-tailoring'] = $tailoringTools;
-        $this->serviceToolMap['native-wear-ankara-others'] = $tailoringTools;
+        $this->serviceToolMap['native-wear-ankara'] = $tailoringTools;
         $this->serviceToolMap['african-wear-agbada-kaftan'] = $tailoringTools;
         $this->serviceToolMap['bridal-wear'] = $tailoringTools;
         $this->serviceToolMap['uniform-sewing'] = $tailoringTools;
@@ -431,10 +428,6 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Mixer', 'required' => true],
             ['tool' => 'Cake Pans', 'required' => true],
         ];
-        $this->serviceToolMap['small-chops-catering'] = [
-            ['tool' => 'Deep Fryer', 'required' => true],
-            ['tool' => 'Food Containers', 'required' => true],
-        ];
 
         // ==================== PHOTOGRAPHY & VIDEO ====================
         $photoTools = [
@@ -458,37 +451,52 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Computer', 'required' => true],
         ];
 
-        //  Framing 
-        $this->serviceToolMap['printing-framing'] = [
-            // Printing
+        // ==================== PRINTING SERVICES (All share same printing tools) ====================
+
+        $printingTools = [
             ['tool' => 'Digital Printer', 'required' => true],
+            ['tool' => 'Guillotine / Paper Cutter', 'required' => true],
             ['tool' => 'Laminating Machine', 'required' => false, 'recommended' => true],
             ['tool' => 'Screen Printing Press', 'required' => false, 'recommended' => true],
             ['tool' => 'Heat Press', 'required' => false, 'recommended' => true],
-            ['tool' => 'Guillotine / Paper Cutter', 'required' => true],
             ['tool' => 'Vinyl Cutter', 'required' => false, 'recommended' => true],
-            // Framing
+        ];
+
+        $this->serviceToolMap['digital-document-printing'] = $printingTools;
+        $this->serviceToolMap['large-format-printing'] = $printingTools;
+        $this->serviceToolMap['screen-printing'] = $printingTools;
+        $this->serviceToolMap['photocopy-lamination-id-card'] = $printingTools;
+        $this->serviceToolMap['binding-finishing'] = $printingTools;
+
+        // ==================== FRAMING SERVICES (All share same framing tools) ====================
+
+        $framingTools = [
             ['tool' => 'Mitre Saw', 'required' => true],
             ['tool' => 'Hammer', 'required' => true],
             ['tool' => 'Measuring Tape', 'required' => true],
             ['tool' => 'Staple Gun', 'required' => true],
-            ['tool' => 'Glass Cutter', 'required' => false, 'recommended' => true],
             ['tool' => 'Clamps', 'required' => true],
-            ['tool' => 'Wood Varnish/Paint', 'required' => false, 'recommended' => true],
             ['tool' => 'Spirit Level', 'required' => true],
+            ['tool' => 'Glass Cutter', 'required' => false, 'recommended' => true],
+            ['tool' => 'Wood Varnish/Paint', 'required' => false, 'recommended' => true],
         ];
 
+        $this->serviceToolMap['picture-canvas-photo-framing'] = $framingTools;
+        $this->serviceToolMap['certificate-document-framing'] = $framingTools;
+        $this->serviceToolMap['event-signage-framing'] = $framingTools;
+        $this->serviceToolMap['frame-repair-glass-replacement'] = $framingTools;
+
         // Link to specific printing services
-        $this->serviceToolMap['digital-document-printing-a4a3'] = [
+        $this->serviceToolMap['digital-document-printing'] = [
             ['tool' => 'Digital Printer', 'required' => true],
             ['tool' => 'Guillotine / Paper Cutter', 'required' => true],
         ];
 
-        $this->serviceToolMap['large-format-printing-banners-posters'] = [
+        $this->serviceToolMap['large-format-printing'] = [
             ['tool' => 'Large Format Printer', 'required' => true],
         ];
 
-        $this->serviceToolMap['screen-printing-tshirts-branded-wear'] = [
+        $this->serviceToolMap['screen-printing'] = [
             ['tool' => 'Screen Printing Press', 'required' => true],
             ['tool' => 'Heat Press', 'required' => true],
         ];
@@ -522,7 +530,7 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Spirit Level', 'required' => true],
             ['tool' => 'Screwdriver Set', 'required' => true],
         ];
-        $this->serviceToolMap['software-operating-system-installation'] = [
+        $this->serviceToolMap['software-os-installation'] = [
             ['tool' => 'USB Drive', 'required' => true],
         ];
         $this->serviceToolMap['phone-flashing-data-recovery'] = [
@@ -535,7 +543,7 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Ladder', 'required' => true],
             ['tool' => 'Network Cable Tester', 'required' => false, 'recommended' => true],
         ];
-        $this->serviceToolMap['satellitedstv-installation'] = [
+        $this->serviceToolMap['satellite-dstv-installation'] = [
             ['tool' => 'Power Drill', 'required' => true],
             ['tool' => 'Spirit Level', 'required' => true],
             ['tool' => 'Screwdriver Set', 'required' => true],
@@ -561,19 +569,100 @@ class ServiceToolSeeder extends Seeder
 
         // ==================== CASUAL SUPPORT ====================
         $this->serviceToolMap['market-errands'] = [];
-        $this->serviceToolMap['security-guard-eventcompound'] = [];
+        $this->serviceToolMap['security-guard'] = [];
         $this->serviceToolMap['errand-services'] = [
             ['tool' => 'Bicycle', 'required' => true],
         ];
-        $this->serviceToolMap['home-assistance'] = [];
+
+        // ==================== NEW/ADDED SERVICES ====================
+
+        // Catering, Cooking & Baking (combined category)
+        $this->serviceToolMap['nigerian-soups-swallows'] = [
+            ['tool' => 'Cooking Utensils', 'required' => true],
+            ['tool' => 'Pots & Pans', 'required' => true],
+            ['tool' => 'Knife Set', 'required' => true],
+            ['tool' => 'Blender', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['shawarma-party-pack'] = [
+            ['tool' => 'Shawarma Grill/Griddle', 'required' => true],
+            ['tool' => 'Sharp Knife', 'required' => true],
+            ['tool' => 'Tongs', 'required' => true],
+            ['tool' => 'Parchment Paper', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['bread-pastry-baking'] = [
+            ['tool' => 'Oven', 'required' => true],
+            ['tool' => 'Mixing Bowls', 'required' => true],
+            ['tool' => 'Baking Sheets', 'required' => true],
+            ['tool' => 'Dough Scraper', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['small-chops-finger-foods'] = [
+            ['tool' => 'Deep Fryer', 'required' => true],
+            ['tool' => 'Mixing Bowls', 'required' => true],
+            ['tool' => 'Food Containers', 'required' => true],
+            ['tool' => 'Oil Thermometer', 'required' => false, 'recommended' => true],
+        ];
+
+        // Home & Kitchen Appliances
+        $this->serviceToolMap['fridge-freezer-repair'] = [
+            ['tool' => 'Multimeter', 'required' => true],
+            ['tool' => 'Screwdriver Set', 'required' => true],
+            ['tool' => 'Refrigerant Gauge', 'required' => true],
+            ['tool' => 'Leak Detector', 'required' => false, 'recommended' => true],
+        ];
+
+        // Electrical
+        $this->serviceToolMap['generator-repair-overhaul'] = [
+            ['tool' => 'Multimeter', 'required' => true],
+            ['tool' => 'Screwdriver Set', 'required' => true],
+            ['tool' => 'Spanner Set', 'required' => true],
+            ['tool' => 'Compression Tester', 'required' => false, 'recommended' => true],
+            ['tool' => 'Spark Plug Wrench', 'required' => true],
+        ];
+
+        // Plumbing
+        $this->serviceToolMap['water-pump-booster-installation'] = [
+            ['tool' => 'Pipe Wrench', 'required' => true],
+            ['tool' => 'Adjustable Wrench', 'required' => true],
+            ['tool' => 'Teflon Tape', 'required' => true],
+            ['tool' => 'Pipe Cutter', 'required' => false, 'recommended' => true],
+        ];
+
+        // Painting & Finishing
+        $this->serviceToolMap['carpet-rug-fitting'] = [
+            ['tool' => 'Carpet Knife', 'required' => true],
+            ['tool' => 'Measuring Tape', 'required' => true],
+            ['tool' => 'Carpet Stretcher', 'required' => true],
+            ['tool' => 'Knee Kicker', 'required' => false, 'recommended' => true],
+            ['tool' => 'Seam Roller', 'required' => false, 'recommended' => true],
+        ];
+
+        // Beauty & Grooming
+        $this->serviceToolMap['nail-extensions-fixing'] = [
+            ['tool' => 'Nail File', 'required' => true],
+            ['tool' => 'UV/LED Lamp', 'required' => true],
+            ['tool' => 'Acrylic Brush', 'required' => true],
+            ['tool' => 'Nail Drill', 'required' => false, 'recommended' => true],
+        ];
+
+        // Carpentry & Furniture
+        $this->serviceToolMap['sofa-upholstery-repair'] = [
+            ['tool' => 'Staple Gun', 'required' => true],
+            ['tool' => 'Upholstery Needles', 'required' => true],
+            ['tool' => 'Webbing Stretcher', 'required' => true],
+            ['tool' => 'Foam Cutter', 'required' => false, 'recommended' => true],
+        ];
     }
 
     private function seedRelations(): void
     {
         foreach ($this->serviceToolMap as $serviceSlug => $tools) {
             $service = Service::where('slug', $serviceSlug)->first();
-            if (!$service) {
+            if (! $service) {
                 $this->command?->warn("Service slug '{$serviceSlug}' not found.");
+
                 continue;
             }
 
@@ -581,8 +670,9 @@ class ServiceToolSeeder extends Seeder
             foreach ($tools as $toolData) {
                 $toolSlug = Str::slug($toolData['tool']);
                 $tool = Tool::where('slug', $toolSlug)->first();
-                if (!$tool) {
+                if (! $tool) {
                     $this->command?->warn("Tool '{$toolData['tool']}' (slug: {$toolSlug}) not found.");
+
                     continue;
                 }
 

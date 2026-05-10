@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\Enums\ArtisanProfileStatus;
+use App\Enums\JobDispatchEventSource;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
 use App\Enums\UserType;
-use App\Enums\JobDispatchEventSource;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
@@ -60,7 +60,7 @@ final class JobManualDispatchService
     public function candidatesForJob(Job $job): Collection
     {
         $profiles = $this->pool->eligibleProfiles($job)
-            ->loadMissing(['user:id,name,avatar'])
+            ->loadMissing(['user:id,name,avatar', 'availability'])
             ->take(80);
 
         $scoredByProfile = $this->scorer->score($job, $profiles->values())->keyBy('profile_id');

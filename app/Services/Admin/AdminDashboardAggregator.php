@@ -11,7 +11,9 @@ use App\Enums\UserType;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
+use App\Models\JobSosAlert;
 use App\Models\User;
+use App\Models\UserLocation;
 use App\Support\ApiUserFormatter;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -63,6 +65,12 @@ final class AdminDashboardAggregator
             $metrics['total_users'] = User::query()
                 ->where('user_type', UserType::User)
                 ->count();
+
+            $recentCutoff = Carbon::now()->subMonths(2);
+            $metrics['active_users_last_two_months'] = User::query()
+                ->whereNotNull('last_seen_at')
+                ->where('last_seen_at', '>=', $recentCutoff)
+                ->count();
         }
 
         if ($admin->can('artisans.view')) {
@@ -91,6 +99,8 @@ final class AdminDashboardAggregator
 
             $today = Carbon::today();
             $metrics['jobs_today'] = Job::query()->operational()->whereDate('created_at', $today)->count();
+
+            $metrics['open_sos_alerts'] = JobSosAlert::query()->whereNull('ended_at')->count();
         }
 
         if ($admin->can('payments.view')) {
@@ -197,9 +207,30 @@ final class AdminDashboardAggregator
      */
     private function actionQueue(Admin $admin): array
     {
-        $queue = ['pending_jobs' => null, 'unassigned_jobs' => null, 'pending_verifications' => null];
+        $queue = ['pending_jobs' => null, 'unassigned_jobs' => null, 'pending_verifications' => null, 'open_sos_alerts' => null];
 
         if ($admin->can('jobs.view')) {
+            $openSosBase = JobSosAlert::query()->whereNull('ended_at');
+            $openSosAlerts = (clone $openSosBase)
+                ->with(['job:id,uuid,title,customer_id', 'job.customer:id,name'])
+                ->orderByDesc('started_at')
+                ->limit(self::QUEUE_PREVIEW_LIMIT)
+                ->get();
+
+            $queue['open_sos_alerts'] = [
+                'count' => (clone $openSosBase)->count(),
+                'items' => $openSosAlerts->map(function (JobSosAlert $a): array {
+                    return [
+                        'uuid' => $a->uuid,
+                        'started_at' => $a->started_at?->toIso8601String(),
+                        'job_id' => $a->job_id,
+                        'job_uuid' => $a->job?->uuid ?? '',
+                        'job_title' => $a->job?->title,
+                        'customer_name' => $a->job?->customer?->name ?? '—',
+                    ];
+                })->values()->all(),
+            ];
+
             $pendingQuery = Job::query()
                 ->operational()
                 ->whereIn('status', [JobStatus::Pending, JobStatus::Dispatching])
@@ -250,7 +281,7 @@ final class AdminDashboardAggregator
     }
 
     /**
-     * @param Builder<Job> $q
+     * @param  Builder<Job>  $q
      * @return list<array<string, mixed>>
      */
     private function mapJobsPreview(Builder $q): array
@@ -275,7 +306,7 @@ final class AdminDashboardAggregator
 
     private function userLocationLabel(User $u): ?string
     {
-        /** @var \App\Models\UserLocation|null $loc */
+        /** @var UserLocation|null $loc */
         $loc = $u->relationLoaded('locations')
             ? $u->locations->first()
             : $u->locations()->where('is_default', true)->with(['state', 'lga'])->first();
@@ -305,6 +336,7 @@ final class AdminDashboardAggregator
     private function quickActions(Admin $admin): array
     {
         $definitions = [
+            ['label' => 'SOS alerts', 'href' => '/admin/sos', 'permission' => 'jobs.view'],
             ['label' => 'Users', 'href' => '/admin/users', 'permission' => 'users.view'],
             ['label' => 'Artisans', 'href' => '/admin/artisans', 'permission' => 'artisans.view'],
             ['label' => 'Dispatch', 'href' => '/admin/dispatch', 'permission' => 'jobs.dispatch'],

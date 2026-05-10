@@ -116,6 +116,7 @@ final class VerificationService
     {
         $profile->profile_status = ArtisanProfileStatus::Approved;
         $profile->approved_at = now();
+        $profile->approved_by = $this->approverUserId($admin);
         $profile->rejection_reason = null;
         $profile->verification_reviewed_at = now();
         $profile->verification_last_action = ArtisanVerificationDecisionAction::Approve->value;
@@ -126,6 +127,15 @@ final class VerificationService
         activity()
             ->causedBy($admin)
             ->performedOn($profile)
+            ->withProperties([
+                'event' => 'artisan.approved',
+                'artisan_profile_id' => $profile->id,
+                'artisan_user_id' => $profile->user_id,
+                'approved_at' => $profile->approved_at?->toIso8601String(),
+                'reviewer' => $admin instanceof Admin
+                    ? ['type' => 'admin', 'id' => $admin->id, 'email' => $admin->email]
+                    : ['type' => 'user', 'id' => $admin->id],
+            ])
             ->log('artisan.approved');
     }
 
@@ -138,6 +148,7 @@ final class VerificationService
         $profile->profile_status = ArtisanProfileStatus::Rejected;
         $profile->rejection_reason = $reason;
         $profile->approved_at = null;
+        $profile->approved_by = null;
         $profile->verification_submitted_at = null;
         $profile->verification_reviewed_at = now();
         $profile->verification_last_action = ArtisanVerificationDecisionAction::Reject->value;
@@ -161,6 +172,7 @@ final class VerificationService
         $profile->profile_status = ArtisanProfileStatus::Draft;
         $profile->rejection_reason = $instructions;
         $profile->approved_at = null;
+        $profile->approved_by = null;
         $profile->verification_submitted_at = null;
         $profile->verification_reviewed_at = now();
         $profile->verification_last_action = ArtisanVerificationDecisionAction::RequestChanges->value;
@@ -210,5 +222,27 @@ final class VerificationService
                 ])
                 ->log('artisan.nin_override');
         });
+    }
+
+    /**
+     * {@see ArtisanProfile::$approved_by} references {@see User}; panel admins live on {@see Admin}.
+     * When the actor is an Admin, resolve a {@see User} row by matching email so the FK stays valid.
+     */
+    private function approverUserId(Admin|User $admin): ?int
+    {
+        if ($admin instanceof User) {
+            return $admin->id;
+        }
+
+        $email = strtolower(trim($admin->email));
+
+        if ($email === '') {
+            return null;
+        }
+
+        /** @var int|string|null $id */
+        $id = User::query()->whereRaw('LOWER(email) = ?', [$email])->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 }

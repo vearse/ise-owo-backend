@@ -2,14 +2,16 @@
 
 namespace App\Services\Jobs;
 
+use App\Enums\CancellationParty;
+use App\Enums\CancellationReasonCode;
 use App\Enums\JobAssignmentMode;
 use App\Enums\JobDispatchStatus;
 use App\Enums\JobEventName;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
-use App\Enums\CancellationParty;
-use App\Enums\CancellationReasonCode;
 use App\Enums\UserType;
+use App\Models\AppSetting;
+use App\Models\ArtisanProfile;
 use App\Models\Job;
 use App\Models\JobCancellation;
 use App\Models\JobDispatch;
@@ -39,8 +41,53 @@ class JobBookingService
         private MarketplaceCoverageService $marketplaceCoverage,
     ) {}
 
+    /**
+     * After a customer completes {@see AppSetting::KEY_CUSTOMER_BOOKING_KYC_JOB_THRESHOLD} jobs they must have
+     * NIN verified, a non-empty name, and at least one saved address before starting or publishing another booking.
+     */
+    private function assertCustomerBookingKycSatisfied(User $customer): void
+    {
+        if ($customer->user_type !== UserType::User) {
+            return;
+        }
+
+        $threshold = AppSetting::getInt(AppSetting::KEY_CUSTOMER_BOOKING_KYC_JOB_THRESHOLD, 1);
+
+        $completed = Job::query()
+            ->where('customer_id', $customer->id)
+            ->where('status', JobStatus::Completed)
+            ->count();
+
+        if ($completed < $threshold) {
+            return;
+        }
+
+        $customer->loadMissing('kyc');
+
+        $kyc = $customer->kyc;
+        $ninOk = $kyc && $kyc->nin_verified;
+
+        $first = trim((string) $customer->first_name);
+        $last = trim((string) $customer->last_name);
+        $nameOk = $first !== '' && $last !== '';
+
+        $hasLocation = UserLocation::query()
+            ->where('user_id', $customer->id)
+            ->exists();
+
+        if ($ninOk && $nameOk && $hasLocation) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'booking' => 'Identity verification and a saved address are required before you can create or publish another booking. Complete verification in your profile, then try again.',
+        ]);
+    }
+
     public function createDraft(User $customer, array $data): Job
     {
+        $this->assertCustomerBookingKycSatisfied($customer);
+
         $job = Job::query()->create(array_merge($this->normalizeDraftPayload($data), [
             'customer_id' => $customer->id,
             'publication_status' => JobPublicationStatus::Draft,
@@ -61,6 +108,7 @@ class JobBookingService
     public function updateDraft(Job $job, User $customer, array $data): Job
     {
         $this->assertCustomer($job, $customer);
+        $this->assertCustomerBookingKycSatisfied($customer);
         if (! $job->isDraft()) {
             throw ValidationException::withMessages(['job' => 'Only draft bookings can be updated this way.']);
         }
@@ -83,6 +131,7 @@ class JobBookingService
     public function publish(Job $job, User $customer, array $context = []): Job
     {
         $this->assertCustomer($job, $customer);
+        $this->assertCustomerBookingKycSatisfied($customer);
 
         if (! $job->isDraft()) {
             throw ValidationException::withMessages(['job' => 'Job is already published.']);
@@ -93,9 +142,9 @@ class JobBookingService
         }
 
         $service = Service::query()->with('category')
-                        ->where('id', $job->service_id)
-                        ->where('is_active', true)
-                        ->firstOrFail();
+            ->where('id', $job->service_id)
+            ->where('is_active', true)
+            ->firstOrFail();
 
         if ((int) $service->service_category_id !== (int) $job->service_category_id) {
             $job->service_category_id = $service->service_category_id;
@@ -171,7 +220,7 @@ class JobBookingService
                 if (! $profile) {
                     throw ValidationException::withMessages(['target_artisan_id' => 'Artisan is not available for this service.']);
                 }
-                
+
                 $slice = collect([$profile]);
             } else {
                 $slice = $profiles->take($cap);
@@ -399,6 +448,7 @@ class JobBookingService
 
             $out = $job->fresh();
             $this->artisanEarnings->recordForCompletedJob($out);
+            $this->incrementArtisanTotalJobsForCompletedJob($out);
 
             return $out;
         });
@@ -407,6 +457,7 @@ class JobBookingService
 
         return $fresh;
     }
+
     public function markCompleted(Job $job, User $artisan): Job
     {
         if ((int) $job->artisan_id !== (int) $artisan->id) {
@@ -427,6 +478,7 @@ class JobBookingService
 
             $out = $job->fresh();
             $this->artisanEarnings->recordForCompletedJob($out);
+            $this->incrementArtisanTotalJobsForCompletedJob($out);
 
             return $out;
         });
@@ -434,6 +486,25 @@ class JobBookingService
         $this->jobNotifications->notifyCustomerJobCompletedByArtisan($fresh);
 
         return $fresh;
+    }
+
+    /**
+     * Bump the assigned artisan's completed-job tally once per completion (inside the same DB transaction).
+     */
+    private function incrementArtisanTotalJobsForCompletedJob(Job $job): void
+    {
+        if ($job->artisan_id === null) {
+            return;
+        }
+
+        $profile = ArtisanProfile::query()
+            ->where('user_id', $job->artisan_id)
+            ->lockForUpdate()
+            ->first();
+
+        if ($profile) {
+            $profile->increment('total_jobs');
+        }
     }
 
     public function reschedule(Job $job, User $customer, string $scheduledDate, string $scheduledTime): Job
@@ -513,7 +584,7 @@ class JobBookingService
     private function syncScheduledTimestamp(Job $job): void
     {
         if ($job->scheduled_date && $job->scheduled_time) {
-            $d = $job->scheduled_date instanceof Carbon                ? $job->scheduled_date->format('Y-m-d')
+            $d = $job->scheduled_date instanceof Carbon ? $job->scheduled_date->format('Y-m-d')
                 : (string) $job->scheduled_date;
             $job->scheduled_at = Carbon::parse($d.' '.$job->scheduled_time);
         }

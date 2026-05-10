@@ -7,6 +7,7 @@ namespace App\Services\Admin;
 use App\Enums\JobStatus;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -65,12 +66,26 @@ final class ArtisanDispatchScorer
         if (! $profile->is_available) {
             return 0.0;
         }
-        // Simple: available artisans get baseline; overlap with scheduled job time is optional future work.
-        if ($job->scheduled_at instanceof \Carbon\CarbonInterface) {
+        if ($job->scheduled_at instanceof CarbonInterface) {
+            if ($this->isMarkedUnavailableThatWeekday($profile, $job->scheduled_at->dayOfWeek)) {
+                return 0.0;
+            }
+
             return 18.0;
         }
 
         return 20.0;
+    }
+
+    /** Artisan saved that weekday as unavailable in weekly schedule. */
+    private function isMarkedUnavailableThatWeekday(ArtisanProfile $profile, int $dayOfWeek): bool
+    {
+        $rows = $profile->relationLoaded('availability')
+            ? $profile->availability
+            : $profile->availability()->get();
+        $row = $rows->firstWhere('day_of_week', $dayOfWeek);
+
+        return $row !== null && ! $row->is_available;
     }
 
     private function ratingPoints(ArtisanProfile $profile): float
@@ -115,7 +130,7 @@ final class ArtisanDispatchScorer
             JobStatus::InProgress->value,
         ];
 
-        /** @var \Illuminate\Support\Collection<int, \stdClass> $rows */
+        /** @var Collection<int, \stdClass> $rows */
         $rows = Job::query()
             ->selectRaw('artisan_id as uid, count(*) as c')
             ->whereIn('artisan_id', $userIds)

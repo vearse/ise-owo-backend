@@ -144,4 +144,32 @@ class JobPolicy
         return (int) $job->customer_id === (int) $user->id
             && $job->status === JobStatus::InProgress;
     }
+
+    public function raiseSos(User $user, Job $job): bool
+    {
+        if (! $job->isPublished()) {
+            return false;
+        }
+
+        $uid = (int) $user->id;
+        $participant = false;
+        if ((int) $job->customer_id === $uid) {
+            $participant = true;
+        } elseif ($job->artisan_id && (int) $job->artisan_id === $uid) {
+            $participant = true;
+        }
+
+        if (! $participant) {
+            return false;
+        }
+
+        $status = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+
+        return in_array($status, [
+            JobStatus::Accepted,
+            JobStatus::OnTheWay,
+            JobStatus::ArtisanArrived,
+            JobStatus::InProgress,
+        ], true);
+    }
 }

@@ -37,11 +37,23 @@ function xsrfCookie(): string {
     }
 }
 
-export default function DispatchIndex({ unassignedPaginator }: { unassignedPaginator: LaravelPaginator<JobPreview> }) {
-    const [selectedId, setSelectedId] = useState<number | null>(unassignedPaginator.data[0]?.id ?? null);
+export default function DispatchIndex({
+    unassignedPaginator,
+    initialJobId,
+}: {
+    unassignedPaginator: LaravelPaginator<JobPreview>;
+    initialJobId?: number | null;
+}) {
+    const [selectedId, setSelectedId] = useState<number | null>(initialJobId ?? unassignedPaginator.data[0]?.id ?? null);
     const [candidates, setCandidates] = useState<Candidate[]>([]);
     const [loadingCand, setLoadingCand] = useState(false);
     const [busy, setBusy] = useState(false);
+
+    useEffect(() => {
+        if (typeof initialJobId === 'number' && initialJobId > 0) {
+            setSelectedId(initialJobId);
+        }
+    }, [initialJobId]);
 
     const loadCandidates = useCallback(async (jobId: number) => {
         setLoadingCand(true);
@@ -66,9 +78,17 @@ export default function DispatchIndex({ unassignedPaginator }: { unassignedPagin
 
     useEffect(() => {
         const firstId = unassignedPaginator.data[0]?.id ?? null;
-        setSelectedId((sid) =>
-            sid !== null && unassignedPaginator.data.some((j) => j.id === sid) ? sid : firstId,
-        );
+        setSelectedId((sid) => {
+            if (sid !== null && unassignedPaginator.data.some((j) => j.id === sid)) {
+                return sid;
+            }
+            /** Keep deeplink/preselected job id even if it is not on the current results page. */
+            if (sid !== null) {
+                return sid;
+            }
+
+            return firstId;
+        });
     }, [unassignedPaginator]);
 
     useEffect(() => {

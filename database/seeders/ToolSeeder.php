@@ -163,7 +163,7 @@ class ToolSeeder extends Seeder
         ['name' => 'Toolbox', 'icon' => 'MaterialIcons/inventory', 'category' => 'General'],
 
         // ==================== NEW TOOLS (MISSING FROM ERRORS) ====================
-        
+
         // Kitchen & Cooking
         ['name' => 'Washing Machine', 'icon' => 'MaterialIcons/local-laundry-service', 'category' => 'Appliances'],
         ['name' => 'Dish Soap', 'icon' => 'MaterialIcons/cleaning-services', 'category' => 'Kitchen'],
@@ -181,7 +181,7 @@ class ToolSeeder extends Seeder
         ['name' => 'Oven', 'icon' => 'MaterialIcons/kitchen', 'category' => 'Kitchen'],
         ['name' => 'Cake Pans', 'icon' => 'MaterialIcons/cake', 'category' => 'Kitchen'],
         ['name' => 'Food Warmers', 'icon' => 'MaterialIcons/outdoor-grill', 'category' => 'Catering'],
-        
+
         // Tutoring & Training
         ['name' => 'Whiteboard', 'icon' => 'MaterialIcons/edit', 'category' => 'Training'],
         ['name' => 'Markers', 'icon' => 'MaterialIcons/edit', 'category' => 'Training'],
@@ -190,43 +190,43 @@ class ToolSeeder extends Seeder
         ['name' => 'Computer', 'icon' => 'MaterialIcons/computer', 'category' => 'Tech'],
         ['name' => 'Yoga Mat', 'icon' => 'MaterialIcons/fitness-center', 'category' => 'Fitness'],
         ['name' => 'Resistance Bands', 'icon' => 'MaterialIcons/fitness-center', 'category' => 'Fitness'],
-        
+
         // HVAC / Appliances
         ['name' => 'Gas Manifold Gauge', 'icon' => 'MaterialIcons/speed', 'category' => 'HVAC'],
-        
+
         // Painting / POP
         ['name' => 'POP Trowel', 'icon' => 'MaterialIcons/handyman', 'category' => 'Painting'],
         ['name' => 'Utility Knife', 'icon' => 'MaterialIcons/cut', 'category' => 'General'],
         ['name' => 'Smoothing Tool', 'icon' => 'MaterialIcons/auto-awesome', 'category' => 'Painting'],
-        
+
         // Tiling
         ['name' => 'Tile Cutter', 'icon' => 'MaterialIcons/content-cut', 'category' => 'Tiling'],
         ['name' => 'Grout Float', 'icon' => 'MaterialIcons/handyman', 'category' => 'Tiling'],
-        
+
         // Masonry
         ['name' => 'Rubber Mallet', 'icon' => 'MaterialIcons/gavel', 'category' => 'Masonry'],
-        
+
         // Gardening
         ['name' => 'Hoe', 'icon' => 'MaterialIcons/agriculture', 'category' => 'Gardening'],
         ['name' => 'Pool Net', 'icon' => 'MaterialIcons/pool', 'category' => 'Pool'],
         ['name' => 'Pool Brush', 'icon' => 'MaterialIcons/brush', 'category' => 'Pool'],
         ['name' => 'Water Testing Kit', 'icon' => 'MaterialIcons/science', 'category' => 'Pool'],
         ['name' => 'Scoop', 'icon' => 'MaterialIcons/pan-tool', 'category' => 'General'],
-        
+
         // Driving (these might be misplaced; consider removing or adding proper tools)
         ['name' => 'Car', 'icon' => 'MaterialIcons/directions-car', 'category' => 'Driving'],
         ['name' => 'Bicycle', 'icon' => 'MaterialIcons/directions-bike', 'category' => 'Driving'],
-        
+
         // Automotive
         ['name' => 'Polisher', 'icon' => 'MaterialIcons/auto-awesome', 'category' => 'Automotive'],
         ['name' => 'Tyre Repair Kit', 'icon' => 'MaterialIcons/tire-repair', 'category' => 'Automotive'],
         ['name' => 'Oil Drain Pan', 'icon' => 'MaterialIcons/oil-barrel', 'category' => 'Automotive'],
-        
+
         // Beauty
         ['name' => 'Comb Set', 'icon' => 'MaterialIcons/content-cut', 'category' => 'Beauty'],
         ['name' => 'Hair Straightener', 'icon' => 'MaterialIcons/straighten', 'category' => 'Beauty'],
         ['name' => 'Eyelash Kit', 'icon' => 'MaterialIcons/visibility', 'category' => 'Beauty'],
-        
+
         // Events & DJ
         ['name' => 'DJ Controller', 'icon' => 'MaterialIcons/music-note', 'category' => 'Events'],
         ['name' => 'Speakers', 'icon' => 'MaterialIcons/speaker', 'category' => 'Events'],
@@ -235,7 +235,7 @@ class ToolSeeder extends Seeder
         ['name' => 'Microphone', 'icon' => 'MaterialIcons/mic', 'category' => 'Events'],
         ['name' => 'Fabric', 'icon' => 'MaterialIcons/checkroom', 'category' => 'Events'],
         ['name' => 'Lighting', 'icon' => 'MaterialIcons/wb-sunny', 'category' => 'Events'],
-    
+
         // Add these to your ToolSeeder
         ['name' => 'Digital Printer', 'icon' => 'MaterialIcons/print', 'category' => 'Printing'],
         ['name' => 'Large Format Printer', 'icon' => 'MaterialIcons/photo', 'category' => 'Printing'],
@@ -253,10 +253,55 @@ class ToolSeeder extends Seeder
         ['name' => 'Camera', 'icon' => 'MaterialIcons/photo-camera', 'category' => 'Photography'],
         ['name' => 'Backdrop', 'icon' => 'MaterialIcons/wallpaper', 'category' => 'Photography'],
         ['name' => 'Video Camera', 'icon' => 'MaterialIcons/videocam', 'category' => 'Videography'],
-        
+
         // Tech Accessories
         ['name' => 'USB Drive', 'icon' => 'MaterialIcons/usb', 'category' => 'Tech'],
         ['name' => 'USB Cable', 'icon' => 'MaterialIcons/usb', 'category' => 'Tech'],
+
+        // ==================== NEW TOOLS FOR RECENT SERVICES ====================
+
+        // Kitchen/Catering
+        ['name' => 'Shawarma Grill/Griddle', 'icon' => 'MaterialIcons/restaurant', 'category' => 'Kitchen'],
+        ['name' => 'Sharp Knife', 'icon' => 'MaterialIcons/cut', 'category' => 'Kitchen'],
+        ['name' => 'Tongs', 'icon' => 'MaterialIcons/pan-tool', 'category' => 'Kitchen'],
+        ['name' => 'Parchment Paper', 'icon' => 'MaterialIcons/description', 'category' => 'Kitchen'],
+        ['name' => 'Dough Scraper', 'icon' => 'MaterialIcons/pan-tool', 'category' => 'Kitchen'],
+        ['name' => 'Oil Thermometer', 'icon' => 'MaterialIcons/speed', 'category' => 'Kitchen'],
+
+        // HVAC/Appliance Repair
+        ['name' => 'Refrigerant Gauge', 'icon' => 'MaterialIcons/speed', 'category' => 'HVAC'],
+        ['name' => 'Leak Detector', 'icon' => 'MaterialIcons/science', 'category' => 'HVAC'],
+
+        // Generator Repair
+        ['name' => 'Compression Tester', 'icon' => 'MaterialIcons/speed', 'category' => 'Automotive'],
+        ['name' => 'Spark Plug Wrench', 'icon' => 'MaterialIcons/build', 'category' => 'Automotive'],
+
+        // Plumbing
+        ['name' => 'Water Pump Tools', 'icon' => 'MaterialIcons/plumbing', 'category' => 'Plumbing'],
+
+        // Carpet Fitting
+        ['name' => 'Carpet Knife', 'icon' => 'MaterialIcons/cut', 'category' => 'General'],
+        ['name' => 'Carpet Stretcher', 'icon' => 'MaterialIcons/handyman', 'category' => 'General'],
+        ['name' => 'Knee Kicker', 'icon' => 'MaterialIcons/handyman', 'category' => 'General'],
+        ['name' => 'Seam Roller', 'icon' => 'MaterialIcons/handyman', 'category' => 'General'],
+
+        // Nail Extensions
+        ['name' => 'Nail File', 'icon' => 'MaterialIcons/pan-tool', 'category' => 'Beauty'],
+        ['name' => 'UV/LED Lamp', 'icon' => 'MaterialIcons/lightbulb', 'category' => 'Beauty'],
+        ['name' => 'Acrylic Brush', 'icon' => 'MaterialIcons/brush', 'category' => 'Beauty'],
+        ['name' => 'Nail Drill', 'icon' => 'MaterialIcons/build', 'category' => 'Beauty'],
+
+        // Upholstery
+        ['name' => 'Upholstery Needles', 'icon' => 'MaterialIcons/fiber-pin', 'category' => 'Carpentry'],
+        ['name' => 'Webbing Stretcher', 'icon' => 'MaterialIcons/handyman', 'category' => 'Carpentry'],
+        ['name' => 'Foam Cutter', 'icon' => 'MaterialIcons/cut', 'category' => 'Carpentry'],
+
+        // Tech
+        ['name' => 'Design Software', 'icon' => 'MaterialIcons/design-services', 'category' => 'Tech'],
+
+        // Dispatch
+        ['name' => 'Motorcycle', 'icon' => 'MaterialIcons/two-wheeler', 'category' => 'Transport'],
+        ['name' => 'Helmet', 'icon' => 'MaterialIcons/safety-helmet', 'category' => 'Safety'],
     ];
 
     public function run(): void

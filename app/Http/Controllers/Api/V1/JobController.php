@@ -385,6 +385,7 @@ class JobController extends Controller
             'artisan_profile_id' => $profile->id,
             'artisan_service_id' => $artisanService?->id,
             'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
             'rating' => $data['rating'],
             'comment' => $data['comment'] ?? null,
         ]);
