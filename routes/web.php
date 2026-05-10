@@ -1,9 +1,10 @@
 <?php
 
+use App\Http\Controllers\MarketingHomeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('Welcome'));
+Route::get('/', MarketingHomeController::class);
 
 Route::get('/who-we-are', fn () => Inertia::render('WhoWeAre'));
 
