@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
 import StatsCard from '@/components/admin/StatsCard';
-import { useAdminCan } from '@/hooks/useAdminCan';
+import { useAdminCan, useAdminCanAny } from '@/hooks/useAdminCan';
 
 type Metrics = Partial<{
     total_users: number;
@@ -17,6 +17,7 @@ type Metrics = Partial<{
     revenue_month: number;
     pending_verification: number;
     open_sos_alerts: number;
+    unverified_addresses: number;
 }>;
 
 type RecentUser = {
@@ -92,6 +93,7 @@ const RELOAD_KEYS: (keyof Props)[] = ['metrics', 'recent', 'action_queue', 'gene
 export default function Dashboard({ metrics, recent, action_queue, quick_actions, generated_at }: Props) {
     const canVerify = useAdminCan('artisans.verify');
     const canJobs = useAdminCan('jobs.view');
+    const canSeeAddressVerification = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
 
     useEffect(() => {
         const id = window.setInterval(() => {
@@ -135,6 +137,16 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                         subtitle="Artisan profiles in review"
                         className={metrics.pending_verification > 0 ? 'ring-2 ring-amber-400/60' : undefined}
                     />
+                ) : null}
+                {canSeeAddressVerification && metrics.unverified_addresses != null ? (
+                    <Link href="/admin/verification/addresses" prefetch className="block">
+                        <StatsCard
+                            title="Unverified addresses"
+                            value={String(metrics.unverified_addresses)}
+                            subtitle="User locations with address not verified · open list"
+                            className={metrics.unverified_addresses > 0 ? 'ring-2 ring-sky-400/60' : undefined}
+                        />
+                    </Link>
                 ) : null}
                 {metrics.active_jobs != null ? (
                     <StatsCard title="Active jobs" value={String(metrics.active_jobs)} subtitle="Accepted → in progress" />
@@ -216,6 +228,19 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                 </div>
             ) : null}
 
+            {canSeeAddressVerification && metrics.unverified_addresses != null && metrics.unverified_addresses > 0 ? (
+                <div className="mb-8 rounded-xl border border-sky-200 bg-sky-50 p-6 text-sm text-sky-950">
+                    <span className="font-semibold">{metrics.unverified_addresses}</span> user location
+                    {metrics.unverified_addresses === 1 ? '' : 's'} with address not verified —
+                    <Link
+                        href="/admin/verification/addresses"
+                        className="ml-2 font-semibold text-brand underline underline-offset-2"
+                    >
+                        Address verification
+                    </Link>
+                </div>
+            ) : null}
+
             <div className="mb-10 grid gap-8 lg:grid-cols-2">
                 {action_queue.pending_jobs && canJobs ? (
                     <QueuePreview title={`Pending (${action_queue.pending_jobs.count})`} href="/admin/jobs?status=pending" rows={action_queue.pending_jobs.items} />
@@ -252,9 +277,13 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                                     <td className="whitespace-nowrap px-4 py-2 text-xs text-neutral-700">{fmtDt(row.started_at)}</td>
                                     <td className="px-4 py-2 text-xs">{row.customer_name}</td>
                                     <td className="px-4 py-2">
-                                        <Link href={`/admin/jobs/${row.job_id}`} className="font-medium text-brand hover:underline">
-                                            {row.job_title ?? `#${row.job_id}`}
-                                        </Link>
+                                        {canJobs ? (
+                                            <Link href={`/admin/jobs/${row.job_id}`} className="font-medium text-brand hover:underline">
+                                                {row.job_title ?? `#${row.job_id}`}
+                                            </Link>
+                                        ) : (
+                                            <span className="font-medium text-neutral-800">{row.job_title ?? `#${row.job_id}`}</span>
+                                        )}
                                     </td>
                                     <td className="px-4 py-2">
                                         <Link
@@ -306,7 +335,7 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
             <div className="grid gap-8 xl:grid-cols-3">
                 <RecentTable title="Recent users" rows={recent.users ?? []} />
                 <RecentArtisanTable rows={recent.artisans ?? []} />
-                <RecentJobsTable rows={recent.jobs ?? []} fmtDt={fmtDt} />
+                {canJobs ? <RecentJobsTable rows={recent.jobs ?? []} fmtDt={fmtDt} /> : null}
             </div>
 
             <p className="mt-8 text-[11px] text-neutral-500">Snapshot updated {fmtDt(generated_at)} · auto-refresh every 60s</p>

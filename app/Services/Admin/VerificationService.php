@@ -187,7 +187,7 @@ final class VerificationService
             ->log('artisan.verification_requested_changes');
     }
 
-    /** @param array{nin_verified?:bool|string, nin_status?:string|null, reason?:string|null} $validated */
+    /** @param array{nin_verified?:bool|string, nin_status?:string|null, reason?:string|null, admin_details?:string|null} $validated */
     public function ninOverride(ArtisanProfile $profile, Admin|User $admin, array $validated): void
     {
         $user = $profile->user;
@@ -195,8 +195,12 @@ final class VerificationService
 
         DB::transaction(function () use ($profile, $admin, $validated, $user) {
             $kyc = $user->kyc;
-            abort_if(! $kyc, 422, 'Customer has no KYC record.');
-            $old = ['nin_verified' => $kyc->nin_verified, 'nin_status' => $kyc->nin_status];
+            abort_if(! $kyc, 422, 'User has no KYC record.');
+            $old = [
+                'nin_verified' => $kyc->nin_verified,
+                'nin_status' => $kyc->nin_status,
+                'nin_admin_verification_detail' => $kyc->nin_admin_verification_detail,
+            ];
 
             $verified = isset($validated['nin_verified']) ? filter_var($validated['nin_verified'], FILTER_VALIDATE_BOOLEAN) : null;
 
@@ -210,6 +214,10 @@ final class VerificationService
             if ($status !== null) {
                 $kyc->nin_status = $status;
             }
+            if (array_key_exists('admin_details', $validated)) {
+                $detail = $validated['admin_details'];
+                $kyc->nin_admin_verification_detail = is_string($detail) && $detail !== '' ? $detail : null;
+            }
             $kyc->save();
 
             activity()
@@ -217,8 +225,13 @@ final class VerificationService
                 ->performedOn($profile)
                 ->withProperties([
                     'reason' => $validated['reason'] ?? null,
+                    'admin_details' => $validated['admin_details'] ?? null,
                     'old' => $old,
-                    'new' => ['nin_verified' => $kyc->nin_verified, 'nin_status' => $kyc->nin_status],
+                    'new' => [
+                        'nin_verified' => $kyc->nin_verified,
+                        'nin_status' => $kyc->nin_status,
+                        'nin_admin_verification_detail' => $kyc->nin_admin_verification_detail,
+                    ],
                 ])
                 ->log('artisan.nin_override');
         });

@@ -26,6 +26,9 @@ class UserLocation extends Model
         'address_verified',
         'address_verified_at',
         'address_verification_payload',
+        'address_manual_verified_at',
+        'address_manual_verified_by_admin_id',
+        'address_manual_verification_note',
     ];
 
     protected static function booted(): void
@@ -37,6 +40,9 @@ class UserLocation extends Model
                 $location->address_verification_reference_id = null;
                 $location->address_verification_status = 'not_started';
                 $location->address_verification_payload = null;
+                $location->address_manual_verified_at = null;
+                $location->address_manual_verified_by_admin_id = null;
+                $location->address_manual_verification_note = null;
             }
         });
     }
@@ -60,6 +66,7 @@ class UserLocation extends Model
             'location_accuracy_meters' => 'integer',
             'address_verification_payload' => 'array',
             'address_verified_at' => 'datetime',
+            'address_manual_verified_at' => 'datetime',
         ];
     }
 
@@ -81,5 +88,10 @@ class UserLocation extends Model
     public function lga(): BelongsTo
     {
         return $this->belongsTo(Lga::class);
+    }
+
+    public function addressManualVerifiedByAdmin(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class, 'address_manual_verified_by_admin_id');
     }
 }

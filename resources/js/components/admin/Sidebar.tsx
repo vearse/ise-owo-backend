@@ -133,7 +133,8 @@ export default function Sidebar() {
     const sections = adminNavigationSections(admin);
     const footer = adminFooterNav();
 
-    const can = (p: string | null | undefined) => !p || admin.permissions.includes(p);
+    const isSuperAdmin = admin.role === 'super_admin';
+    const can = (p: string | null | undefined) => !p || isSuperAdmin || admin.permissions.includes(p);
 
     const iconProps = adminIconProps;
 

@@ -23,6 +23,7 @@ final class NinOverrideVerificationRequest extends FormRequest
             'nin_verified' => ['sometimes', 'boolean'],
             'nin_status' => ['sometimes', 'nullable', 'string', Rule::in(['not_submitted', 'pending', 'verified', 'failed'])],
             'reason' => ['required', 'string', 'max:5000'],
+            'admin_details' => ['sometimes', 'nullable', 'string', 'max:10000'],
         ];
     }
 }

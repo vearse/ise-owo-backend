@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\Support\PanelSupportSuggestionController;
 use App\Http\Controllers\Admin\Support\PanelSupportTicketController;
 use App\Http\Controllers\Admin\Tools\ToolLibraryController;
 use App\Http\Controllers\Admin\Users\UserController as PanelUserController;
+use App\Http\Controllers\Admin\Verifications\AddressVerificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
@@ -69,10 +70,20 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
                 ->name('verification.nin-override');
         });
 
+        Route::middleware('permission:identity.address_verify|artisans.verify,admin')->group(function (): void {
+            Route::get('verification/addresses', [AddressVerificationController::class, 'index'])->name('verification.addresses.index');
+            Route::patch('verification/addresses/{user_location}/verify', [AddressVerificationController::class, 'verify'])
+                ->name('verification.addresses.verify');
+        });
+
         Route::middleware('permission:jobs.view,admin')->group(function (): void {
             Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
             Route::get('sos', [JobSosDeskController::class, 'index'])->name('sos.index');
             Route::get('sos/{job_sos_alert}', [JobSosDeskController::class, 'show'])->name('sos.show');
+            Route::get('disputes', [DisputeController::class, 'index'])->name('disputes.index');
+            Route::get('disputes/{uuid}', [DisputeController::class, 'show'])
+                ->whereUuid('uuid')
+                ->name('disputes.show');
             Route::get('jobs/{job}', [JobController::class, 'show'])->name('jobs.show');
             Route::patch('jobs/{job}/sos-alerts/{alertUuid}', [JobSosAlertController::class, 'update'])
                 ->whereUuid('alertUuid')
@@ -80,11 +91,6 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::patch('jobs/{job}/assign', [DispatchController::class, 'assign'])
                 ->middleware('permission:jobs.dispatch,admin')
                 ->name('jobs.assign');
-
-            Route::get('disputes', [DisputeController::class, 'index'])->name('disputes.index');
-            Route::get('disputes/{uuid}', [DisputeController::class, 'show'])
-                ->whereUuid('uuid')
-                ->name('disputes.show');
         });
 
         Route::middleware('permission:jobs.resolve_dispute,admin')->group(function (): void {

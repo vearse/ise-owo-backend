@@ -63,7 +63,7 @@ final class UserController extends Controller
         $bookings = $this->users->recentBookingsFor($resolved);
 
         return Inertia::render('Admin/Users/Show', [
-            'user' => $resolved,
+            'user' => $this->users->formatUserForAdminDetail($resolved),
             'bookings' => $bookings,
         ]);
     }

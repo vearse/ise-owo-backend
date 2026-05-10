@@ -40,7 +40,7 @@ final class AdminJobShowInertiaTest extends TestCase
     }
 
     #[Test]
-    public function omits_admin_activities_when_admin_lacks_activity_logs_permission(): void
+    public function support_admin_can_view_job_show(): void
     {
         $customer = User::factory()->create();
         $job = $this->makeOperationalJob($customer);
@@ -53,6 +53,26 @@ final class AdminJobShowInertiaTest extends TestCase
             'email_verified_at' => now(),
         ]);
         $admin->assignRole('support_admin');
+
+        $this->actingAs($admin, 'admin');
+
+        $this->get(route('admin.jobs.show', $job))->assertOk();
+    }
+
+    #[Test]
+    public function omits_admin_activities_when_admin_lacks_activity_logs_permission(): void
+    {
+        $customer = User::factory()->create();
+        $job = $this->makeOperationalJob($customer);
+
+        $admin = Admin::query()->create([
+            'name' => 'Ops',
+            'email' => 'ops-panel@example.test',
+            'password' => Hash::make('secret-secret'),
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+        $admin->assignRole('operations_admin');
 
         $this->actingAs($admin, 'admin');
 

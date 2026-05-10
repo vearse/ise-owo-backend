@@ -28,6 +28,10 @@ final class AdminDashboardAggregator
 
     private const QUEUE_PREVIEW_LIMIT = 8;
 
+    public function __construct(
+        private AdminAddressVerificationService $addressVerification,
+    ) {}
+
     /** Job statuses counted as active (in-flight customer work). */
     private static function activeStatuses(): array
     {
@@ -118,6 +122,10 @@ final class AdminDashboardAggregator
             $metrics['pending_verification'] = ArtisanProfile::query()
                 ->where('profile_status', ArtisanProfileStatus::PendingReview->value)
                 ->count();
+        }
+
+        if ($admin->can('identity.address_verify') || $admin->can('artisans.verify')) {
+            $metrics['unverified_addresses'] = $this->addressVerification->totalUnverifiedAddressesCount();
         }
 
         return $metrics;
@@ -349,6 +357,10 @@ final class AdminDashboardAggregator
             if ($admin->can($row['permission'])) {
                 $out[] = $row;
             }
+        }
+
+        if ($admin->can('identity.address_verify') || $admin->can('artisans.verify')) {
+            $out[] = ['label' => 'Address verification', 'href' => '/admin/verification/addresses', 'permission' => 'artisans.verify'];
         }
 
         return $out;

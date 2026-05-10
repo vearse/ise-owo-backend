@@ -23,6 +23,8 @@ type LocationSlice = {
     is_default?: boolean;
     state?: { name?: string | null };
     lga?: { name?: string | null };
+    address_verified?: boolean;
+    address_verification_status?: string | null;
 };
 
 type PanelUserRow = {
@@ -34,6 +36,13 @@ type PanelUserRow = {
     user_type: string;
     is_active: boolean;
     created_at: string;
+    last_seen_at?: string | null;
+    is_phone_verified?: boolean;
+    whatsapp_number?: string | null;
+    kyc_summary?: string | null;
+    artisan_profile_status?: string | null;
+    default_address_verified?: boolean | null;
+    default_address_verification_status?: string | null;
     avatar_url?: string | null;
     primary_label?: string;
     secondary_line?: string;
@@ -119,6 +128,33 @@ export default function Index({
                 cell: ({ getValue }) => (
                     <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold capitalize text-neutral-800">
                         {String(getValue()).replace('_', ' ')}
+                    </span>
+                ),
+            }),
+            columnHelper.display({
+                id: 'verify_hints',
+                header: 'Verification',
+                cell: ({ row }) => {
+                    const r = row.original;
+                    const parts: string[] = [];
+                    if (r.kyc_summary) {
+                        parts.push(`NIN: ${r.kyc_summary}`);
+                    }
+                    if (r.artisan_profile_status) {
+                        parts.push(`Artisan: ${r.artisan_profile_status.replace(/_/g, ' ')}`);
+                    }
+                    if (r.default_address_verification_status && r.default_address_verified === false) {
+                        parts.push(`Addr: ${r.default_address_verification_status}`);
+                    }
+                    return <span className="max-w-[200px] text-xs text-neutral-600">{parts.length ? parts.join(' · ') : '—'}</span>;
+                },
+            }),
+            columnHelper.display({
+                id: 'last_seen',
+                header: 'Last seen',
+                cell: ({ row }) => (
+                    <span className="text-xs text-neutral-600">
+                        {row.original.last_seen_at ? new Date(row.original.last_seen_at).toLocaleString() : '—'}
                     </span>
                 ),
             }),

@@ -44,12 +44,14 @@ class RolesAndPermissionsSeeder extends Seeder
             'verification_admin' => [
                 'artisans.view', 'artisans.verify', 'artisans.nin_override', 'artisans.certificates',
                 'users.view', 'users.flag',
+                'identity.address_verify',
                 'reports.verification',
                 'activity_logs.view',
             ],
             'support_admin' => [
                 'users.view', 'artisans.view',
-                'jobs.view', 'jobs.raise_dispute', 'jobs.resolve_dispute',
+                'jobs.view',
+                'jobs.raise_dispute', 'jobs.resolve_dispute',
                 'payments.view', 'messages.view', 'messages.send',
                 'ratings.view', 'ratings.remove',
                 'support.tickets.view', 'support.suggestions.view',
@@ -66,7 +68,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'name' => $roleName,
                 'guard_name' => self::GUARD,
             ]);
-            $role->givePermissionTo($perms);
+            $role->syncPermissions($perms);
         }
 
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
@@ -114,6 +116,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'jobs.view',
             'jobs.override',
             'jobs.dispatch',
+            'identity.address_verify',
             'jobs.raise_dispute',
             'jobs.resolve_dispute',
             'payments.view',
