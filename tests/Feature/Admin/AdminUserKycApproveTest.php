@@ -54,6 +54,10 @@ final class AdminUserKycApproveTest extends TestCase
         $kyc = $user->fresh('kyc')?->kyc;
         $this->assertNotNull($kyc);
         $this->assertSame('approved', $kyc->kyc_status);
+        $this->assertSame('verified', $kyc->nin_status);
+        $this->assertTrue($kyc->nin_verified);
+        $this->assertNotNull($kyc->nin_verified_at);
+        $this->assertNull($kyc->nin_failure_reason);
         $this->assertNotNull($kyc->kyc_approved_at);
         $this->assertNull($kyc->kyc_rejection_reason);
 
@@ -89,6 +93,41 @@ final class AdminUserKycApproveTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame('approved', $user->fresh('kyc')?->kyc?->kyc_status);
+        $kyc = $user->fresh('kyc')?->kyc;
+        $this->assertSame('verified', $kyc?->nin_status);
+        $this->assertTrue((bool) $kyc?->nin_verified);
+        $this->assertNotNull($kyc?->nin_verified_at);
+    }
+
+    #[Test]
+    public function verification_admin_can_sync_nin_when_kyc_was_approved_but_nin_still_pending(): void
+    {
+        $user = User::factory()->create(['user_type' => UserType::User]);
+        UserKyc::query()->create([
+            'user_id' => $user->id,
+            'kyc_status' => 'approved',
+            'kyc_approved_at' => now()->subDay(),
+            'nin_status' => 'pending',
+            'nin_verified' => false,
+        ]);
+
+        $admin = Admin::query()->create([
+            'name' => 'Verifier',
+            'email' => 'kyc-legacy-sync@example.test',
+            'password' => Hash::make('secret-secret'),
+            'is_active' => true,
+            'email_verified_at' => now(),
+        ]);
+        $admin->assignRole('verification_admin');
+
+        $this->actingAs($admin, 'admin')
+            ->patch(route('admin.users.kyc.approve', $user), [])
+            ->assertRedirect();
+
+        $kyc = $user->fresh('kyc')?->kyc;
+        $this->assertSame('verified', $kyc?->nin_status);
+        $this->assertTrue((bool) $kyc?->nin_verified);
+        $this->assertNotNull($kyc?->nin_verified_at);
     }
 
     #[Test]
@@ -99,6 +138,8 @@ final class AdminUserKycApproveTest extends TestCase
             'user_id' => $user->id,
             'kyc_status' => 'approved',
             'nin_status' => 'verified',
+            'nin_verified' => true,
+            'nin_verified_at' => now(),
         ]);
 
         $admin = Admin::query()->create([
