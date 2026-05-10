@@ -141,20 +141,15 @@ export default function Sidebar() {
     return (
         <aside className="flex h-full w-[264px] shrink-0 flex-col bg-[#0F3D2A] px-3 py-4 text-[rgba(232,245,238,0.92)]">
             <div className="mb-6 flex flex-col gap-3 px-2">
-                <div className="flex items-center gap-2">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1A6B4A] text-xs font-bold text-white">
-                        IW
+                <Link href="/admin" className="flex items-center gap-2 rounded-lg outline-none ring-brand-light/40 transition hover:opacity-95 focus-visible:ring-2">
+                    <img src="/images/logo.png" alt="Ise Owo" className="h-9 w-auto max-w-[180px] object-contain object-left" />
+                    <span
+                        className="inline-flex shrink-0 rounded-full px-2 py-[1px] text-[10px] font-semibold tracking-wide uppercase"
+                        style={{ backgroundColor: '#C9A84C', color: '#1c1917' }}
+                    >
+                        Admin
                     </span>
-                    <div className="flex flex-col leading-tight">
-                        <span className="text-sm font-semibold text-brand-light">Ise Owo</span>
-                        <span
-                            className="mt-0.5 inline-flex w-fit rounded-full px-2 py-[1px] text-[10px] font-semibold tracking-wide uppercase"
-                            style={{ backgroundColor: '#C9A84C', color: '#1c1917' }}
-                        >
-                            Admin
-                        </span>
-                    </div>
-                </div>
+                </Link>
             </div>
 
             <nav className="flex flex-1 flex-col gap-1 overflow-y-auto text-sm">

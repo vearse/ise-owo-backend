@@ -18,7 +18,11 @@ export default function PublicLayout({ children, title }: Props) {
             <header className="sticky top-0 z-40 border-b border-neutral-200/80 bg-white/90 backdrop-blur-md">
                 <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
                     <Link href="/" className="flex items-center gap-2">
-                        <img src="/images/logo.png" alt="Ise Owo Logo" className="h-[70px] w-auto" />
+                        <img
+                            src="/images/logo.png"
+                            alt="Ise Owo Logo"
+                            className="h-12 w-auto max-h-14 object-contain object-left sm:h-14"
+                        />
                         {/* was text-stone-900 */}
 
                         {/* <span className="text-lg font-semibold tracking-tight text-neutral-900">

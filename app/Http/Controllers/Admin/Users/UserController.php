@@ -6,15 +6,18 @@ namespace App\Http\Controllers\Admin\Users;
 
 use App\Enums\UserType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ApproveUserKycRequest;
 use App\Models\Admin;
 use App\Models\State;
 use App\Models\User;
 use App\Services\Admin\UserManagementService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Activitylog\Models\Activity;
 
 final class UserController extends Controller
 {
@@ -60,12 +63,57 @@ final class UserController extends Controller
     public function show(User $user): Response
     {
         $resolved = $this->users->userForDetail($user);
-        $bookings = $this->users->recentBookingsFor($resolved);
+        $bookings = $this->users->recentBookingsPayloadFor($resolved);
 
-        return Inertia::render('Admin/Users/Show', [
+        $payload = [
             'user' => $this->users->formatUserForAdminDetail($resolved),
             'bookings' => $bookings,
-        ]);
+        ];
+
+        /** @var Admin|null $admin */
+        $admin = Auth::guard('admin')->user();
+        if ($admin !== null && $admin->can('activity_logs.view')) {
+            $payload['adminActivities'] = Activity::query()
+                ->forSubject($resolved)
+                ->latest()
+                ->limit(50)
+                ->with(['causer'])
+                ->get()
+                ->map(function (Activity $a): array {
+                    /** @var array<string, mixed> $props */
+                    $props = $a->properties?->toArray() ?? [];
+
+                    $causerLabel = null;
+                    if ($a->causer instanceof Admin) {
+                        $causerLabel = '[Admin] '.($a->causer->name ?? 'unknown');
+                    } elseif ($a->causer instanceof Model && isset($a->causer->name)) {
+                        $causerLabel = (string) $a->causer->name;
+                    }
+
+                    return [
+                        'id' => $a->id,
+                        'description' => $a->description,
+                        'created_at' => $a->created_at?->toIso8601String(),
+                        'causer_label' => $causerLabel,
+                        'properties' => $props,
+                    ];
+                })
+                ->values()
+                ->all();
+        }
+
+        return Inertia::render('Admin/Users/Show', $payload);
+    }
+
+    public function approveKyc(ApproveUserKycRequest $request, User $user): RedirectResponse
+    {
+        /** @var Admin $admin */
+        $admin = Auth::guard('admin')->user();
+        $note = $request->validated('note');
+        $note = is_string($note) && $note !== '' ? $note : null;
+        $this->users->approveUserKyc($user, $admin, $note);
+
+        return redirect()->back()->with('success', 'KYC approved.');
     }
 
     public function suspend(User $user): RedirectResponse

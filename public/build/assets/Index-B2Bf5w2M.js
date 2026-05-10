@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-DFXZTnBm.js";import{t}from"./AdminLayout-CiOLglwQ.js";import{t as n}from"./PlaceholderSection-BchilJOl.js";var r=e();function i(){return(0,r.jsx)(t,{title:`Reports`,children:(0,r.jsx)(n,{title:`Exports & BI`,description:`Operational and financial exports connect here (CSV, scheduled digests).`})})}export{i as default};

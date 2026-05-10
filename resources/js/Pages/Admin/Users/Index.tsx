@@ -6,7 +6,7 @@ import EntityAvatar from '@/components/admin/EntityAvatar';
 import FilterToolbar from '@/components/admin/FilterToolbar';
 import StatusBadge from '@/components/admin/StatusBadge';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { useAdminCan } from '@/hooks/useAdminCan';
+import { useAdminCan, useAdminCanAny } from '@/hooks/useAdminCan';
 
 type LaravelPaginator<T> = {
     data: T[];
@@ -40,6 +40,7 @@ type PanelUserRow = {
     is_phone_verified?: boolean;
     whatsapp_number?: string | null;
     kyc_summary?: string | null;
+    kyc_needs_review?: boolean;
     artisan_profile_status?: string | null;
     default_address_verified?: boolean | null;
     default_address_verification_status?: string | null;
@@ -74,6 +75,7 @@ export default function Index({
     usersPaginator: LaravelPaginator<PanelUserRow>;
 }) {
     const canSuspend = useAdminCan('users.suspend');
+    const canApproveKyc = useAdminCanAny(['users.kyc_approve', 'artisans.verify']);
 
     const applyFilters = (patch: Filters) => {
         const merged = { ...filters, ...patch };
@@ -146,7 +148,19 @@ export default function Index({
                     if (r.default_address_verification_status && r.default_address_verified === false) {
                         parts.push(`Addr: ${r.default_address_verification_status}`);
                     }
-                    return <span className="max-w-[200px] text-xs text-neutral-600">{parts.length ? parts.join(' · ') : '—'}</span>;
+                    return (
+                        <div className="flex max-w-[220px] flex-col gap-1">
+                            <span className="text-xs text-neutral-600">{parts.length ? parts.join(' · ') : '—'}</span>
+                            {r.kyc_needs_review && canApproveKyc ? (
+                                <Link
+                                    href={`/admin/users/${r.id}`}
+                                    className="text-xs font-semibold text-amber-800 underline-offset-2 hover:underline"
+                                >
+                                    KYC review → Approve on profile
+                                </Link>
+                            ) : null}
+                        </div>
+                    );
                 },
             }),
             columnHelper.display({
@@ -221,7 +235,7 @@ export default function Index({
                 ),
             }),
         ],
-        [canSuspend],
+        [canSuspend, canApproveKyc],
     );
 
     const table = useReactTable({

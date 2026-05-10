@@ -43,7 +43,7 @@ class RolesAndPermissionsSeeder extends Seeder
             ],
             'verification_admin' => [
                 'artisans.view', 'artisans.verify', 'artisans.nin_override', 'artisans.certificates',
-                'users.view', 'users.flag',
+                'users.view', 'users.flag', 'users.kyc_approve',
                 'identity.address_verify',
                 'reports.verification',
                 'activity_logs.view',
@@ -99,6 +99,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'users.delete',
             'users.suspend',
             'users.flag',
+            'users.kyc_approve',
             'artisans.view',
             'artisans.create',
             'artisans.update',

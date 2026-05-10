@@ -147,19 +147,22 @@
     }
 
     .logo-badge {
-      width: 40px;
-      height: 40px;
-      background: var(--green);
+      width: 124px;
+      height: 60px;
       border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-family: 'Playfair Display', serif;
-      font-weight: 900;
-      font-size: 1rem;
-      color: var(--gold-light);
-      letter-spacing: -0.02em;
       flex-shrink: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    .logo-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
     }
 
     .logo-text {
@@ -670,6 +673,27 @@
       color: var(--gold);
     }
 
+    .whatsapp-cta .whatsapp-join-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1rem;
+      padding: 0.65rem 1.35rem;
+      border-radius: 999px;
+      background: var(--gold);
+      color: var(--green-deep) !important;
+      font-weight: 700;
+      text-decoration: none !important;
+      font-size: 0.95rem;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .whatsapp-cta .whatsapp-join-btn:hover {
+      background: var(--gold-light);
+      color: var(--green-deep) !important;
+      transform: translateY(-1px);
+    }
+
     /* ── Animations ── */
     @keyframes fadeUp {
       from {
@@ -741,7 +765,9 @@
     <!-- Header -->
     <header>
       <div class="logo-mark">
-        <div class="logo-badge">IW</div>
+        <div class="logo-badge">
+          <img src="/icon.png" alt="Ise Owo" width="44" height="44" />
+        </div>
         <span class="logo-text">Ise Owo</span>
       </div>
       <div class="header-pill">Lagos, Nigeria</div>
@@ -817,9 +843,8 @@
 
         <div class="whatsapp-cta" id="whatsapp-cta">
           <p class="whatsapp-lead"><strong>Join the Artisan community on WhatsApp</strong></p>
-          <p class="whatsapp-line"><strong>Artisan Group is here</strong> — <strong>WhatsApp group:</strong>
-            <a href="https://chat.whatsapp.com/C8laUBPEI8hJeOG8V3aFCq" target="_blank" rel="noopener noreferrer">https://chat.whatsapp.com/C8laUBPEI8hJeOG8V3aFCq</a>
-          </p>
+          <p class="whatsapp-line">Get updates, tips, and early access — open the group in one tap.</p>
+          <a class="whatsapp-join-btn" href="https://chat.whatsapp.com/C8laUBPEI8hJeOG8V3aFCq" target="_blank" rel="noopener noreferrer">Click to join</a>
         </div>
 
         <!-- Service chips -->

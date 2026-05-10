@@ -54,6 +54,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('users/{user}', [PanelUserController::class, 'show'])
                 ->whereNumber('user')
                 ->name('users.show');
+            Route::patch('users/{user}/kyc/approve', [PanelUserController::class, 'approveKyc'])
+                ->middleware('permission:users.kyc_approve|artisans.verify,admin')
+                ->whereNumber('user')
+                ->name('users.kyc.approve');
         });
 
         Route::middleware('permission:artisans.view,admin')->group(function (): void {
