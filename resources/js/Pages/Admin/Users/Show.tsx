@@ -127,8 +127,10 @@ function statusLabel(status: BookingRow['status']): string {
 }
 
 function kycStatusLabel(status: string | null | undefined, awaitsAdminApproval: boolean): string {
+    const norm = normalizeKycToken(status);
+    if (norm === 'approved') return 'Approved';
     if (awaitsAdminApproval) return 'Under review';
-    if (status === 'pending') return 'Under review';
+    if (norm === 'pending') return 'Under review';
     return status?.replace(/_/g, ' ') ?? '—';
 }
 
@@ -146,13 +148,7 @@ export default function Show({
     const canApproveKyc = useAdminCanAny(['users.kyc_approve', 'artisans.verify']);
     const [kycModalOpen, setKycModalOpen] = useState(false);
     const approveKycForm = useForm({ note: '' });
-    const kycNorm = user.kyc ? normalizeKycToken(user.kyc.kyc_status) : '';
-    const ninNorm = user.kyc ? normalizeKycToken(user.kyc.nin_status) : '';
-    const kycAwaitingApproval = Boolean(
-        user.kyc &&
-            kycNorm !== 'approved' &&
-            (user.kyc_awaits_admin_approval === true || kycNorm === 'pending' || ninNorm === 'pending'),
-    );
+    const kycAwaitingApproval = Boolean(user.kyc && user.kyc_awaits_admin_approval);
 
     const submitApproveKyc = () => {
         approveKycForm.patch(`/admin/users/${user.id}/kyc/approve`, {
@@ -607,7 +603,8 @@ export default function Show({
                             Approve KYC
                         </h3>
                         <p className="mt-2 text-sm text-neutral-600">
-                            This sets overall KYC status to approved and records the approval time. Optional note is stored on the activity log.
+                            This marks overall KYC as approved, sets NIN workflow to verified, turns on the NIN verified flag, and records timestamps. Optional
+                            note is stored on the activity log.
                         </p>
                         <label className="mt-4 block text-xs font-semibold uppercase text-neutral-500">
                             Note (optional)

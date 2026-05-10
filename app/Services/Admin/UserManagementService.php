@@ -183,12 +183,21 @@ final class UserManagementService
         abort_if(! $this->kycRecordAwaitingAdminApproval($kyc), 422, 'KYC is not awaiting approval.');
 
         DB::transaction(function () use ($user, $admin, $kyc, $note): void {
-            $old = ['kyc_status' => (string) $kyc->kyc_status];
+            $old = [
+                'kyc_status' => (string) $kyc->kyc_status,
+                'nin_status' => (string) ($kyc->nin_status ?? ''),
+                'nin_verified' => (bool) $kyc->nin_verified,
+                'nin_verified_at' => $kyc->nin_verified_at?->toIso8601String(),
+            ];
             $kyc->forceFill([
                 'kyc_status' => 'approved',
                 'kyc_approved_at' => now(),
                 'kyc_rejection_reason' => null,
                 'approved_by' => $this->resolveApproverUserId($admin),
+                'nin_status' => 'verified',
+                'nin_verified' => true,
+                'nin_verified_at' => now(),
+                'nin_failure_reason' => null,
             ])->save();
             $kyc->refresh();
 
@@ -201,6 +210,9 @@ final class UserManagementService
                     'new' => [
                         'kyc_status' => (string) $kyc->kyc_status,
                         'kyc_approved_at' => $kyc->kyc_approved_at?->toIso8601String(),
+                        'nin_status' => (string) $kyc->nin_status,
+                        'nin_verified' => (bool) $kyc->nin_verified,
+                        'nin_verified_at' => $kyc->nin_verified_at?->toIso8601String(),
                     ],
                 ])
                 ->log('user.kyc_approved');
@@ -319,15 +331,22 @@ final class UserManagementService
      */
     private function kycRecordAwaitingAdminApproval(UserKyc $kyc): bool
     {
-        if ((string) $kyc->kyc_status === 'approved') {
+        $kycStatus = (string) $kyc->kyc_status;
+        $ninStatus = strtolower(trim((string) ($kyc->nin_status ?? '')));
+
+        if ($kycStatus === 'approved' && $kyc->nin_verified && $ninStatus === 'verified') {
             return false;
         }
 
-        if ((string) $kyc->kyc_status === 'pending') {
+        if ($kycStatus === 'approved') {
             return true;
         }
 
-        return (string) $kyc->nin_status === 'pending';
+        if ($kycStatus === 'pending') {
+            return true;
+        }
+
+        return $ninStatus === 'pending';
     }
 
     private function resolveApproverUserId(Admin $admin): ?int
