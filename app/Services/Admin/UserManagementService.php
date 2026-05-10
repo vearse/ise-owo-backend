@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
+use App\Enums\PlanStatus;
 use App\Enums\UserType;
 use App\Models\Admin;
 use App\Models\Job;
 use App\Models\User;
+use App\Models\UserKyc;
 use App\Support\ApiUserFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -82,6 +84,7 @@ final class UserManagementService
             if ($kyc !== null) {
                 $kycSummary = trim(($kyc->nin_status ?? '—').($kyc->nin_verified ? ' · NIN ✓' : ''));
             }
+            $kycNeedsReview = $kyc instanceof UserKyc && $this->kycRecordAwaitingAdminApproval($kyc);
             $ap = $user->relationLoaded('artisanProfile') ? $user->artisanProfile : null;
             $profileStatus = null;
             if ($ap !== null) {
@@ -101,6 +104,7 @@ final class UserManagementService
                 'is_phone_verified' => (bool) $user->is_phone_verified,
                 'whatsapp_number' => $user->whatsapp_number,
                 'kyc_summary' => $kycSummary,
+                'kyc_needs_review' => $kycNeedsReview,
                 'artisan_profile_status' => $profileStatus,
                 'default_address_verified' => $loc !== null ? (bool) $loc->address_verified : null,
                 'default_address_verification_status' => $loc?->address_verification_status,
@@ -125,7 +129,15 @@ final class UserManagementService
     public function userForDetail(User $user): User
     {
         return User::query()
-            ->with(['locations.country', 'locations.state', 'locations.lga', 'kyc', 'artisanProfile', 'plans'])
+            ->with([
+                'locations.country',
+                'locations.state',
+                'locations.lga',
+                'kyc',
+                'artisanProfile',
+                'plans' => fn ($q) => $q->orderByDesc('id')->limit(20),
+                'referredBy:id,name',
+            ])
             ->whereKey($user->getKey())
             ->firstOrFail();
     }
@@ -133,13 +145,66 @@ final class UserManagementService
     /**
      * @return Collection<int, Job>
      */
-    public function recentBookingsFor(User $customer, int $limit = 20)
+    public function recentBookingsFor(User $customer, int $limit = 20): Collection
     {
         return $customer->jobsAsCustomer()
             ->with(['service', 'artisan:id,name'])
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function recentBookingsPayloadFor(User $customer, int $limit = 20): array
+    {
+        return $this->recentBookingsFor($customer, $limit)
+            ->map(function (Job $job): array {
+                return [
+                    'id' => $job->id,
+                    'uuid' => $job->uuid,
+                    'title' => $job->title,
+                    'status' => $job->status instanceof \BackedEnum ? $job->status->value : (string) $job->status,
+                    'agreed_price' => $job->agreed_price,
+                    'artisan' => $job->artisan ? ['name' => $job->artisan->name] : null,
+                    'service' => $job->service ? ['name' => $job->service->name] : null,
+                    'created_at' => $job->created_at?->toIso8601String(),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    public function approveUserKyc(User $user, Admin $admin, ?string $note): void
+    {
+        $kyc = $user->kyc;
+        abort_if($kyc === null, 422, 'User has no KYC record.');
+        abort_if(! $this->kycRecordAwaitingAdminApproval($kyc), 422, 'KYC is not awaiting approval.');
+
+        DB::transaction(function () use ($user, $admin, $kyc, $note): void {
+            $old = ['kyc_status' => (string) $kyc->kyc_status];
+            $kyc->forceFill([
+                'kyc_status' => 'approved',
+                'kyc_approved_at' => now(),
+                'kyc_rejection_reason' => null,
+                'approved_by' => $this->resolveApproverUserId($admin),
+            ])->save();
+            $kyc->refresh();
+
+            activity()
+                ->causedBy($admin)
+                ->performedOn($user)
+                ->withProperties([
+                    'note' => $note,
+                    'old' => $old,
+                    'new' => [
+                        'kyc_status' => (string) $kyc->kyc_status,
+                        'kyc_approved_at' => $kyc->kyc_approved_at?->toIso8601String(),
+                    ],
+                ])
+                ->log('user.kyc_approved');
+        });
     }
 
     /**
@@ -158,6 +223,10 @@ final class UserManagementService
                 'country' => $l->relationLoaded('country') && $l->country ? ['id' => $l->country->id, 'name' => $l->country->name] : null,
                 'state' => $l->relationLoaded('state') && $l->state ? ['id' => $l->state->id, 'name' => $l->state->name] : null,
                 'lga' => $l->relationLoaded('lga') && $l->lga ? ['id' => $l->lga->id, 'name' => $l->lga->name] : null,
+                'latitude' => $l->latitude !== null ? (string) $l->latitude : null,
+                'longitude' => $l->longitude !== null ? (string) $l->longitude : null,
+                'place_id' => $l->place_id,
+                'map_provider' => $l->map_provider,
                 'address_verified' => (bool) $l->address_verified,
                 'address_verification_status' => $l->address_verification_status,
                 'address_verified_at' => $l->address_verified_at?->toIso8601String(),
@@ -167,6 +236,22 @@ final class UserManagementService
         })->values()->all();
 
         $ap = $user->artisanProfile;
+        $plans = $user->relationLoaded('plans')
+            ? $user->plans->map(static function ($plan): array {
+                return [
+                    'id' => $plan->id,
+                    'title' => $plan->title,
+                    'status' => $plan->status instanceof PlanStatus ? $plan->status->value : (string) $plan->status,
+                    'remind_at' => $plan->remind_at?->toIso8601String(),
+                ];
+            })->values()->all()
+            : [];
+
+        $referredBy = $user->relationLoaded('referredBy') && $user->referredBy
+            ? ['id' => $user->referredBy->id, 'name' => $user->referredBy->name]
+            : null;
+
+        $kycAwaiting = $kyc instanceof UserKyc && $this->kycRecordAwaitingAdminApproval($kyc);
 
         return [
             'id' => $user->id,
@@ -188,13 +273,31 @@ final class UserManagementService
             'whatsapp_linked_at' => $user->whatsapp_linked_at?->toIso8601String(),
             'referral_code' => $user->referral_code,
             'referral_signup_count' => (int) ($user->referral_signup_count ?? 0),
+            'referred_by' => $referredBy,
+            'code_of_conduct_publish_accepted_at' => $user->code_of_conduct_publish_accepted_at?->toIso8601String(),
+            'code_of_conduct_artisan_accepted_at' => $user->code_of_conduct_artisan_accepted_at?->toIso8601String(),
+            'pin_set' => $user->pin_hash !== null && $user->pin_hash !== '',
+            'require_pin_for_sensitive_actions' => (bool) $user->require_pin_for_sensitive_actions,
             'locations' => $locations,
+            'kyc_awaits_admin_approval' => $kycAwaiting,
             'kyc' => $kyc !== null ? [
                 'nin_status' => $kyc->nin_status,
                 'nin_verified' => (bool) $kyc->nin_verified,
                 'nin_masked' => $this->maskSensitiveId($kyc->nin),
                 'kyc_status' => $kyc->kyc_status,
                 'nin_admin_verification_detail' => $kyc->nin_admin_verification_detail,
+                'nin_verified_at' => $kyc->nin_verified_at?->toIso8601String(),
+                'kyc_approved_at' => $kyc->kyc_approved_at?->toIso8601String(),
+                'kyc_rejection_reason' => $kyc->kyc_rejection_reason,
+                'nin_first_name' => $kyc->nin_first_name,
+                'nin_last_name' => $kyc->nin_last_name,
+                'nin_date_of_birth' => $kyc->nin_date_of_birth?->toDateString(),
+                'nin_failure_reason' => $kyc->nin_failure_reason,
+                'nin_photo_url' => ApiUserFormatter::publicAvatarUrl($kyc->nin_photo_url),
+                'face_verified' => (bool) $kyc->face_verified,
+                'alt_id_type' => $kyc->alt_id_type,
+                'alt_id_verified' => (bool) $kyc->alt_id_verified,
+                'alt_id_masked' => $this->maskSensitiveId($kyc->alt_id_number),
             ] : null,
             'artisan_profile' => $ap !== null ? [
                 'id' => $ap->id,
@@ -206,7 +309,38 @@ final class UserManagementService
                 'average_rating' => $ap->average_rating !== null ? (string) $ap->average_rating : null,
                 'total_jobs' => $ap->total_jobs,
             ] : null,
+            'plans' => $plans,
         ];
+    }
+
+    /**
+     * NIN providers often set {@see UserKyc::$nin_status} to pending while
+     * {@see UserKyc::$kyc_status} stays not_started; treat both as reviewable for admin approval.
+     */
+    private function kycRecordAwaitingAdminApproval(UserKyc $kyc): bool
+    {
+        if ((string) $kyc->kyc_status === 'approved') {
+            return false;
+        }
+
+        if ((string) $kyc->kyc_status === 'pending') {
+            return true;
+        }
+
+        return (string) $kyc->nin_status === 'pending';
+    }
+
+    private function resolveApproverUserId(Admin $admin): ?int
+    {
+        $email = strtolower(trim($admin->email));
+        if ($email === '') {
+            return null;
+        }
+
+        /** @var int|string|null $id */
+        $id = User::query()->whereRaw('LOWER(email) = ?', [$email])->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 
     private function maskSensitiveId(?string $value): ?string

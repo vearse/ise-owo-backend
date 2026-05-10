@@ -29,6 +29,7 @@ final class MarketingHomeControllerTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Join the Artisan community on WhatsApp', false)
+            ->assertSee('Click to join', false)
             ->assertSee('Skilled', false);
     }
 
@@ -40,7 +41,8 @@ final class MarketingHomeControllerTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('Join the Artisan community on WhatsApp', false);
+            ->assertSee('Join the Artisan community on WhatsApp', false)
+            ->assertSee('Click to join', false);
     }
 
     #[Test]
