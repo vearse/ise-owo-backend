@@ -209,6 +209,7 @@ final class JobController extends Controller
             JobEventName::Completed => 'Completed',
             JobEventName::ReviewSubmitted => 'Review submitted',
             JobEventName::ArtisanArrived => 'Artisan arrived',
+            JobEventName::CounterOfferSubmitted => 'Counter offer submitted',
             default => str_replace('_', ' ', $event),
         };
     }

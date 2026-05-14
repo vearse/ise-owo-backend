@@ -6,11 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\ArtisanProfile;
 use App\Models\JobReview;
 use App\Models\User;
+use App\Services\Artisan\ArtisanReadinessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PublicArtisanController extends Controller
 {
+    public function __construct(
+        private ArtisanReadinessService $readiness,
+    ) {}
     public function index(Request $request): JsonResponse
     {
         $request->validate([
@@ -70,14 +74,15 @@ class PublicArtisanController extends Controller
                 'services' => fn ($q) => $q->where('status', 'active')->with([
                     'serviceCategory',
                     'service',
+                    'packages',
                     'portfolioPhotos' => fn ($q2) => $q2->where('is_visible', true)
-                        ->whereNotNull('artisan_service_id')
-                        ->orderBy('sort_order'),
+                        ->orderBy('sort_order')
+                        ->orderBy('id'),
                 ]),
                 'certifications' => fn ($q) => $q->where('is_visible', true),
                 'portfolioPhotos' => fn ($q) => $q->where('is_visible', true)
-                    ->whereNotNull('artisan_service_id')
-                    ->orderBy('sort_order'),
+                    ->orderBy('sort_order')
+                    ->orderBy('id'),
                 'availability',
                 'baseLga',
                 'baseState',
@@ -88,6 +93,13 @@ class PublicArtisanController extends Controller
         $viewer = $request->user();
         if ($viewer instanceof User && (int) $profile->user_id === (int) $viewer->id) {
             abort(404);
+        }
+
+        if ($profile->completeness_score === null) {
+            $profile->setAttribute(
+                'completeness_score',
+                $this->readiness->getReadinessReport($profile)->completion
+            );
         }
 
         return response()->success(['portfolio' => $profile]);

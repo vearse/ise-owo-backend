@@ -26,10 +26,14 @@ class JobResource extends JsonResource
             'description' => $this->description,
             'publication_status' => $this->publication_status?->value,
             'assignment_mode' => $this->assignment_mode?->value,
+            'customer_selects_artisan' => (bool) $this->customer_selects_artisan,
             'status' => $this->status?->value,
             'suggested_price' => $this->suggested_price,
             'offered_price' => $this->offered_price,
             'agreed_price' => $this->agreed_price,
+            'handshake_pending_price' => $this->handshake_pending_price,
+            'handshake_status' => $this->handshake_status?->value,
+            'handshake_updated_at' => $this->handshake_updated_at,
             'duration_hours' => $this->duration_hours,
             'price_type' => $this->price_type,
             'scheduled_date' => $this->scheduled_date,
@@ -93,6 +97,30 @@ class JobResource extends JsonResource
                 'url' => $m->url(),
                 'sort_order' => $m->sort_order,
             ])),
+            'dispatches' => $this->whenLoaded('dispatches', function () {
+                return $this->dispatches->map(function ($d) {
+                    $row = [
+                        'id' => $d->id,
+                        'artisan_id' => $d->artisan_id,
+                        'status' => $d->status->value,
+                        'offered_price' => $d->offered_price,
+                        'offer_note' => $d->offer_note,
+                        'offer_duration_hours' => $d->offer_duration_hours,
+                        'offered_at' => $d->offered_at?->toIso8601String(),
+                    ];
+                    if ($d->relationLoaded('artisan') && $d->artisan) {
+                        $row['artisan'] = [
+                            'id' => $d->artisan->id,
+                            'name' => $d->artisan->name,
+                            'avatar' => ApiUserFormatter::publicAvatarUrl($d->artisan->avatar),
+                        ];
+                    } else {
+                        $row['artisan'] = null;
+                    }
+
+                    return $row;
+                });
+            }),
             'timeline' => JobEventResource::collection($this->whenLoaded('events')),
             'review' => $this->whenLoaded('review', fn () => [
                 'rating' => $this->review->rating,

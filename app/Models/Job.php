@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CancellationParty;
 use App\Enums\CancellationReasonCode;
+use App\Enums\HandshakeStatus;
 use App\Enums\JobAssignmentMode;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
@@ -26,8 +27,10 @@ class Job extends Model
         'country_id', 'state_id', 'lga_id', 'area', 'street_address', 'user_location_id',
         'scheduled_date', 'scheduled_time', 'scheduled_at', 'rescheduled_at',
         'reschedule_requested_at', 'needs_reschedule_ack', 'follow_up_at',
-        'publication_status', 'assignment_mode', 'target_artisan_id',
-        'status', 'price_type', 'suggested_price', 'offered_price', 'agreed_price', 'duration_hours',
+        'publication_status', 'assignment_mode', 'target_artisan_id', 'customer_selects_artisan',
+        'status', 'price_type', 'suggested_price', 'offered_price', 'agreed_price',
+        'handshake_pending_price', 'handshake_status', 'handshake_updated_at',
+        'duration_hours',
         'cancellation_reason', 'cancellation_reason_code', 'cancellation_note', 'cancellation_party',
         'cancelled_at', 'cancelled_by', 'completed_at',
     ];
@@ -48,9 +51,13 @@ class Job extends Model
             'status' => JobStatus::class,
             'cancellation_party' => CancellationParty::class,
             'cancellation_reason_code' => CancellationReasonCode::class,
+            'customer_selects_artisan' => 'boolean',
             'suggested_price' => 'decimal:2',
             'offered_price' => 'decimal:2',
             'agreed_price' => 'decimal:2',
+            'handshake_pending_price' => 'decimal:2',
+            'handshake_status' => HandshakeStatus::class,
+            'handshake_updated_at' => 'datetime',
             'duration_hours' => 'decimal:2',
         ];
     }

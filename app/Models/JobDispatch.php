@@ -9,7 +9,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class JobDispatch extends Model
 {
     protected $fillable = [
-        'job_id', 'artisan_id', 'status', 'sent_at', 'responded_at', 'expires_at', 'rejection_reason',
+        'job_id',
+        'artisan_id',
+        'status',
+        'sent_at',
+        'responded_at',
+        'expires_at',
+        'rejection_reason',
+        'offered_price',
+        'offer_note',
+        'offer_duration_hours',
+        'offered_at',
     ];
 
     protected function casts(): array
@@ -19,6 +29,9 @@ class JobDispatch extends Model
             'sent_at' => 'datetime',
             'responded_at' => 'datetime',
             'expires_at' => 'datetime',
+            'offered_at' => 'datetime',
+            'offered_price' => 'decimal:2',
+            'offer_duration_hours' => 'decimal:2',
         ];
     }
 

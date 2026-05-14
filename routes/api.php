@@ -147,8 +147,9 @@ Route::prefix('v1')->group(function (): void {
             Route::get('{uuid}', [JobController::class, 'show']);
             Route::patch('{uuid}', [JobController::class, 'update']);
             Route::post('{uuid}/publish', [JobController::class, 'publish'])->middleware('throttle:publish_job');
+            Route::post('{uuid}/select-artisan', [JobController::class, 'selectArtisan']);
+            Route::post('{uuid}/handshake/propose', [JobController::class, 'proposeHandshake']);
             Route::post('{uuid}/cancel', [JobController::class, 'cancel']);
-            Route::post('{uuid}/reschedule', [JobController::class, 'reschedule']);
             Route::post('{uuid}/acknowledge-work-started', [JobController::class, 'acknowledgeWorkStarted']);
             Route::post('{uuid}/confirm-complete', [JobController::class, 'confirmComplete']);
             Route::post('{uuid}/sos', [JobSosController::class, 'store'])->middleware('throttle:sos_start');
@@ -227,6 +228,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('earnings/history', [ArtisanEarningsController::class, 'history']);
 
             Route::get('services', [ArtisanServicesController::class, 'index']);
+            Route::get('services/vocational-expectations', [ArtisanServicesController::class, 'vocationalExpectations']);
             Route::post('services', [ArtisanServicesController::class, 'store']);
             Route::put('services/{id}', [ArtisanServicesController::class, 'update']);
             Route::delete('services/{id}', [ArtisanServicesController::class, 'destroy']);
@@ -251,6 +253,8 @@ Route::prefix('v1')->group(function (): void {
 
             Route::post('jobs/{uuid}/accept', [ArtisanJobController::class, 'accept']);
             Route::post('jobs/{uuid}/decline', [ArtisanJobController::class, 'decline']);
+            Route::post('jobs/{uuid}/counter-offer', [ArtisanJobController::class, 'counterOffer']);
+            Route::post('jobs/{uuid}/handshake/respond', [ArtisanJobController::class, 'respondHandshake']);
             Route::post('jobs/{uuid}/start', [ArtisanJobController::class, 'start']);
             Route::post('jobs/{uuid}/arrived', [ArtisanJobController::class, 'arrived']);
             Route::post('jobs/{uuid}/complete', [ArtisanJobController::class, 'complete']);

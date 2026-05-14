@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\HandshakeStatus;
 use App\Enums\JobDispatchStatus;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
@@ -120,6 +121,11 @@ class JobPolicy
             ->exists();
     }
 
+    public function counterOffer(User $user, Job $job): bool
+    {
+        return $this->respondOffer($user, $job);
+    }
+
     public function workAsArtisan(User $user, Job $job): bool
     {
         return $job->isPublished()
@@ -135,7 +141,38 @@ class JobPolicy
 
     public function acknowledgeWorkStarted(User $user, Job $job): bool
     {
+        if ((int) $job->customer_id !== (int) $user->id) {
+            return false;
+        }
+        if (! in_array($job->status, [JobStatus::OnTheWay, JobStatus::ArtisanArrived], true)) {
+            return false;
+        }
+
+        if ($job->handshake_pending_price !== null
+            || $job->handshake_status === HandshakeStatus::AwaitingArtisan) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function selectArtisanFromPool(User $user, Job $job): bool
+    {
         return (int) $job->customer_id === (int) $user->id
+            && $job->status === JobStatus::Dispatching
+            && $job->customer_selects_artisan;
+    }
+
+    public function proposeHandshake(User $user, Job $job): bool
+    {
+        return (int) $job->customer_id === (int) $user->id
+            && in_array($job->status, [JobStatus::OnTheWay, JobStatus::ArtisanArrived], true);
+    }
+
+    public function respondHandshake(User $user, Job $job): bool
+    {
+        return $job->artisan_id !== null
+            && (int) $job->artisan_id === (int) $user->id
             && in_array($job->status, [JobStatus::OnTheWay, JobStatus::ArtisanArrived], true);
     }
 

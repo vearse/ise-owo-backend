@@ -4,7 +4,9 @@ namespace App\Services\Artisan;
 
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
+use App\Models\ArtisanServicePackage;
 use App\Models\Service;
+use App\Models\ServicePackage;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,16 +15,80 @@ class ArtisanServiceService
 {
     public const MAX_SERVICES = 5;
 
+    public const MAX_PACKAGES_PER_SERVICE = 4;
+
     public function listForProfile(ArtisanProfile $profile): Collection
     {
-        return $profile->services()->with(['service', 'serviceCategory'])->orderBy('id')->get();
+        return $profile->services()
+            ->with([
+                'service.packages' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order'),
+                'serviceCategory',
+                'packages',
+            ])
+            ->orderBy('id')
+            ->get();
     }
 
     /**
-     * @param  array{service_id: int, price_type?: string, price_amount?: ?float, years_experience?: int, description?: ?string}  $data
+     * @return list<array<string, mixed>>
+     */
+    public function listForVocational(ArtisanProfile $profile): array
+    {
+        $rows = $profile->services()
+            ->with([
+                'service.packages' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order'),
+                'packages',
+            ])
+            ->orderBy('id')
+            ->get();
+
+        return $rows->map(function (ArtisanService $s) {
+            $catalogPackages = $s->service?->packages ?? collect();
+            $expectations = $catalogPackages->isNotEmpty()
+                ? $catalogPackages->map(fn (ServicePackage $p) => [
+                    'name' => $p->name,
+                    'description' => $p->description,
+                    'estimated_hours' => $p->estimated_hours !== null ? (float) $p->estimated_hours : null,
+                    'requires_materials' => (bool) $p->requires_materials,
+                    'source' => 'catalog',
+                ])
+                : $s->packages->map(fn (ArtisanServicePackage $p) => [
+                    'name' => $p->name,
+                    'description' => $p->description,
+                    'estimated_hours' => $p->estimated_hours !== null ? (float) $p->estimated_hours : null,
+                    'requires_materials' => (bool) $p->requires_materials,
+                    'price' => (float) $p->price,
+                    'source' => 'artisan',
+                ]);
+
+            return [
+                'artisan_service_id' => $s->id,
+                'service_id' => $s->service_id,
+                'title' => $s->service?->name ?? $s->serviceCategory?->name,
+                'icon' => $s->service?->icon,
+                'expectation_packages' => $expectations->values()->all(),
+            ];
+        })->all();
+    }
+
+    /**
+     * @param  array{
+     *     service_id: int,
+     *     price_type?: string,
+     *     price_amount?: ?float,
+     *     years_experience?: int,
+     *     description?: ?string,
+     *     packages: list<array{name: string, price: float|int, label?: ?string, description?: ?string, estimated_hours?: ?float, requires_materials?: bool}>
+     * }  $data
      */
     public function add(ArtisanProfile $profile, array $data): ArtisanService
     {
+        if ($profile->profile_status !== 'approved' && $profile->services()->count() >= 1) {
+            throw ValidationException::withMessages([
+                'service_id' => ['You can only add one service until you are verified. Edit your existing service instead.'],
+            ]);
+        }
+
         $countBefore = $profile->services()->count();
         $serviceId = (int) $data['service_id'];
         $catalog = Service::query()->find($serviceId);
@@ -90,11 +156,24 @@ class ArtisanServiceService
             $profile->forceFill(['preferred_catalog_service_id' => $row->service_id])->save();
         }
 
-        return $row;
+        $this->syncPackagesFromRequest($row, $data['packages']);
+        $row->refresh();
+        $this->mirrorFirstPackagePriceToRow($row);
+        $row->refresh();
+        $this->applyOnboardingPrimary($profile, $row);
+
+        return $row->fresh(['service', 'serviceCategory', 'packages']);
     }
 
     /**
-     * @param  array{price_type?: string, price_amount?: ?float, years_experience?: int, description?: ?string}  $data
+     * @param  array{
+     *     price_type?: string,
+     *     price_amount?: ?float,
+     *     years_experience?: int,
+     *     description?: ?string,
+     *     materials_included?: ?bool,
+     *     packages?: list<array{name: string, price: float|int, label?: ?string, description?: ?string, estimated_hours?: ?float, requires_materials?: bool}>
+     * }  $data
      */
     public function update(ArtisanService $row, array $data): ArtisanService
     {
@@ -111,9 +190,139 @@ class ArtisanServiceService
         if (array_key_exists('description', $data)) {
             $fill['description'] = $data['description'];
         }
-        $row->fill($fill)->save();
+        if (array_key_exists('materials_included', $data)) {
+            $fill['materials_included'] = $data['materials_included'];
+        }
+        $row->fill($fill);
 
-        return $row->fresh();
+        if (isset($data['packages'])) {
+            $this->syncPackagesFromRequest($row, $data['packages']);
+        }
+
+        $row->save();
+
+        if (isset($data['packages'])) {
+            $row->refresh();
+            $this->mirrorFirstPackagePriceToRow($row);
+        }
+
+        return $row->fresh(['service', 'serviceCategory', 'packages']);
+    }
+
+    /**
+     * @param  list<array{name: string, price: float|int, label?: ?string, description?: ?string, estimated_hours?: ?float, requires_materials?: bool}>  $packages
+     */
+    public function syncPackagesFromRequest(ArtisanService $row, array $packages): void
+    {
+        $packages = array_values($packages);
+        $catalogPackages = ServicePackage::query()
+            ->where('service_id', (int) $row->service_id)
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        if ($catalogPackages->isNotEmpty()) {
+            $this->syncPackagesAgainstCatalogTemplates($row, $packages, $catalogPackages);
+
+            return;
+        }
+
+        if (count($packages) < 1 || count($packages) > self::MAX_PACKAGES_PER_SERVICE) {
+            throw ValidationException::withMessages([
+                'packages' => ['Provide between 1 and '.self::MAX_PACKAGES_PER_SERVICE.' packages.'],
+            ]);
+        }
+
+        foreach ($packages as $p) {
+            $name = trim((string) ($p['name'] ?? ''));
+            if ($name === '') {
+                throw ValidationException::withMessages([
+                    'packages' => ['Each package needs a name.'],
+                ]);
+            }
+        }
+
+        DB::transaction(function () use ($row, $packages): void {
+            $row->packages()->delete();
+            foreach ($packages as $i => $p) {
+                $row->packages()->create([
+                    'name' => mb_substr(trim((string) $p['name']), 0, 160),
+                    'label' => isset($p['label']) ? mb_substr(trim((string) $p['label']), 0, 160) : null,
+                    'description' => isset($p['description']) ? mb_substr(trim((string) $p['description']), 0, 5000) : null,
+                    'price' => max(0, (float) ($p['price'] ?? 0)),
+                    'estimated_hours' => isset($p['estimated_hours']) ? (float) $p['estimated_hours'] : null,
+                    'requires_materials' => (bool) ($p['requires_materials'] ?? false),
+                    'sort_order' => $i,
+                    'is_active' => true,
+                ]);
+            }
+        });
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $packages
+     */
+    private function syncPackagesAgainstCatalogTemplates(ArtisanService $row, array $packages, $catalogPackages): void
+    {
+        $templates = collect($catalogPackages)->values()->all();
+
+        $packages = array_values($packages);
+        if (count($packages) !== count($templates)) {
+            throw ValidationException::withMessages([
+                'packages' => ['Supply exactly '.count($templates).' package price lines for this service.'],
+            ]);
+        }
+
+        DB::transaction(function () use ($row, $packages, $templates): void {
+            $row->packages()->delete();
+
+            foreach ($templates as $i => $catalog) {
+                $p = $packages[$i] ?? [];
+                $incomingName = trim((string) ($p['name'] ?? ''));
+                if (
+                    $incomingName !== ''
+                    && mb_strtolower($incomingName) !== mb_strtolower(trim((string) $catalog->name))
+                ) {
+                    throw ValidationException::withMessages([
+                        'packages' => ['Packages must stay aligned with "{'.trim((string) $catalog->name).'}".'],
+                    ]);
+                }
+
+                $row->packages()->create([
+                    'name' => $catalog->name,
+                    'label' => $catalog->label,
+                    'description' => $catalog->description,
+                    'price' => max(0, (float) ($p['price'] ?? 0)),
+                    'estimated_hours' => $catalog->estimated_hours !== null ? (float) $catalog->estimated_hours : null,
+                    'requires_materials' => (bool) $catalog->requires_materials,
+                    'sort_order' => (int) $catalog->sort_order,
+                    'is_active' => true,
+                ]);
+            }
+        });
+    }
+
+    private function mirrorFirstPackagePriceToRow(ArtisanService $row): void
+    {
+        $first = $row->packages()->orderBy('sort_order')->first();
+        if (! $first) {
+            return;
+        }
+        $price = (float) $first->price;
+        $row->forceFill([
+            'price_type' => $price > 0 ? 'fixed' : 'negotiable',
+            'price_amount' => $price > 0 ? $price : null,
+        ])->save();
+    }
+
+    private function applyOnboardingPrimary(ArtisanProfile $profile, ArtisanService $row): void
+    {
+        if ($profile->profile_status === 'approved') {
+            return;
+        }
+        $profile->services()->where('id', '!=', $row->id)->update(['is_primary' => false]);
+        $row->forceFill(['is_primary' => true])->save();
     }
 
     public function delete(ArtisanService $service): void
@@ -268,6 +477,16 @@ class ArtisanServiceService
             }
 
             $this->reconcilePreferredCatalogService($profile);
+
+            foreach ($profile->services()->withCount('packages')->get() as $svc) {
+                if ((int) $svc->packages_count === 0) {
+                    $amt = $svc->price_amount !== null && $svc->price_amount !== '' ? (float) $svc->price_amount : 0.0;
+                    $this->syncPackagesFromRequest($svc, [
+                        ['name' => 'Standard', 'price' => $amt],
+                    ]);
+                    $this->mirrorFirstPackagePriceToRow($svc->fresh());
+                }
+            }
         });
     }
 }

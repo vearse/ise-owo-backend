@@ -21,6 +21,7 @@ class ServicePackageResource extends JsonResource
             'description' => $this->description,
             'price' => $this->price,
             'estimated_hours' => $this->estimated_hours,
+            'requires_materials' => (bool) $this->requires_materials,
             'sort_order' => $this->sort_order,
             'is_active' => $this->is_active,
         ];

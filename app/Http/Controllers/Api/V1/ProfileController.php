@@ -7,6 +7,7 @@ use App\Enums\UserType;
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
 use App\Models\User;
+use App\Models\UserSetting;
 use App\Rules\StrongPassword;
 use App\Services\Artisan\ArtisanProfileService;
 use App\Services\Auth\AuthService;
@@ -51,6 +52,8 @@ class ProfileController extends Controller
             'avatar' => ['nullable', 'string', 'max:500'],
             'whatsapp_optin' => ['sometimes', 'boolean'],
             'whatsapp_number' => ['nullable', 'string', PhoneValidation::mobileInternational()],
+            'preferences' => ['sometimes', 'array'],
+            'preferences.choose_artisan' => ['sometimes', 'boolean'],
         ]);
 
         $structuralNameTouched = isset($data['first_name']) || isset($data['last_name']) || array_key_exists('middle_name', $data);
@@ -83,7 +86,20 @@ class ProfileController extends Controller
             }
         }
 
+        if (isset($data['preferences']) && is_array($data['preferences'])) {
+            $patch = [];
+            if (array_key_exists('choose_artisan', $data['preferences'])) {
+                $patch['choose_artisan'] = (bool) $data['preferences']['choose_artisan'];
+            }
+            if ($patch !== []) {
+                UserSetting::mergePreferences((int) $user->id, $patch);
+            }
+            unset($data['preferences']);
+        }
+
         $user->fill($data)->save();
+
+        UserSetting::initializeUserDefaults((int) $user->id);
 
         return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])), 'Profile updated.');
     }

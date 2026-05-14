@@ -16,7 +16,8 @@ class ArtisanServiceCapTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createCatalogServiceId(): int
+    /** @return array{0: int, 1: array<string, mixed>} */
+    private function createCatalogServiceId(): array
     {
         $cat = ServiceCategory::query()->create([
             'name' => 'Cat '.uniqid(),
@@ -37,31 +38,48 @@ class ArtisanServiceCapTest extends TestCase
             'avg_hours' => null,
         ]);
 
-        return $svc->id;
+        return [$svc->id, [
+            'service_id' => $svc->id,
+            'packages' => [
+                ['name' => 'Standard', 'price' => 5000],
+            ],
+        ]];
     }
 
     public function test_cannot_add_more_than_five_services(): void
     {
         $user = User::factory()->create(['user_type' => UserType::Artisan]);
-        ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'incomplete']);
+        ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'approved']);
         Sanctum::actingAs($user);
 
         $ids = [];
+        $payloads = [];
         for ($i = 0; $i < 5; $i++) {
-            $ids[] = $this->createCatalogServiceId();
+            [$id, $body] = $this->createCatalogServiceId();
+            $ids[] = $id;
+            $payloads[] = $body;
         }
 
-        foreach ($ids as $id) {
-            $this->postJson('/api/v1/artisan/services', [
-                'service_id' => $id,
-            ])->assertCreated();
+        foreach ($payloads as $body) {
+            $this->postJson('/api/v1/artisan/services', $body)->assertCreated();
         }
 
-        $extra = $this->createCatalogServiceId();
+        [$extraId, $extraBody] = $this->createCatalogServiceId();
 
-        $this->postJson('/api/v1/artisan/services', [
-            'service_id' => $extra,
-        ])->assertStatus(422);
+        $this->postJson('/api/v1/artisan/services', $extraBody)->assertStatus(422);
+    }
+
+    public function test_unverified_cannot_add_second_service(): void
+    {
+        $user = User::factory()->create(['user_type' => UserType::Artisan]);
+        ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'incomplete']);
+        Sanctum::actingAs($user);
+
+        [$a, $bodyA] = $this->createCatalogServiceId();
+        [$b, $bodyB] = $this->createCatalogServiceId();
+
+        $this->postJson('/api/v1/artisan/services', $bodyA)->assertCreated();
+        $this->postJson('/api/v1/artisan/services', $bodyB)->assertStatus(422);
     }
 
     public function test_cannot_pause_last_active_service(): void
@@ -70,18 +88,16 @@ class ArtisanServiceCapTest extends TestCase
         $profile = ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'incomplete']);
         Sanctum::actingAs($user);
 
-        $sid = $this->createCatalogServiceId();
+        [, $body] = $this->createCatalogServiceId();
 
-        $this->postJson('/api/v1/artisan/services', [
-            'service_id' => $sid,
-        ])->assertCreated();
+        $this->postJson('/api/v1/artisan/services', $body)->assertCreated();
 
         $serviceId = $profile->fresh()->services()->first()->id;
 
         $this->postJson("/api/v1/artisan/services/{$serviceId}/pause")->assertStatus(422);
     }
 
-    public function test_creates_with_default_price_from_catalog_when_omitted(): void
+    public function test_creates_with_package_price_mirrored_to_row(): void
     {
         $user = User::factory()->create(['user_type' => UserType::Artisan]);
         $profile = ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'incomplete']);
@@ -108,52 +124,72 @@ class ArtisanServiceCapTest extends TestCase
         $this->postJson('/api/v1/artisan/services', [
             'service_id' => $svc->id,
             'price_type' => 'hourly',
+            'packages' => [
+                ['name' => 'Standard', 'price' => 12500.5],
+            ],
         ])->assertCreated();
 
         $row = $profile->fresh()->services()->first();
         $this->assertSame('12500.50', (string) $row->price_amount);
+        $this->assertTrue($row->is_primary);
     }
 
     public function test_set_preferred_by_catalog_service_id(): void
     {
         $user = User::factory()->create(['user_type' => UserType::Artisan]);
-        $profile = ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'incomplete']);
+        $profile = ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'approved']);
         Sanctum::actingAs($user);
 
-        $a = $this->createCatalogServiceId();
-        $b = $this->createCatalogServiceId();
+        [, $bodyA] = $this->createCatalogServiceId();
+        [, $bodyB] = $this->createCatalogServiceId();
 
-        $this->postJson('/api/v1/artisan/services', ['service_id' => $a])->assertCreated();
-        $this->assertSame($a, (int) $profile->fresh()->preferred_catalog_service_id);
+        $this->postJson('/api/v1/artisan/services', $bodyA)->assertCreated();
+        $this->assertSame($bodyA['service_id'], (int) $profile->fresh()->preferred_catalog_service_id);
 
-        $this->postJson('/api/v1/artisan/services', ['service_id' => $b])->assertCreated();
-        $this->assertSame($a, (int) $profile->fresh()->preferred_catalog_service_id);
+        $this->postJson('/api/v1/artisan/services', $bodyB)->assertCreated();
+        $this->assertSame($bodyA['service_id'], (int) $profile->fresh()->preferred_catalog_service_id);
 
         $this->postJson('/api/v1/artisan/services/preferred', [
-            'service_id' => $b,
+            'service_id' => $bodyB['service_id'],
         ])->assertOk();
 
-        $this->assertSame($b, (int) $profile->fresh()->preferred_catalog_service_id);
+        $this->assertSame($bodyB['service_id'], (int) $profile->fresh()->preferred_catalog_service_id);
     }
 
     public function test_destroy_soft_deletes_service_row(): void
     {
         $user = User::factory()->create(['user_type' => UserType::Artisan]);
-        $profile = ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'incomplete']);
+        $profile = ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'approved']);
         Sanctum::actingAs($user);
 
-        $a = $this->createCatalogServiceId();
-        $b = $this->createCatalogServiceId();
+        [, $bodyA] = $this->createCatalogServiceId();
+        [, $bodyB] = $this->createCatalogServiceId();
 
-        $this->postJson('/api/v1/artisan/services', ['service_id' => $a])->assertCreated();
-        $this->postJson('/api/v1/artisan/services', ['service_id' => $b])->assertCreated();
+        $this->postJson('/api/v1/artisan/services', $bodyA)->assertCreated();
+        $this->postJson('/api/v1/artisan/services', $bodyB)->assertCreated();
 
-        $rowB = $profile->fresh()->services()->where('service_id', $b)->first();
+        $rowB = $profile->fresh()->services()->where('service_id', $bodyB['service_id'])->first();
         $this->assertNotNull($rowB);
 
         $this->deleteJson("/api/v1/artisan/services/{$rowB->id}")->assertOk();
 
-        $this->assertNull($profile->fresh()->services()->where('service_id', $b)->first());
+        $this->assertNull($profile->fresh()->services()->where('service_id', $bodyB['service_id'])->first());
         $this->assertNotNull(ArtisanService::withTrashed()->find($rowB->id)?->deleted_at);
+    }
+
+    public function test_vocational_expectations_returns_ok(): void
+    {
+        $user = User::factory()->create(['user_type' => UserType::Artisan]);
+        ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'incomplete']);
+        Sanctum::actingAs($user);
+
+        [, $body] = $this->createCatalogServiceId();
+        $this->postJson('/api/v1/artisan/services', $body)->assertCreated();
+
+        $res = $this->getJson('/api/v1/artisan/services/vocational-expectations')->assertOk();
+        $data = $res->json('data');
+        $this->assertIsArray($data);
+        $this->assertNotEmpty($data);
+        $this->assertArrayHasKey('expectation_packages', $data[0]);
     }
 }

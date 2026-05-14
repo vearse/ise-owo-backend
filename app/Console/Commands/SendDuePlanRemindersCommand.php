@@ -10,6 +10,7 @@ use Illuminate\Console\Command;
 class SendDuePlanRemindersCommand extends Command
 {
     protected $signature = 'plans:send-due';
+  
 
     protected $description = 'Dispatch jobs for plan reminders that are due';
 
@@ -17,6 +18,8 @@ class SendDuePlanRemindersCommand extends Command
     {
         $now = now();
 
+        echo $now;
+        
         Plan::query()
             ->where('status', PlanStatus::Pending)
             ->where('remind_at', '<=', $now)

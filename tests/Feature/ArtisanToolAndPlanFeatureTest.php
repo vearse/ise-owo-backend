@@ -57,7 +57,12 @@ class ArtisanToolAndPlanFeatureTest extends TestCase
         $profile = ArtisanProfile::query()->create(['user_id' => $user->id, 'profile_status' => 'incomplete']);
         Sanctum::actingAs($user);
         $sid = $this->catalogServiceId();
-        $this->postJson('/api/v1/artisan/services', ['service_id' => $sid])->assertCreated();
+        $this->postJson('/api/v1/artisan/services', [
+            'service_id' => $sid,
+            'packages' => [
+                ['name' => 'Standard', 'price' => 5000],
+            ],
+        ])->assertCreated();
 
         $tool = Tool::query()->create([
             'name' => 'Pipe wrench',

@@ -11,7 +11,18 @@ use Illuminate\Http\Request;
 
 class JobEventLogger
 {
-    private const META_ALLOW = ['assignment_mode', 'dispatch_id', 'artisan_id', 'pool_size', 'reason_code'];
+    private const META_ALLOW = [
+        'assignment_mode',
+        'dispatch_id',
+        'artisan_id',
+        'pool_size',
+        'reason_code',
+        'previous_offered_price',
+        'offered_price',
+        'previous_duration_hours',
+        'duration_hours',
+        'negotiation_note',
+    ];
 
     public function log(
         Job $job,

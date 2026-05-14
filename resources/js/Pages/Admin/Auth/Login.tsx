@@ -19,11 +19,16 @@ export default function Login() {
         <AdminAuthLayout>
             <div className="rounded-2xl border border-brand-light/20 bg-neutral-950/40 p-8 shadow-xl backdrop-blur">
                 <div className="mb-8 flex flex-col items-center text-center">
-                    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#1A6B4A] text-xs font-black text-white">
-                        IW
+                    <div className="mb-4 flex h-14 items-center justify-center">
+                        <img
+                            src="/images/logo.png"
+                            alt="Ise Owo"
+                            className="h-12 w-auto max-w-[200px] object-contain"
+                            width={200}
+                            height={48}
+                        />
                     </div>
                     <p className="text-xl font-semibold text-brand-light">Admin Portal</p>
-                    <p className="mt-2 text-xs text-neutral-400">Session-based access • super admin seeded</p>
                 </div>
                 <form
                     className="space-y-4"

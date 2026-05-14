@@ -24,6 +24,16 @@ class ArtisanServicesController extends Controller
         return response()->success($this->services->listForProfile($profile));
     }
 
+    public function vocationalExpectations(Request $request): JsonResponse
+    {
+        $profile = $request->user()->artisanProfile;
+        if (! $profile) {
+            return response()->badRequest('No artisan profile.');
+        }
+
+        return response()->success($this->services->listForVocational($profile));
+    }
+
     public function store(Request $request): JsonResponse
     {
         $profile = $request->user()->artisanProfile ?? $request->user()->artisanProfile()->create(['profile_status' => 'incomplete']);
@@ -31,13 +41,20 @@ class ArtisanServicesController extends Controller
             'service_id' => ['required', 'integer', 'exists:services,id'],
             'price_type' => ['nullable', 'in:hourly,fixed,negotiable'],
             'price_amount' => ['nullable', 'numeric'],
-            'years_experience' => ['nullable', 'integer', 'min:0', 'max:80'],
+            'years_experience' => ['nullable', 'integer', 'min:0', 'max:8'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'packages' => ['required', 'array', 'min:1', 'max:8'],
+            'packages.*.name' => ['required', 'string', 'max:160'],
+            'packages.*.price' => ['required', 'numeric', 'min:0'],
+            'packages.*.label' => ['nullable', 'string', 'max:160'],
+            'packages.*.description' => ['nullable', 'string', 'max:5000'],
+            'packages.*.estimated_hours' => ['nullable', 'numeric', 'min:0', 'max:999'],
+            'packages.*.requires_materials' => ['sometimes', 'boolean'],
         ]);
 
         $row = $this->services->add($profile, $data);
 
-        return response()->created($row->load(['service', 'serviceCategory']));
+        return response()->created($row->load(['service', 'serviceCategory', 'packages']));
     }
 
     public function update(Request $request, int $id): JsonResponse
@@ -48,9 +65,20 @@ class ArtisanServicesController extends Controller
             'price_amount' => ['nullable', 'numeric'],
             'years_experience' => ['sometimes', 'integer', 'min:0', 'max:80'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'materials_included' => ['sometimes', 'nullable', 'boolean'],
+            'packages' => ['sometimes', 'array', 'min:1', 'max:4'],
+            'packages.*.name' => ['required_with:packages', 'string', 'max:160'],
+            'packages.*.price' => ['required_with:packages', 'numeric', 'min:0'],
+            'packages.*.label' => ['nullable', 'string', 'max:160'],
+            'packages.*.description' => ['nullable', 'string', 'max:5000'],
+            'packages.*.estimated_hours' => ['nullable', 'numeric', 'min:0', 'max:999'],
+            'packages.*.requires_materials' => ['sometimes', 'boolean'],
         ]);
 
-        return response()->success($this->services->update($service, $data)->load(['service', 'serviceCategory']), 'Updated.');
+        return response()->success(
+            $this->services->update($service, $data)->load(['service', 'serviceCategory', 'packages']),
+            'Updated.',
+        );
     }
 
     public function destroy(Request $request, int $id): JsonResponse

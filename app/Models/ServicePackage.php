@@ -12,7 +12,8 @@ class ServicePackage extends Model
     use HasFactory;
 
     protected $fillable = [
-        'service_id', 'name', 'label', 'description', 'price', 'estimated_hours', 'sort_order', 'is_active',
+        'service_id', 'name', 'label', 'description', 'price', 'estimated_hours', 'requires_materials',
+        'sort_order', 'is_active',
     ];
 
     protected function casts(): array
@@ -20,6 +21,7 @@ class ServicePackage extends Model
         return [
             'price' => 'decimal:2',
             'estimated_hours' => 'decimal:2',
+            'requires_materials' => 'boolean',
             'is_active' => 'boolean',
         ];
     }

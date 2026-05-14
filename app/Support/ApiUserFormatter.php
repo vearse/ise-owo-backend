@@ -6,6 +6,7 @@ use App\Enums\JobStatus;
 use App\Models\AppSetting;
 use App\Models\Job;
 use App\Models\User;
+use App\Models\UserSetting;
 use Illuminate\Support\Facades\Storage;
 
 final class ApiUserFormatter
@@ -109,6 +110,11 @@ final class ApiUserFormatter
             'require_pin_for_sensitive_actions' => (bool) ($user->require_pin_for_sensitive_actions ?? false),
             'pin_set_at' => $user->pin_set_at?->toIso8601String(),
         ];
+
+        UserSetting::initializeUserDefaults((int) $user->id);
+        $prefDefaults = UserSetting::getDefaultPreferencesSettings();
+        $prefSaved = UserSetting::getUserSetting($user->id, 'preferences', []);
+        $data['preferences'] = array_merge($prefDefaults, is_array($prefSaved) ? $prefSaved : []);
 
         if ($user->kyc) {
             $k = $user->kyc;

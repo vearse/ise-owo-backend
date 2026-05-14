@@ -13,7 +13,8 @@ class ArtisanService extends Model
 
     protected $fillable = [
         'artisan_profile_id', 'service_id', 'service_category_id', 'price_type', 'price_amount', 'years_experience',
-        'description', 'image_url', 'service_rating', 'service_jobs_count', 'status',
+        'description', 'image_url', 'service_rating', 'service_jobs_count', 'status', 'is_primary',
+        'materials_included',
     ];
 
     protected function casts(): array
@@ -21,6 +22,7 @@ class ArtisanService extends Model
         return [
             'price_amount' => 'decimal:2',
             'service_rating' => 'decimal:2',
+            'is_primary' => 'boolean',
         ];
     }
 
@@ -48,5 +50,11 @@ class ArtisanService extends Model
     public function portfolioPhotos(): HasMany
     {
         return $this->hasMany(ArtisanPortfolioPhoto::class, 'artisan_service_id');
+    }
+
+    /** @return HasMany<ArtisanServicePackage, $this> */
+    public function packages(): HasMany
+    {
+        return $this->hasMany(ArtisanServicePackage::class, 'artisan_service_id')->orderBy('sort_order');
     }
 }

@@ -67,7 +67,12 @@ class ArtisanReadinessTest extends TestCase
 
         Sanctum::actingAs($user);
 
-        $this->postJson('/api/v1/artisan/services', ['service_id' => $svc->id])->assertCreated();
+        $this->postJson('/api/v1/artisan/services', [
+            'service_id' => $svc->id,
+            'packages' => [
+                ['name' => 'Standard', 'price' => 5000],
+            ],
+        ])->assertCreated();
         $this->assertSame($svc->id, (int) $profile->fresh()->preferred_catalog_service_id);
 
         $res = $this->getJson('/api/v1/artisan/profile/readiness')->assertOk();

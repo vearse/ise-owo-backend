@@ -20,4 +20,7 @@ enum JobEventName: string
     case Completed = 'completed';
     case ReviewSubmitted = 'review_submitted';
     case ArtisanArrived = 'artisan_arrived';
+    case CounterOfferSubmitted = 'counter_offer_submitted';
+    case HandshakeProposed = 'handshake_proposed';
+    case HandshakeResponded = 'handshake_responded';
 }

@@ -4,6 +4,7 @@ namespace App\Services\Jobs;
 
 use App\Enums\CancellationParty;
 use App\Enums\CancellationReasonCode;
+use App\Enums\HandshakeStatus;
 use App\Enums\JobAssignmentMode;
 use App\Enums\JobDispatchStatus;
 use App\Enums\JobEventName;
@@ -20,6 +21,7 @@ use App\Models\Service;
 use App\Models\ServicePackage;
 use App\Models\User;
 use App\Models\UserLocation;
+use App\Models\UserSetting;
 use App\Services\Artisan\ArtisanEarningRecorderService;
 use App\Services\Marketplace\MarketplaceCoverageService;
 use App\Services\Notifications\JobLifecycleNotifier;
@@ -183,10 +185,17 @@ class JobBookingService
 
         $mode = $job->assignment_mode ?? JobAssignmentMode::Broadcast;
 
-        return DB::transaction(function () use ($job, $customer, $service, $mode): Job {
+        return DB::transaction(function () use ($job, $customer, $service, $mode, $package): Job {
             //
             $job->publication_status = JobPublicationStatus::Published;
             $job->title = $service->name;
+
+            UserSetting::initializeUserDefaults((int) $customer->id);
+            $prefs = UserSetting::getUserSetting($customer->id, 'preferences', UserSetting::getDefaultPreferencesSettings());
+            $choosePref = (bool) ($prefs['choose_artisan'] ?? false);
+            $materials = $package !== null && (bool) $package->requires_materials;
+            $job->customer_selects_artisan = $mode !== JobAssignmentMode::Direct && ($choosePref || $materials);
+
             $job->save();
 
             $this->events->log($job, JobEventName::Published, $customer, JobStatus::Pending, JobStatus::Pending, [
@@ -292,6 +301,12 @@ class JobBookingService
                 throw ValidationException::withMessages(['job' => 'This job is not open for acceptance.']);
             }
 
+            if ($locked->customer_selects_artisan) {
+                throw ValidationException::withMessages([
+                    'job' => 'The customer chooses the artisan for this booking.',
+                ]);
+            }
+
             $dispatch = JobDispatch::query()
                 ->where('job_id', $locked->id)
                 ->where('artisan_id', $artisan->id)
@@ -303,40 +318,85 @@ class JobBookingService
                 throw ValidationException::withMessages(['job' => 'No open offer for you on this job.']);
             }
 
-            $this->statusTransitions->assertTransition($locked, $locked->status, JobStatus::Accepted);
+            return $this->finalizeDispatchAcceptance($locked, $dispatch, $artisan);
+        });
+    }
 
-            JobDispatch::query()
-                ->where('job_id', $locked->id)
-                ->where('id', '!=', $dispatch->id)
-                ->where('status', JobDispatchStatus::Sent)
-                ->update([
-                    'status' => JobDispatchStatus::Cancelled,
-                    'responded_at' => now(),
+    public function customerSelectArtisan(Job $job, User $customer, int $artisanUserId): Job
+    {
+        $this->assertCustomer($job, $customer);
+
+        return DB::transaction(function () use ($job, $customer, $artisanUserId): Job {
+            /** @var Job $locked */
+            $locked = Job::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== JobStatus::Dispatching) {
+                throw ValidationException::withMessages(['job' => 'This job is not open for artisan selection.']);
+            }
+
+            if (! $locked->customer_selects_artisan) {
+                throw ValidationException::withMessages([
+                    'job' => 'This job does not use customer artisan selection.',
                 ]);
+            }
 
-            $dispatch->update([
-                'status' => JobDispatchStatus::Accepted,
+            if ((int) $locked->customer_id !== (int) $customer->id) {
+                abort(403);
+            }
+
+            $dispatch = JobDispatch::query()
+                ->where('job_id', $locked->id)
+                ->where('artisan_id', $artisanUserId)
+                ->where('status', JobDispatchStatus::Sent)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $dispatch) {
+                throw ValidationException::withMessages(['job' => 'That artisan does not have an open offer on this job.']);
+            }
+
+            return $this->finalizeDispatchAcceptance($locked, $dispatch, $customer);
+        });
+    }
+
+    private function finalizeDispatchAcceptance(Job $locked, JobDispatch $dispatch, User $eventActor): Job
+    {
+        $this->statusTransitions->assertTransition($locked, $locked->status, JobStatus::Accepted);
+
+        JobDispatch::query()
+            ->where('job_id', $locked->id)
+            ->where('id', '!=', $dispatch->id)
+            ->where('status', JobDispatchStatus::Sent)
+            ->update([
+                'status' => JobDispatchStatus::Cancelled,
                 'responded_at' => now(),
             ]);
 
-            $from = $locked->status;
-            $locked->artisan_id = $artisan->id;
-            $locked->agreed_price = $locked->offered_price;
-            $locked->status = JobStatus::Accepted;
-            $locked->save();
+        $dispatch->update([
+            'status' => JobDispatchStatus::Accepted,
+            'responded_at' => now(),
+        ]);
 
-            $this->events->log($locked, JobEventName::DispatchAccepted, $artisan, $from, JobStatus::Accepted, [
-                'dispatch_id' => $dispatch->id,
-                'artisan_id' => $artisan->id,
-            ]);
+        $from = $locked->status;
+        $locked->artisan_id = $dispatch->artisan_id;
+        $locked->agreed_price = $dispatch->offered_price ?? $locked->offered_price;
+        if ($dispatch->offer_duration_hours !== null) {
+            $locked->duration_hours = $dispatch->offer_duration_hours;
+        }
+        $locked->status = JobStatus::Accepted;
+        $locked->save();
 
-            $out = $locked->fresh();
-            DB::afterCommit(function () use ($out): void {
-                $this->jobNotifications->notifyCustomerArtisanAccepted($out);
-            });
+        $this->events->log($locked, JobEventName::DispatchAccepted, $eventActor, $from, JobStatus::Accepted, [
+            'dispatch_id' => $dispatch->id,
+            'artisan_id' => $dispatch->artisan_id,
+        ]);
 
-            return $out;
+        $out = $locked->fresh();
+        DB::afterCommit(function () use ($out): void {
+            $this->jobNotifications->notifyCustomerArtisanAccepted($out);
         });
+
+        return $out;
     }
 
     public function declineDispatch(Job $job, User $artisan, ?string $reason = null): void
@@ -362,6 +422,56 @@ class JobBookingService
             $this->events->log($job, JobEventName::DispatchRejected, $artisan, null, null, [
                 'dispatch_id' => $dispatch->id,
             ]);
+        });
+    }
+
+    public function submitCounterOffer(
+        Job $job,
+        User $artisan,
+        string $offeredPrice,
+        string $durationHours,
+        ?string $negotiationNote,
+    ): Job {
+        if ($job->status !== JobStatus::Dispatching) {
+            throw ValidationException::withMessages([
+                'job' => 'Counter offers are only available while the job offer is open.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($job, $artisan, $offeredPrice, $durationHours, $negotiationNote): Job {
+            $dispatch = JobDispatch::query()
+                ->where('job_id', $job->id)
+                ->where('artisan_id', $artisan->id)
+                ->where('status', JobDispatchStatus::Sent)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $dispatch) {
+                throw ValidationException::withMessages(['job' => 'No open offer for you on this job.']);
+            }
+
+            $prevPrice = $dispatch->offered_price;
+            $prevDuration = $dispatch->offer_duration_hours;
+
+            $dispatch->offered_price = $offeredPrice;
+            $dispatch->offer_note = $negotiationNote;
+            $dispatch->offer_duration_hours = $durationHours;
+            $dispatch->offered_at = now();
+            $dispatch->save();
+
+            $fromStatus = $job->status instanceof JobStatus ? $job->status : JobStatus::Dispatching;
+
+            $this->events->log($job, JobEventName::CounterOfferSubmitted, $artisan, $fromStatus, $fromStatus, [
+                'dispatch_id' => $dispatch->id,
+                'artisan_id' => $artisan->id,
+                'previous_offered_price' => $prevPrice !== null ? (string) $prevPrice : null,
+                'offered_price' => (string) $offeredPrice,
+                'previous_duration_hours' => $prevDuration !== null ? (string) $prevDuration : null,
+                'duration_hours' => (string) $durationHours,
+                'negotiation_note' => $negotiationNote,
+            ]);
+
+            return $job->fresh();
         });
     }
 
@@ -421,12 +531,116 @@ class JobBookingService
             throw ValidationException::withMessages(['job' => 'Work can only be started after the artisan is en route or has arrived.']);
         }
 
+        if ($job->handshake_pending_price !== null
+            || $job->handshake_status === HandshakeStatus::AwaitingArtisan) {
+            throw ValidationException::withMessages([
+                'job' => 'Confirm or adjust the price handshake before starting work.',
+            ]);
+        }
+
         $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
         $this->statusTransitions->assertTransition($job, $from, JobStatus::InProgress);
         $job->update(['status' => JobStatus::InProgress]);
         $this->events->log($job, JobEventName::StatusChanged, $customer, $from, JobStatus::InProgress);
 
         return $job->fresh();
+    }
+
+    public function proposeHandshake(Job $job, User $customer, string $amount): Job
+    {
+        $this->assertCustomer($job, $customer);
+        if ($job->agreed_price === null) {
+            throw ValidationException::withMessages(['job' => 'Agreed price is not set for this job.']);
+        }
+        if (! in_array($job->status, [JobStatus::OnTheWay, JobStatus::ArtisanArrived], true)) {
+            throw ValidationException::withMessages(['job' => 'Handshake is only available before work starts.']);
+        }
+
+        if ($this->moneyEquals($job->agreed_price, $amount)) {
+            $job->update([
+                'handshake_pending_price' => null,
+                'handshake_status' => null,
+                'handshake_updated_at' => now(),
+            ]);
+
+            return $job->fresh();
+        }
+
+        $previousAgreed = (string) $job->agreed_price;
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+        $job->update([
+            'handshake_pending_price' => $amount,
+            'handshake_status' => HandshakeStatus::AwaitingArtisan,
+            'handshake_updated_at' => now(),
+        ]);
+        $this->events->log($job, JobEventName::HandshakeProposed, $customer, $from, $from, [
+            'proposed_price' => $amount,
+            'previous_agreed_price' => $previousAgreed,
+        ]);
+
+        return $job->fresh();
+    }
+
+    public function respondHandshake(Job $job, User $artisan, bool $accept): Job
+    {
+        if (! $job->artisan_id || (int) $job->artisan_id !== (int) $artisan->id) {
+            abort(403);
+        }
+        if (! in_array($job->status, [JobStatus::OnTheWay, JobStatus::ArtisanArrived], true)) {
+            throw ValidationException::withMessages(['job' => 'Handshake is only available before work starts.']);
+        }
+        if ($job->handshake_status !== HandshakeStatus::AwaitingArtisan || $job->handshake_pending_price === null) {
+            throw ValidationException::withMessages(['job' => 'There is no pending handshake for you to respond to.']);
+        }
+
+        $pending = (string) $job->handshake_pending_price;
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+
+        if (! $accept) {
+            $job->update([
+                'handshake_pending_price' => null,
+                'handshake_status' => null,
+                'handshake_updated_at' => now(),
+            ]);
+            $this->events->log($job, JobEventName::HandshakeResponded, $artisan, $from, $from, [
+                'accept' => false,
+            ]);
+
+            return $job->fresh();
+        }
+
+        return DB::transaction(function () use ($job, $artisan, $pending, $from): Job {
+            /** @var Job $locked */
+            $locked = Job::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+
+            $this->statusTransitions->assertTransition($locked, $from, JobStatus::InProgress);
+
+            $locked->agreed_price = $pending;
+            $locked->handshake_pending_price = null;
+            $locked->handshake_status = null;
+            $locked->handshake_updated_at = now();
+            $locked->status = JobStatus::InProgress;
+            $locked->save();
+
+            $this->events->log($locked, JobEventName::HandshakeResponded, $artisan, $from, JobStatus::InProgress, [
+                'accept' => true,
+                'agreed_price' => $pending,
+            ]);
+            $this->events->log($locked, JobEventName::StatusChanged, $artisan, $from, JobStatus::InProgress);
+
+            return $locked->fresh();
+        });
+    }
+
+    private function moneyEquals(?string $left, string $right): bool
+    {
+        if ($left === null || $left === '') {
+            return false;
+        }
+        $l = number_format((float) $left, 2, '.', '');
+        $r = number_format((float) $right, 2, '.', '');
+
+        return $l === $r;
     }
 
     public function markCompletedByCustomer(Job $job, User $customer): Job

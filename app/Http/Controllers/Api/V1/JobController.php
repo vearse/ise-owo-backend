@@ -6,6 +6,7 @@ use App\Enums\CancellationParty;
 use App\Enums\CancellationReasonCode;
 use App\Enums\JobAssignmentMode;
 use App\Enums\JobEventName;
+use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\JobResource;
 use App\Models\ArtisanService;
@@ -98,6 +99,68 @@ class JobController extends Controller
             abort(404);
         }
         $this->authorize('view', $job);
+
+        $with = [
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'events',
+            'review',
+            'customer',
+            'cancellation',
+        ];
+        if ($job->artisan_id) {
+            $with[] = 'artisan.artisanProfile';
+        }
+        if ((int) $request->user()->id === (int) $job->customer_id
+            && $job->status === JobStatus::Dispatching) {
+            $with[] = 'dispatches.artisan';
+        }
+        $job->load($with);
+
+        return response()->success(new JobResource($job));
+    }
+
+    public function selectArtisan(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('selectArtisanFromPool', $job);
+
+        $data = $request->validate([
+            'artisan_user_id' => ['required', 'integer', 'exists:users,id'],
+        ]);
+
+        $job = $this->bookings->customerSelectArtisan($job, $request->user(), (int) $data['artisan_user_id']);
+
+        $with = [
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'events',
+            'review',
+            'customer',
+            'artisan.artisanProfile',
+            'cancellation',
+        ];
+        $job->load($with);
+
+        return response()->success(new JobResource($job));
+    }
+
+    public function proposeHandshake(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('proposeHandshake', $job);
+
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $job = $this->bookings->proposeHandshake($job, $request->user(), (string) $data['amount']);
 
         $with = [
             'serviceCategory',

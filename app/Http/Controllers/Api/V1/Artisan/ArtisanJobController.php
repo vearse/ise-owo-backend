@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Artisan;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\JobResource;
+use App\Enums\JobDispatchStatus;
 use App\Enums\JobStatus;
 use App\Models\Job;
 use App\Models\JobDispatch;
@@ -106,6 +107,18 @@ class ArtisanJobController extends Controller
         $with[] = 'cancellation';
         $job->load($with);
 
+        if ($job->status === JobStatus::Dispatching) {
+            $mine = JobDispatch::query()
+                ->where('job_id', $job->id)
+                ->where('artisan_id', $request->user()->id)
+                ->where('status', JobDispatchStatus::Sent)
+                ->with('artisan')
+                ->first();
+            if ($mine) {
+                $job->setRelation('dispatches', collect([$mine]));
+            }
+        }
+
         return response()->success(new JobResource($job));
     }
 
@@ -131,6 +144,64 @@ class ArtisanJobController extends Controller
         $this->bookings->declineDispatch($job, $request->user(), $data['reason'] ?? null);
 
         return response()->success(null, 'Offer declined');
+    }
+
+    public function counterOffer(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('counterOffer', $job);
+
+        $data = $request->validate([
+            'offered_price' => ['required', 'numeric', 'min:0'],
+            'duration_hours' => ['required', 'numeric', 'min:0.25', 'max:72'],
+            'negotiation_note' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $job = $this->bookings->submitCounterOffer(
+            $job,
+            $request->user(),
+            (string) $data['offered_price'],
+            (string) $data['duration_hours'],
+            $data['negotiation_note'] ?? null,
+        );
+
+        $job->load([
+            'events',
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'customer',
+            'media',
+            'userLocation',
+        ]);
+
+        return response()->success(new JobResource($job));
+    }
+
+    public function respondHandshake(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('respondHandshake', $job);
+
+        $data = $request->validate([
+            'accept' => ['required', 'boolean'],
+        ]);
+
+        $job = $this->bookings->respondHandshake($job, $request->user(), (bool) $data['accept']);
+
+        $job->load([
+            'events',
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'customer',
+            'media',
+            'userLocation',
+            'artisan.artisanProfile',
+            'cancellation',
+        ]);
+
+        return response()->success(new JobResource($job));
     }
 
     public function start(Request $request, string $uuid): JsonResponse
