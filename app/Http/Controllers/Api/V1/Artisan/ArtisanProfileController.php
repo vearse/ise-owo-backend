@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api\V1\Artisan;
 use App\Enums\UserType;
 use App\Http\Controllers\Controller;
 use App\Models\ArtisanProfile;
+use App\Models\UserSetting;
 use App\Services\Artisan\ArtisanProfileService;
 use App\Services\Artisan\ArtisanReadinessService;
 use App\Services\Artisan\ArtisanServiceService;
+use App\Services\Audit\UserActivityLogger;
 use App\Services\Kyc\KycService;
 use App\Support\ApiUserFormatter;
 use App\Support\PhoneValidation;
@@ -21,6 +23,7 @@ class ArtisanProfileController extends Controller
         private ArtisanReadinessService $readiness,
         private ArtisanServiceService $artisanServices,
         private KycService $kyc,
+        private UserActivityLogger $activityLog,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -81,14 +84,53 @@ class ArtisanProfileController extends Controller
             'brand_name' => ['nullable', 'string', 'max:120'],
             'face_photo' => ['nullable', 'string', 'max:500'],
             'is_available' => ['sometimes', 'boolean'],
+            'artisan_preferences' => ['sometimes', 'array'],
+            'artisan_preferences.hidden_from_discovery' => ['sometimes', 'boolean'],
+            'artisan_preferences.highlight_same_day_service' => ['sometimes', 'boolean'],
+            'artisan_preferences.default_quote_template' => ['nullable', 'string', 'max:5000'],
+            'artisan_preferences.show_starting_price_on_profile' => ['sometimes', 'boolean'],
+            'artisan_preferences.materials_default' => ['sometimes', 'string', 'in:discuss,customer,artisan'],
+            'artisan_preferences.prompt_review_request_after_job' => ['sometimes', 'boolean'],
             // 'avatar' => ['nullable', 'string', 'max:500'],
         ]);
+
+        if (isset($data['artisan_preferences']) && is_array($data['artisan_preferences'])) {
+            $ap = $data['artisan_preferences'];
+            $patch = [];
+            if (array_key_exists('hidden_from_discovery', $ap)) {
+                $patch['hidden_from_discovery'] = (bool) $ap['hidden_from_discovery'];
+            }
+            if (array_key_exists('highlight_same_day_service', $ap)) {
+                $patch['highlight_same_day_service'] = (bool) $ap['highlight_same_day_service'];
+            }
+            if (array_key_exists('default_quote_template', $ap)) {
+                $t = $ap['default_quote_template'];
+                $patch['default_quote_template'] = $t !== null && trim((string) $t) !== '' ? trim((string) $t) : null;
+            }
+            if (array_key_exists('show_starting_price_on_profile', $ap)) {
+                $patch['show_starting_price_on_profile'] = (bool) $ap['show_starting_price_on_profile'];
+            }
+            if (array_key_exists('materials_default', $ap)) {
+                $patch['materials_default'] = (string) $ap['materials_default'];
+            }
+            if (array_key_exists('prompt_review_request_after_job', $ap)) {
+                $patch['prompt_review_request_after_job'] = (bool) $ap['prompt_review_request_after_job'];
+            }
+            if ($patch !== []) {
+                UserSetting::mergeArtisanPreferences((int) $user->id, $patch);
+            }
+            unset($data['artisan_preferences']);
+        }
 
         // if (isset($data['avatar'])) {
         //     $user->forceFill(['avatar' => $data['avatar']])->save();
         // }
 
         $profile = $this->profiles->updateProfile($user, $data);
+
+        $this->activityLog->log($user, 'artisan_profile.updated', $profile, [
+            'fields' => array_keys($data),
+        ]);
 
         return response()->success([
             'artisan_profile' => $profile->only([
@@ -113,6 +155,10 @@ class ArtisanProfileController extends Controller
 
         $profile = $user->artisanProfile ?? $user->artisanProfile()->create(['profile_status' => 'incomplete']);
         $this->profiles->setCoverage($profile, (int) $data['base_lga_id'], $data['coverage_lga_ids'] ?? []);
+
+        $this->activityLog->log($user, 'artisan_profile.coverage_updated', $profile->fresh(), [
+            'base_lga_id' => (int) $data['base_lga_id'],
+        ]);
 
         return response()->success($profile->fresh(['baseLga', 'baseState']), 'Coverage updated.');
     }

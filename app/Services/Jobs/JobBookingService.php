@@ -260,7 +260,7 @@ class JobBookingService
             throw ValidationException::withMessages(['job' => 'This job cannot be cancelled.']);
         }
 
-        return DB::transaction(function () use ($job, $actor, $reasonCode, $note, $party): Job {
+        $out = DB::transaction(function () use ($job, $actor, $reasonCode, $note, $party): Job {
             $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
             $this->statusTransitions->assertTransition($job, $from, JobStatus::Cancelled);
             JobDispatch::query()
@@ -288,6 +288,82 @@ class JobBookingService
             ]);
 
             return $job->fresh(['cancellation']);
+        });
+
+        $this->jobNotifications->notifyCounterpartyJobCancelled($out, $party);
+
+        return $out;
+    }
+
+    /**
+     * Customer releases the assigned artisan before work starts and re-opens the broadcast pool
+     * (excluding the previous artisan from the new batch).
+     */
+    public function customerRequestRedispatch(Job $job, User $customer): Job
+    {
+        $this->assertCustomer($job, $customer);
+
+        return DB::transaction(function () use ($job, $customer): Job {
+            /** @var Job $locked */
+            $locked = Job::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($locked->status, [JobStatus::Accepted, JobStatus::OnTheWay, JobStatus::ArtisanArrived], true)) {
+                throw ValidationException::withMessages([
+                    'job' => 'You can only find another artisan before work has started on this booking.',
+                ]);
+            }
+
+            if (! $locked->artisan_id) {
+                throw ValidationException::withMessages(['job' => 'No artisan is assigned to replace.']);
+            }
+
+            $previousArtisanId = (int) $locked->artisan_id;
+            $from = $locked->status instanceof JobStatus ? $locked->status : JobStatus::Pending;
+
+            JobDispatch::query()->where('job_id', $locked->id)->delete();
+
+            $this->statusTransitions->assertTransition($locked, $from, JobStatus::Dispatching);
+
+            $locked->artisan_id = null;
+            $locked->agreed_price = $locked->offered_price;
+            $locked->handshake_pending_price = null;
+            $locked->handshake_status = null;
+            $locked->handshake_updated_at = now();
+            $locked->assignment_mode = JobAssignmentMode::Broadcast;
+            $locked->target_artisan_id = null;
+            $locked->status = JobStatus::Dispatching;
+            $locked->save();
+
+            $this->events->log($locked, JobEventName::StatusChanged, $customer, $from, JobStatus::Dispatching, [
+                'action' => 'customer_requested_redispatch',
+                'previous_artisan_id' => $previousArtisanId,
+            ]);
+
+            $profiles = $this->ranker->rank($this->poolBuilder->eligibleProfiles($locked), $locked);
+            $cap = (int) config('jobs.broadcast_pool_size', 10);
+            $slice = $profiles->filter(fn (ArtisanProfile $p): bool => (int) $p->user_id !== $previousArtisanId)->take($cap);
+
+            if ($slice->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'dispatch' => 'No other artisans are available for this job right now.',
+                ]);
+            }
+
+            $fresh = $locked->fresh();
+            $this->broadcaster->dispatchToPool($fresh, $slice, $customer);
+
+            return $fresh->fresh([
+                'serviceCategory',
+                'service.tools',
+                'servicePackage',
+                'userLocation',
+                'media',
+                'events',
+                'review',
+                'customer',
+                'cancellation',
+                'dispatches.artisan',
+            ]);
         });
     }
 
@@ -543,7 +619,10 @@ class JobBookingService
         $job->update(['status' => JobStatus::InProgress]);
         $this->events->log($job, JobEventName::StatusChanged, $customer, $from, JobStatus::InProgress);
 
-        return $job->fresh();
+        $fresh = $job->fresh();
+        $this->jobNotifications->notifyArtisanWorkInProgress($fresh, 'customer_ack');
+
+        return $fresh;
     }
 
     public function proposeHandshake(Job $job, User $customer, string $amount): Job
@@ -578,7 +657,10 @@ class JobBookingService
             'previous_agreed_price' => $previousAgreed,
         ]);
 
-        return $job->fresh();
+        $fresh = $job->fresh();
+        $this->jobNotifications->notifyArtisanHandshakeProposed($fresh, $this->formatNgnAmountDisplay($amount));
+
+        return $fresh;
     }
 
     public function respondHandshake(Job $job, User $artisan, bool $accept): Job
@@ -606,7 +688,10 @@ class JobBookingService
                 'accept' => false,
             ]);
 
-            return $job->fresh();
+            $fresh = $job->fresh();
+            $this->jobNotifications->notifyCustomerHandshakeRejected($fresh);
+
+            return $fresh;
         }
 
         return DB::transaction(function () use ($job, $artisan, $pending, $from): Job {
@@ -628,8 +713,16 @@ class JobBookingService
             ]);
             $this->events->log($locked, JobEventName::StatusChanged, $artisan, $from, JobStatus::InProgress);
 
-            return $locked->fresh();
+            $out = $locked->fresh();
+            $this->jobNotifications->notifyCustomerHandshakeAccepted($out, $this->formatNgnAmountDisplay($pending));
+
+            return $out;
         });
+    }
+
+    private function formatNgnAmountDisplay(string $amount): string
+    {
+        return number_format((float) $amount, 0, '.', ',');
     }
 
     private function moneyEquals(?string $left, string $right): bool
@@ -734,13 +827,20 @@ class JobBookingService
         $job->save();
         $this->events->log($job, JobEventName::Rescheduled, $customer);
 
+        $movedToInProgress = false;
         if (in_array($fromStatus, [JobStatus::Accepted, JobStatus::OnTheWay, JobStatus::ArtisanArrived], true)) {
             $this->statusTransitions->assertTransition($job, $fromStatus, JobStatus::InProgress);
             $job->update(['status' => JobStatus::InProgress]);
             $this->events->log($job, JobEventName::StatusChanged, $customer, $fromStatus, JobStatus::InProgress);
+            $movedToInProgress = true;
         }
 
-        return $job->fresh();
+        $fresh = $job->fresh();
+        if ($movedToInProgress) {
+            $this->jobNotifications->notifyArtisanWorkInProgress($fresh, 'reschedule');
+        }
+
+        return $fresh;
     }
 
     private function assertCustomer(Job $job, User $customer): void

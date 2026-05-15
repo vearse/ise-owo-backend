@@ -89,8 +89,10 @@ Route::prefix('v1')->group(function (): void {
         Route::post('plans', [PlanController::class, 'store']);
         Route::patch('plans/{id}', [PlanController::class, 'update']);
         Route::delete('plans/{id}', [PlanController::class, 'destroy']);
+        Route::post('plans/{id}/complete', [PlanController::class, 'complete']);
 
         Route::get('notifications', [NotificationController::class, 'index']);
+        Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
         Route::post('notifications/read', [NotificationController::class, 'markRead']);
 
         Route::post('push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:push_tokens');
@@ -149,6 +151,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('{uuid}/publish', [JobController::class, 'publish'])->middleware('throttle:publish_job');
             Route::post('{uuid}/select-artisan', [JobController::class, 'selectArtisan']);
             Route::post('{uuid}/handshake/propose', [JobController::class, 'proposeHandshake']);
+            Route::post('{uuid}/find-another-artisan', [JobController::class, 'findAnotherArtisan']);
             Route::post('{uuid}/cancel', [JobController::class, 'cancel']);
             Route::post('{uuid}/acknowledge-work-started', [JobController::class, 'acknowledgeWorkStarted']);
             Route::post('{uuid}/confirm-complete', [JobController::class, 'confirmComplete']);

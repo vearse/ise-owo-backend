@@ -8,6 +8,7 @@ import {
     CircleCheck,
     Clock,
     CreditCard,
+    Flag,
     FolderTree,
     Globe2,
     Headphones,
@@ -180,12 +181,12 @@ export function adminNavigationSections(admin: {
                 },
                 {
                     type: 'collapsible',
-                    label: 'Disputes & reports',
+                    label: 'Disputes',
                     Icon: ListChecks,
                     children: [
                         { label: 'Disputed jobs', href: '/admin/jobs?status=disputed', Icon: BadgeAlert, permission: 'jobs.view' },
                         { label: 'Disputes', href: '/admin/disputes', Icon: ListChecks, permission: 'jobs.view' },
-                        { label: 'Reports', href: '/admin/reports', Icon: BarChart3, permission: 'reports.view' },
+                        { label: 'Reported issues', href: '/admin/reported-issues', Icon: Flag, permission: 'jobs.view' },
                     ],
                 },
             ],
@@ -269,6 +270,7 @@ export type AdminFooterNavLeaf = Omit<AdminNavLeaf, 'permission'> & {
 export function adminFooterNav(): AdminFooterNavLeaf[] {
     return [
         { label: 'Activity log', href: '/admin/activity', Icon: ScrollText, permission: 'activity_logs.view' },
+        { label: 'Reports', href: '/admin/reports', Icon: BarChart3, permission: 'reports.view' },
         {
             label: 'Settings',
             href: '/admin/settings',

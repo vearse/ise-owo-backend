@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,7 @@ class ArtisanService extends Model
 
     protected $fillable = [
         'artisan_profile_id', 'service_id', 'service_category_id', 'price_type', 'price_amount', 'years_experience',
-        'description', 'image_url', 'service_rating', 'service_jobs_count', 'status', 'is_primary',
+        'description', 'image_url', 'service_rating', 'service_jobs_count', 'status', 'is_hidden_from_customers', 'is_primary',
         'materials_included',
     ];
 
@@ -23,7 +24,17 @@ class ArtisanService extends Model
             'price_amount' => 'decimal:2',
             'service_rating' => 'decimal:2',
             'is_primary' => 'boolean',
+            'is_hidden_from_customers' => 'boolean',
         ];
+    }
+
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeVisibleToCustomers(Builder $query): Builder
+    {
+        return $query->where('is_hidden_from_customers', false);
     }
 
     public function artisanProfile(): BelongsTo

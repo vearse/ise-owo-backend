@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Models\UserSetting;
 use App\Notifications\ReEngagementNotification;
+use App\Services\Notifications\NotificationTopicGate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -41,7 +43,11 @@ class DispatchReengagementCommand extends Command
                         if ($fresh->last_reengagement_notification_at && $fresh->last_reengagement_notification_at->gte($t)) {
                             return;
                         }
-                        $fresh->notify(new ReEngagementNotification);
+                        NotificationTopicGate::notify(
+                            $fresh,
+                            UserSetting::NOTIFICATION_PROMOS_REFERRALS,
+                            new ReEngagementNotification,
+                        );
                         $fresh->forceFill(['last_reengagement_notification_at' => now()])->save();
                     });
                 }

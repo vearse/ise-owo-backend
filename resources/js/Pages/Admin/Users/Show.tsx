@@ -146,6 +146,7 @@ export default function Show({
     const canSuspend = useAdminCan('users.suspend');
     const canAddressVerify = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
     const canApproveKyc = useAdminCanAny(['users.kyc_approve', 'artisans.verify']);
+    const canJobs = useAdminCan('jobs.view');
     const [kycModalOpen, setKycModalOpen] = useState(false);
     const approveKycForm = useForm({ note: '' });
     const kycAwaitingApproval = Boolean(user.kyc && user.kyc_awaits_admin_approval);
@@ -522,11 +523,22 @@ export default function Show({
                         </div>
 
                         <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                            <div className="flex items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
                                 <h2 className="text-lg font-semibold tracking-tight text-neutral-900">Bookings</h2>
-                                <Link href="/admin/users" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-                                    Back to list
-                                </Link>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    {canJobs ? (
+                                        <Link
+                                            href={`/admin/users/${user.id}/jobs`}
+                                            prefetch
+                                            className="text-sm font-semibold text-brand underline-offset-4 hover:underline"
+                                        >
+                                            View all jobs
+                                        </Link>
+                                    ) : null}
+                                    <Link href="/admin/users" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+                                        Back to list
+                                    </Link>
+                                </div>
                             </div>
                             <ul className="mt-4 divide-y divide-neutral-100">
                                 {!bookings.length ? <li className="py-4 text-sm text-neutral-600">No bookings yet.</li> : null}

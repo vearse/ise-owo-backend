@@ -4,7 +4,9 @@ namespace App\Jobs;
 
 use App\Enums\PlanStatus;
 use App\Models\Plan;
+use App\Models\UserSetting;
 use App\Notifications\PlanReminderNotification;
+use App\Services\Notifications\NotificationTopicGate;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +38,11 @@ class SendPlanReminderJob implements ShouldQueue
                     return;
                 }
 
-                $user->notify(new PlanReminderNotification($plan));
+                NotificationTopicGate::notify(
+                    $user,
+                    UserSetting::NOTIFICATION_PROMOS_REFERRALS,
+                    new PlanReminderNotification($plan),
+                );
                 $plan->forceFill([
                     'status' => PlanStatus::Sent,
                     'sent_at' => now(),

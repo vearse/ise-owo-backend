@@ -85,20 +85,19 @@ class AuthService
             $type = UserType::User;
         }
 
-        $displayName = self::composeFullName(
-            $data['first_name'],
-            $data['middle_name'] ?? null,
-            $data['last_name']
-        );
+        $middleNorm = isset($data['middle_name']) && trim((string) $data['middle_name']) !== ''
+            ? trim((string) $data['middle_name'])
+            : null;
+        $publicDisplayName = self::composeDisplayName($data['first_name'], $data['last_name']);
 
-        $username = $this->makeUniqueUsername($displayName, $phone);
+        $username = $this->makeUniqueUsername($publicDisplayName, $phone);
 
-        return DB::transaction(function () use ($data, $phone, $type, $username, $displayName): array {
+        return DB::transaction(function () use ($data, $phone, $type, $username, $middleNorm, $publicDisplayName): array {
             $user = User::query()->create([
                 'first_name' => $data['first_name'],
-                'middle_name' => $data['middle_name'] ?? null,
+                'middle_name' => $middleNorm,
                 'last_name' => $data['last_name'],
-                'name' => $displayName,
+                'name' => $publicDisplayName,
                 'phone' => $phone,
                 'email' => $data['email'] ?? null,
                 'username' => $username,
@@ -398,6 +397,18 @@ class AuthService
         ], static fn ($p) => $p !== null && $p !== ''));
 
         return trim(implode(' ', $parts));
+    }
+
+    /** Public / marketplace display name: first + last only (middle stored separately). */
+    public static function composeDisplayName(string $first, string $last): string
+    {
+        $f = trim($first);
+        $l = trim($last);
+        if ($f !== '' && $l !== '') {
+            return $f.' '.$l;
+        }
+
+        return $f !== '' ? $f : $l;
     }
 
     private function maskPhone(string $e164): string

@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\Jobs\JobSosAlertController;
 use App\Http\Controllers\Admin\JobSosDeskController;
 use App\Http\Controllers\Admin\MarketplaceCoverageController;
 use App\Http\Controllers\Admin\Payments\PaymentController;
+use App\Http\Controllers\Admin\ReportedIssuesController;
 use App\Http\Controllers\Admin\Reports\ReportController;
 use App\Http\Controllers\Admin\Services\CatalogController;
 use App\Http\Controllers\Admin\Services\ServiceCatalogController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Admin\Support\PanelSupportSuggestionController;
 use App\Http\Controllers\Admin\Support\PanelSupportTicketController;
 use App\Http\Controllers\Admin\Tools\ToolLibraryController;
 use App\Http\Controllers\Admin\Users\UserController as PanelUserController;
+use App\Http\Controllers\Admin\Users\UserJobsController;
 use App\Http\Controllers\Admin\Verifications\AddressVerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,6 +47,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::middleware('permission:users.view,admin')->group(function (): void {
             Route::get('users', [PanelUserController::class, 'index'])->name('users.index');
+            Route::get('users/{user}/jobs', [UserJobsController::class, 'index'])
+                ->middleware('permission:jobs.view,admin')
+                ->whereNumber('user')
+                ->name('users.jobs.index');
             Route::patch('users/{user}/suspend', [PanelUserController::class, 'suspend'])
                 ->middleware('permission:users.suspend,admin')
                 ->name('users.suspend');
@@ -63,6 +69,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::middleware('permission:artisans.view,admin')->group(function (): void {
             Route::get('artisans', [ArtisanController::class, 'index'])->name('artisans.index');
             Route::get('artisans/{artisan}', [ArtisanController::class, 'show'])->name('artisans.show');
+        });
+
+        Route::middleware('permission:artisans.update,admin')->group(function (): void {
+            Route::patch('artisans/{artisan}/services/{artisan_service}', [ArtisanController::class, 'updateServiceVisibility'])->name('artisans.services.visibility');
         });
 
         Route::middleware('permission:artisans.verify,admin')->group(function (): void {
@@ -89,6 +99,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
                 ->whereUuid('uuid')
                 ->name('disputes.show');
             Route::get('jobs/{job}', [JobController::class, 'show'])->name('jobs.show');
+            Route::get('reported-issues', [ReportedIssuesController::class, 'index'])->name('reported-issues.index');
             Route::patch('jobs/{job}/sos-alerts/{alertUuid}', [JobSosAlertController::class, 'update'])
                 ->whereUuid('alertUuid')
                 ->name('jobs.sos-alerts.update');

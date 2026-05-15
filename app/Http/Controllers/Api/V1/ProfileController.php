@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\UserSetting;
 use App\Rules\StrongPassword;
 use App\Services\Artisan\ArtisanProfileService;
+use App\Services\Audit\UserActivityLogger;
 use App\Services\Auth\AuthService;
 use App\Services\Media\DirectUploadConfirmationService;
 use App\Support\ApiUserFormatter;
@@ -24,6 +25,7 @@ class ProfileController extends Controller
         private ArtisanProfileService $artisanProfiles,
         private DirectUploadConfirmationService $directUploads,
         private AuthService $auth,
+        private UserActivityLogger $activityLog,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -54,6 +56,13 @@ class ProfileController extends Controller
             'whatsapp_number' => ['nullable', 'string', PhoneValidation::mobileInternational()],
             'preferences' => ['sometimes', 'array'],
             'preferences.choose_artisan' => ['sometimes', 'boolean'],
+            'preferences.reveal_phone_to_assigned_artisan' => ['sometimes', 'boolean'],
+            'preferences.chat_only_contact' => ['sometimes', 'boolean'],
+            'notifications' => ['sometimes', 'array'],
+            'notifications.job_lifecycle' => ['sometimes', 'boolean'],
+            'notifications.quotes_offers' => ['sometimes', 'boolean'],
+            'notifications.reviews' => ['sometimes', 'boolean'],
+            'notifications.promos_referrals' => ['sometimes', 'boolean'],
         ]);
 
         $structuralNameTouched = isset($data['first_name']) || isset($data['last_name']) || array_key_exists('middle_name', $data);
@@ -70,7 +79,7 @@ class ProfileController extends Controller
             $data['first_name'] = trim((string) $first);
             $data['last_name'] = trim((string) $last);
             $data['middle_name'] = $middleNorm;
-            $data['name'] = AuthService::composeFullName($data['first_name'], $middleNorm, $data['last_name']);
+            $data['name'] = AuthService::composeDisplayName($data['first_name'], $data['last_name']);
         }
 
         if (array_key_exists('whatsapp_number', $data)) {
@@ -86,10 +95,25 @@ class ProfileController extends Controller
             }
         }
 
+        if (isset($data['notifications']) && is_array($data['notifications'])) {
+            $nPatch = [];
+            foreach (['job_lifecycle', 'quotes_offers', 'reviews', 'promos_referrals'] as $k) {
+                if (array_key_exists($k, $data['notifications'])) {
+                    $nPatch[$k] = (bool) $data['notifications'][$k];
+                }
+            }
+            if ($nPatch !== []) {
+                UserSetting::mergeNotificationSettings((int) $user->id, $nPatch);
+            }
+            unset($data['notifications']);
+        }
+
         if (isset($data['preferences']) && is_array($data['preferences'])) {
             $patch = [];
-            if (array_key_exists('choose_artisan', $data['preferences'])) {
-                $patch['choose_artisan'] = (bool) $data['preferences']['choose_artisan'];
+            foreach (['choose_artisan', 'reveal_phone_to_assigned_artisan', 'chat_only_contact'] as $k) {
+                if (array_key_exists($k, $data['preferences'])) {
+                    $patch[$k] = (bool) $data['preferences'][$k];
+                }
             }
             if ($patch !== []) {
                 UserSetting::mergePreferences((int) $user->id, $patch);
@@ -100,6 +124,12 @@ class ProfileController extends Controller
         $user->fill($data)->save();
 
         UserSetting::initializeUserDefaults((int) $user->id);
+
+        if ($user->wasChanged()) {
+            $this->activityLog->log($user, 'profile.updated', $user, [
+                'changed' => array_keys($user->getChanges()),
+            ]);
+        }
 
         return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])), 'Profile updated.');
     }
@@ -199,6 +229,8 @@ class ProfileController extends Controller
         $user->user_type = $type;
         $user->save();
 
+        $this->activityLog->log($user->fresh(), 'profile.role_switched', $user, ['user_type' => $type->value]);
+
         return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])), 'Role updated.');
     }
 
@@ -272,6 +304,8 @@ class ProfileController extends Controller
 
         /** @var User $freshUser */
         $freshUser = $result['user'];
+
+        $this->activityLog->log($freshUser, 'profile.password_changed', $freshUser);
 
         return response()->success([
             'access_token' => $result['token'],

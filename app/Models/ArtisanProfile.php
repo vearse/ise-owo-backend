@@ -103,6 +103,12 @@ class ArtisanProfile extends Model
         return $this->hasMany(JobReview::class, 'artisan_profile_id');
     }
 
+    /** Jobs where this profile's user is the assigned artisan. */
+    public function jobsAsAssignedArtisan(): HasMany
+    {
+        return $this->hasMany(Job::class, 'artisan_id', 'user_id');
+    }
+
     /**
      * @return array<int, int>
      */

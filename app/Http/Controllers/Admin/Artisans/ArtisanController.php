@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\Artisans;
 
 use App\Http\Controllers\Controller;
 use App\Models\ArtisanProfile;
+use App\Models\ArtisanService;
 use App\Support\ApiUserFormatter;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,7 +21,8 @@ final class ArtisanController extends Controller
         $perPage = max(5, min(100, $perPage));
 
         $q = ArtisanProfile::query()
-            ->with(['user:id,name,phone,avatar', 'baseState:id,name', 'baseLga:id,name']);
+            ->with(['user:id,name,phone,avatar', 'baseState:id,name', 'baseLga:id,name'])
+            ->withCount(['services', 'jobsAsAssignedArtisan']);
 
         if ($request->filled('search')) {
             $term = trim((string) $request->input('search'));
@@ -50,7 +53,12 @@ final class ArtisanController extends Controller
             return [
                 'id' => $p->id,
                 'profile_status' => is_string($p->profile_status) ? $p->profile_status : (string) $p->profile_status,
+                'tier' => $p->tier,
+                'average_rating' => $p->average_rating !== null ? (string) $p->average_rating : null,
+                'total_jobs' => $p->total_jobs,
                 'is_available' => (bool) $p->is_available,
+                'services_count' => $p->services_count,
+                'assigned_jobs_count' => $p->jobs_as_assigned_artisan_count,
                 'user' => $p->user
                     ? ['id' => $p->user->id, 'name' => $p->user->name, 'phone' => $p->user->phone]
                     : null,
@@ -76,10 +84,34 @@ final class ArtisanController extends Controller
 
     public function show(ArtisanProfile $artisan): Response
     {
-        $artisan->loadMissing(['user', 'services.service', 'baseState', 'baseLga', 'certifications']);
+        $artisan->loadMissing([
+            'user',
+            'preferredCatalogService:id,name',
+            'baseState',
+            'baseLga',
+            'certifications' => fn ($q) => $q->with('serviceCategory:id,name')->orderByDesc('id'),
+            'services' => fn ($q) => $q->with(['service:id,name', 'serviceCategory:id,name', 'packages'])
+                ->orderByDesc('is_primary')
+                ->orderBy('id'),
+        ]);
 
         return Inertia::render('Admin/Artisans/Show', [
             'profile' => $artisan,
         ]);
+    }
+
+    public function updateServiceVisibility(Request $request, ArtisanProfile $artisan, ArtisanService $artisan_service): RedirectResponse
+    {
+        abort_if((int) $artisan_service->artisan_profile_id !== (int) $artisan->id, 404);
+
+        $data = $request->validate([
+            'is_hidden_from_customers' => ['required', 'boolean'],
+        ]);
+
+        $artisan_service->forceFill([
+            'is_hidden_from_customers' => $data['is_hidden_from_customers'],
+        ])->save();
+
+        return redirect()->back();
     }
 }

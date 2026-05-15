@@ -3,9 +3,12 @@
 namespace App\Services\Artisan;
 
 use App\Enums\ArtisanToolStatus;
+use App\Enums\PlanStatus;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanTool;
+use App\Models\Plan;
 use App\Models\Tool;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -41,10 +44,37 @@ class ArtisanToolService
      */
     public function listForProfile(ArtisanProfile $profile): Collection
     {
-        return $profile->artisanTools()
+        $rows = $profile->artisanTools()
             ->with(['tool.services'])
             ->orderBy('name')
             ->get();
+
+        if ($rows->isEmpty()) {
+            return $rows;
+        }
+
+        $userId = $profile->user_id;
+        $ids = $rows->pluck('id')->all();
+        $nextByToolId = Plan::query()
+            ->selectRaw('remindable_id, MIN(remind_at) as next_remind_at')
+            ->where('user_id', $userId)
+            ->where('remindable_type', (new ArtisanTool)->getMorphClass())
+            ->whereIn('remindable_id', $ids)
+            ->where('status', PlanStatus::Pending)
+            ->groupBy('remindable_id')
+            ->get()
+            ->keyBy('remindable_id');
+
+        foreach ($rows as $row) {
+            $hit = $nextByToolId->get($row->id);
+            $raw = $hit ? ($hit->next_remind_at ?? null) : null;
+            $row->setAttribute(
+                'next_plan_remind_at',
+                $raw !== null ? Carbon::parse($raw)->toIso8601String() : null
+            );
+        }
+
+        return $rows;
     }
 
     /**

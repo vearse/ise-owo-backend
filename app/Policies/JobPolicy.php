@@ -169,6 +169,14 @@ class JobPolicy
             && in_array($job->status, [JobStatus::OnTheWay, JobStatus::ArtisanArrived], true);
     }
 
+    public function requestRedispatch(User $user, Job $job): bool
+    {
+        return (int) $job->customer_id === (int) $user->id
+            && $job->isPublished()
+            && $job->artisan_id !== null
+            && in_array($job->status, [JobStatus::Accepted, JobStatus::OnTheWay, JobStatus::ArtisanArrived], true);
+    }
+
     public function respondHandshake(User $user, Job $job): bool
     {
         return $job->artisan_id !== null

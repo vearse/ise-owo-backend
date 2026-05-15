@@ -166,6 +166,11 @@ class Job extends Model
         return $this->hasMany(JobDispute::class);
     }
 
+    public function issueReports(): HasMany
+    {
+        return $this->hasMany(JobIssueReport::class);
+    }
+
     public function dispatchEvents(): HasMany
     {
         return $this->hasMany(JobDispatchEvent::class);

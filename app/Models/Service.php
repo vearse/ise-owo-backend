@@ -47,6 +47,7 @@ class Service extends Model
     {
         return $this->hasMany(ArtisanService::class, 'service_id')
             ->where('artisan_services.status', 'active')
+            ->where('artisan_services.is_hidden_from_customers', false)
             ->whereHas('artisanProfile', function ($q): void {
                 $q->where('profile_status', 'approved');
             });

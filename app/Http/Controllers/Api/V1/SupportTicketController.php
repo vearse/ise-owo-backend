@@ -6,11 +6,16 @@ use App\Enums\SupportTicketStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SupportTicketResource;
 use App\Models\SupportTicket;
+use App\Services\Audit\UserActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class SupportTicketController extends Controller
 {
+    public function __construct(
+        private UserActivityLogger $activityLog,
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->query('per_page', 20), 1), 50);
@@ -40,6 +45,10 @@ class SupportTicketController extends Controller
             ...$data,
             'user_id' => $request->user()->id,
             'status' => SupportTicketStatus::Open,
+        ]);
+
+        $this->activityLog->log($request->user(), 'support.ticket_created', $ticket, [
+            'category' => $ticket->category,
         ]);
 
         return response()->created(new SupportTicketResource($ticket), 'Support ticket submitted.');

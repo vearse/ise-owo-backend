@@ -74,4 +74,16 @@ class NotificationController extends Controller
 
         return response()->error('Provide id or mark_all', 422);
     }
+
+    public function unreadCount(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->unauthorized();
+        }
+
+        $count = $user->unreadNotifications()->count();
+
+        return response()->success(['count' => $count]);
+    }
 }

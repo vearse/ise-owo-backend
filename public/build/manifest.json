@@ -1,6 +1,6 @@
 {
-  "_AdminLayout-CiOLglwQ.js": {
-    "file": "assets/AdminLayout-CiOLglwQ.js",
+  "_AdminLayout-Bd_4Sm-P.js": {
+    "file": "assets/AdminLayout-Bd_4Sm-P.js",
     "name": "AdminLayout",
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
@@ -21,15 +21,15 @@
       "_jsx-runtime-DFXZTnBm.js"
     ]
   },
-  "_PlaceholderSection-BchilJOl.js": {
-    "file": "assets/PlaceholderSection-BchilJOl.js",
+  "_PlaceholderSection-DQvWrv1M.js": {
+    "file": "assets/PlaceholderSection-DQvWrv1M.js",
     "name": "PlaceholderSection",
     "imports": [
       "_jsx-runtime-DFXZTnBm.js"
     ]
   },
-  "_PublicLayout-CMKz1_ba.js": {
-    "file": "assets/PublicLayout-CMKz1_ba.js",
+  "_PublicLayout-sKbPjC7t.js": {
+    "file": "assets/PublicLayout-sKbPjC7t.js",
     "name": "PublicLayout",
     "imports": [
       "_jsx-runtime-DFXZTnBm.js"
@@ -53,81 +53,81 @@
     "file": "assets/jsx-runtime-DFXZTnBm.js",
     "name": "jsx-runtime"
   },
-  "_useAdminCan-CI_HWl5a.js": {
-    "file": "assets/useAdminCan-CI_HWl5a.js",
+  "_useAdminCan-4oKqhDy6.js": {
+    "file": "assets/useAdminCan-4oKqhDy6.js",
     "name": "useAdminCan",
     "imports": [
       "_jsx-runtime-DFXZTnBm.js"
     ]
   },
   "resources/js/Pages/Admin/Activity/Index.tsx": {
-    "file": "assets/Index-DONXd3Qx.js",
+    "file": "assets/Index-D-M0fb_h.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Activity/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js"
+      "_AdminLayout-Bd_4Sm-P.js"
     ]
   },
   "resources/js/Pages/Admin/Admins/Form.tsx": {
-    "file": "assets/Form-BEHeFsMG.js",
+    "file": "assets/Form-DNm-PYqq.js",
     "name": "Form",
     "src": "resources/js/Pages/Admin/Admins/Form.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js"
+      "_AdminLayout-Bd_4Sm-P.js"
     ]
   },
   "resources/js/Pages/Admin/Admins/Index.tsx": {
-    "file": "assets/Index-DBypzglg.js",
+    "file": "assets/Index-BN4cch-b.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Admins/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_StatusBadge-nTIxy2Zu.js"
     ]
   },
   "resources/js/Pages/Admin/Artisans/Index.tsx": {
-    "file": "assets/Index-8oxp5_Sz.js",
+    "file": "assets/Index-CXluzgWs.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Artisans/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_EntityAvatar-FpEs7MhF.js",
       "_FilterToolbar-HsfkltgQ.js",
       "_StatusBadge-nTIxy2Zu.js"
     ]
   },
   "resources/js/Pages/Admin/Artisans/Show.tsx": {
-    "file": "assets/Show-BQMm5iep.js",
+    "file": "assets/Show-B3A5c3-P.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Artisans/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
-      "_PlaceholderSection-BchilJOl.js"
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Artisans/Verification.tsx": {
-    "file": "assets/Verification-qKpBtQ_R.js",
+    "file": "assets/Verification-CiZTu8NQ.js",
     "name": "Verification",
     "src": "resources/js/Pages/Admin/Artisans/Verification.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Auth/Login.tsx": {
-    "file": "assets/Login-CSb79n8g.js",
+    "file": "assets/Login-ZapOuLBQ.js",
     "name": "Login",
     "src": "resources/js/Pages/Admin/Auth/Login.tsx",
     "isDynamicEntry": true,
@@ -137,309 +137,334 @@
     ]
   },
   "resources/js/Pages/Admin/Catalog/Index.tsx": {
-    "file": "assets/Index-iJnZQEPf.js",
+    "file": "assets/Index-DtXAfh6k.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Catalog/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js"
+      "_AdminLayout-Bd_4Sm-P.js"
     ]
   },
   "resources/js/Pages/Admin/Dashboard/Index.tsx": {
-    "file": "assets/Index-B4nijM7P.js",
+    "file": "assets/Index-D0eaT-Bz.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Dashboard/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Dispatch/Index.tsx": {
-    "file": "assets/Index-CGFkjDcn.js",
+    "file": "assets/Index-_MaEPW3o.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Dispatch/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_EntityAvatar-FpEs7MhF.js"
     ]
   },
   "resources/js/Pages/Admin/Disputes/Index.tsx": {
-    "file": "assets/Index-CWQrNC5o.js",
+    "file": "assets/Index-DI0Ree31.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Disputes/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_FilterToolbar-HsfkltgQ.js",
       "_StatusBadge-nTIxy2Zu.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Disputes/Show.tsx": {
-    "file": "assets/Show-iq6YK6Tk.js",
+    "file": "assets/Show-BXSpdowe.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Disputes/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_StatusBadge-nTIxy2Zu.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Jobs/Index.tsx": {
-    "file": "assets/Index-DDeUDFU-.js",
+    "file": "assets/Index-Btx7aKIr.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Jobs/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_EntityAvatar-FpEs7MhF.js",
       "_FilterToolbar-HsfkltgQ.js",
       "_StatusBadge-nTIxy2Zu.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Jobs/Show.tsx": {
-    "file": "assets/Show-Bxum-DuW.js",
+    "file": "assets/Show-BNKnG_R5.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Jobs/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_StatusBadge-nTIxy2Zu.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/MarketplaceCoverage/Index.tsx": {
-    "file": "assets/Index-YUEgnpQO.js",
+    "file": "assets/Index-bWYT_sbs.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/MarketplaceCoverage/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Payments/Index.tsx": {
-    "file": "assets/Index-ZgKO0lVU.js",
+    "file": "assets/Index-D5A8iMp7.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Payments/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
-      "_PlaceholderSection-BchilJOl.js"
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_PlaceholderSection-DQvWrv1M.js"
     ]
   },
   "resources/js/Pages/Admin/Payments/Payouts.tsx": {
-    "file": "assets/Payouts-Bz-2xLTw.js",
+    "file": "assets/Payouts-CZstgL5H.js",
     "name": "Payouts",
     "src": "resources/js/Pages/Admin/Payments/Payouts.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
-      "_PlaceholderSection-BchilJOl.js"
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_PlaceholderSection-DQvWrv1M.js"
+    ]
+  },
+  "resources/js/Pages/Admin/ReportedIssues/Index.tsx": {
+    "file": "assets/Index-CfyoKa24.js",
+    "name": "Index",
+    "src": "resources/js/Pages/Admin/ReportedIssues/Index.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_jsx-runtime-DFXZTnBm.js",
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_FilterToolbar-HsfkltgQ.js",
+      "_StatusBadge-nTIxy2Zu.js"
     ]
   },
   "resources/js/Pages/Admin/Reports/Index.tsx": {
-    "file": "assets/Index-B2Bf5w2M.js",
+    "file": "assets/Index-DkeTitey.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Reports/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
-      "_PlaceholderSection-BchilJOl.js"
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/ServiceCategories/Index.tsx": {
-    "file": "assets/Index-CYKDJmWW.js",
+    "file": "assets/Index-C_2fJ_xO.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/ServiceCategories/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js"
+      "_AdminLayout-Bd_4Sm-P.js"
     ]
   },
   "resources/js/Pages/Admin/Services/Index.tsx": {
-    "file": "assets/Index-KXJRjMpY.js",
+    "file": "assets/Index-DOzlHJxm.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Services/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js"
+      "_AdminLayout-Bd_4Sm-P.js"
     ]
   },
   "resources/js/Pages/Admin/Services/Tools.tsx": {
-    "file": "assets/Tools-CQm4Ipl1.js",
+    "file": "assets/Tools-BMR2HLKG.js",
     "name": "Tools",
     "src": "resources/js/Pages/Admin/Services/Tools.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Settings/Index.tsx": {
-    "file": "assets/Index-9CHeCv3I.js",
+    "file": "assets/Index-CBWDQII5.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Settings/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Sos/Index.tsx": {
-    "file": "assets/Index-Dpei6uA_.js",
+    "file": "assets/Index-DUbgJu9s.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Sos/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js"
+      "_AdminLayout-Bd_4Sm-P.js"
     ]
   },
   "resources/js/Pages/Admin/Sos/Show.tsx": {
-    "file": "assets/Show-D8GqQd-v.js",
+    "file": "assets/Show-LGwLjrA1.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Sos/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js"
+      "_AdminLayout-Bd_4Sm-P.js"
     ]
   },
   "resources/js/Pages/Admin/Support/Suggestions/Index.tsx": {
-    "file": "assets/Index-CcpOgzUv.js",
+    "file": "assets/Index-CshUpUV8.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Support/Suggestions/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_FilterToolbar-HsfkltgQ.js",
       "_StatusBadge-nTIxy2Zu.js"
     ]
   },
   "resources/js/Pages/Admin/Support/Suggestions/Show.tsx": {
-    "file": "assets/Show-Cf_l032U.js",
+    "file": "assets/Show-DvyQL_ek.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Support/Suggestions/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_StatusBadge-nTIxy2Zu.js"
     ]
   },
   "resources/js/Pages/Admin/Support/Tickets/Index.tsx": {
-    "file": "assets/Index-WxM8--li.js",
+    "file": "assets/Index-DN8FGkJM2.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Support/Tickets/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_FilterToolbar-HsfkltgQ.js",
       "_StatusBadge-nTIxy2Zu.js"
     ]
   },
   "resources/js/Pages/Admin/Support/Tickets/Show.tsx": {
-    "file": "assets/Show-Bo_MjJL_.js",
+    "file": "assets/Show-B5ws7XqV.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Support/Tickets/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_StatusBadge-nTIxy2Zu.js"
     ]
   },
   "resources/js/Pages/Admin/Tools/Index.tsx": {
-    "file": "assets/Index-S-_I9mCD.js",
+    "file": "assets/Index-D1jV6SRr.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Tools/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Users/Index.tsx": {
-    "file": "assets/Index-t4kgE_rh.js",
+    "file": "assets/Index-BEPBCANA.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Users/Index.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_EntityAvatar-FpEs7MhF.js",
       "_FilterToolbar-HsfkltgQ.js",
       "_StatusBadge-nTIxy2Zu.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_useAdminCan-4oKqhDy6.js"
+    ]
+  },
+  "resources/js/Pages/Admin/Users/Jobs.tsx": {
+    "file": "assets/Jobs-BsCymYVv.js",
+    "name": "Jobs",
+    "src": "resources/js/Pages/Admin/Users/Jobs.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_jsx-runtime-DFXZTnBm.js",
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_EntityAvatar-FpEs7MhF.js",
+      "_StatusBadge-nTIxy2Zu.js",
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Users/Show.tsx": {
-    "file": "assets/Show-g8Ptx165.js",
+    "file": "assets/Show-BKPJApHe.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Users/Show.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
-      "_useAdminCan-CI_HWl5a.js"
+      "_AdminLayout-Bd_4Sm-P.js",
+      "_useAdminCan-4oKqhDy6.js"
     ]
   },
   "resources/js/Pages/Admin/Verifications/AddressVerification.tsx": {
-    "file": "assets/AddressVerification-D-KmnyNa.js",
+    "file": "assets/AddressVerification-Bk4deehV.js",
     "name": "AddressVerification",
     "src": "resources/js/Pages/Admin/Verifications/AddressVerification.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_AdminLayout-CiOLglwQ.js",
+      "_AdminLayout-Bd_4Sm-P.js",
       "_StatusBadge-nTIxy2Zu.js"
     ]
   },
   "resources/js/Pages/Welcome.tsx": {
-    "file": "assets/Welcome-fndCbKJ_.js",
+    "file": "assets/Welcome-DzRl6Lg5.js",
     "name": "Welcome",
     "src": "resources/js/Pages/Welcome.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_PublicLayout-CMKz1_ba.js"
+      "_PublicLayout-sKbPjC7t.js"
     ]
   },
   "resources/js/Pages/WhoWeAre.tsx": {
-    "file": "assets/WhoWeAre-BnWi_6lf.js",
+    "file": "assets/WhoWeAre-CnYR3NMh.js",
     "name": "WhoWeAre",
     "src": "resources/js/Pages/WhoWeAre.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_PublicLayout-CMKz1_ba.js"
+      "_PublicLayout-sKbPjC7t.js"
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-DZSqjroA.js",
+    "file": "assets/app-1je7Zf67.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -464,6 +489,7 @@
       "resources/js/Pages/Admin/MarketplaceCoverage/Index.tsx",
       "resources/js/Pages/Admin/Payments/Index.tsx",
       "resources/js/Pages/Admin/Payments/Payouts.tsx",
+      "resources/js/Pages/Admin/ReportedIssues/Index.tsx",
       "resources/js/Pages/Admin/Reports/Index.tsx",
       "resources/js/Pages/Admin/ServiceCategories/Index.tsx",
       "resources/js/Pages/Admin/Services/Index.tsx",
@@ -477,13 +503,14 @@
       "resources/js/Pages/Admin/Support/Tickets/Show.tsx",
       "resources/js/Pages/Admin/Tools/Index.tsx",
       "resources/js/Pages/Admin/Users/Index.tsx",
+      "resources/js/Pages/Admin/Users/Jobs.tsx",
       "resources/js/Pages/Admin/Users/Show.tsx",
       "resources/js/Pages/Admin/Verifications/AddressVerification.tsx",
       "resources/js/Pages/Welcome.tsx",
       "resources/js/Pages/WhoWeAre.tsx"
     ],
     "css": [
-      "assets/app-D-0vCZHB.css"
+      "assets/app-P959kzz_.css"
     ]
   }
 }

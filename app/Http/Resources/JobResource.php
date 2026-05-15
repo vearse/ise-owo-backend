@@ -4,6 +4,8 @@ namespace App\Http\Resources;
 
 use App\Enums\JobStatus;
 use App\Models\Job;
+use App\Models\User;
+use App\Models\UserSetting;
 use App\Services\Jobs\JobLifecycle;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\Request;
@@ -76,12 +78,26 @@ class JobResource extends JsonResource
             'user_location_id' => $this->user_location_id,
             'target_artisan_id' => $this->target_artisan_id,
             'customer_id' => $this->customer_id,
-            'customer' => $this->whenLoaded('customer', fn () => [
-                'id' => $this->customer->id,
-                'name' => $this->customer->name,
-                'avatar' => ApiUserFormatter::publicAvatarUrl($this->customer->avatar),
-                'phone' => $this->customer->phone,
-            ]),
+            'customer' => $this->whenLoaded('customer', function () use ($request) {
+                $phone = $this->customer->phone;
+                $viewer = $request->user();
+                if ($viewer instanceof User
+                    && $this->artisan_id !== null
+                    && (int) $viewer->id === (int) $this->artisan_id
+                    && (int) $viewer->id !== (int) $this->customer->id) {
+                    $prefs = UserSetting::mergedPreferencesForUser((int) $this->customer->id);
+                    if (($prefs['reveal_phone_to_assigned_artisan'] ?? true) === false) {
+                        $phone = null;
+                    }
+                }
+
+                return [
+                    'id' => $this->customer->id,
+                    'name' => $this->customer->name,
+                    'avatar' => ApiUserFormatter::publicAvatarUrl($this->customer->avatar),
+                    'phone' => $phone,
+                ];
+            }),
             'artisan_id' => $this->artisan_id,
             'artisan' => $this->whenLoaded('artisan', fn () => [
                 'id' => $this->artisan->id,
@@ -109,10 +125,17 @@ class JobResource extends JsonResource
                         'offered_at' => $d->offered_at?->toIso8601String(),
                     ];
                     if ($d->relationLoaded('artisan') && $d->artisan) {
+                        $profile = $d->artisan->relationLoaded('artisanProfile') ? $d->artisan->artisanProfile : null;
                         $row['artisan'] = [
                             'id' => $d->artisan->id,
+                            'artisan_profile_id' => $profile?->id,
                             'name' => $d->artisan->name,
                             'avatar' => ApiUserFormatter::publicAvatarUrl($d->artisan->avatar),
+                            'tier' => $profile?->tier,
+                            'average_rating' => $profile?->average_rating,
+                            'total_jobs' => $profile?->total_jobs,
+                            'total_reviews' => $profile?->total_reviews,
+                            'years_experience' => $profile?->years_experience,
                         ];
                     } else {
                         $row['artisan'] = null;

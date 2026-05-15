@@ -35,11 +35,11 @@ class RolesAndPermissionsSeeder extends Seeder
             'super_admin' => $superPermissions,
             'operations_admin' => [
                 'users.view', 'users.suspend',
-                'artisans.view', 'artisans.suspend', 'artisans.reassign',
+                'artisans.view', 'artisans.suspend', 'artisans.reassign', 'artisans.update',
                 'services.view', 'services.categories.view', 'services.update',
                 'jobs.view', 'jobs.override', 'jobs.dispatch',
                 'support.tickets.view', 'support.suggestions.view',
-                'reports.view',
+                'reports.view', 'reports.export',
             ],
             'verification_admin' => [
                 'artisans.view', 'artisans.verify', 'artisans.nin_override', 'artisans.certificates',

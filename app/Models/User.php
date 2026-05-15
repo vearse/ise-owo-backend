@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Enums\UserType;
+use App\Services\Auth\AuthService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -29,6 +31,26 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable, SoftDeletes;
+
+    /**
+     * Stored `name` is first+last for new data; reading prefers first_name + last_name so middle
+     * never appears in the public label when structured names exist.
+     */
+    protected function name(): Attribute
+    {
+        return Attribute::make(
+            get: function (?string $value, array $attributes): string {
+                $first = trim((string) ($attributes['first_name'] ?? ''));
+                $last = trim((string) ($attributes['last_name'] ?? ''));
+                if ($first !== '' && $last !== '') {
+                    return AuthService::composeDisplayName($first, $last);
+                }
+
+                return trim((string) ($value ?? ''));
+            },
+            set: fn (?string $value): array => ['name' => $value],
+        );
+    }
 
     protected function casts(): array
     {

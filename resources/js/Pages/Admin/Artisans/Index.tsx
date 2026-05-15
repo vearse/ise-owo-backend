@@ -17,6 +17,11 @@ type LaravelPaginator<T> = {
 type Row = {
     id: number;
     profile_status: string | null;
+    tier?: string | null;
+    average_rating?: string | null;
+    total_jobs?: number | null;
+    services_count?: number;
+    assigned_jobs_count?: number;
     is_available?: boolean;
     avatar_url?: string | null;
     primary_label?: string | null;
@@ -87,6 +92,8 @@ export default function Index({
                         <tr>
                             <th className="px-4 py-3">Artisan</th>
                             <th className="px-4 py-3">Status</th>
+                            <th className="px-4 py-3">Stats</th>
+                            <th className="px-4 py-3 whitespace-nowrap">Services</th>
                             <th className="px-4 py-3">Dates</th>
                         </tr>
                     </thead>
@@ -117,6 +124,21 @@ export default function Index({
                                     <p className="mt-1 text-[11px] text-neutral-600">
                                         {row.is_available ? 'available' : 'unavailable'}
                                     </p>
+                                </td>
+                                <td className="px-4 py-3 align-top text-xs text-neutral-700">
+                                    <p>
+                                        <span className="text-neutral-500">Tier:</span> {row.tier ?? '—'}
+                                    </p>
+                                    <p className="mt-1">
+                                        <span className="text-neutral-500">Rating:</span> {row.average_rating ?? '—'} ·{' '}
+                                        <span className="text-neutral-500">Jobs:</span> {row.total_jobs ?? 0}
+                                    </p>
+                                    <p className="mt-1 text-[11px] text-neutral-600">
+                                        <span className="text-neutral-500">Assigned</span> {row.assigned_jobs_count ?? 0}
+                                    </p>
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-3 text-sm text-neutral-800">
+                                    {row.services_count ?? 0}
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-3 text-xs text-neutral-600">
                                     <span className="block">Created</span>

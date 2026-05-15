@@ -201,14 +201,17 @@ export default function Sidebar() {
                 <div className="flex flex-col gap-1">
                     {footer.map((item) => {
                         const Icon = item.Icon;
+                        const active = matchesNavHref(prefixedUrl, item.href);
 
                         return can(item.permission ?? null) ? (
                             <Link
                                 key={item.href}
                                 href={item.href}
                                 prefetch={item.href !== '/admin/settings'}
-                                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition hover:bg-white/5`}
-                                style={{ color: 'rgba(232,245,238,0.7)' }}
+                                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition hover:bg-white/5 ${
+                                    active ? 'bg-[#1A6B4A] text-white' : ''
+                                }`}
+                                style={{ color: active ? '#fff' : 'rgba(232,245,238,0.7)' }}
                             >
                                 <Icon {...iconProps} />
                                 <span>{item.label}</span>

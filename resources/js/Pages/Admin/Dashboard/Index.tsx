@@ -93,6 +93,7 @@ const RELOAD_KEYS: (keyof Props)[] = ['metrics', 'recent', 'action_queue', 'gene
 export default function Dashboard({ metrics, recent, action_queue, quick_actions, generated_at }: Props) {
     const canVerify = useAdminCan('artisans.verify');
     const canJobs = useAdminCan('jobs.view');
+    const canArtisans = useAdminCan('artisans.view');
     const canSeeAddressVerification = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
 
     useEffect(() => {
@@ -124,11 +125,24 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                         subtitle="Used the app in the last 2 months"
                     />
                 ) : null}
-                {metrics.total_artisans != null ? (
-                    <StatsCard title="Registered artisans" value={String(metrics.total_artisans)} subtitle="Profiles" />
-                ) : null}
-                {metrics.active_artisans_approved != null ? (
-                    <StatsCard title="Approved artisans" value={String(metrics.active_artisans_approved)} subtitle="Active profiles" />
+                {canArtisans && metrics.total_artisans != null && metrics.active_artisans_approved != null ? (
+                    <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+                        <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Artisans</p>
+                        <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
+                            <Link href="/admin/artisans" prefetch className="text-brand hover:underline">
+                                {String(metrics.total_artisans)}
+                            </Link>
+                            <span className="font-light text-neutral-400">/</span>
+                            <Link
+                                href="/admin/artisans?profile_status=approved"
+                                prefetch
+                                className="text-brand hover:underline"
+                            >
+                                {String(metrics.active_artisans_approved)}
+                            </Link>
+                        </p>
+                        <p className="text-xs text-neutral-600">Registered / approved · click each figure</p>
+                    </div>
                 ) : null}
                 {canVerify && metrics.pending_verification != null ? (
                     <StatsCard
@@ -172,11 +186,13 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                 ) : null}
                 {metrics.jobs_today != null ? <StatsCard title="Jobs today" value={String(metrics.jobs_today)} subtitle="Created" /> : null}
                 {metrics.revenue_month != null ? (
-                    <StatsCard
-                        title="Completed job value"
-                        value={ngnFmt.format(metrics.revenue_month / 100)}
-                        subtitle="This month · minor ×100"
-                    />
+                    <div className="sm:col-span-2">
+                        <StatsCard
+                            title="Completed job value"
+                            value={ngnFmt.format(metrics.revenue_month / 100)}
+                            subtitle="This month · minor ×100"
+                        />
+                    </div>
                 ) : null}
             </div>
 

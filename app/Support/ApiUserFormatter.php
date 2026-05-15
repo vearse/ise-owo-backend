@@ -112,9 +112,9 @@ final class ApiUserFormatter
         ];
 
         UserSetting::initializeUserDefaults((int) $user->id);
-        $prefDefaults = UserSetting::getDefaultPreferencesSettings();
-        $prefSaved = UserSetting::getUserSetting($user->id, 'preferences', []);
-        $data['preferences'] = array_merge($prefDefaults, is_array($prefSaved) ? $prefSaved : []);
+        $data['preferences'] = UserSetting::mergedPreferencesForUser((int) $user->id);
+        $data['notifications'] = UserSetting::mergedNotificationSettingsForUser((int) $user->id);
+        $data['artisan_preferences'] = UserSetting::mergedArtisanPreferencesForUser((int) $user->id);
 
         if ($user->kyc) {
             $k = $user->kyc;

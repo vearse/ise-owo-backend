@@ -348,7 +348,7 @@ final class AdminDashboardAggregator
             ['label' => 'Users', 'href' => '/admin/users', 'permission' => 'users.view'],
             ['label' => 'Artisans', 'href' => '/admin/artisans', 'permission' => 'artisans.view'],
             ['label' => 'Dispatch', 'href' => '/admin/dispatch', 'permission' => 'jobs.dispatch'],
-            ['label' => 'Jobs', 'href' => '/admin/jobs', 'permission' => 'jobs.view'],
+            ['label' => 'Reports', 'href' => '/admin/reports', 'permission' => 'reports.view'],
             ['label' => 'Verification queue', 'href' => '/admin/verification', 'permission' => 'artisans.verify'],
         ];
 

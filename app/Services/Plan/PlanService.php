@@ -7,6 +7,7 @@ use App\Models\ArtisanTool;
 use App\Models\Job;
 use App\Models\Plan;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -19,7 +20,7 @@ class PlanService
      */
     public function create(User $user, array $data): Plan
     {
-        $remindAt = \Carbon\Carbon::parse($data['remind_at']);
+        $remindAt = Carbon::parse($data['remind_at']);
         if ($remindAt->isPast()) {
             throw ValidationException::withMessages(['remind_at' => ['Reminder time must be in the future.']]);
         }
@@ -83,7 +84,7 @@ class PlanService
             throw ValidationException::withMessages(['plan' => ['Only pending plans can be updated.']]);
         }
         if (array_key_exists('remind_at', $data)) {
-            $remindAt = \Carbon\Carbon::parse($data['remind_at']);
+            $remindAt = Carbon::parse($data['remind_at']);
             if ($remindAt->isPast()) {
                 throw ValidationException::withMessages(['remind_at' => ['Reminder time must be in the future.']]);
             }
@@ -108,6 +109,21 @@ class PlanService
             'status' => PlanStatus::Cancelled,
             'cancelled_at' => now(),
         ])->save();
+    }
+
+    /** User-marked complete (dismiss from upcoming) — distinct from push delivery (`SendPlanReminderJob`). */
+    public function markCompletedByUser(Plan $plan): Plan
+    {
+        if ($plan->status !== PlanStatus::Pending) {
+            throw ValidationException::withMessages(['plan' => ['Only pending plans can be completed.']]);
+        }
+        $plan->forceFill([
+            'status' => PlanStatus::Sent,
+            'sent_at' => now(),
+            'cancelled_at' => null,
+        ])->save();
+
+        return $plan->fresh()->load('remindable');
     }
 
     private function resolveRemindable(string $type, int $id): Model

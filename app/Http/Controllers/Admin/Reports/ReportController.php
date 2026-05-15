@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Reports;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\RedirectResponse;
+use App\Services\Admin\AdminReportExportService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ReportController extends Controller
 {
@@ -16,13 +18,33 @@ final class ReportController extends Controller
     {
         unset($request);
 
-        return Inertia::render('Admin/Reports/Index', []);
+        return Inertia::render('Admin/Reports/Index', [
+            'defaults' => [
+                'date_from' => Carbon::now()->subMonth()->format('Y-m-d'),
+                'date_to' => Carbon::now()->format('Y-m-d'),
+            ],
+        ]);
     }
 
-    public function export(Request $request, string $type): RedirectResponse
+    public function export(Request $request, string $type, AdminReportExportService $exports): StreamedResponse
     {
-        unset($request, $type);
+        $validated = $request->validate([
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
 
-        return redirect()->route('admin.reports.index');
+        $from = isset($validated['date_from'])
+            ? Carbon::parse($validated['date_from'])->startOfDay()
+            : Carbon::now()->subMonth()->startOfDay();
+        $to = isset($validated['date_to'])
+            ? Carbon::parse($validated['date_to'])->endOfDay()
+            : Carbon::now()->endOfDay();
+
+        return match (strtolower($type)) {
+            'jobs' => $exports->jobsCsv($from, $to),
+            'artisans' => $exports->artisansCsv($from, $to),
+            'customers' => $exports->customersCsv($from, $to),
+            default => abort(404),
+        };
     }
 }

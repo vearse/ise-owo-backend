@@ -89,8 +89,9 @@ class AuthApiTest extends TestCase
             'referral_code' => 'FRIEND123',
         ])->assertCreated()
             ->assertJsonPath('data.user.first_name', 'Test')
+            ->assertJsonPath('data.user.middle_name', 'Middle')
             ->assertJsonPath('data.user.last_name', 'User')
-            ->assertJsonPath('data.user.name', 'Test Middle User');
+            ->assertJsonPath('data.user.name', 'Test User');
 
         $this->postJson('/api/v1/auth/login', [
             'phone' => $phone,

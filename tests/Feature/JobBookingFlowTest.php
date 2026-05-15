@@ -758,6 +758,56 @@ class JobBookingFlowTest extends TestCase
             ->assertJsonPath('data.status', 'in_progress');
     }
 
+    public function test_customer_find_another_artisan_redispatches_before_work_starts(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan1 = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+        $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '6 Redispatch Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-06',
+            'scheduled_time' => '10:00',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        Sanctum::actingAs($artisan1);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")->assertOk()
+            ->assertJsonPath('data.status', 'accepted');
+
+        Sanctum::actingAs($customer);
+        $this->postJson("/api/v1/jobs/{$uuid}/find-another-artisan")->assertOk()
+            ->assertJsonPath('data.status', 'dispatching')
+            ->assertJsonPath('data.artisan_id', null);
+
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->assertTrue($job->dispatches()->where('status', 'sent')->exists());
+    }
+
     public function test_profile_update_merges_choose_artisan_preference(): void
     {
         $customer = User::factory()->create(['user_type' => UserType::User]);

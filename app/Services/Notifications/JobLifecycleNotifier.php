@@ -2,14 +2,23 @@
 
 namespace App\Services\Notifications;
 
+use App\Enums\CancellationParty;
 use App\Models\Job;
+use App\Models\JobReview;
 use App\Models\User;
+use App\Models\UserSetting;
 use App\Notifications\Job\JobAcceptedByArtisanNotification;
 use App\Notifications\Job\JobArtisanArrivedNotification;
+use App\Notifications\Job\JobCancelledNotification;
 use App\Notifications\Job\JobCompletedByArtisanNotification;
 use App\Notifications\Job\JobCompletedByCustomerNotification;
+use App\Notifications\Job\JobHandshakeAcceptedNotification;
+use App\Notifications\Job\JobHandshakeProposedNotification;
+use App\Notifications\Job\JobHandshakeRejectedNotification;
+use App\Notifications\Job\JobInProgressArtisanNotification;
 use App\Notifications\Job\JobOfferDispatchedNotification;
 use App\Notifications\Job\JobOnTheWayNotification;
+use App\Notifications\Job\JobReviewSubmittedNotification;
 
 class JobLifecycleNotifier
 {
@@ -21,7 +30,11 @@ class JobLifecycleNotifier
         foreach ($artisanUserIds as $uid) {
             $user = User::query()->find((int) $uid);
             if ($user) {
-                $user->notify(new JobOfferDispatchedNotification($job));
+                NotificationTopicGate::notify(
+                    $user,
+                    UserSetting::NOTIFICATION_QUOTES_OFFERS,
+                    new JobOfferDispatchedNotification($job),
+                );
             }
         }
     }
@@ -30,7 +43,11 @@ class JobLifecycleNotifier
     {
         $customer = $job->customer;
         if ($customer) {
-            $customer->notify(new JobAcceptedByArtisanNotification($job));
+            NotificationTopicGate::notify(
+                $customer,
+                UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                new JobAcceptedByArtisanNotification($job),
+            );
         }
     }
 
@@ -38,7 +55,11 @@ class JobLifecycleNotifier
     {
         $customer = $job->customer;
         if ($customer) {
-            $customer->notify(new JobOnTheWayNotification($job));
+            NotificationTopicGate::notify(
+                $customer,
+                UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                new JobOnTheWayNotification($job),
+            );
         }
     }
 
@@ -46,7 +67,11 @@ class JobLifecycleNotifier
     {
         $customer = $job->customer;
         if ($customer) {
-            $customer->notify(new JobArtisanArrivedNotification($job));
+            NotificationTopicGate::notify(
+                $customer,
+                UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                new JobArtisanArrivedNotification($job),
+            );
         }
     }
 
@@ -54,7 +79,11 @@ class JobLifecycleNotifier
     {
         $artisan = $job->artisan;
         if ($artisan) {
-            $artisan->notify(new JobCompletedByCustomerNotification($job));
+            NotificationTopicGate::notify(
+                $artisan,
+                UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                new JobCompletedByCustomerNotification($job),
+            );
         }
     }
 
@@ -62,7 +91,131 @@ class JobLifecycleNotifier
     {
         $customer = $job->customer;
         if ($customer) {
-            $customer->notify(new JobCompletedByArtisanNotification($job));
+            NotificationTopicGate::notify(
+                $customer,
+                UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                new JobCompletedByArtisanNotification($job),
+            );
+        }
+    }
+
+    /**
+     * @param  'customer_ack'|'reschedule'  $context
+     */
+    public function notifyArtisanWorkInProgress(Job $job, string $context): void
+    {
+        if (! $job->artisan_id) {
+            return;
+        }
+        $artisan = User::query()->find((int) $job->artisan_id);
+        if ($artisan) {
+            NotificationTopicGate::notify(
+                $artisan,
+                UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                new JobInProgressArtisanNotification($job, $context),
+            );
+        }
+    }
+
+    public function notifyArtisanHandshakeProposed(Job $job, string $proposedPriceDisplay): void
+    {
+        if (! $job->artisan_id) {
+            return;
+        }
+        $artisan = User::query()->find((int) $job->artisan_id);
+        if ($artisan) {
+            NotificationTopicGate::notify(
+                $artisan,
+                UserSetting::NOTIFICATION_QUOTES_OFFERS,
+                new JobHandshakeProposedNotification($job, $proposedPriceDisplay),
+            );
+        }
+    }
+
+    public function notifyCustomerHandshakeRejected(Job $job): void
+    {
+        $customer = $job->customer;
+        if ($customer) {
+            NotificationTopicGate::notify(
+                $customer,
+                UserSetting::NOTIFICATION_QUOTES_OFFERS,
+                new JobHandshakeRejectedNotification($job),
+            );
+        }
+    }
+
+    public function notifyCustomerHandshakeAccepted(Job $job, string $agreedPriceDisplay): void
+    {
+        $customer = $job->customer;
+        if ($customer) {
+            NotificationTopicGate::notify(
+                $customer,
+                UserSetting::NOTIFICATION_QUOTES_OFFERS,
+                new JobHandshakeAcceptedNotification($job, $agreedPriceDisplay),
+            );
+        }
+    }
+
+    public function notifyCounterpartyJobCancelled(Job $job, CancellationParty $party): void
+    {
+        $job->loadMissing(['customer']);
+
+        if ($party === CancellationParty::Customer && $job->artisan_id) {
+            $artisanUser = User::query()->find((int) $job->artisan_id);
+            if ($artisanUser) {
+                NotificationTopicGate::notify(
+                    $artisanUser,
+                    UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                    new JobCancelledNotification($job, $party),
+                );
+            }
+
+            return;
+        }
+
+        if ($party === CancellationParty::Artisan && $job->customer) {
+            NotificationTopicGate::notify(
+                $job->customer,
+                UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                new JobCancelledNotification($job, $party),
+            );
+
+            return;
+        }
+
+        if (in_array($party, [CancellationParty::System, CancellationParty::Admin], true)) {
+            if ($job->customer) {
+                NotificationTopicGate::notify(
+                    $job->customer,
+                    UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                    new JobCancelledNotification($job, $party),
+                );
+            }
+            if ($job->artisan_id) {
+                $artisan = User::query()->find((int) $job->artisan_id);
+                if ($artisan) {
+                    NotificationTopicGate::notify(
+                        $artisan,
+                        UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                        new JobCancelledNotification($job, $party),
+                    );
+                }
+            }
+        }
+    }
+
+    public function notifyArtisanReviewSubmitted(Job $job, JobReview $review): void
+    {
+        if (! $job->artisan_id) {
+            return;
+        }
+        $artisan = User::query()->find((int) $job->artisan_id);
+        if ($artisan) {
+            NotificationTopicGate::notify(
+                $artisan,
+                UserSetting::NOTIFICATION_REVIEWS,
+                new JobReviewSubmittedNotification($job, $review),
+            );
         }
     }
 }

@@ -63,7 +63,7 @@ final class UserController extends Controller
     public function show(User $user): Response
     {
         $resolved = $this->users->userForDetail($user);
-        $bookings = $this->users->recentBookingsPayloadFor($resolved);
+        $bookings = $this->users->recentBookingsPayloadFor($resolved, 5);
 
         $payload = [
             'user' => $this->users->formatUserForAdminDetail($resolved),

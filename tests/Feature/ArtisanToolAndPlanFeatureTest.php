@@ -8,6 +8,7 @@ use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
 use App\Enums\PlanStatus;
 use App\Enums\UserType;
+use App\Jobs\SendPlanReminderJob;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanTool;
 use App\Models\Job;
@@ -16,10 +17,11 @@ use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\Tool;
 use App\Models\User;
-use App\Jobs\SendPlanReminderJob;
 use App\Notifications\PlanReminderNotification;
 use App\Notifications\ReEngagementNotification;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -160,11 +162,11 @@ class ArtisanToolAndPlanFeatureTest extends TestCase
         $this->assertNotNull($plan);
         $this->assertSame(PlanStatus::Pending, $plan->status);
 
-        $this->travelTo(\Carbon\Carbon::parse($plan->remind_at)->addMinutes(5));
+        $this->travelTo(Carbon::parse($plan->remind_at)->addMinutes(5));
 
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
         (new SendPlanReminderJob($plan->id))->handle();
-        \Illuminate\Support\Facades\Notification::assertSentTo($customer, PlanReminderNotification::class);
+        Notification::assertSentTo($customer, PlanReminderNotification::class);
         $this->assertSame(PlanStatus::Sent, $plan->fresh()->status);
     }
 
@@ -236,12 +238,83 @@ class ArtisanToolAndPlanFeatureTest extends TestCase
         $this->assertSame('Buy supplies', $plan->title);
         $this->assertSame(PlanStatus::Pending, $plan->status);
 
-        $this->travelTo(\Carbon\Carbon::parse($plan->remind_at)->addMinutes(5));
+        $this->travelTo(Carbon::parse($plan->remind_at)->addMinutes(5));
 
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
         (new SendPlanReminderJob($plan->id))->handle();
-        \Illuminate\Support\Facades\Notification::assertSentTo($user, PlanReminderNotification::class);
+        Notification::assertSentTo($user, PlanReminderNotification::class);
         $this->assertSame(PlanStatus::Sent, $plan->fresh()->status);
+    }
+
+    public function test_user_can_complete_pending_plan_without_cancelling(): void
+    {
+        $user = User::factory()->create(['user_type' => UserType::Artisan]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/plans', [
+            'remind_at' => now()->addHour()->toIso8601String(),
+            'remindable_type' => 'manual',
+            'title' => 'Follow up supplies',
+        ])->assertCreated();
+
+        $plan = Plan::query()->first();
+        $this->assertNotNull($plan);
+        $this->assertSame(PlanStatus::Pending, $plan->status);
+
+        $this->postJson("/api/v1/plans/{$plan->id}/complete")->assertOk();
+
+        $plan->refresh();
+        $this->assertSame(PlanStatus::Sent, $plan->status);
+        $this->assertNotNull($plan->sent_at);
+        $this->assertNull($plan->cancelled_at);
+    }
+
+    public function test_user_cancel_plan_sets_cancelled_not_sent(): void
+    {
+        $user = User::factory()->create(['user_type' => UserType::Artisan]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/plans', [
+            'remind_at' => now()->addHour()->toIso8601String(),
+            'remindable_type' => 'manual',
+            'title' => 'Later',
+        ])->assertCreated();
+
+        $plan = Plan::query()->first();
+        $this->deleteJson("/api/v1/plans/{$plan->id}")->assertOk();
+
+        $plan->refresh();
+        $this->assertSame(PlanStatus::Cancelled, $plan->status);
+        $this->assertNotNull($plan->cancelled_at);
+    }
+
+    public function test_artisan_tools_index_includes_next_pending_plan_time(): void
+    {
+        [$user, $profile] = $this->artisanWithService();
+        $toolRow = ArtisanTool::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'tool_id' => null,
+            'name' => 'Rope',
+            'status' => ArtisanToolStatus::Planned,
+        ]);
+
+        Sanctum::actingAs($user);
+        $future = now()->addDays(3)->startOfMinute()->toIso8601String();
+        $this->postJson('/api/v1/plans', [
+            'remind_at' => $future,
+            'remindable_type' => 'artisan_tool',
+            'remindable_id' => $toolRow->id,
+            'title' => 'Buy rope',
+        ])->assertCreated();
+
+        $res = $this->getJson('/api/v1/artisan/tools')->assertOk();
+        $row = collect($res->json('data'))->firstWhere('id', $toolRow->id);
+        $this->assertNotNull($row);
+        $this->assertNotEmpty($row['next_plan_remind_at']);
+        $this->assertTrue(
+            Carbon::parse($row['next_plan_remind_at'])->equalTo(Carbon::parse($future)),
+            'next_plan_remind_at should match pending plan remind_at'
+        );
     }
 
     public function test_reengagement_command_notifies_inactive_user(): void
@@ -251,9 +324,9 @@ class ArtisanToolAndPlanFeatureTest extends TestCase
             'last_reengagement_notification_at' => now()->subDays(5),
         ]);
 
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
         $this->artisan('reengagement:dispatch');
-        \Illuminate\Support\Facades\Notification::assertSentTo($user, ReEngagementNotification::class);
+        Notification::assertSentTo($user, ReEngagementNotification::class);
         $this->assertNotNull($user->fresh()->last_reengagement_notification_at);
     }
 
@@ -264,8 +337,8 @@ class ArtisanToolAndPlanFeatureTest extends TestCase
             'last_reengagement_notification_at' => now()->subDay(),
         ]);
 
-        \Illuminate\Support\Facades\Notification::fake();
+        Notification::fake();
         $this->artisan('reengagement:dispatch');
-        \Illuminate\Support\Facades\Notification::assertNotSentTo($user, ReEngagementNotification::class);
+        Notification::assertNotSentTo($user, ReEngagementNotification::class);
     }
 }

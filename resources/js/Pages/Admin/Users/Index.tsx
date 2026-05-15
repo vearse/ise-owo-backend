@@ -76,6 +76,7 @@ export default function Index({
 }) {
     const canSuspend = useAdminCan('users.suspend');
     const canApproveKyc = useAdminCanAny(['users.kyc_approve', 'artisans.verify']);
+    const canJobs = useAdminCan('jobs.view');
 
     const applyFilters = (patch: Filters) => {
         const merged = { ...filters, ...patch };
@@ -194,6 +195,14 @@ export default function Index({
                         >
                             View
                         </Link>
+                        {canJobs ? (
+                            <Link
+                                href={`/admin/users/${row.original.id}/jobs`}
+                                className="text-xs font-semibold text-neutral-700 hover:underline"
+                            >
+                                Jobs
+                            </Link>
+                        ) : null}
                         {canSuspend && row.original.is_active ? (
                             <button
                                 type="button"
@@ -235,7 +244,7 @@ export default function Index({
                 ),
             }),
         ],
-        [canSuspend, canApproveKyc],
+        [canSuspend, canApproveKyc, canJobs],
     );
 
     const table = useReactTable({

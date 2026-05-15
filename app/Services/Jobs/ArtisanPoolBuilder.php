@@ -5,6 +5,7 @@ namespace App\Services\Jobs;
 use App\Enums\ArtisanProfileStatus;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
+use App\Models\UserSetting;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -17,9 +18,12 @@ class ArtisanPoolBuilder
             return collect();
         }
 
+        $hiddenFromDiscovery = UserSetting::userIdsHiddenFromDiscovery();
+
         return ArtisanProfile::query()
             ->where('profile_status', ArtisanProfileStatus::Approved->value)
             ->where('is_available', true)
+            ->when($hiddenFromDiscovery !== [], fn ($q) => $q->whereNotIn('user_id', $hiddenFromDiscovery))
             // Same user account may be an artisan: never offer their own booking.
             ->when(
                 $job->customer_id,
@@ -27,7 +31,8 @@ class ArtisanPoolBuilder
             )
             ->whereHas('services', function ($q) use ($job): void {
                 $q->where('service_category_id', $job->service_category_id)
-                    ->where('status', 'active');
+                    ->where('status', 'active')
+                    ->where('is_hidden_from_customers', false);
             })
             ->when($job->scheduled_at !== null, function ($q) use ($job): void {
                 $at = $job->scheduled_at;

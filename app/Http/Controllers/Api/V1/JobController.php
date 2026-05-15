@@ -11,12 +11,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\JobResource;
 use App\Models\ArtisanService;
 use App\Models\Job;
+use App\Models\JobIssueReport;
 use App\Models\JobMedia;
 use App\Models\JobReview;
 use App\Models\Media;
+use App\Services\Audit\UserActivityLogger;
 use App\Services\Jobs\JobBookingService;
 use App\Services\Jobs\JobEventLogger;
 use App\Services\Media\CloudinaryAssetDestroyService;
+use App\Services\Notifications\JobLifecycleNotifier;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,7 +32,9 @@ class JobController extends Controller
     public function __construct(
         private JobBookingService $bookings,
         private JobEventLogger $jobEvents,
+        private JobLifecycleNotifier $jobLifecycleNotifications,
         private CloudinaryAssetDestroyService $cloudinaryDestroyer,
+        private UserActivityLogger $activityLog,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -116,7 +121,7 @@ class JobController extends Controller
         }
         if ((int) $request->user()->id === (int) $job->customer_id
             && $job->status === JobStatus::Dispatching) {
-            $with[] = 'dispatches.artisan';
+            $with[] = 'dispatches.artisan.artisanProfile';
         }
         $job->load($with);
 
@@ -181,6 +186,30 @@ class JobController extends Controller
         return response()->success(new JobResource($job));
     }
 
+    public function findAnotherArtisan(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('requestRedispatch', $job);
+
+        $job = $this->bookings->customerRequestRedispatch($job, $request->user());
+
+        $with = [
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'events',
+            'review',
+            'customer',
+            'cancellation',
+            'dispatches.artisan',
+        ];
+        $job->load($with);
+
+        return response()->success(new JobResource($job), 'Job reopened to artisans.');
+    }
+
     public function update(Request $request, string $uuid): JsonResponse
     {
         $job = Job::query()->where('uuid', $uuid)->firstOrFail();
@@ -209,6 +238,10 @@ class JobController extends Controller
 
         $job = $this->bookings->updateDraft($job, $request->user(), $data);
 
+        if ($data !== []) {
+            $this->activityLog->log($request->user(), 'job.updated', $job, ['fields' => array_keys($data)]);
+        }
+
         return response()->success(new JobResource($job->load(['serviceCategory', 'service.tools', 'servicePackage', 'userLocation', 'media'])));
     }
 
@@ -218,6 +251,8 @@ class JobController extends Controller
         $this->authorize('publish', $job);
 
         $job = $this->bookings->publish($job, $request->user());
+
+        $this->activityLog->log($request->user(), 'job.published', $job);
 
         return response()->success(new JobResource($job->load(['serviceCategory', 'service.tools', 'servicePackage', 'userLocation', 'media', 'events'])));
     }
@@ -239,6 +274,8 @@ class JobController extends Controller
             $data['cancellation_note'] ?? null,
             CancellationParty::Customer,
         );
+
+        $this->activityLog->log($request->user(), 'job.cancelled', $job);
 
         return response()->success(new JobResource($job->load(['events', 'cancellation'])));
     }
@@ -351,6 +388,14 @@ class JobController extends Controller
             'payload' => $data,
         ]);
 
+        JobIssueReport::query()->create([
+            'job_id' => $job->id,
+            'user_id' => $request->user()->id,
+            'category' => $data['category'] ?? null,
+            'description' => $data['description'],
+            'resolution' => $data['resolution'] ?? null,
+        ]);
+
         return response()->success(null, 'Report received. We will follow up shortly.', 202);
     }
 
@@ -454,6 +499,8 @@ class JobController extends Controller
         ]);
 
         $this->jobEvents->log($job, JobEventName::ReviewSubmitted, $request->user());
+
+        $this->jobLifecycleNotifications->notifyArtisanReviewSubmitted($job, $review);
 
         return response()->success([
             'review' => [

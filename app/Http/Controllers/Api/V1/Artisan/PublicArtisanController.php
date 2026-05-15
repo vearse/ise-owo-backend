@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ArtisanProfile;
 use App\Models\JobReview;
 use App\Models\User;
+use App\Models\UserSetting;
 use App\Services\Artisan\ArtisanReadinessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ class PublicArtisanController extends Controller
     public function __construct(
         private ArtisanReadinessService $readiness,
     ) {}
+
     public function index(Request $request): JsonResponse
     {
         $request->validate([
@@ -24,9 +26,12 @@ class PublicArtisanController extends Controller
             'sort' => ['nullable', 'in:rating,jobs,distance'],
         ]);
 
+        $hiddenFromDiscovery = UserSetting::userIdsHiddenFromDiscovery();
+
         $q = ArtisanProfile::query()
             ->with(['user', 'preferredCatalogService'])
-            ->where('profile_status', 'approved');
+            ->where('profile_status', 'approved')
+            ->when($hiddenFromDiscovery !== [], fn ($query) => $query->whereNotIn('user_id', $hiddenFromDiscovery));
 
         $viewer = $request->user();
         if ($viewer instanceof User) {
@@ -41,7 +46,9 @@ class PublicArtisanController extends Controller
             $cid = (int) $request->query('service_category_id');
             $q->where(function ($w) use ($cid): void {
                 $w->whereHas('preferredCatalogService', fn ($s) => $s->where('service_category_id', $cid))
-                    ->orWhereHas('services', fn ($s) => $s->where('service_category_id', $cid)->where('status', 'active'));
+                    ->orWhereHas('services', fn ($s) => $s->where('service_category_id', $cid)
+                        ->where('status', 'active')
+                        ->where('is_hidden_from_customers', false));
             });
         }
 
@@ -71,14 +78,16 @@ class PublicArtisanController extends Controller
             ->with([
                 'user',
                 'preferredCatalogService',
-                'services' => fn ($q) => $q->where('status', 'active')->with([
-                    'serviceCategory',
-                    'service',
-                    'packages',
-                    'portfolioPhotos' => fn ($q2) => $q2->where('is_visible', true)
-                        ->orderBy('sort_order')
-                        ->orderBy('id'),
-                ]),
+                'services' => fn ($q) => $q->where('status', 'active')
+                    ->where('is_hidden_from_customers', false)
+                    ->with([
+                        'serviceCategory',
+                        'service',
+                        'packages',
+                        'portfolioPhotos' => fn ($q2) => $q2->where('is_visible', true)
+                            ->orderBy('sort_order')
+                            ->orderBy('id'),
+                    ]),
                 'certifications' => fn ($q) => $q->where('is_visible', true),
                 'portfolioPhotos' => fn ($q) => $q->where('is_visible', true)
                     ->orderBy('sort_order')
@@ -100,6 +109,17 @@ class PublicArtisanController extends Controller
                 'completeness_score',
                 $this->readiness->getReadinessReport($profile)->completion
             );
+        }
+
+        $artisanPrefs = UserSetting::mergedArtisanPreferencesForUser((int) $profile->user_id);
+        if (($artisanPrefs['show_starting_price_on_profile'] ?? true) === false) {
+            foreach ($profile->services as $svc) {
+                $svc->setAttribute('price_amount', null);
+                $svc->setAttribute('price_type', null);
+                foreach ($svc->packages ?? [] as $pkg) {
+                    $pkg->setAttribute('price', null);
+                }
+            }
         }
 
         return response()->success(['portfolio' => $profile]);
