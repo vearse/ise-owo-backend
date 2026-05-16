@@ -145,7 +145,7 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                         <h3 className="text-lg font-semibold text-neutral-900">Portfolio photos</h3>
                         <p className="mt-1 text-xs text-neutral-600">Portfolio entries as shown to customers respect visibility unless stated.</p>
-                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                             {profile.portfolio_photos?.map((photo) => {
                                 const src = portfolioPhotoSrc(photo);
                                 if (!src) {
@@ -214,7 +214,7 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                         <table className="min-w-full divide-y text-sm">
                             <thead className="bg-neutral-50 text-left text-[11px] font-semibold uppercase text-neutral-600">
                                 <tr>
-                                    <th className="w-14 px-3 py-2">Icon</th>
+                                    {/* <th className="w-14 px-3 py-2">Icon</th> */}
                                     <th className="px-4 py-2">Service</th>
                                     <th className="px-4 py-2">Category</th>
                                     <th className="px-4 py-2">Status</th>
@@ -233,7 +233,7 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                                 ) : (
                                     profile.services.map((svc) => (
                                         <tr key={svc.id}>
-                                            <td className="px-3 py-2 text-center align-top text-lg">{svc.service?.icon ?? '—'}</td>
+                                            {/* <td className="px-3 py-2 text-center align-top text-lg">{svc.service?.icon ?? '—'}</td> */}
                                             <td className="px-4 py-2 align-top">
                                                 {svc.service?.name ?? `Service #${svc.id}`}
                                                 {svc.is_primary ? (
@@ -253,8 +253,8 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                                             <td className="max-w-[200px] px-4 py-2 text-xs text-neutral-700">
                                                 {svc.packages?.length
                                                     ? svc.packages
-                                                          .map((p) => `${p.name ?? p.label ?? 'Pkg'} (${p.price != null ? `₦${p.price}` : '—'})`)
-                                                          .join(' · ')
+                                                        .map((p) => `${p.name ?? p.label ?? 'Pkg'} (${p.price != null ? `₦${p.price}` : '—'})`)
+                                                        .join(' · ')
                                                     : '—'}
                                             </td>
                                             <td className="px-4 py-2">
@@ -341,9 +341,8 @@ function MarketplaceToggle({
     return (
         <button
             type="button"
-            className={`rounded-lg px-2 py-1 text-xs font-semibold ${
-                hidden ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200' : 'bg-amber-50 text-amber-950 ring-1 ring-amber-200'
-            }`}
+            className={`rounded-lg px-2 py-1 text-xs font-semibold ${hidden ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200' : 'bg-amber-50 text-amber-950 ring-1 ring-amber-200'
+                }`}
             onClick={() =>
                 router.patch(
                     `/admin/artisans/${profileId}/services/${serviceId}`,

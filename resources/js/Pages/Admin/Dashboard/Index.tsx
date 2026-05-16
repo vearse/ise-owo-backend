@@ -129,10 +129,6 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                     <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
                         <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Artisans</p>
                         <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
-                            <Link href="/admin/artisans" prefetch className="text-brand hover:underline">
-                                {String(metrics.total_artisans)}
-                            </Link>
-                            <span className="font-light text-neutral-400">/</span>
                             <Link
                                 href="/admin/artisans?profile_status=approved"
                                 prefetch
@@ -140,8 +136,12 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                             >
                                 {String(metrics.active_artisans_approved)}
                             </Link>
+                            <span className="font-light text-neutral-400">/</span>
+                            <Link href="/admin/artisans" prefetch className="text-brand hover:underline">
+                                {String(metrics.total_artisans)}
+                            </Link>
                         </p>
-                        <p className="text-xs text-neutral-600">Registered / approved · click each figure</p>
+                        <p className="text-xs text-neutral-600"> Approved/ Registered </p>
                     </div>
                 ) : null}
                 {canVerify && metrics.pending_verification != null ? (

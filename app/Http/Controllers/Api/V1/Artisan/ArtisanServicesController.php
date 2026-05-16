@@ -66,7 +66,7 @@ class ArtisanServicesController extends Controller
             'years_experience' => ['sometimes', 'integer', 'min:0', 'max:80'],
             'description' => ['nullable', 'string', 'max:5000'],
             'materials_included' => ['sometimes', 'nullable', 'boolean'],
-            'packages' => ['sometimes', 'array', 'min:1', 'max:4'],
+            'packages' => ['sometimes', 'array', 'min:1', 'max:8'],
             'packages.*.name' => ['required_with:packages', 'string', 'max:160'],
             'packages.*.price' => ['required_with:packages', 'numeric', 'min:0'],
             'packages.*.label' => ['nullable', 'string', 'max:160'],

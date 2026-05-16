@@ -105,7 +105,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Show.tsx": {
-    "file": "assets/Show-DdtzAKUH.js",
+    "file": "assets/Show-DlFSNOxQ.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Artisans/Show.tsx",
     "isDynamicEntry": true,
@@ -147,7 +147,7 @@
     ]
   },
   "resources/js/Pages/Admin/Dashboard/Index.tsx": {
-    "file": "assets/Index-C_ntWjGk.js",
+    "file": "assets/Index-DQ89p0vJ.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Dashboard/Index.tsx",
     "isDynamicEntry": true,
@@ -464,7 +464,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-5qdgIzL7.js",
+    "file": "assets/app-DQXgYXop.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -510,7 +510,7 @@
       "resources/js/Pages/WhoWeAre.tsx"
     ],
     "css": [
-      "assets/app-B_DopxSf.css"
+      "assets/app-CwLwyAP8.css"
     ]
   }
 }
