@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
 use App\Support\ApiUserFormatter;
+use App\Support\ApiUserFormatter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -89,11 +90,20 @@ final class ArtisanController extends Controller
             'preferredCatalogService:id,name',
             'baseState',
             'baseLga',
+            'portfolioPhotos' => fn ($q) => $q->with([
+                'serviceCategory:id,name',
+                'artisanService' => fn ($sq) => $sq->with(['service:id,name,icon']),
+            ])->orderBy('sort_order')->orderBy('id'),
             'certifications' => fn ($q) => $q->with('serviceCategory:id,name')->orderByDesc('id'),
-            'services' => fn ($q) => $q->with(['service:id,name', 'serviceCategory:id,name', 'packages'])
+            'services' => fn ($q) => $q->with(['service:id,name,icon', 'serviceCategory:id,name', 'packages'])
                 ->orderByDesc('is_primary')
                 ->orderBy('id'),
         ]);
+
+        $user = $artisan->user;
+        if ($user !== null) {
+            $user->setAttribute('avatar_url', ApiUserFormatter::publicAvatarUrl($user->avatar));
+        }
 
         return Inertia::render('Admin/Artisans/Show', [
             'profile' => $artisan,

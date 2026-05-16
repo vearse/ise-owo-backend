@@ -364,9 +364,9 @@ class AuthService
     {
         $p = $this->normalizePinDigits($pin);
         $c = $this->normalizePinDigits($pinConfirmation);
-        if (strlen($p) < 4 || strlen($p) > 6) {
+        if (strlen($p) !== 6) {
             throw ValidationException::withMessages([
-                'pin' => ['PIN must be 4–6 digits.'],
+                'pin' => ['PIN must be exactly 6 digits.'],
             ]);
         }
         if ($p !== $c) {

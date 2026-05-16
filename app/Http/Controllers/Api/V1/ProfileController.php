@@ -110,13 +110,18 @@ class ProfileController extends Controller
 
         if (isset($data['preferences']) && is_array($data['preferences'])) {
             $patch = [];
-            foreach (['choose_artisan', 'reveal_phone_to_assigned_artisan', 'chat_only_contact'] as $k) {
+            foreach (['choose_artisan', 'reveal_phone_to_assigned_artisan', 'chat_only_contact', 'browse_as_customer'] as $k) {
                 if (array_key_exists($k, $data['preferences'])) {
                     $patch[$k] = (bool) $data['preferences'][$k];
                 }
             }
             if ($patch !== []) {
-                UserSetting::mergePreferences((int) $user->id, $patch);
+                if (isset($patch['browse_as_customer']) && $user->user_type !== UserType::Artisan) {
+                    unset($patch['browse_as_customer']);
+                }
+                if ($patch !== []) {
+                    UserSetting::mergePreferences((int) $user->id, $patch);
+                }
             }
             unset($data['preferences']);
         }
@@ -219,19 +224,78 @@ class ProfileController extends Controller
         ]);
 
         $type = UserType::from($data['user_type']);
+        $user->loadMissing('artisanProfile');
 
-        if ($type === UserType::Artisan && $user->user_type === UserType::User && ! $user->artisanProfile) {
+        UserSetting::initializeUserDefaults((int) $user->id);
+
+        if ($type === UserType::User) {
+            if ($user->user_type === UserType::Artisan && $user->artisanProfile) {
+                UserSetting::mergePreferences((int) $user->id, ['browse_as_customer' => true]);
+
+                $fresh = $user->fresh()->load(['artisanProfile', 'kyc']);
+                $this->activityLog->log($fresh, 'profile.shell_switched', $user, [
+                    'browse_as_customer' => true,
+                    'user_type' => UserType::Artisan->value,
+                ]);
+
+                return response()->success(ApiUserFormatter::toArray($fresh), 'Showing customer workspace.');
+            }
+
+            if ($user->user_type === UserType::Artisan) {
+                return response()->unprocessableEntity(
+                    'Your artisan profile record is incomplete. Contact support before switching workspaces.'
+                );
+            }
+
+            UserSetting::mergePreferences((int) $user->id, ['browse_as_customer' => false]);
+            // Pure customer accounts remain customers.
+            $user->user_type = UserType::User;
+            $user->save();
+
+            $this->activityLog->log($user->fresh(), 'profile.role_switched', $user, ['user_type' => UserType::User->value]);
+
+            return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])), 'Role updated.');
+        }
+
+        // Artisan shell
+        UserSetting::mergePreferences((int) $user->id, ['browse_as_customer' => false]);
+
+        if ($user->user_type === UserType::User && ! $user->artisanProfile) {
             return response()->unprocessableEntity(
                 'Complete the Become an Artisan flow to add your location before switching role.'
             );
         }
 
-        $user->user_type = $type;
-        $user->save();
+        if ($user->user_type !== UserType::Artisan) {
+            $user->user_type = UserType::Artisan;
+            $user->save();
+        }
 
-        $this->activityLog->log($user->fresh(), 'profile.role_switched', $user, ['user_type' => $type->value]);
+        $this->activityLog->log($user->fresh(), 'profile.role_switched', $user, [
+            'user_type' => UserType::Artisan->value,
+            'browse_as_customer' => false,
+        ]);
 
         return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])), 'Role updated.');
+    }
+
+    /**
+     * Customer booking publish CoC applies to plain customers and artisans browsing in customer workspace.
+     */
+    private function userMayUseCustomerPublishCoCPath(User $user): bool
+    {
+        if ($user->user_type === UserType::User) {
+            return true;
+        }
+
+        if ($user->user_type === UserType::Artisan) {
+            UserSetting::initializeUserDefaults((int) $user->id);
+            $prefs = UserSetting::mergedPreferencesForUser((int) $user->id);
+
+            return ($prefs['browse_as_customer'] ?? false) === true;
+        }
+
+        return false;
     }
 
     /** Record a marketplace Code of Conduct acknowledgement (bounded by configurable required count). */
@@ -249,8 +313,8 @@ class ProfileController extends Controller
         $required = AppSetting::getInt(AppSetting::KEY_CODE_OF_CONDUCT_REQUIRED_ACCEPTANCES, 2);
 
         if ($data['context'] === 'publish_job') {
-            if ($user->user_type !== UserType::User) {
-                return response()->forbidden('Customer account required for publishing.');
+            if (! $this->userMayUseCustomerPublishCoCPath($user)) {
+                return response()->forbidden('Switch to customer mode to publish bookings, or sign in as a customer.');
             }
 
             if ((int) ($user->code_of_conduct_publish_accept_count ?? 0) >= $required) {

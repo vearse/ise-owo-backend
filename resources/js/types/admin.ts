@@ -1,3 +1,5 @@
+import type { PageProps } from '@inertiajs/core';
+
 export type AdminRole =
     | 'super_admin'
     | 'operations_admin'
@@ -13,12 +15,12 @@ export interface AuthAdmin {
     permissions: string[];
 }
 
-export interface AppSharedProps {
+export type AppSharedProps = PageProps & {
     auth: { admin: AuthAdmin | null };
     flash: {
         success?: string | null;
         error?: string | null;
     };
-}
+};
 
 export type PanelPageProps<T extends object = object> = T & AppSharedProps;

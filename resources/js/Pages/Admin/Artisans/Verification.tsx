@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { type ReactNode, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
 import { useAdminCan } from '@/hooks/useAdminCan';
@@ -17,28 +17,93 @@ type QueueRow = {
     id: number;
     updated_at: string | null;
     profile_status?: string | null;
-    user?: { name?: string | null; avatar?: string | null };
+    user?: { id?: number | null; name?: string | null; avatar_url?: string | null };
 };
 
-type UserKycMini = {
+type ArtisanDetail =
+    | null
+    | {
+          id: number;
+          profile_status: string | null;
+          rejection_reason?: string | null;
+          bio?: string | null;
+          brand_name?: string | null;
+          work_address?: string | null;
+          tier?: string | null;
+          years_experience?: number | null;
+          whatsapp_number?: string | null;
+          whatsapp_verified?: boolean;
+          verification_submitted_at?: string | null;
+          verification_review_started_at?: string | null;
+          preferred_catalog_service?: { id?: number | null; name?: string | null } | null;
+          base_state?: { name?: string | null };
+          base_lga?: { name?: string | null };
+          coverage_lga_ids?: unknown;
+          user?: {
+              id?: number;
+              name?: string | null;
+              phone?: string | null;
+              email?: string | null;
+              avatar_url?: string | null;
+              kyc?: KycSlice | null;
+          };
+          portfolio_photos?: PortfolioPhotoRow[];
+          certifications?: CertificationRow[];
+          services?: ArtisanServiceVerificationRow[];
+      };
+
+type KycSlice = {
     nin_status?: string | null;
     nin_verified?: boolean;
     nin_photo_url?: string | null;
+    face_photo?: string | null;
+    face_verified?: boolean;
+    nin_first_name?: string | null;
+    nin_last_name?: string | null;
+    nin_admin_verification_detail?: string | null;
 };
 
-type ArtisanDetail = null | {
+type PortfolioPhotoRow = {
     id: number;
-    profile_status: string | null;
-    rejection_reason?: string | null;
-    bio?: string | null;
-    user?: { name?: string | null; phone?: string | null; kyc?: UserKycMini | null };
-    services?: Array<{ price_amount?: string | number | null; service?: { name?: string | null } }>;
-    certifications?: Array<{ id: number }>;
+    caption?: string | null;
+    photo_url?: string | null;
+    sort_order?: number | null;
+    is_visible?: boolean;
+    service_category_name?: string | null;
+    linked_service_name?: string | null;
+};
+
+type CertificationRow = {
+    id: number;
+    title?: string | null;
+    issuing_body?: string | null;
+    file_url?: string | null;
+    file_type?: string | null;
+    is_visible?: boolean;
+    verification_status?: string | null;
+    service_category?: { name?: string | null };
+};
+
+type ArtisanServiceVerificationRow = {
+    id: number;
+    price_amount?: string | number | null;
+    price_type?: string | null;
+    status?: string | null;
+    is_primary?: boolean;
+    service?: { name?: string | null; icon?: string | null };
+    service_category?: { name?: string | null };
 };
 
 type FiltersShape = {
     detail: number | null;
     per_page: number;
+    bucket: 'incomplete' | 'submitted' | 'verified';
+};
+
+const bucketLabels: Record<FiltersShape['bucket'], string> = {
+    incomplete: 'Incomplete drafts',
+    submitted: 'Submitted for review',
+    verified: 'Verified',
 };
 
 export default function Verification({
@@ -66,33 +131,69 @@ export default function Verification({
     function openDetail(id: number): void {
         router.get(
             '/admin/verification',
-            { detail: id, page: profilesPaginator.current_page, per_page: filters.per_page },
+            {
+                detail: id,
+                bucket: filters.bucket,
+                page: profilesPaginator.current_page,
+                per_page: filters.per_page,
+            },
             { preserveState: false, preserveScroll: true },
         );
     }
 
+    function bucketHrefFor(b: FiltersShape['bucket']): string {
+        const qs = new URLSearchParams({
+            bucket: b,
+            per_page: String(filters.per_page),
+        });
+        return `/admin/verification?${qs.toString()}`;
+    }
+
     return (
         <AdminLayout title="Verification queue">
+            <div className="mb-4 flex flex-wrap gap-2">
+                {(Object.keys(bucketLabels) as FiltersShape['bucket'][]).map((b) => {
+                    const active = filters.bucket === b;
+                    return (
+                        <Link
+                            key={b}
+                            href={bucketHrefFor(b)}
+                            prefetch
+                            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                                active ? 'bg-brand text-brand-foreground shadow-sm' : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                            }`}
+                        >
+                            {bucketLabels[b]}
+                        </Link>
+                    );
+                })}
+            </div>
             <div className="flex min-h-[70vh] flex-col gap-4 lg:flex-row">
                 <aside className="w-full shrink-0 border border-neutral-200 bg-white shadow-sm lg:max-w-sm lg:self-start">
-                    <div className="border-b border-neutral-100 px-4 py-3 text-sm font-semibold">Pending review ({profilesPaginator.total})</div>
+                    <div className="border-b border-neutral-100 px-4 py-3 text-sm font-semibold">
+                        Queue ({profilesPaginator.total}) · {bucketLabels[filters.bucket]}
+                    </div>
                     <ul className="max-h-[calc(100vh-200px)] divide-y divide-neutral-100 overflow-y-auto text-sm">
                         {selectProfile.map((profile) => {
-                            const selected = filters.detail === profile.id || (!filters.detail && selectProfile[0]?.id === profile.id);
+                            const selected =
+                                filters.detail === profile.id || (!filters.detail && selectProfile[0]?.id === profile.id);
                             return (
                                 <li key={profile.id}>
                                     <button
                                         type="button"
                                         onClick={() => openDetail(profile.id)}
-                                        className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-neutral-50 ${selected ? 'border-l-4 border-brand bg-brand-light/35' : ''}`}
+                                        className={`flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-neutral-50 ${
+                                            selected ? 'border-l-4 border-brand bg-brand-light/35' : ''
+                                        }`}
                                     >
-                                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold text-neutral-600">
-                                            {profile.user?.name?.slice(0, 2).toUpperCase() ?? '?'}
-                                        </span>
+                                        <QueueAvatar avatarUrl={profile.user?.avatar_url} initials={profile.user?.name?.slice(0, 2)} />
                                         <span className="min-w-0 flex-1">
                                             <span className="font-semibold text-neutral-900">{profile.user?.name ?? 'Unknown'}</span>
                                             <span className="mt-1 block text-xs text-neutral-500">
                                                 {profile.updated_at ? new Date(profile.updated_at).toLocaleString() : '—'}
+                                                {profile.profile_status ? (
+                                                    <span className="ml-2 text-neutral-400"> · {prettyStatus(profile.profile_status)}</span>
+                                                ) : null}
                                             </span>
                                         </span>
                                     </button>
@@ -110,7 +211,8 @@ export default function Verification({
                                 className="rounded border px-2 py-1 disabled:opacity-40"
                                 disabled={!profilesPaginator.prev_page_url}
                                 onClick={() =>
-                                    profilesPaginator.prev_page_url && router.get(profilesPaginator.prev_page_url, {}, { preserveScroll: true })
+                                    profilesPaginator.prev_page_url &&
+                                    router.get(profilesPaginator.prev_page_url, {}, { preserveScroll: true })
                                 }
                             >
                                 Prev
@@ -120,7 +222,8 @@ export default function Verification({
                                 className="rounded border px-2 py-1 disabled:opacity-40"
                                 disabled={!profilesPaginator.next_page_url}
                                 onClick={() =>
-                                    profilesPaginator.next_page_url && router.get(profilesPaginator.next_page_url, {}, { preserveScroll: true })
+                                    profilesPaginator.next_page_url &&
+                                    router.get(profilesPaginator.next_page_url, {}, { preserveScroll: true })
                                 }
                             >
                                 Next
@@ -133,45 +236,170 @@ export default function Verification({
                         <PlaceholderEmpty />
                     ) : (
                         <>
-                            <div className="flex flex-col gap-2 border-b border-neutral-100 pb-4">
-                                <p className="text-xs uppercase text-neutral-500">Artisan #{detail.id}</p>
-                                <h2 className="text-xl font-semibold">{detail.user?.name ?? 'Profile'}</h2>
-                                <p className="text-sm text-neutral-600">{detail.user?.phone ?? 'Phone unavailable'}</p>
-                            </div>
-                            <div className="mt-6 grid gap-6 lg:grid-cols-2">
-                                <PlaceholderCard title="Identity & NIN" description="Photos and OCR responses render here alongside Qore checks.">
-                                    <dl className="mt-4 space-y-2 text-xs text-neutral-700">
-                                        <div>
-                                            <dt className="font-semibold text-neutral-500">NIN status</dt>
-                                            <dd>{detail.user?.kyc?.nin_status ?? '—'}</dd>
-                                        </div>
-                                        <div>
-                                            <dt className="font-semibold text-neutral-500">Verified</dt>
-                                            <dd>{detail.user?.kyc?.nin_verified ? 'Yes' : 'No'}</dd>
-                                        </div>
-                                        {canOverrideNin ? (
-                                            <button
-                                                type="button"
-                                                className="mt-4 text-xs font-semibold text-brand underline"
-                                                onClick={() => setShowNin(true)}
-                                            >
-                                                Override NIN manually
-                                            </button>
-                                        ) : null}
+                            <div className="flex flex-wrap items-start gap-4 border-b border-neutral-100 pb-4">
+                                <AvatarLarge avatarUrl={detail.user?.avatar_url} initials={detail.user?.name?.slice(0, 2)} />
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-xs uppercase text-neutral-500">Artisan #{detail.id}</p>
+                                    <h2 className="text-xl font-semibold">{detail.user?.name ?? 'Profile'}</h2>
+                                    {detail.brand_name ? (
+                                        <p className="text-sm font-medium text-neutral-700">{detail.brand_name}</p>
+                                    ) : null}
+                                    <dl className="mt-3 grid gap-2 text-xs text-neutral-700 sm:grid-cols-2">
+                                        <MiniRow label="Phone" value={detail.user?.phone ?? '—'} />
+                                        <MiniRow label="Email" value={detail.user?.email ?? '—'} />
+                                        <MiniRow label="WhatsApp" value={detail.whatsapp_number ?? '—'} />
+                                        <MiniRow label="Tier" value={detail.tier ?? '—'} />
+                                        <MiniRow
+                                            label="Experience (yrs)"
+                                            value={detail.years_experience != null ? String(detail.years_experience) : '—'}
+                                        />
+                                        <MiniRow label="Submitted" value={formatIsoDate(detail.verification_submitted_at)} />
+                                        <MiniRow label="Preferred catalog" value={detail.preferred_catalog_service?.name ?? '—'} />
+                                        <MiniRow
+                                            label="Base"
+                                            value={`${detail.base_state?.name ?? '—'} / ${detail.base_lga?.name ?? '—'}`}
+                                        />
                                     </dl>
-                                </PlaceholderCard>
-                                <PlaceholderCard title="Services snapshot" description="Price cards mirror artisan offerings.">
-                                    <ul className="mt-3 space-y-2 text-xs text-neutral-700">
-                                        {detail.services?.map((svc, index) => (
-                                            <li key={index}>
-                                                {svc.service?.name ?? `Service ${index + 1}`} · ₦{svc.price_amount ?? '—'}
+                                    {detail.work_address ? (
+                                        <p className="mt-3 whitespace-pre-wrap text-xs text-neutral-600">
+                                            <span className="font-semibold text-neutral-700">Work address</span>: {detail.work_address}
+                                        </p>
+                                    ) : null}
+                                    {detail.bio?.trim() ? (
+                                        <p className="mt-3 whitespace-pre-wrap text-xs text-neutral-700">
+                                            <span className="font-semibold text-neutral-500">Bio</span>
+                                            : {detail.bio}
+                                        </p>
+                                    ) : (
+                                        <p className="mt-3 text-xs text-neutral-400">No bio on file.</p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="mt-6 grid gap-6 lg:grid-cols-2">
+                                <div className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-5">
+                                    <h3 className="text-base font-semibold text-neutral-900">Identity &amp; KYC photos</h3>
+                                    <p className="mt-2 text-xs text-neutral-600">NIN capture and selfie from onboarding.</p>
+                                    <dl className="mt-4 grid gap-2 text-xs text-neutral-700">
+                                        <MiniRow label="NIN status" value={detail.user?.kyc?.nin_status ?? '—'} />
+                                        <MiniRow label="NIN verified (system)" value={detail.user?.kyc?.nin_verified ? 'Yes' : 'No'} />
+                                        <MiniRow label="Face verified" value={detail.user?.kyc?.face_verified ? 'Yes' : 'No'} />
+                                        <MiniRow
+                                            label="NIN holder"
+                                            value={
+                                                [detail.user?.kyc?.nin_first_name, detail.user?.kyc?.nin_last_name].filter(Boolean).join(' ') || '—'
+                                            }
+                                        />
+                                    </dl>
+                                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                                        <KycFigure label="NIN photo" url={detail.user?.kyc?.nin_photo_url} />
+                                        <KycFigure label="Face photo" url={detail.user?.kyc?.face_photo} />
+                                    </div>
+                                    {detail.user?.kyc?.nin_admin_verification_detail?.trim() ? (
+                                        <p className="mt-4 whitespace-pre-wrap text-xs text-neutral-600">
+                                            <span className="font-semibold text-neutral-800">Manual notes:</span>{' '}
+                                            {detail.user.kyc.nin_admin_verification_detail}
+                                        </p>
+                                    ) : null}
+                                    {canOverrideNin ? (
+                                        <button
+                                            type="button"
+                                            className="mt-4 text-xs font-semibold text-brand underline"
+                                            onClick={() => setShowNin(true)}
+                                        >
+                                            Override NIN manually
+                                        </button>
+                                    ) : null}
+                                </div>
+
+                                <div className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-5">
+                                    <h3 className="text-base font-semibold text-neutral-900">Services</h3>
+                                    <ul className="mt-4 space-y-2 text-xs">
+                                        {detail.services?.map((svc) => (
+                                            <li key={svc.id} className="rounded-lg bg-white px-3 py-2 ring-1 ring-neutral-100">
+                                                <div className="flex items-start gap-2">
+                                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-xs">
+                                                        {svc.service?.icon ?? '◇'}
+                                                    </span>
+                                                    <div className="min-w-0 flex-1">
+                                                        <span className="font-semibold text-neutral-900">
+                                                            {svc.service?.name ?? `Service ${svc.id}`}
+                                                            {svc.is_primary ? (
+                                                                <span className="ml-1 rounded bg-neutral-900/5 px-1 text-[10px] font-bold uppercase text-neutral-700">
+                                                                    Primary
+                                                                </span>
+                                                            ) : null}
+                                                        </span>
+                                                        <span className="mt-1 block text-[11px] text-neutral-500">
+                                                            {svc.service_category?.name ?? 'Uncategorised'}
+                                                        </span>
+                                                        <span className="mt-0.5 font-mono text-[11px] text-neutral-800">
+                                                            ₦{svc.price_amount ?? '—'} <span className="font-sans">{svc.price_type ?? ''}</span>
+                                                        </span>
+                                                        <span className="ml-2 text-[10px] uppercase text-neutral-400">{svc.status ?? ''}</span>
+                                                    </div>
+                                                </div>
                                             </li>
                                         )) ?? null}
-                                        {!detail.services?.length ? <li>No artisan services synced.</li> : null}
+                                        {!detail.services?.length ? <li className="text-neutral-500">No artisan services synced.</li> : null}
                                     </ul>
-                                </PlaceholderCard>
+                                </div>
                             </div>
-                            <div className="mt-8 sticky bottom-0 flex flex-wrap justify-end gap-3 border-t border-neutral-100 bg-white px-4 py-4">
+
+                            <div className="mt-6 rounded-xl border border-neutral-200 p-5">
+                                <h3 className="text-base font-semibold text-neutral-900">Portfolio</h3>
+                                <p className="mt-1 text-xs text-neutral-600">Showcase photos and linked catalogue context.</p>
+                                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+                                    {detail.portfolio_photos?.map((photo) =>
+                                        photo.photo_url ? (
+                                            <a
+                                                key={photo.id}
+                                                href={photo.photo_url}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="group relative overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-100"
+                                                title={photo.caption ?? 'Open'}
+                                            >
+                                                <img src={photo.photo_url} alt={photo.caption ?? ''} className="aspect-square w-full object-cover" />
+                                                <span className="absolute inset-x-0 bottom-0 bg-black/55 px-2 py-1 text-[10px] text-white opacity-90">
+                                                    {[photo.linked_service_name, photo.service_category_name].filter(Boolean).join(' · ') || 'Photo'}
+                                                    {photo.is_visible === false ? ' · hidden from customers' : ''}
+                                                </span>
+                                            </a>
+                                        ) : null,
+                                    ) ?? null}
+                                </div>
+                                {!portfolioHasRenderablePhotos(detail.portfolio_photos) ? (
+                                    <p className="mt-3 text-xs text-neutral-500">No portfolio photos uploaded.</p>
+                                ) : null}
+                            </div>
+
+                            <div className="mt-6 rounded-xl border border-neutral-200 p-5">
+                                <h3 className="text-base font-semibold text-neutral-900">Certifications</h3>
+                                <div className="mt-4 space-y-4">
+                                    {detail.certifications?.map((cert) => (
+                                        <div
+                                            key={cert.id}
+                                            className="flex flex-col gap-3 rounded-xl border border-dashed border-neutral-200 bg-white p-4 sm:flex-row"
+                                        >
+                                            <div className="min-w-0 flex-1 text-xs">
+                                                <p className="font-semibold text-neutral-900">{cert.title ?? '—'}</p>
+                                                <p className="mt-1 text-neutral-600">{cert.issuing_body ?? ''}</p>
+                                                <p className="mt-2 text-neutral-500">
+                                                    {cert.service_category?.name ?? '—'} · {cert.verification_status ?? 'no status'}{' '}
+                                                    {cert.is_visible === false ? '· hidden from customers' : ''}
+                                                </p>
+                                            </div>
+                                            <CertificationPreview certification={cert} />
+                                        </div>
+                                    )) ?? null}
+                                    {!detail.certifications?.length ? (
+                                        <p className="text-xs text-neutral-500">No certification documents.</p>
+                                    ) : null}
+                                </div>
+                            </div>
+
+                            <div className="mt-8 sticky bottom-0 flex flex-wrap justify-end gap-3 border-t border-neutral-100 bg-white px-0 py-4">
                                 <button
                                     type="button"
                                     className="rounded-full border border-red-200 px-5 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
@@ -291,24 +519,127 @@ export default function Verification({
     );
 }
 
-function PlaceholderEmpty() {
+function QueueAvatar({ avatarUrl, initials }: { avatarUrl?: string | null; initials?: string | null }) {
+    const safe = initials?.toUpperCase() ?? '?';
+
+    const [fallback, setFallback] = useState(false);
+
+    if (!avatarUrl || fallback) {
+        return (
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold text-neutral-600">
+                {safe.slice(0, 2)}
+            </span>
+        );
+    }
+
     return (
-        <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-            <p className="text-lg font-semibold text-neutral-800">Nothing in the queue</p>
-            <p className="mt-3 max-w-lg text-sm text-neutral-600">New artisan submissions arrive here as soon as they hit pending review.</p>
-            <Link href="/admin/artisans" className="mt-6 text-sm font-semibold text-brand underline">
-                Browse artisans
-            </Link>
+        <span className="relative flex h-9 w-9 shrink-0 overflow-hidden rounded-full bg-neutral-100">
+            <img src={avatarUrl} alt="" className="h-full w-full object-cover" onError={() => setFallback(true)} />
+        </span>
+    );
+}
+
+function AvatarLarge({ avatarUrl, initials }: { avatarUrl?: string | null; initials?: string | null }) {
+    const safe = initials?.toUpperCase() ?? '#';
+    const [fallback, setFallback] = useState(false);
+
+    return (
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 text-lg font-semibold text-neutral-600">
+            {avatarUrl && !fallback ? (
+                <img src={avatarUrl} alt="" className="h-full w-full object-cover" onError={() => setFallback(true)} />
+            ) : (
+                safe.slice(0, 2)
+            )}
+        </span>
+    );
+}
+
+function CertificationPreview({ certification }: { certification: CertificationRow }) {
+    const mime = certification.file_type ?? '';
+    const showFrame = mime.toLowerCase().startsWith('image') && certification.file_url;
+    const openLabel = mime.toLowerCase().includes('pdf') ? 'Open PDF' : certification.file_url ? 'Open document' : 'No attachment';
+
+    if (showFrame) {
+        return (
+            <div className="w-full shrink-0 sm:w-40">
+                <a href={certification.file_url ?? '#'} target="_blank" rel="noreferrer">
+                    <img
+                        src={certification.file_url ?? ''}
+                        alt={certification.title ?? 'Certification preview'}
+                        className="aspect-[4/3] w-full rounded-lg object-cover ring-1 ring-neutral-100"
+                    />
+                </a>
+            </div>
+        );
+    }
+
+    return certification.file_url ? (
+        <a
+            href={certification.file_url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex shrink-0 items-center rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-[11px] font-semibold text-brand underline-offset-4 hover:underline sm:self-start"
+        >
+            {openLabel}
+        </a>
+    ) : (
+        <span className="text-xs text-neutral-400">No file</span>
+    );
+}
+
+function KycFigure({ label, url }: { label: string; url?: string | null }) {
+    if (!url) {
+        return (
+            <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-xs text-neutral-500">
+                {label}: not uploaded
+            </div>
+        );
+    }
+
+    return (
+        <a href={url} target="_blank" rel="noreferrer" className="rounded-xl bg-neutral-100 ring-1 ring-neutral-100">
+            <p className="px-3 py-2 text-[11px] font-semibold text-neutral-700">{label}</p>
+            <img src={url} alt="" className="aspect-[4/3] w-full rounded-b-xl object-cover" />
+        </a>
+    );
+}
+
+function MiniRow({ label, value }: { label: string; value: string }) {
+    return (
+        <div>
+            <dt className="text-[11px] font-semibold uppercase text-neutral-400">{label}</dt>
+            <dd className="text-xs text-neutral-800">{value}</dd>
         </div>
     );
 }
 
-function PlaceholderCard({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
+function portfolioHasRenderablePhotos(photos: PortfolioPhotoRow[] | undefined): boolean {
+    return Boolean(photos?.some((p) => Boolean(p.photo_url)));
+}
+
+function prettyStatus(raw: string): string {
+    return raw.replace(/_/g, ' ');
+}
+
+function formatIsoDate(raw: string | null | undefined): string {
+    if (!raw) {
+        return '—';
+    }
+    const d = new Date(raw);
+
+    return Number.isNaN(d.getTime()) ? raw : d.toLocaleString();
+}
+
+function PlaceholderEmpty() {
     return (
-        <div className="rounded-xl border border-dashed border-neutral-200 p-5">
-            <h3 className="text-base font-semibold text-neutral-900">{title}</h3>
-            <p className="mt-2 text-xs text-neutral-600">{description}</p>
-            {children}
+        <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
+            <p className="text-lg font-semibold text-neutral-800">Nothing to show here</p>
+            <p className="mt-3 max-w-lg text-sm text-neutral-600">
+                Switch queues using the pills above when you want incomplete drafts or already verified artisans.
+            </p>
+            <Link href="/admin/artisans" className="mt-6 text-sm font-semibold text-brand underline">
+                Browse artisans
+            </Link>
         </div>
     );
 }

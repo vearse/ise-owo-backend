@@ -13,9 +13,6 @@ class OtpService
 {
     private const CACHE_PREFIX = 'auth_otp:';
 
-    /** Login / registration SMS OTP lifetime (cache + user-facing copy must match). */
-    private const TTL_SECONDS = 900;
-
     public function __construct(
         private SmsService $sms,
         private OtpSendRateLimiter $otpSendRateLimiter,
@@ -42,11 +39,15 @@ class OtpService
         $phone = $this->normalizePhone($rawPhone);
         $this->otpSendRateLimiter->validateBeforeSend($phone, OtpSendRateLimiter::PURPOSE_LOGIN);
 
+        $ttl = max(60, (int) config('otp.login_ttl_seconds', 900));
+
         $plain = (string) random_int(100000, 999999);
         $key = self::cacheKeyForNormalizedPhone($phone);
-        Cache::put($key, password_hash($plain, PASSWORD_BCRYPT), now()->addSeconds(self::TTL_SECONDS));
+        Cache::put($key, password_hash($plain, PASSWORD_BCRYPT), now()->addSeconds($ttl));
 
-        $message = "Your Ise Owo verification code is: {$plain}. Valid for 15 minutes.";
+        $mins = max(1, (int) ceil($ttl / 60));
+        $minuteLabel = $mins === 1 ? 'minute' : 'minutes';
+        $message = "Your Ise Owo verification code is: {$plain}. Valid for {$mins} {$minuteLabel}.";
         if (! app()->environment('production')) {
             Log::info('OTP generated (non-production)', [
                 'phone' => $this->maskPhone($phone),

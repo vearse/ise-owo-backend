@@ -13,6 +13,7 @@ use App\Models\SupportTicket;
 use App\Models\User;
 use App\Notifications\Support\SupportSuggestionRepliedNotification;
 use App\Notifications\Support\SupportTicketRepliedNotification;
+use App\Services\Notifications\PersistInboxThenPushNotifier;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -80,7 +81,10 @@ final class SupportTicketAdminService
             $replyJustAddedOrChanged = $adminReply !== null && trim((string) $adminReply) !== '' && $newReply !== $previousReply;
 
             if ($replyJustAddedOrChanged && $ticket->user) {
-                $ticket->user->notify(new SupportTicketRepliedNotification($ticket));
+                PersistInboxThenPushNotifier::send(
+                    $ticket->user,
+                    new SupportTicketRepliedNotification($ticket)
+                );
             }
         });
 
@@ -120,7 +124,10 @@ final class SupportTicketAdminService
             $suggestion->save();
 
             if ($suggestion->user) {
-                $suggestion->user->notify(new SupportSuggestionRepliedNotification($suggestion));
+                PersistInboxThenPushNotifier::send(
+                    $suggestion->user,
+                    new SupportSuggestionRepliedNotification($suggestion)
+                );
             }
         });
     }
@@ -146,7 +153,10 @@ final class SupportTicketAdminService
             $suggestion->save();
 
             if ($suggestion->user) {
-                $suggestion->user->notify(new SupportSuggestionRepliedNotification($suggestion));
+                PersistInboxThenPushNotifier::send(
+                    $suggestion->user,
+                    new SupportSuggestionRepliedNotification($suggestion)
+                );
             }
         });
 

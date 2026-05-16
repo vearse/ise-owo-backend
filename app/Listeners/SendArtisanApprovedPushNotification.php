@@ -7,6 +7,7 @@ namespace App\Listeners;
 use App\Events\ArtisanApproved;
 use App\Models\User;
 use App\Notifications\ArtisanProfileApprovedNotification;
+use App\Services\Notifications\PersistInboxThenPushNotifier;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 final class SendArtisanApprovedPushNotification implements ShouldQueue
@@ -19,6 +20,6 @@ final class SendArtisanApprovedPushNotification implements ShouldQueue
             return;
         }
 
-        $user->notify(new ArtisanProfileApprovedNotification($profile));
+        PersistInboxThenPushNotifier::send($user, new ArtisanProfileApprovedNotification($profile));
     }
 }

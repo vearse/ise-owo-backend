@@ -28,8 +28,8 @@ class PinSecurityApiTest extends TestCase
         Sanctum::actingAs($user);
 
         $this->postJson('/api/v1/auth/pin', [
-            'pin' => '1234',
-            'pin_confirmation' => '1234',
+            'pin' => '123456',
+            'pin_confirmation' => '123456',
         ])->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.has_pin', true);
@@ -46,14 +46,14 @@ class PinSecurityApiTest extends TestCase
             'password' => 'Password123',
         ]);
         $user->forceFill([
-            'pin_hash' => '9999',
+            'pin_hash' => Hash::make('999999'),
             'pin_set_at' => now(),
         ])->save();
         Sanctum::actingAs($user);
 
         $this->postJson('/api/v1/auth/pin', [
-            'pin' => '1234',
-            'pin_confirmation' => '1234',
+            'pin' => '123456',
+            'pin_confirmation' => '123456',
         ])->assertUnprocessable();
     }
 
@@ -65,13 +65,13 @@ class PinSecurityApiTest extends TestCase
         Sanctum::actingAs($user);
 
         $this->postJson('/api/v1/auth/pin', [
-            'pin' => '4242',
-            'pin_confirmation' => '4242',
+            'pin' => '424242',
+            'pin_confirmation' => '424242',
         ])->assertOk();
 
-        $this->postJson('/api/v1/auth/unlock', ['pin' => '4242'])->assertOk();
+        $this->postJson('/api/v1/auth/unlock', ['pin' => '424242'])->assertOk();
         $this->postJson('/api/v1/auth/unlock', ['password' => 'Password123'])->assertOk();
-        $this->postJson('/api/v1/auth/unlock', ['pin' => '0000'])->assertUnprocessable();
+        $this->postJson('/api/v1/auth/unlock', ['pin' => '000000'])->assertUnprocessable();
     }
 
     public function test_change_pin_with_current_password(): void
@@ -82,17 +82,17 @@ class PinSecurityApiTest extends TestCase
         Sanctum::actingAs($user);
 
         $this->postJson('/api/v1/auth/pin', [
-            'pin' => '1111',
-            'pin_confirmation' => '1111',
+            'pin' => '111111',
+            'pin_confirmation' => '111111',
         ])->assertOk();
 
         $this->putJson('/api/v1/auth/pin', [
             'current_password' => 'Password123',
-            'pin' => '2222',
-            'pin_confirmation' => '2222',
+            'pin' => '222222',
+            'pin_confirmation' => '222222',
         ])->assertOk();
 
-        $this->postJson('/api/v1/auth/unlock', ['pin' => '2222'])->assertOk();
+        $this->postJson('/api/v1/auth/unlock', ['pin' => '222222'])->assertOk();
     }
 
     public function test_patch_pin_preferences(): void
@@ -163,7 +163,7 @@ class PinSecurityApiTest extends TestCase
             'require_pin_for_sensitive_actions' => true,
         ]);
         $user->forceFill([
-            'pin_hash' => '3333',
+            'pin_hash' => Hash::make('333333'),
             'pin_set_at' => now(),
         ])->save();
         $user->refresh();

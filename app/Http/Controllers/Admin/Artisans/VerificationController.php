@@ -9,7 +9,9 @@ use App\Http\Requests\Admin\NinOverrideVerificationRequest;
 use App\Http\Requests\Admin\RejectVerificationRequest;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
+use App\Models\User;
 use App\Services\Admin\VerificationService;
+use App\Support\ApiUserFormatter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,35 +34,173 @@ final class VerificationController extends Controller
             ? $bucketRaw
             : 'submitted';
 
-        $paginator = $this->verification->verificationQueueBucket($bucket, $perPage);
+        $paginatorRaw = $this->verification->verificationQueueBucket($bucket, $perPage);
 
         $detailIdRaw = $request->input('detail');
         $detailId = is_numeric($detailIdRaw) ? (int) $detailIdRaw : null;
 
-        $detail = null;
-        if ($detailId !== null) {
-            $detail = ArtisanProfile::query()
-                ->with(['user.kyc', 'preferredCatalogService', 'services.service', 'certifications'])
-                ->whereKey($detailId)
-                ->first();
+        $detailModel = $detailId !== null
+            ? ArtisanProfile::query()->whereKey($detailId)->first()
+            : null;
+
+        /** @var ArtisanProfile|null $firstInPage */
+        $firstInPage = $paginatorRaw->getCollection()->first();
+
+        if ($detailModel === null && $firstInPage instanceof ArtisanProfile) {
+            $detailModel = $firstInPage;
         }
 
-        if ($detail === null) {
-            $first = collect($paginator->items())->first();
-            $detail = $first instanceof ArtisanProfile
-                ? $first->fresh(['user.kyc', 'preferredCatalogService', 'services.service', 'certifications'])
-                : null;
-        }
+        $profilesPaginator = $paginatorRaw->through(fn (ArtisanProfile $p): array => $this->queueRowPayload($p));
+
+        $detail = $detailModel instanceof ArtisanProfile
+            ? $this->verificationDetailPayload($detailModel)
+            : null;
+
+        $filtersDetailId = $detail !== null ? $detail['id'] : ($firstInPage instanceof ArtisanProfile ? $firstInPage->id : null);
 
         return Inertia::render('Admin/Artisans/Verification', [
-            'profilesPaginator' => $paginator,
+            'profilesPaginator' => $profilesPaginator,
             'filters' => [
-                'detail' => $detailId ?? ($detail instanceof ArtisanProfile ? $detail->id : null),
+                'detail' => $filtersDetailId,
                 'per_page' => $perPage,
                 'bucket' => $bucket,
             ],
             'detail' => $detail,
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function queueRowPayload(ArtisanProfile $profile): array
+    {
+        $profile->loadMissing('user:id,name,phone,avatar');
+
+        return [
+            'id' => $profile->id,
+            'updated_at' => optional($profile->updated_at)->toIso8601String(),
+            'profile_status' => is_string($profile->profile_status) ? $profile->profile_status : (string) $profile->profile_status,
+            'user' => [
+                'id' => $profile->user_id,
+                'name' => $profile->user?->name,
+                'avatar_url' => $profile->user ? ApiUserFormatter::publicAvatarUrl($profile->user->avatar) : null,
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function verificationDetailPayload(ArtisanProfile $profile): array
+    {
+        $profile->loadMissing([
+            'user.kyc',
+            'preferredCatalogService:id,name',
+            'baseState',
+            'baseLga',
+            'portfolioPhotos' => fn ($q) => $q->with([
+                'serviceCategory:id,name',
+                'artisanService' => fn ($sq) => $sq->with(['service:id,name,icon']),
+            ])->orderBy('sort_order')->orderBy('id'),
+            'certifications' => fn ($q) => $q->with('serviceCategory:id,name')->orderByDesc('id'),
+            'services' => fn ($q) => $q->with([
+                'service:id,name,icon',
+                'serviceCategory:id,name',
+            ])->orderByDesc('is_primary')
+                ->orderBy('id'),
+        ]);
+
+        $user = $profile->user;
+
+        return [
+            'id' => $profile->id,
+            'profile_status' => $profile->profile_status,
+            'rejection_reason' => $profile->rejection_reason,
+            'bio' => $profile->bio,
+            'brand_name' => $profile->brand_name,
+            'work_address' => $profile->work_address,
+            'tier' => $profile->tier,
+            'years_experience' => $profile->years_experience,
+            'whatsapp_number' => $profile->whatsapp_number,
+            'whatsapp_verified' => (bool) $profile->whatsapp_verified,
+            'verification_submitted_at' => optional($profile->verification_submitted_at)->toIso8601String(),
+            'verification_review_started_at' => optional($profile->verification_review_started_at)->toIso8601String(),
+            'preferred_catalog_service' => $profile->preferredCatalogService
+                ? ['id' => $profile->preferredCatalogService->id, 'name' => $profile->preferredCatalogService->name]
+                : null,
+            'base_state' => ['name' => $profile->baseState?->name],
+            'base_lga' => ['name' => $profile->baseLga?->name],
+            'coverage_lga_ids' => $profile->coverage_lga_ids,
+            'user' => $user
+                ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'phone' => $user->phone,
+                    'email' => $user->email,
+                    'avatar_url' => ApiUserFormatter::publicAvatarUrl($user->avatar),
+                    'kyc' => $this->kycPayload($user),
+                ]
+                : null,
+            'portfolio_photos' => $profile->portfolioPhotos->map(static function ($photo): array {
+                return [
+                    'id' => $photo->id,
+                    'caption' => $photo->caption,
+                    'photo_url' => $photo->photo_public_url ?? ApiUserFormatter::publicJobMediaUrl($photo->getRawOriginal('photo_url')),
+                    'sort_order' => $photo->sort_order,
+                    'is_visible' => (bool) $photo->is_visible,
+                    'service_category_name' => $photo->serviceCategory?->name,
+                    'linked_service_name' => $photo->artisanService?->service?->name,
+                ];
+            })->values()->all(),
+            'certifications' => $profile->certifications->map(static function ($cert): array {
+                return [
+                    'id' => $cert->id,
+                    'title' => $cert->title,
+                    'issuing_body' => $cert->issuing_body,
+                    'file_url' => $cert->file_public_url ?? ApiUserFormatter::publicJobMediaUrl($cert->getRawOriginal('file_url')),
+                    'file_type' => $cert->file_type,
+                    'is_visible' => (bool) $cert->is_visible,
+                    'verification_status' => $cert->verification_status,
+                    'service_category' => ['name' => $cert->serviceCategory?->name],
+                ];
+            })->values()->all(),
+            'services' => $profile->services->map(static function ($service): array {
+                return [
+                    'id' => $service->id,
+                    'price_amount' => $service->price_amount,
+                    'price_type' => $service->price_type,
+                    'status' => $service->status,
+                    'is_primary' => (bool) $service->is_primary,
+                    'service' => [
+                        'name' => $service->service?->name,
+                        'icon' => $service->service?->icon,
+                    ],
+                    'service_category' => ['name' => $service->serviceCategory?->name],
+                ];
+            })->values()->all(),
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function kycPayload(?User $user): ?array
+    {
+        if ($user === null) {
+            return null;
+        }
+
+        $user->loadMissing('kyc');
+
+        $k = $user->kyc;
+        if ($k === null) {
+            return null;
+        }
+
+        return [
+            'nin_status' => $k->nin_status,
+            'nin_verified' => (bool) $k->nin_verified,
+            'nin_photo_url' => ApiUserFormatter::publicJobMediaUrl($k->nin_photo_url),
+            'face_photo' => ApiUserFormatter::publicJobMediaUrl($k->face_photo),
+            'face_verified' => (bool) $k->face_verified,
+            'nin_first_name' => $k->nin_first_name,
+            'nin_last_name' => $k->nin_last_name,
+            'nin_admin_verification_detail' => $k->nin_admin_verification_detail,
+        ];
     }
 
     public function approve(ArtisanProfile $artisan): RedirectResponse

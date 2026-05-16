@@ -16,6 +16,6 @@ final class NotificationTopicGate
             return;
         }
 
-        $user->notify($notification);
+        PersistInboxThenPushNotifier::send($user, $notification);
     }
 }

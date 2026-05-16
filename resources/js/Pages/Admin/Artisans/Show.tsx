@@ -1,14 +1,18 @@
 import { Link, router } from '@inertiajs/react';
+import { type ReactNode, useState } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
 import { useAdminCan } from '@/hooks/useAdminCan';
 
-type UserSlice = { id: number; name?: string | null; phone?: string | null; email?: string | null };
+type UserSlice = { id: number; name?: string | null; phone?: string | null; email?: string | null; avatar_url?: string | null };
 type GeoSlice = { name?: string | null };
 type CertRow = {
     id: number;
     title?: string | null;
     issuing_body?: string | null;
+    file_url?: string | null;
+    file_type?: string | null;
+    file_public_url?: string | null;
     is_visible?: boolean;
     service_category?: { name?: string | null };
 };
@@ -27,7 +31,7 @@ type ServiceRow = {
     price_amount?: string | number | null;
     price_type?: string | null;
     updated_at?: string | null;
-    service?: { name?: string | null };
+    service?: { name?: string | null; icon?: string | null };
     service_category?: { name?: string | null };
     packages?: PackageRow[];
 };
@@ -52,6 +56,17 @@ type ArtisanProfileShow = {
     certifications?: CertRow[];
     services?: ServiceRow[];
     preferred_catalog_service?: { name?: string | null } | null;
+    portfolio_photos?: PortfolioPhotoRow[];
+};
+
+type PortfolioPhotoRow = {
+    id: number;
+    caption?: string | null;
+    photo_url?: string | null;
+    photo_public_url?: string | null;
+    is_visible?: boolean;
+    sort_order?: number | null;
+    service_category?: { name?: string | null };
 };
 
 export default function Show({ profile }: { profile: ArtisanProfileShow }) {
@@ -87,10 +102,15 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_1fr]">
                 <div className="space-y-4">
-                    <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm text-sm">
+                    <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm shadow-sm">
                         <p className="text-[11px] font-semibold uppercase text-neutral-500">Profile #{profile.id}</p>
-                        <h2 className="mt-2 text-xl font-semibold">{profile.user?.name}</h2>
-                        {profile.brand_name ? <p className="mt-1 text-sm text-neutral-600">{profile.brand_name}</p> : null}
+                        <div className="mt-3 flex items-start gap-4">
+                            <AvatarTile name={profile.user?.name ?? null} url={profile.user?.avatar_url ?? null} />
+                            <div className="min-w-0 flex-1">
+                                <h2 className="text-xl font-semibold">{profile.user?.name}</h2>
+                            </div>
+                        </div>
+                        {profile.brand_name ? <p className="mt-2 text-sm text-neutral-600">{profile.brand_name}</p> : null}
                         <dl className="mt-6 space-y-3 text-neutral-700">
                             <Row label="Email" value={profile.user?.email ?? '—'} />
                             <Row label="Phone" value={profile.user?.phone ?? '—'} />
@@ -122,6 +142,32 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                         <p className="mt-2 text-sm text-neutral-700">{profile.bio?.trim() || 'No bio captured yet.'}</p>
                     </div>
 
+                    <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+                        <h3 className="text-lg font-semibold text-neutral-900">Portfolio photos</h3>
+                        <p className="mt-1 text-xs text-neutral-600">Portfolio entries as shown to customers respect visibility unless stated.</p>
+                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {profile.portfolio_photos?.map((photo) => {
+                                const src = portfolioPhotoSrc(photo);
+                                if (!src) {
+                                    return null;
+                                }
+                                return (
+                                    <a key={photo.id} href={src} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-100">
+                                        <img src={src} alt={photo.caption ?? ''} className="aspect-square w-full object-cover" />
+                                        <span className="block px-2 py-1 text-[10px] text-neutral-700">
+                                            {photo.caption ?? 'Photo'}
+                                            {photo.service_category?.name ? ` · ${photo.service_category.name}` : ''}
+                                            {photo.is_visible === false ? ' · hidden from customers' : ''}
+                                        </span>
+                                    </a>
+                                );
+                            }) ?? null}
+                        </div>
+                        {!profile.portfolio_photos?.some((p) => portfolioPhotoSrc(p)) ? (
+                            <p className="mt-3 text-sm text-neutral-500">No portfolio photos uploaded.</p>
+                        ) : null}
+                    </div>
+
                     <div className="overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
                         <div className="border-b border-neutral-100 px-4 py-3">
                             <h3 className="text-sm font-semibold text-neutral-900">Certifications</h3>
@@ -129,6 +175,7 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                         <table className="min-w-full divide-y text-sm">
                             <thead className="bg-neutral-50 text-left text-[11px] font-semibold uppercase text-neutral-600">
                                 <tr>
+                                    <th className="px-4 py-2">Preview</th>
                                     <th className="px-4 py-2">Title</th>
                                     <th className="px-4 py-2">Issuer</th>
                                     <th className="px-4 py-2">Category</th>
@@ -138,17 +185,18 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                             <tbody className="divide-y">
                                 {!profile.certifications?.length ? (
                                     <tr>
-                                        <td colSpan={4} className="px-4 py-4 text-sm text-neutral-600">
+                                        <td colSpan={5} className="px-4 py-4 text-sm text-neutral-600">
                                             No certifications.
                                         </td>
                                     </tr>
                                 ) : (
                                     profile.certifications.map((c) => (
                                         <tr key={c.id}>
-                                            <td className="px-4 py-2">{c.title ?? '—'}</td>
-                                            <td className="px-4 py-2">{c.issuing_body ?? '—'}</td>
-                                            <td className="px-4 py-2">{c.service_category?.name ?? '—'}</td>
-                                            <td className="px-4 py-2">{c.is_visible ? 'Yes' : 'No'}</td>
+                                            <td className="max-w-[100px] px-4 py-2 align-top">{certPreviewCell(c)}</td>
+                                            <td className="px-4 py-2 align-top">{c.title ?? '—'}</td>
+                                            <td className="px-4 py-2 align-top">{c.issuing_body ?? '—'}</td>
+                                            <td className="px-4 py-2 align-top">{c.service_category?.name ?? '—'}</td>
+                                            <td className="px-4 py-2 align-top">{c.is_visible ? 'Yes' : 'No'}</td>
                                         </tr>
                                     ))
                                 )}
@@ -166,6 +214,7 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                         <table className="min-w-full divide-y text-sm">
                             <thead className="bg-neutral-50 text-left text-[11px] font-semibold uppercase text-neutral-600">
                                 <tr>
+                                    <th className="w-14 px-3 py-2">Icon</th>
                                     <th className="px-4 py-2">Service</th>
                                     <th className="px-4 py-2">Category</th>
                                     <th className="px-4 py-2">Status</th>
@@ -177,14 +226,15 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                             <tbody className="divide-y">
                                 {!profile.services?.length ? (
                                     <tr>
-                                        <td colSpan={6} className="px-4 py-4 text-sm text-neutral-600">
+                                        <td colSpan={7} className="px-4 py-4 text-sm text-neutral-600">
                                             No artisan services.
                                         </td>
                                     </tr>
                                 ) : (
                                     profile.services.map((svc) => (
                                         <tr key={svc.id}>
-                                            <td className="px-4 py-2">
+                                            <td className="px-3 py-2 text-center align-top text-lg">{svc.service?.icon ?? '—'}</td>
+                                            <td className="px-4 py-2 align-top">
                                                 {svc.service?.name ?? `Service #${svc.id}`}
                                                 {svc.is_primary ? (
                                                     <span className="ml-2 rounded bg-neutral-100 px-1.5 text-[10px] font-bold uppercase text-neutral-700">
@@ -224,6 +274,52 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                 </div>
             </div>
         </AdminLayout>
+    );
+}
+
+function AvatarTile({ name, url }: { name: string | null; url: string | null }) {
+    const initial = name?.slice(0, 2).toUpperCase() ?? '?';
+    const [badImage, setBadImage] = useState(false);
+
+    return (
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 text-lg font-semibold text-neutral-600">
+            {url && !badImage ? (
+                <img src={url} alt="" className="h-full w-full object-cover" onError={() => setBadImage(true)} />
+            ) : (
+                initial
+            )}
+        </span>
+    );
+}
+
+function portfolioPhotoSrc(ph: PortfolioPhotoRow): string | null {
+    return ph.photo_public_url || ph.photo_url || null;
+}
+
+function certHref(c: CertRow): string | null {
+    return c.file_public_url || c.file_url || null;
+}
+
+function certPreviewCell(c: CertRow): ReactNode {
+    const href = certHref(c);
+    const mime = (c.file_type ?? '').toLowerCase();
+    const isImage = mime.startsWith('image') && href;
+    const openLabel = mime.includes('pdf') ? 'Open PDF' : 'Open doc';
+
+    if (isImage) {
+        return (
+            <a href={href!} target="_blank" rel="noreferrer">
+                <img src={href!} alt="" className="h-14 w-14 rounded-md object-cover ring-1 ring-neutral-100" />
+            </a>
+        );
+    }
+
+    return href ? (
+        <a href={href} target="_blank" rel="noreferrer" className="break-all text-[11px] font-semibold text-brand underline underline-offset-2">
+            {openLabel}
+        </a>
+    ) : (
+        <span className="text-xs text-neutral-400">—</span>
     );
 }
 

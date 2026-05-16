@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Support\ApiUserFormatter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ArtisanCertification extends Model
 {
+    protected $appends = [
+        'file_public_url',
+    ];
+
     protected $fillable = [
         'artisan_profile_id', 'service_category_id', 'title', 'issuing_body', 'issued_date',
         'expiry_date', 'file_url', 'file_type', 'verification_status', 'rejection_reason', 'is_visible',
@@ -29,5 +34,13 @@ class ArtisanCertification extends Model
     public function serviceCategory(): BelongsTo
     {
         return $this->belongsTo(ServiceCategory::class, 'service_category_id');
+    }
+
+    public function getFilePublicUrlAttribute(): ?string
+    {
+        /** @var string|null $stored */
+        $stored = $this->getRawOriginal('file_url');
+
+        return ApiUserFormatter::publicJobMediaUrl($stored);
     }
 }

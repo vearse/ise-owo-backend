@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use App\Support\ApiUserFormatter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ArtisanPortfolioPhoto extends Model
 {
+    protected $appends = [
+        'photo_public_url',
+    ];
+
     protected $fillable = [
         'artisan_profile_id',
         'artisan_service_id',
@@ -37,5 +42,13 @@ class ArtisanPortfolioPhoto extends Model
     public function artisanService(): BelongsTo
     {
         return $this->belongsTo(ArtisanService::class, 'artisan_service_id');
+    }
+
+    public function getPhotoPublicUrlAttribute(): ?string
+    {
+        /** @var string|null $stored */
+        $stored = $this->getRawOriginal('photo_url');
+
+        return ApiUserFormatter::publicJobMediaUrl($stored);
     }
 }

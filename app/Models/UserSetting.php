@@ -102,7 +102,7 @@ class UserSetting extends Model
      * - reveal_phone_to_assigned_artisan: when false, assigned artisan sees masked customer phone in job API
      * - chat_only_contact: reserved for future in-app chat–only mode
      *
-     * @return array{choose_artisan: bool, reveal_phone_to_assigned_artisan: bool, chat_only_contact: bool}
+     * @return array{choose_artisan: bool, reveal_phone_to_assigned_artisan: bool, chat_only_contact: bool, browse_as_customer: bool}
      */
     public static function getDefaultPreferencesSettings(): array
     {
@@ -110,6 +110,8 @@ class UserSetting extends Model
             'choose_artisan' => false,
             'reveal_phone_to_assigned_artisan' => true,
             'chat_only_contact' => false,
+            /** Mobile-only: artisans stay {@see UserType::Artisan}; this toggles customer tab shell. */
+            'browse_as_customer' => false,
         ];
     }
 
