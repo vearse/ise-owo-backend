@@ -307,7 +307,7 @@ class ProfileController extends Controller
         }
 
         $data = $request->validate([
-            'context' => ['required', 'string', 'in:publish_job,accept_job'],
+            'context' => ['required', 'string', 'in:publish_job,accept_job,contact_job'],
         ]);
 
         $required = AppSetting::getInt(AppSetting::KEY_CODE_OF_CONDUCT_REQUIRED_ACCEPTANCES, 2);
@@ -340,6 +340,30 @@ class ProfileController extends Controller
                 'code_of_conduct_artisan_accept_count' => ((int) $user->code_of_conduct_artisan_accept_count) + 1,
                 'code_of_conduct_artisan_accepted_at' => now(),
             ])->save();
+        }
+
+        if ($data['context'] === 'contact_job') {
+            if ($this->userMayUseCustomerPublishCoCPath($user)) {
+                if ((int) ($user->code_of_conduct_customer_contact_accept_count ?? 0) >= $required) {
+                    return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])));
+                }
+
+                $user->forceFill([
+                    'code_of_conduct_customer_contact_accept_count' => ((int) $user->code_of_conduct_customer_contact_accept_count) + 1,
+                    'code_of_conduct_customer_contact_accepted_at' => now(),
+                ])->save();
+            } elseif ($user->user_type === UserType::Artisan) {
+                if ((int) ($user->code_of_conduct_artisan_contact_accept_count ?? 0) >= $required) {
+                    return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])));
+                }
+
+                $user->forceFill([
+                    'code_of_conduct_artisan_contact_accept_count' => ((int) $user->code_of_conduct_artisan_contact_accept_count) + 1,
+                    'code_of_conduct_artisan_contact_accepted_at' => now(),
+                ])->save();
+            } else {
+                return response()->forbidden('Customer or artisan account required.');
+            }
         }
 
         return response()->success(

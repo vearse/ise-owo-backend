@@ -5,6 +5,7 @@ namespace App\Services\Auth;
 use App\Services\Sms\SmsMessageContext;
 use App\Services\Sms\SmsService;
 use App\Support\NigerianPhoneNormalizer;
+use App\Support\Sms\SmsConfig;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -47,7 +48,7 @@ class OtpService
 
         $mins = max(1, (int) ceil($ttl / 60));
         $minuteLabel = $mins === 1 ? 'minute' : 'minutes';
-        $message = "Your Ise Owo verification code is: {$plain}. Valid for {$mins} {$minuteLabel}.";
+        $message = "Your Ise Owo verification code is: {$plain}. It expires in  {$mins} {$minuteLabel}.";
         if (! app()->environment('production')) {
             Log::info('OTP generated (non-production)', [
                 'phone' => $this->maskPhone($phone),
@@ -74,9 +75,10 @@ class OtpService
                 // Non-production: keep cached OTP so verify/register still work using the logged code.
             }
         } else {
-            Log::info('OTP SMS skipped (TERMII_API_KEY not set)', [
+            Log::info('OTP SMS skipped (SMS provider not configured)', [
                 'phone' => $this->maskPhone($phone),
                 'code' => $plain,
+                'provider' => SmsConfig::defaultProvider(),
                 'environment' => app()->environment(),
             ]);
             $sent = true;
@@ -123,9 +125,7 @@ class OtpService
 
     private function shouldSendSms(): bool
     {
-        $key = config('services.termii.api_key');
-
-        return is_string($key) && $key !== '';
+        return SmsConfig::isConfigured();
     }
 
     private function maskPhone(string $e164): string

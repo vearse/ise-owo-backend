@@ -23,6 +23,17 @@ class AuthApiTest extends TestCase
         $this->withoutMiddleware(ThrottleRequests::class);
     }
 
+    public function test_request_otp_rejects_registered_phone(): void
+    {
+        $phone = '+2348012345678';
+        User::factory()->create(['phone' => $phone]);
+
+        $this->postJson('/api/v1/auth/request-otp', ['phone' => $phone])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.code', 'phone_already_registered')
+            ->assertJsonPath('errors.phone', $phone);
+    }
+
     public function test_request_otp_returns_success(): void
     {
         $response = $this->postJson('/api/v1/auth/request-otp', [
@@ -109,8 +120,6 @@ class AuthApiTest extends TestCase
             'is_phone_verified' => false,
         ]);
 
-        $this->postJson('/api/v1/auth/request-otp', ['phone' => $phone])->assertOk();
-
         $key = OtpService::cacheKeyForNormalizedPhone($phone);
         $plain = '654321';
         Cache::put($key, password_hash($plain, PASSWORD_BCRYPT), now()->addMinutes(10));
@@ -133,7 +142,22 @@ class AuthApiTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonPath('errors.code', 'otp_cooldown');
 
-        $this->postJson('/api/v1/auth/request-otp', ['phone' => $phone])->assertOk();
+        $this->postJson('/api/v1/auth/request-otp', ['phone' => '+2348044444444'])->assertOk();
+    }
+
+    public function test_forgot_password_unknown_phone_returns_same_success_without_sending_sms(): void
+    {
+        $this->mock(SmsService::class, function ($mock): void {
+            $mock->shouldNotReceive('sendMessage');
+        });
+
+        $this->postJson('/api/v1/auth/forgot-password', [
+            'phone' => '+2348099999999',
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', 'If the phone exists, a reset code was sent.');
+
+        $this->assertDatabaseMissing('users', ['phone' => '+2348099999999']);
     }
 
     public function test_register_rejects_weak_password(): void

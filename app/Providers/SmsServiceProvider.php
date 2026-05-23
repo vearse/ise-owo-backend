@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Contracts\Sms\SmsDriverInterface;
 use App\Services\Sms\SmsService;
+use App\Services\Sms\Sendchamp\SendchampHttpClient;
+use App\Services\Sms\Sendchamp\SendchampSmsDriver;
 use App\Services\Sms\Termii\TermiiHttpClient;
 use App\Services\Sms\Termii\TermiiSmsDriver;
 use Illuminate\Contracts\Support\DeferrableProvider;
@@ -17,11 +19,15 @@ class SmsServiceProvider extends ServiceProvider implements DeferrableProvider
         $this->app->singleton(TermiiHttpClient::class);
         $this->app->singleton(TermiiSmsDriver::class);
 
+        $this->app->singleton(SendchampHttpClient::class);
+        $this->app->singleton(SendchampSmsDriver::class);
+
         $this->app->bind(SmsDriverInterface::class, function ($app): SmsDriverInterface {
-            return match (config('nokalert.sms.default_provider', 'termii')) {
+            return match (config('services.sms.default_provider', 'sendchamp')) {
                 'termii' => $app->make(TermiiSmsDriver::class),
+                'sendchamp' => $app->make(SendchampSmsDriver::class),
                 default => throw new RuntimeException(
-                    'Unsupported SMS provider: '.(string) config('nokalert.sms.default_provider')
+                    'Unsupported SMS provider: '.(string) config('services.sms.default_provider')
                 ),
             };
         });
@@ -37,8 +43,11 @@ class SmsServiceProvider extends ServiceProvider implements DeferrableProvider
         return [
             TermiiHttpClient::class,
             TermiiSmsDriver::class,
+            SendchampHttpClient::class,
+            SendchampSmsDriver::class,
             SmsDriverInterface::class,
             SmsService::class,
         ];
     }
 }
+

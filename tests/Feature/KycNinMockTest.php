@@ -23,6 +23,7 @@ class KycNinMockTest extends TestCase
 
     public function test_nin_verify_with_mocked_qoreid(): void
     {
+        Config::set('identity.driver', 'qoreid');
         Config::set('services.qoreid.token', 'test-token');
         Config::set('services.qoreid.base_url', 'https://api.qoreid.test');
 
@@ -38,6 +39,47 @@ class KycNinMockTest extends TestCase
             'first_name' => 'John',
             'last_name' => 'Doe',
             'name' => 'John Doe',
+        ]);
+        $user->artisanProfile()->create(['profile_status' => 'incomplete']);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/kyc/verify-nin', [
+            'nin' => '12345678901',
+        ])->assertOk()
+            ->assertJsonPath('data.success', true);
+
+        $this->assertTrue($user->fresh()->kyc->nin_verified);
+    }
+
+    public function test_nin_verify_with_mocked_prembbly(): void
+    {
+        Config::set('identity.driver', 'prembbly');
+        Config::set('services.prembbly.api_key', 'test-prembbly-key');
+        Config::set('services.prembbly.base_url', 'https://api.prembly.test');
+
+        Http::fake([
+            'https://api.prembly.test/verification/vnin-basic' => function ($request) {
+                $this->assertSame('test-prembbly-key', $request->header('x-api-key')[0] ?? null);
+                $this->assertSame('12345678901', $request->data()['number'] ?? null);
+
+                return Http::response([
+                    'status' => true,
+                    'response_code' => '00',
+                    'detail' => 'NIN Verification Successful',
+                    'data' => [
+                        'firstname' => 'Grace',
+                        'surname' => 'Amanda',
+                        'birthdate' => '23-05-1999',
+                    ],
+                ], 200);
+            },
+        ]);
+
+        $user = User::factory()->create([
+            'user_type' => UserType::Artisan,
+            'first_name' => 'Grace',
+            'last_name' => 'Amanda',
+            'name' => 'Grace Amanda',
         ]);
         $user->artisanProfile()->create(['profile_status' => 'incomplete']);
         Sanctum::actingAs($user);

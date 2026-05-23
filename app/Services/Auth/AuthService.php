@@ -10,6 +10,8 @@ use App\Services\Referral\ReferralService;
 use App\Services\Sms\SmsMessageContext;
 use App\Services\Sms\SmsService;
 use App\Support\NigerianPhoneNormalizer;
+use App\Support\Sms\SmsConfig;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -31,6 +33,19 @@ class AuthService
 
     public function requestOtp(string $phone): string
     {
+        $normalized = NigerianPhoneNormalizer::normalize($phone);
+        if (User::query()->where('phone', $normalized)->exists()) {
+            throw new HttpResponseException(
+                response()->unprocessableEntity(
+                    'This phone is already registered. Please log in instead.',
+                    [
+                        'code' => 'phone_already_registered',
+                        'phone' => $normalized,
+                    ]
+                )
+            );
+        }
+
         return $this->otp->sendLoginOtp($phone);
     }
 
@@ -155,12 +170,16 @@ class AuthService
     public function forgotPassword(string $phone): string
     {
         $normalized = NigerianPhoneNormalizer::normalize($phone);
-        $user = User::query()->where('phone', $normalized)->first();
-        if (! $user) {
-            return $normalized;
-        }
 
         $this->otpSendRateLimiter->validateBeforeSend($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
+
+        $user = User::query()->where('phone', $normalized)->first();
+        if (! $user) {
+            // Same API response as a successful send; do not reveal whether the phone is registered.
+            $this->otpSendRateLimiter->recordSuccessfulSend($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
+
+            return $normalized;
+        }
 
         $plain = (string) random_int(100000, 999999);
         $message = "Your Ise Owo password reset code is: {$plain}. Valid for 15 minutes.";
@@ -180,9 +199,10 @@ class AuthService
                 }
             }
         } else {
-            Log::info('Password reset SMS skipped (TERMII_API_KEY not set)', [
+            Log::info('Password reset SMS skipped (SMS provider not configured)', [
                 'phone' => $this->maskPhone($normalized),
                 'code' => $plain,
+                'provider' => SmsConfig::defaultProvider(),
                 'environment' => app()->environment(),
             ]);
             $sent = true;
@@ -383,9 +403,7 @@ class AuthService
 
     private function shouldSendSms(): bool
     {
-        $key = config('services.termii.api_key');
-
-        return is_string($key) && $key !== '';
+        return SmsConfig::isConfigured();
     }
 
     public static function composeFullName(string $first, ?string $middle, string $last): string

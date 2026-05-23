@@ -35,12 +35,25 @@ return [
         ],
     ],
 
+    'sms' => [
+        // SMS_PROVIDER is supported as a legacy alias for SMS_DEFAULT_PROVIDER.
+        'default_provider' => env('SMS_DEFAULT_PROVIDER', env('SMS_PROVIDER', 'sendchamp')),
+    ],
+
     'termii' => [
         'api_key' => env('TERMII_API_KEY'),
         /** Registered alphanumeric sender on your Termii application (required for /api/sms/send). */
         'sender_id' => env('TERMII_SENDER_ID'),
         'base_url' => env('TERMII_BASE_URL', 'https://api.ng.termii.com/api'),
         'timeout_ms' => (int) env('TERMII_TIMEOUT_MS', 30000),
+    ],
+
+    'sendchamp' => [
+        'api_key' => env('SENDCHAMP_API_KEY'),
+        /** Registered alphanumeric sender on your Sendchamp application (required for /api/v1/sms/send). */
+        'sender_name' => env('SENDCHAMP_SENDER_NAME'),
+        'route' => env('SENDCHAMP_ROUTE', 'non_dnd'),
+        'timeout_ms' => max(5000, (int) env('SENDCHAMP_TIMEOUT_MS', 30000)),
     ],
 
     'qoreid' => [
@@ -64,6 +77,12 @@ return [
         'base_url' => rtrim((string) env('DOJAH_BASE_URL', 'https://api.dojah.io'), '/'),
         'app_id' => env('DOJAH_APP_ID'),
         'secret' => env('DOJAH_SECRET'),
+    ],
+
+    'prembbly' => [
+        'base_url' => rtrim((string) env('PREMBBLY_BASE_URL', 'https://api.prembly.com'), '/'),
+        'api_key' => env('PREMBBLY_API_KEY'),
+        'app_id' => env('PREMBBLY_APP_ID'),
     ],
 
     /*

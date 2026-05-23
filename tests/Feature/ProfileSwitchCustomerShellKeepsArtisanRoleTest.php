@@ -71,4 +71,48 @@ class ProfileSwitchCustomerShellKeepsArtisanRoleTest extends TestCase
         $denied = $this->postJson('/api/v1/profile/code-of-conduct', ['context' => 'publish_job']);
         $denied->assertForbidden();
     }
+
+    public function test_customer_contact_coc_increments_customer_contact_count(): void
+    {
+        $user = User::factory()->create(['user_type' => UserType::User]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/profile/code-of-conduct', ['context' => 'contact_job'])
+            ->assertOk()
+            ->assertJsonPath('data.code_of_conduct_customer_contact_accept_count', 1);
+
+        $user->refresh();
+        $this->assertSame(1, (int) $user->code_of_conduct_customer_contact_accept_count);
+        $this->assertNotNull($user->code_of_conduct_customer_contact_accepted_at);
+    }
+
+    public function test_artisan_contact_coc_increments_artisan_contact_count(): void
+    {
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        ArtisanProfile::factory()->create(['user_id' => $artisan->id]);
+        Sanctum::actingAs($artisan);
+
+        UserSetting::mergePreferences((int) $artisan->id, ['browse_as_customer' => false]);
+
+        $this->postJson('/api/v1/profile/code-of-conduct', ['context' => 'contact_job'])
+            ->assertOk()
+            ->assertJsonPath('data.code_of_conduct_artisan_contact_accept_count', 1);
+
+        $artisan->refresh();
+        $this->assertSame(1, (int) $artisan->code_of_conduct_artisan_contact_accept_count);
+    }
+
+    public function test_artisan_in_customer_shell_uses_customer_contact_coc_path(): void
+    {
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        ArtisanProfile::factory()->create(['user_id' => $artisan->id]);
+        Sanctum::actingAs($artisan);
+
+        UserSetting::mergePreferences((int) $artisan->id, ['browse_as_customer' => true]);
+
+        $this->postJson('/api/v1/profile/code-of-conduct', ['context' => 'contact_job'])
+            ->assertOk()
+            ->assertJsonPath('data.code_of_conduct_customer_contact_accept_count', 1)
+            ->assertJsonPath('data.code_of_conduct_artisan_contact_accept_count', 0);
+    }
 }

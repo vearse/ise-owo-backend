@@ -7,10 +7,10 @@ return [
     | Identity verification provider (NIN, etc.)
     |--------------------------------------------------------------------------
     |
-    | Supported: "qoreid", "dojah", "null" (stores pending / no external call).
+    | Supported: "qoreid", "dojah", "prembbly", "null" (stores pending / no external call).
     |
     */
-    'driver' => env('IDENTITY_VERIFICATION_DRIVER', 'qoreid'),
+    'driver' => env('IDENTITY_VERIFICATION_DRIVER', 'prembbly'),
 
     /*
     |--------------------------------------------------------------------------
