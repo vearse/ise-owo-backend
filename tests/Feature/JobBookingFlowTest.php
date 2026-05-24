@@ -758,6 +758,61 @@ class JobBookingFlowTest extends TestCase
             ->assertJsonPath('data.status', 'in_progress');
     }
 
+    public function test_customer_can_reschedule_job_from_transit(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '5 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-04',
+            'scheduled_time' => '09:30',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        Sanctum::actingAs($artisan);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")->assertOk();
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/start")->assertOk();
+
+        Sanctum::actingAs($customer);
+        $reschedule = $this->postJson("/api/v1/jobs/{$uuid}/reschedule", [
+            'scheduled_date' => '2026-05-10',
+            'scheduled_time' => '10:00',
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'in_progress');
+
+        $this->assertStringContainsString('2026-05-10', (string) $reschedule->json('data.scheduled_date'));
+        $scheduledTime = (string) $reschedule->json('data.scheduled_time');
+        $this->assertTrue(
+            str_starts_with($scheduledTime, '10:00'),
+            "Expected scheduled_time to start with 10:00, got {$scheduledTime}"
+        );
+    }
+
     public function test_customer_find_another_artisan_redispatches_before_work_starts(): void
     {
         $x = $this->seedLocationAndCatalog();
@@ -806,6 +861,76 @@ class JobBookingFlowTest extends TestCase
 
         $job = Job::query()->where('uuid', $uuid)->firstOrFail();
         $this->assertTrue($job->dispatches()->where('status', 'sent')->exists());
+    }
+
+    public function test_customer_select_artisan_requires_artisan_acceptance(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan1 = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+        $artisan2 = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        UserSetting::mergePreferences((int) $customer->id, ['choose_artisan' => true]);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '9 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-03',
+            'scheduled_time' => '14:00',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk()
+            ->assertJsonPath('data.status', 'dispatching')
+            ->assertJsonPath('data.customer_selects_artisan', true);
+
+        $this->postJson("/api/v1/jobs/{$uuid}/select-artisan", [
+            'artisan_user_id' => $artisan1->id,
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'dispatching')
+            ->assertJsonPath('data.artisan_id', $artisan1->id);
+
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->assertSame(JobStatus::Dispatching, $job->status);
+        $this->assertTrue(
+            $job->dispatches()
+                ->where('artisan_id', $artisan1->id)
+                ->where('status', 'sent')
+                ->exists()
+        );
+
+        Sanctum::actingAs($artisan1);
+        $this->getJson('/api/v1/artisan/job-offers')->assertOk()
+            ->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/artisan/jobs/active')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.status', 'dispatching');
+
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")->assertOk()
+            ->assertJsonPath('data.status', 'accepted');
+
+        Sanctum::actingAs($artisan2);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")->assertForbidden();
     }
 
     public function test_profile_update_merges_choose_artisan_preference(): void

@@ -153,6 +153,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('{uuid}/handshake/propose', [JobController::class, 'proposeHandshake']);
             Route::post('{uuid}/find-another-artisan', [JobController::class, 'findAnotherArtisan']);
             Route::post('{uuid}/cancel', [JobController::class, 'cancel']);
+            Route::post('{uuid}/reschedule', [JobController::class, 'reschedule']);
             Route::post('{uuid}/acknowledge-work-started', [JobController::class, 'acknowledgeWorkStarted']);
             Route::post('{uuid}/confirm-complete', [JobController::class, 'confirmComplete']);
             Route::post('{uuid}/sos', [JobSosController::class, 'store'])->middleware('throttle:sos_start');

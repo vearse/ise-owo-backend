@@ -9,7 +9,7 @@ class UpdatePlanRequest extends BaseRequest
         return [
             'remind_at' => ['sometimes', 'date'],
             'title' => ['nullable', 'string', 'max:255'],
-            'body' => ['nullable', 'string', 'max:5000'],
+            'body' => ['nullable', 'string', 'max:280'],
             'meta' => ['nullable', 'array'],
         ];
     }

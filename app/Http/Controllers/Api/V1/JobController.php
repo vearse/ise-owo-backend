@@ -487,13 +487,15 @@ class JobController extends Controller
                 ->first();
         }
 
+        $serviceCategoryId = JobReview::resolveServiceCategoryId($job, $artisanService);
+
         $review = JobReview::query()->create([
             'job_id' => $job->id,
             'customer_id' => $request->user()->id,
             'artisan_profile_id' => $profile->id,
             'artisan_service_id' => $artisanService?->id,
             'service_id' => $job->service_id,
-            'service_category_id' => $job->service_category_id,
+            'service_category_id' => $serviceCategoryId,
             'rating' => $data['rating'],
             'comment' => $data['comment'] ?? null,
         ]);

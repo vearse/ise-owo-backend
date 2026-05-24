@@ -97,7 +97,94 @@ type CancellationPayload = {
     cancellation_note?: string | null;
     cancelled_at?: string | null;
     cancelled_by_name?: string | null;
+    cancelled_by_display?: string | null;
+    cancelled_by_source?: 'user' | 'admin' | 'system' | 'unknown' | null;
+    initiated_by_label?: string | null;
+    admin_cancelled_by_name?: string | null;
 };
+
+function AdminCancelJobSection({ jobId, statusLabel }: { jobId: number; statusLabel: string }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({ note: '' });
+
+    const submit = () => {
+        form.post(`/admin/jobs/${jobId}/cancel`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setOpen(false);
+                form.reset();
+            },
+        });
+    };
+
+    return (
+        <>
+            <section className="rounded-xl border border-red-200 bg-red-50/40 p-5 shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-red-900">Cancel booking</h2>
+                <p className="mt-2 text-sm text-neutral-700">
+                    Ends this booking immediately for dispatching or active fulfillment states ({statusLabel}). Customer and artisan
+                    receive cancellation notifications when applicable.
+                </p>
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    className="mt-4 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
+                >
+                    Cancel booking…
+                </button>
+            </section>
+
+            {open ? (
+                <div
+                    className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="admin-cancel-job-title"
+                >
+                    <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+                        <h3 id="admin-cancel-job-title" className="text-lg font-semibold text-neutral-900">
+                            Cancel this booking?
+                        </h3>
+                        <p className="mt-2 text-sm text-neutral-600">
+                            This cannot be undone. Both parties will be notified that the platform cancelled the job.
+                        </p>
+                        <label className="mt-4 block text-xs font-semibold uppercase text-neutral-500">
+                            Internal note (optional)
+                            <textarea
+                                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 shadow-sm"
+                                rows={3}
+                                value={form.data.note}
+                                onChange={(e) => form.setData('note', e.target.value)}
+                                placeholder="Reason for ops team…"
+                            />
+                        </label>
+                        {form.errors.note ? <p className="mt-1 text-xs text-red-700">{form.errors.note}</p> : null}
+                        <div className="mt-6 flex justify-end gap-2">
+                            <button
+                                type="button"
+                                className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50"
+                                onClick={() => {
+                                    setOpen(false);
+                                    form.reset();
+                                }}
+                            >
+                                Keep booking
+                            </button>
+                            <button
+                                type="button"
+                                disabled={form.processing}
+                                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700 disabled:opacity-60"
+                                onClick={() => submit()}
+                            >
+                                {form.processing ? 'Cancelling…' : 'Confirm cancellation'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
+        </>
+    );
+}
 
 function CopyUuidButton({ uuid }: { uuid: string }) {
     const [ok, setOk] = useState(false);
@@ -319,6 +406,7 @@ export default function Show({
     reviewSummary = null,
     dispatchOffers = [],
     adminActivities,
+    canAdminCancel = false,
 }: {
     job: Record<string, unknown>;
     sosAlerts?: SosAlert[];
@@ -328,9 +416,11 @@ export default function Show({
     reviewSummary?: ReviewSummary | null;
     dispatchOffers?: DispatchOfferBrief[];
     adminActivities?: AdminActivityItem[];
+    canAdminCancel?: boolean;
 }) {
     const jobId = job.id as number;
     const uuid = (job.uuid as string) ?? '';
+    const statusLabel = stringifyStatus(job.status).replace(/_/g, ' ') || 'current';
     const canDispatch = useAdminCan('jobs.dispatch');
     const canUsers = useAdminCan('users.view');
     const canArtisans = useAdminCan('artisans.view');
@@ -485,6 +575,12 @@ export default function Show({
                 </div>
             ) : null}
 
+            {canAdminCancel ? (
+                <div className="mt-8">
+                    <AdminCancelJobSection jobId={jobId} statusLabel={statusLabel} />
+                </div>
+            ) : null}
+
             <section className="mt-8 rounded-xl border border-rose-200 bg-rose-50/40 p-6 shadow-sm">
                 <h2 className="text-sm font-bold uppercase tracking-wide text-rose-900">Safety / SOS</h2>
                 <p className="mt-1 text-xs text-neutral-600">Incidents raised from the app for this booking.</p>
@@ -521,11 +617,29 @@ function DescriptionSection({ text }: { text: string }) {
 }
 
 function CancellationSection({ data }: { data: CancellationPayload }) {
+    const sourceBadge =
+        data.cancelled_by_source === 'system'
+            ? 'bg-neutral-200 text-neutral-800'
+            : data.cancelled_by_source === 'admin'
+              ? 'bg-violet-100 text-violet-900'
+              : data.cancelled_by_source === 'user'
+                ? 'bg-sky-100 text-sky-900'
+                : 'bg-neutral-100 text-neutral-700';
+
     return (
         <section className="rounded-xl border border-red-100 bg-red-50/50 p-5 shadow-sm">
             <h2 className="text-sm font-bold uppercase tracking-wide text-red-950">Cancellation</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase ${sourceBadge}`}>
+                    {data.initiated_by_label ?? data.cancellation_party ?? '—'}
+                </span>
+                {data.cancelled_by_source === 'system' ? (
+                    <span className="text-xs text-neutral-600">Auto-cancelled by platform rules</span>
+                ) : null}
+            </div>
             <dl className="mt-3 space-y-2 text-xs text-neutral-800">
-                <Detail label="Party" value={data.cancellation_party ?? '—'} />
+                <Detail label="Cancelled by" value={data.cancelled_by_display ?? data.cancelled_by_name ?? '—'} />
+                <Detail label="Initiated by" value={data.initiated_by_label ?? '—'} />
                 <Detail label="Reason code" value={data.cancellation_reason_code ?? '—'} />
                 <Detail label="Summary" value={data.cancellation_reason ?? '—'} />
                 <Detail label="Note" value={data.cancellation_note ?? '—'} />
@@ -533,7 +647,6 @@ function CancellationSection({ data }: { data: CancellationPayload }) {
                     label="Cancelled at"
                     value={data.cancelled_at ? new Date(data.cancelled_at).toLocaleString() : '—'}
                 />
-                <Detail label="Cancelled by" value={data.cancelled_by_name ?? '—'} />
             </dl>
         </section>
     );

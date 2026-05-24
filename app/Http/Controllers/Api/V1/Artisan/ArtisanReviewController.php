@@ -25,7 +25,7 @@ class ArtisanReviewController extends Controller
             ->with(['customer:id,name,avatar', 'serviceCategory:id,name']);
 
         if ($request->filled('service_category_id')) {
-            $q->where('service_category_id', (int) $request->query('service_category_id'));
+            $q->inServiceCategory((int) $request->query('service_category_id'));
         }
 
         $perPage = min(50, max(1, (int) $request->query('per_page', 20)));

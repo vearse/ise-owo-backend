@@ -25,6 +25,7 @@ use App\Models\UserSetting;
 use App\Services\Artisan\ArtisanEarningRecorderService;
 use App\Services\Marketplace\MarketplaceCoverageService;
 use App\Services\Notifications\JobLifecycleNotifier;
+use App\Support\CustomerWorkspace;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -49,7 +50,7 @@ class JobBookingService
      */
     private function assertCustomerBookingKycSatisfied(User $customer): void
     {
-        if ($customer->user_type !== UserType::User) {
+        if (! CustomerWorkspace::mayActAsBookingCustomer($customer)) {
             return;
         }
 
@@ -247,10 +248,11 @@ class JobBookingService
 
     public function cancel(
         Job $job,
-        User $actor,
+        ?User $actor,
         CancellationReasonCode $reasonCode,
         ?string $note,
         CancellationParty $party,
+        bool $asAdmin = false,
     ): Job {
         if ($job->status === JobStatus::Cancelled) {
             return $job;
@@ -260,9 +262,9 @@ class JobBookingService
             throw ValidationException::withMessages(['job' => 'This job cannot be cancelled.']);
         }
 
-        $out = DB::transaction(function () use ($job, $actor, $reasonCode, $note, $party): Job {
+        $out = DB::transaction(function () use ($job, $actor, $reasonCode, $note, $party, $asAdmin): Job {
             $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
-            $this->statusTransitions->assertTransition($job, $from, JobStatus::Cancelled);
+            $this->statusTransitions->assertTransition($job, $from, JobStatus::Cancelled, $asAdmin);
             JobDispatch::query()
                 ->where('job_id', $job->id)
                 ->where('status', JobDispatchStatus::Sent)
@@ -279,12 +281,13 @@ class JobBookingService
                     'cancellation_note' => $note,
                     'cancellation_party' => $party,
                     'cancelled_at' => now(),
-                    'cancelled_by' => $actor->id,
+                    'cancelled_by' => $actor?->id,
                 ],
             );
 
             $this->events->log($job, JobEventName::Cancelled, $actor, $from, JobStatus::Cancelled, [
                 'reason_code' => $reasonCode->value,
+                'cancellation_party' => $party->value,
             ]);
 
             return $job->fresh(['cancellation']);
@@ -377,12 +380,6 @@ class JobBookingService
                 throw ValidationException::withMessages(['job' => 'This job is not open for acceptance.']);
             }
 
-            if ($locked->customer_selects_artisan) {
-                throw ValidationException::withMessages([
-                    'job' => 'The customer chooses the artisan for this booking.',
-                ]);
-            }
-
             $dispatch = JobDispatch::query()
                 ->where('job_id', $locked->id)
                 ->where('artisan_id', $artisan->id)
@@ -431,8 +428,46 @@ class JobBookingService
                 throw ValidationException::withMessages(['job' => 'That artisan does not have an open offer on this job.']);
             }
 
-            return $this->finalizeDispatchAcceptance($locked, $dispatch, $customer);
+            return $this->finalizeCustomerArtisanSelection($locked, $dispatch, $customer);
         });
+    }
+
+    /**
+     * Customer picked an artisan from the pool; assignment is visible but the artisan must still accept.
+     */
+    private function finalizeCustomerArtisanSelection(Job $locked, JobDispatch $dispatch, User $eventActor): Job
+    {
+        JobDispatch::query()
+            ->where('job_id', $locked->id)
+            ->where('id', '!=', $dispatch->id)
+            ->where('status', JobDispatchStatus::Sent)
+            ->update([
+                'status' => JobDispatchStatus::Cancelled,
+                'responded_at' => now(),
+            ]);
+
+        $locked->artisan_id = $dispatch->artisan_id;
+        if ($dispatch->offered_price !== null) {
+            $locked->agreed_price = $dispatch->offered_price;
+        }
+        if ($dispatch->offer_duration_hours !== null) {
+            $locked->duration_hours = $dispatch->offer_duration_hours;
+        }
+        $locked->save();
+
+        $this->events->log($locked, JobEventName::Assigned, $eventActor, $locked->status, $locked->status, [
+            'dispatch_id' => $dispatch->id,
+            'artisan_id' => $dispatch->artisan_id,
+            'awaiting_artisan_acceptance' => true,
+        ]);
+
+        $out = $locked->fresh();
+        $artisanId = (int) $dispatch->artisan_id;
+        DB::afterCommit(function () use ($out, $artisanId): void {
+            $this->jobNotifications->notifyArtisansDispatchOffered($out, [$artisanId]);
+        });
+
+        return $out;
     }
 
     private function finalizeDispatchAcceptance(Job $locked, JobDispatch $dispatch, User $eventActor): Job

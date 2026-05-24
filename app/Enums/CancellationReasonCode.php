@@ -9,5 +9,6 @@ enum CancellationReasonCode: string
     case FoundAlternative = 'found_alternative';
     case Pricing = 'pricing';
     case ArtisanUnavailable = 'artisan_unavailable';
+    case DispatchTimeout = 'dispatch_timeout';
     case Other = 'other';
 }

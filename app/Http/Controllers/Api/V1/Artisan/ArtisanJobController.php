@@ -35,8 +35,12 @@ class ArtisanJobController extends Controller
             ->pluck('job_id');
 
         $jobs = Job::query()
-            ->whereIn('id', $jobIds) 
+            ->whereIn('id', $jobIds)
             ->where('publication_status', JobPublicationStatus::Published)
+            ->where(function ($query) use ($user): void {
+                $query->whereNull('artisan_id')
+                    ->orWhere('artisan_id', '!=', $user->id);
+            })
             ->with(['serviceCategory', 'service', 'servicePackage', 'customer', 'media'])
             ->orderByDesc('id')
             ->get();
@@ -55,12 +59,14 @@ class ArtisanJobController extends Controller
 
         $jobs = Job::query()
             ->where('artisan_id', $request->user()->id)
-            ->whereIn('status', [
-                JobStatus::Accepted,
-                JobStatus::OnTheWay,
-                JobStatus::ArtisanArrived,
-                JobStatus::InProgress,
-            ])
+            ->where(function ($query): void {
+                $query->whereIn('status', [
+                    JobStatus::Accepted,
+                    JobStatus::OnTheWay,
+                    JobStatus::ArtisanArrived,
+                    JobStatus::InProgress,
+                ])->orWhere('status', JobStatus::Dispatching);
+            })
             ->with(['serviceCategory', 'service', 'servicePackage', 'customer', 'media', 'userLocation'])
             ->orderByDesc('id')
             ->get();

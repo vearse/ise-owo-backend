@@ -247,7 +247,7 @@ export default function Show({
                                     <dd className="text-sm">{new Date(user.created_at).toLocaleString()}</dd>
                                 </div>
                                 <div>
-                                    <dt className="font-semibold text-neutral-500">Last seen</dt>
+                                    <dt className="font-semibold text-neutral-500">Last used</dt>
                                     <dd className="text-sm">
                                         {user.last_seen_at ? new Date(user.last_seen_at).toLocaleString() : '—'}
                                     </dd>

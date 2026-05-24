@@ -6,6 +6,7 @@ use App\Enums\JobStatus;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\UserSetting;
+use App\Services\Jobs\JobArtisanDurationResolver;
 use App\Services\Jobs\JobLifecycle;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\Request;
@@ -37,6 +38,8 @@ class JobResource extends JsonResource
             'handshake_status' => $this->handshake_status?->value,
             'handshake_updated_at' => $this->handshake_updated_at,
             'duration_hours' => $this->duration_hours,
+            'expected_duration_hours' => $this->duration_hours,
+            'artisan_duration_seconds' => app(JobArtisanDurationResolver::class)->artisanDurationSeconds($this->resource),
             'price_type' => $this->price_type,
             'scheduled_date' => $this->scheduled_date,
             'scheduled_time' => $this->scheduled_time,

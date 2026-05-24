@@ -147,7 +147,7 @@ class RolesAndPermissionsSeeder extends Seeder
             if (app()->environment('production')) {
                 throw new \RuntimeException('ADMIN_DEFAULT_PASSWORD must be set when seeding admins in production.');
             }
-            $plain = 'password';
+            $plain = 'Password@123';
         }
 
         $admin = Admin::query()->updateOrCreate(

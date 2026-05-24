@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Jobs;
 
+use App\Enums\CancellationParty;
 use App\Enums\JobEventName;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\Job;
 use App\Models\JobSosAlert;
 use App\Models\ServiceCategory;
+use App\Services\Admin\AdminJobCancellationService;
 use App\Services\Admin\AdminJobIndexQuery;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -21,6 +24,10 @@ use Spatie\Activitylog\Models\Activity;
 
 final class JobController extends Controller
 {
+    public function __construct(
+        private AdminJobCancellationService $cancellations,
+    ) {}
+
     public function index(Request $request, AdminJobIndexQuery $queries): Response
     {
         $paginator = $queries->paginate($request);
@@ -111,6 +118,9 @@ final class JobController extends Controller
                 ],
             ])->values()->all(),
             'sosAlerts' => self::serializeSosAlerts($job->id)->all(),
+            'canAdminCancel' => $admin !== null
+                && $admin->can('jobs.override')
+                && $this->cancellations->canAdminCancel($job),
         ];
 
         if ($admin !== null && $admin->can('activity_logs.view')) {
@@ -142,6 +152,22 @@ final class JobController extends Controller
         }
 
         return Inertia::render('Admin/Jobs/Show', $payload);
+    }
+
+    public function cancel(Request $request, Job $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'note' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        /** @var Admin $admin */
+        $admin = Auth::guard('admin')->user();
+
+        $this->cancellations->cancelByAdmin($job, $admin, $data['note'] ?? null);
+
+        return redirect()
+            ->route('admin.jobs.show', $job)
+            ->with('success', 'Booking cancelled. Customer and artisan have been notified where applicable.');
     }
 
     /**
@@ -221,16 +247,89 @@ final class JobController extends Controller
             return null;
         }
 
+        $party = $c->cancellation_party instanceof CancellationParty
+            ? $c->cancellation_party
+            : CancellationParty::tryFrom((string) ($c->cancellation_party ?? ''));
+
+        $partyValue = $party?->value ?? (string) ($c->cancellation_party ?? '');
+        $userName = $c->cancelledByUser?->name;
+        $adminName = self::adminCancelledByName($job, $party);
+
         return [
             'cancellation_reason' => $c->cancellation_reason,
             'cancellation_reason_code' => $c->cancellation_reason_code instanceof \BackedEnum
                 ? $c->cancellation_reason_code->value
                 : (string) ($c->cancellation_reason_code ?? ''),
-            'cancellation_party' => $c->cancellation_party instanceof \BackedEnum
-                ? $c->cancellation_party->value : (string) ($c->cancellation_party ?? ''),
+            'cancellation_party' => $partyValue,
             'cancellation_note' => $c->cancellation_note,
             'cancelled_at' => $c->cancelled_at?->toIso8601String(),
-            'cancelled_by_name' => $c->cancelledByUser?->name ?? null,
+            'cancelled_by_name' => $userName,
+            'cancelled_by_display' => self::cancellationActorDisplay($party, $userName, $adminName),
+            'cancelled_by_source' => self::cancellationActorSource($party),
+            'initiated_by_label' => self::cancellationInitiatedByLabel($party),
+            'admin_cancelled_by_name' => $adminName,
         ];
+    }
+
+    private static function adminCancelledByName(Job $job, ?CancellationParty $party): ?string
+    {
+        if ($party !== CancellationParty::Admin) {
+            return null;
+        }
+
+        $activity = Activity::query()
+            ->forSubject($job)
+            ->where('description', 'job.admin_cancelled')
+            ->where('causer_type', (new Admin)->getMorphClass())
+            ->latest('id')
+            ->with('causer')
+            ->first();
+
+        if ($activity?->causer instanceof Admin) {
+            return $activity->causer->name;
+        }
+
+        return null;
+    }
+
+    private static function cancellationActorDisplay(
+        ?CancellationParty $party,
+        ?string $userName,
+        ?string $adminName,
+    ): string {
+        if ($userName !== null && trim($userName) !== '') {
+            return trim($userName);
+        }
+
+        return match ($party) {
+            CancellationParty::Customer => 'Customer',
+            CancellationParty::Artisan => 'Artisan',
+            CancellationParty::Admin => $adminName !== null && trim($adminName) !== ''
+                ? trim($adminName).' (platform admin)'
+                : 'Platform admin',
+            CancellationParty::System => 'System (automatic)',
+            default => 'Unknown',
+        };
+    }
+
+    private static function cancellationActorSource(?CancellationParty $party): string
+    {
+        return match ($party) {
+            CancellationParty::Customer, CancellationParty::Artisan => 'user',
+            CancellationParty::Admin => 'admin',
+            CancellationParty::System => 'system',
+            default => 'unknown',
+        };
+    }
+
+    private static function cancellationInitiatedByLabel(?CancellationParty $party): string
+    {
+        return match ($party) {
+            CancellationParty::Customer => 'Customer',
+            CancellationParty::Artisan => 'Artisan',
+            CancellationParty::Admin => 'Platform',
+            CancellationParty::System => 'System',
+            default => '—',
+        };
     }
 }

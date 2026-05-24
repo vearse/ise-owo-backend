@@ -14,7 +14,40 @@ class JobReviewObserver
             return;
         }
 
-        $this->refreshServiceRating($review->artisan_profile_id, $review->service_category_id);
+        $categoryId = $review->service_category_id;
+        if (! $categoryId && $review->artisan_service_id) {
+            $categoryId = ArtisanService::query()
+                ->whereKey($review->artisan_service_id)
+                ->value('service_category_id');
+            if ($categoryId) {
+                JobReview::query()->whereKey($review->id)->update(['service_category_id' => $categoryId]);
+                $review->service_category_id = (int) $categoryId;
+            }
+        }
+
+        if (! $categoryId && $review->job_id) {
+            $job = $review->job()->first(['id', 'service_category_id', 'service_id']);
+            if ($job) {
+                $categoryId = JobReview::resolveServiceCategoryId(
+                    $job,
+                    $review->artisan_service_id
+                        ? ArtisanService::query()->find($review->artisan_service_id)
+                        : null
+                );
+                if ($categoryId) {
+                    JobReview::query()->whereKey($review->id)->update(['service_category_id' => $categoryId]);
+                    $review->service_category_id = $categoryId;
+                }
+            }
+        }
+
+        if (! $categoryId) {
+            $this->refreshProfileAggregates($review->artisan_profile_id);
+
+            return;
+        }
+
+        $this->refreshServiceRating($review->artisan_profile_id, (int) $categoryId);
         $this->refreshProfileAggregates($review->artisan_profile_id);
     }
 

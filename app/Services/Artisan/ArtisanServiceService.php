@@ -327,6 +327,12 @@ class ArtisanServiceService
 
     public function delete(ArtisanService $service): void
     {
+        if ($service->is_primary) {
+            throw ValidationException::withMessages([
+                'service' => ['You cannot delete your primary service.'],
+            ]);
+        }
+
         $profile = $service->artisanProfile;
         $activeCount = $profile->services()->where('status', 'active')->count();
         if ($service->status === 'active' && $activeCount <= 1) {
@@ -351,6 +357,12 @@ class ArtisanServiceService
     public function pause(ArtisanService $service): void
     {
         $profile = $service->artisanProfile;
+        if ((int) $profile->preferred_catalog_service_id === (int) $service->service_id) {
+            throw ValidationException::withMessages([
+                'status' => ['You cannot pause your preferred service.'],
+            ]);
+        }
+
         $activeOthers = $profile->services()->where('id', '!=', $service->id)->where('status', 'active')->exists();
         if (! $activeOthers && $service->status === 'active') {
             throw ValidationException::withMessages([

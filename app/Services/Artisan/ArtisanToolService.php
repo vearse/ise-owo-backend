@@ -55,23 +55,25 @@ class ArtisanToolService
 
         $userId = $profile->user_id;
         $ids = $rows->pluck('id')->all();
-        $nextByToolId = Plan::query()
-            ->selectRaw('remindable_id, MIN(remind_at) as next_remind_at')
+        $nextPlans = Plan::query()
+            ->select(['id', 'remindable_id', 'remind_at', 'body'])
             ->where('user_id', $userId)
             ->where('remindable_type', (new ArtisanTool)->getMorphClass())
             ->whereIn('remindable_id', $ids)
             ->where('status', PlanStatus::Pending)
-            ->groupBy('remindable_id')
+            ->orderBy('remind_at')
             ->get()
-            ->keyBy('remindable_id');
+            ->groupBy('remindable_id');
 
         foreach ($rows as $row) {
-            $hit = $nextByToolId->get($row->id);
-            $raw = $hit ? ($hit->next_remind_at ?? null) : null;
+            $plansForTool = $nextPlans->get($row->id);
+            $hit = $plansForTool?->first();
+            $raw = $hit?->remind_at;
             $row->setAttribute(
                 'next_plan_remind_at',
                 $raw !== null ? Carbon::parse($raw)->toIso8601String() : null
             );
+            $row->setAttribute('next_plan_id', $hit?->id);
         }
 
         return $rows;

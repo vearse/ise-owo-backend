@@ -166,7 +166,7 @@ export default function Index({
             }),
             columnHelper.display({
                 id: 'last_seen',
-                header: 'Last seen',
+                header: 'Last used',
                 cell: ({ row }) => (
                     <span className="text-xs text-neutral-600">
                         {row.original.last_seen_at ? new Date(row.original.last_seen_at).toLocaleString() : '—'}

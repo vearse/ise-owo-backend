@@ -14,7 +14,7 @@ class StorePlanRequest extends BaseRequest
             'remindable_type' => ['required', 'string', Rule::in(['job', 'artisan_tool', 'manual'])],
             'remindable_id' => ['required_unless:remindable_type,manual', 'nullable', 'integer', 'min:1'],
             'title' => ['nullable', 'string', 'max:255'],
-            'body' => ['nullable', 'string', 'max:5000'],
+            'body' => ['nullable', 'string', 'max:280'],
             'meta' => ['nullable', 'array'],
         ];
     }
