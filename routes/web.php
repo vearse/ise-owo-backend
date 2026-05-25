@@ -6,6 +6,13 @@ use Inertia\Inertia;
 
 Route::get('/', MarketingHomeController::class);
 
-Route::get('/who-we-are', fn () => Inertia::render('WhoWeAre'));
+Route::get('/services', fn () => Inertia::render('Services'));
+Route::get('/services/list', fn () => Inertia::render('Services/List'));
+Route::get('/about', fn () => Inertia::render('About'));
+Route::get('/code-of-conduct', fn () => Inertia::render('CodeOfConduct'));
+Route::get('/privacy-policy', fn () => Inertia::render('PrivacyPolicy'));
+Route::get('/terms', fn () => Inertia::render('Terms'));
+Route::get('/faq', fn () => Inertia::render('Faq'));
 
-Route::redirect('/what-we-are', '/who-we-are', 301);
+Route::redirect('/for-you', '/services');
+Route::redirect('/safety', '/code-of-conduct');

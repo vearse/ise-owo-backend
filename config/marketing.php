@@ -13,7 +13,7 @@ return [
     | coming-soon page vs the live Welcome screen.
     |
     */
-    'launch_at' => env('MARKETING_LAUNCH_AT', '2026-06-01 00:00:00'),
+    'launch_at' => env('MARKETING_LAUNCH_AT', '2026-05-24 00:00:00'),
 
     /*
     |--------------------------------------------------------------------------
@@ -26,5 +26,29 @@ return [
     |
     */
     'coming_soon_mode' => env('COMING_SOON_MODE', 'auto'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Public marketing contact & links (shared with Inertia public pages)
+    |--------------------------------------------------------------------------
+    */
+    'contact_email' => env('MARKETING_CONTACT_EMAIL', 'hello@iseowoapp.com'),
+
+    'contact_phone' => env('MARKETING_CONTACT_PHONE', '+2348000000000'),
+
+    'contact_address' => [
+        'line1' => env('MARKETING_CONTACT_ADDRESS_LINE1', '14 Dignity Way'),
+        'line2' => env('MARKETING_CONTACT_ADDRESS_LINE2', 'Victoria Island'),
+        'line3' => env('MARKETING_CONTACT_ADDRESS_LINE3', 'Lagos, Nigeria'),
+    ],
+
+    'whatsapp_group_url' => env(
+        'MARKETING_WHATSAPP_GROUP_URL',
+        'https://chat.whatsapp.com/C8laUBPEI8hJeOG8V3aFCq',
+    ),
+
+    'app_store_url' => env('MARKETING_APP_STORE_URL', '#'),
+
+    'play_store_url' => env('MARKETING_PLAY_STORE_URL', '#'),
 
 ];

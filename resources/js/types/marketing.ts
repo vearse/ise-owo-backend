@@ -1,0 +1,20 @@
+import type { PageProps } from '@inertiajs/core';
+
+export type MarketingContactAddress = {
+    line1: string;
+    line2: string;
+    line3: string;
+};
+
+export type MarketingShared = {
+    contact_email: string;
+    contact_phone: string;
+    contact_address: MarketingContactAddress;
+    whatsapp_group_url: string;
+    app_store_url: string;
+    play_store_url: string;
+};
+
+export type MarketingPageProps = PageProps & {
+    marketing: MarketingShared;
+};

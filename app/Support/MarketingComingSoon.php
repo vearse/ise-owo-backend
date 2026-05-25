@@ -30,11 +30,14 @@ final class MarketingComingSoon
 
     public static function launchAt(): Carbon
     {
-        return Carbon::parse((string) config('marketing.launch_at'));
+        $raw = (string) config('marketing.launch_at');
+        $tz = (string) config('app.timezone', 'UTC');
+
+        return Carbon::parse($raw, $tz);
     }
 
     private static function beforeLaunch(): bool
     {
-        return now()->lt(self::launchAt());
+        return now()->timezone(config('app.timezone', 'UTC'))->lt(self::launchAt());
     }
 }

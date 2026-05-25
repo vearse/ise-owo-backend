@@ -1,0 +1,363 @@
+{
+  "userGuide": [
+    {
+      "id": 1,
+      "category": "Getting Started",
+      "icon": "info-circle",
+      "title": "Understand what Ise Owo offers",
+      "description": "Ise Owo connects you with verified, trusted artisans for home services like cleaning, plumbing, electrical work, and more."
+    },
+    {
+      "id": 2,
+      "category": "Getting Started",
+      "icon": "search",
+      "title": "Search for a service",
+      "description": "Use the search bar or browse categories to find the type of service you need."
+    },
+    {
+      "id": 3,
+      "category": "Getting Started",
+      "icon": "microphone",
+      "title": "Use voice search (optional)",
+      "description": "Tap the mic icon to describe your request using your voice for faster input."
+    },
+    {
+      "id": 4,
+      "category": "Choosing an Artisan",
+      "icon": "users",
+      "title": "View available artisans",
+      "description": "Browse verified artisans near you and explore their profiles before making a selection."
+    },
+    {
+      "id": 5,
+      "category": "Choosing an Artisan",
+      "icon": "star",
+      "title": "Check ratings and reviews",
+      "description": "Review ratings, past jobs, and customer feedback to choose a reliable artisan. Avoid profiles with no reviews or negative patterns."
+    },
+    {
+      "id": 6,
+      "category": "Choosing an Artisan",
+      "icon": "shield",
+      "title": "Verify artisan credentials",
+      "description": "Look for Gold Trust Badges, NIN verification status, tool checklists, and years of experience before booking."
+    },
+    {
+      "id": 7,
+      "category": "Code of Conduct",
+      "icon": "gavel",
+      "title": "Respectful interaction",
+      "description": "Treat artisans with respect. Harassment, verbal abuse, discrimination, or threats will result in immediate account suspension and reporting to authorities."
+    },
+    {
+      "id": 8,
+      "category": "Safety",
+      "icon": "hand-peace-o",
+      "title": "Home access safety",
+      "description": "You are not obligated to allow an artisan into your home if they appear unprofessional or intoxicated. Report any concerning behavior immediately."
+    },
+    {
+      "id": 9,
+      "category": "Safety",
+      "icon": "child",
+      "title": "Children and vulnerable persons",
+      "description": "Never leave children or vulnerable adults unattended with an artisan. If you have concerns about an artisan's conduct with family members, report immediately via SOS."
+    },
+    {
+      "id": 10,
+      "category": "Pricing & Payment",
+      "icon": "money",
+      "title": "Pricing transparency",
+      "description": "Agree on the full price before work begins. Artisans may charge extra for materials or transport — discuss and confirm all costs upfront. Report bait-and-switch pricing."
+    },
+    {
+      "id": 11,
+      "category": "Booking",
+      "icon": "calendar",
+      "title": "Schedule a booking",
+      "description": "Select your preferred date, time, and service details before confirming. Cancellations within 2 hours of job time may incur a fee."
+    },
+    {
+      "id": 12,
+      "category": "Booking",
+      "icon": "map-marker",
+      "title": "Provide your location",
+      "description": "Ensure your address or map pin is accurate. For safety, consider meeting the artisan at a common area if you live alone."
+    },
+    {
+      "id": 13,
+      "category": "Communication",
+      "icon": "comments",
+      "title": "Communicate with the artisan",
+      "description": "Use the in-app chat or WhatsApp number from the job screen to discuss details. Keep all communication within the app for dispute evidence."
+    },
+    {
+      "id": 14,
+      "category": "Safety",
+      "icon": "clock-o",
+      "title": "Track job progress (Trip Check)",
+      "description": "Once an artisan accepts your job, you can view their live location during arrival. Share your live location with an emergency contact if desired."
+    },
+    {
+      "id": 15,
+      "category": "Safety",
+      "icon": "camera",
+      "title": "Document before and after",
+      "description": "Take photos of the work area BEFORE the artisan arrives and AFTER completion. This protects you in case of disputes about damage or quality."
+    },
+    {
+      "id": 16,
+      "category": "Emergency",
+      "icon": "phone",
+      "title": "SOS emergency button",
+      "description": "If you feel unsafe at any time, tap the SOS button in the app. This will call 112 (emergency services) and alert your saved emergency contacts via SMS."
+    },
+    {
+      "id": 17,
+      "category": "Emergency",
+      "icon": "exclamation-triangle",
+      "title": "Report suspicious behavior",
+      "description": "Theft, assault, property damage, or harassment must be reported immediately. Use 'Report an issue' from the job screen and contact local authorities."
+    },
+    {
+      "id": 18,
+      "category": "Job Completion",
+      "icon": "check-circle",
+      "title": "Complete the service",
+      "description": "Inspect the work thoroughly. Confirm completion in the app only when you are fully satisfied with the quality delivered."
+    },
+    {
+      "id": 19,
+      "category": "Job Completion",
+      "icon": "pencil",
+      "title": "Leave an honest review",
+      "description": "Rate the artisan (1-5 stars) and write a detailed review. Your feedback helps other customers and builds the artisan's reputation. Fraudulent reviews may be removed."
+    },
+    {
+      "id": 20,
+      "category": "Dispute Resolution",
+      "icon": "balance-scale",
+      "title": "How disputes are handled",
+      "description": "If work quality is poor or items are damaged, do not mark completion. Contact support immediately via the job screen with photos as evidence."
+    },
+    {
+      "id": 21,
+      "category": "Account & Verification",
+      "icon": "id-card",
+      "title": "Your verification required",
+      "description": "After your first completed job, you must verify your identity (NIN) to continue booking. This keeps our community safe and accountable."
+    },
+    {
+      "id": 22,
+      "category": "Account & Verification",
+      "icon": "bell",
+      "title": "Turn on notifications",
+      "description": "Allow notifications so you do not miss acceptance, on-the-way, and arrival updates for your bookings."
+    },
+    {
+      "id": 23,
+      "category": "Support",
+      "icon": "life-ring",
+      "title": "Need help?",
+      "description": "Use 'Report an issue' from the job screen or 'Help & Support' in your profile. For emergencies, use SOS — do not rely on standard support channels."
+    },
+    {
+      "id": 24,
+      "category": "Code of Conduct",
+      "icon": "phone",
+      "title": "Before you call or WhatsApp on a job",
+      "description": "The first two times you use Call or WhatsApp from an active job, you must agree to our contact Code of Conduct. Keep messages respectful, job-focused, and report issues in-app."
+    },
+    {
+      "id": 25,
+      "category": "Communication",
+      "icon": "whatsapp",
+      "title": "Messaging an artisan from their profile",
+      "description": "Each time you open WhatsApp from an artisan's profile, you'll see a short Code of Conduct reminder. Book and pay through Ise Owo for your protection."
+    }
+  ],
+  "artisanGuide": [
+    {
+      "id": 1,
+      "category": "Getting Started",
+      "icon": "info-circle",
+      "title": "Understand how Ise Owo works",
+      "description": "Ise Owo connects you with customers looking for your skills. You are an independent professional — you set your prices and choose your jobs."
+    },
+    {
+      "id": 2,
+      "category": "Getting Started",
+      "icon": "user",
+      "title": "Set up your profile",
+      "description": "Add your real name, profile photo, years of experience, and a professional bio. Complete profiles receive 3x more job requests."
+    },
+    {
+      "id": 3,
+      "category": "Services & Pricing",
+      "icon": "wrench",
+      "title": "Select your services",
+      "description": "Choose the services you genuinely offer. Do not list services you cannot perform — false claims will result in account review or suspension."
+    },
+    {
+      "id": 4,
+      "category": "Services & Pricing",
+      "icon": "money",
+      "title": "Set your pricing fairly",
+      "description": "Define your rates clearly. Include transport costs if required. Price gouging or sudden price changes after arrival violates our Code of Conduct."
+    },
+    {
+      "id": 5,
+      "category": "Services & Pricing",
+      "icon": "map-marker",
+      "title": "Define your service area",
+      "description": "Specify the exact LGAs and neighborhoods you cover. Accepting jobs outside your area may lead to cancellation and rating penalties."
+    },
+    {
+      "id": 6,
+      "category": "Verification",
+      "icon": "shield",
+      "title": "Complete verification (Required)",
+      "description": "Submit your NIN for verification. Gold Trust Badges require additional documentation and tool verification — this increases your visibility significantly."
+    },
+    {
+      "id": 7,
+      "category": "Verification",
+      "icon": "cogs",
+      "title": "List your tools",
+      "description": "Add the tools you own. Customers filter by 'Tool verified' artisans. Missing essential tools for a job may result in cancellation."
+    },
+    {
+      "id": 8,
+      "category": "Verification",
+      "icon": "image",
+      "title": "Upload portfolio images",
+      "description": "Show high-quality photos of your past work. Do not use stolen or misleading images — this damages trust and may lead to account deactivation."
+    },
+    {
+      "id": 9,
+      "category": "Code of Conduct",
+      "icon": "gavel",
+      "title": "Professional behavior",
+      "description": "Be punctual, respectful, and honest. Threats, harassment, theft, assault, or discrimination are strictly prohibited and will result in permanent ban and legal action."
+    },
+    {
+      "id": 10,
+      "category": "Safety",
+      "icon": "hand-peace-o",
+      "title": "Customer interactions safety",
+      "description": "If a customer makes you feel unsafe, leave immediately and report via SOS. Do not engage in arguments or physical confrontation."
+    },
+    {
+      "id": 11,
+      "category": "Safety",
+      "icon": "child",
+      "title": "Working with children/elderly",
+      "description": "Caregiving roles require extra care. Background checks apply. Any report of inappropriate conduct with vulnerable persons triggers immediate investigation and potential police referral."
+    },
+    {
+      "id": 12,
+      "category": "Job Management",
+      "icon": "inbox",
+      "title": "Respond to job requests",
+      "description": "Check incoming requests and respond within 15 minutes to maintain high response scores. Ignoring requests lowers your visibility."
+    },
+    {
+      "id": 13,
+      "category": "Job Management",
+      "icon": "comments",
+      "title": "Communicate professionally",
+      "description": "Use the in-app chat for all communication. Keep conversations respectful and job-focused. Do not solicit customers outside the platform for direct jobs."
+    },
+    {
+      "id": 14,
+      "category": "Safety",
+      "icon": "clock-o",
+      "title": "Trip check: Share your location",
+      "description": "Once you accept a job, your live location is shared with the customer for safety. Do not deviate from the route without notifying the customer."
+    },
+    {
+      "id": 15,
+      "category": "Job Management",
+      "icon": "camera",
+      "title": "Document your work",
+      "description": "Take before and after photos of every job. This protects you in disputes and builds your portfolio for future customers."
+    },
+    {
+      "id": 16,
+      "category": "Job Management",
+      "icon": "check",
+      "title": "Complete jobs responsibly",
+      "description": "Deliver quality work as agreed. Do not leave jobs unfinished. If issues arise, communicate immediately and offer solutions."
+    },
+    {
+      "id": 17,
+      "category": "Emergency",
+      "icon": "phone",
+      "title": "SOS emergency button",
+      "description": "Tap SOS if you feel threatened, witness a crime, or need medical help. This calls 112 and alerts your saved emergency contacts."
+    },
+    {
+      "id": 18,
+      "category": "Emergency",
+      "icon": "exclamation-triangle",
+      "title": "Report unsafe customers",
+      "description": "Use 'Report customer' if someone is abusive, refuses to pay as agreed, or creates an unsafe environment. Your safety is our priority."
+    },
+    {
+      "id": 19,
+      "category": "Reputation & Growth",
+      "icon": "star",
+      "title": "Build your reputation",
+      "description": "High ratings = more jobs. Respond quickly, communicate clearly, arrive on time, and deliver excellent work to earn 5-star reviews."
+    },
+    {
+      "id": 20,
+      "category": "Reputation & Growth",
+      "icon": "line-chart",
+      "title": "Boost your visibility",
+      "description": "Accepting requests within 15 minutes, maintaining 4.5+ stars, and completing Gold Badge verification increases your search ranking significantly."
+    },
+    {
+      "id": 21,
+      "category": "Account Settings",
+      "icon": "toggle-on",
+      "title": "Manage your availability",
+      "description": "Use the availability toggle on your dashboard to show when you are open for work. Customers cannot book you when you are marked unavailable."
+    },
+    {
+      "id": 22,
+      "category": "Account Settings",
+      "icon": "bell",
+      "title": "Enable notifications",
+      "description": "Turn on push notifications so you never miss a job request or update. Missing requests hurts your response score."
+    },
+    {
+      "id": 23,
+      "category": "Payment",
+      "icon": "money",
+      "title": "Payment and escrow",
+      "description": "Customers pay via escrow. Funds are released after customer confirms completion. Do not request payment outside the platform — this violates our terms."
+    },
+    {
+      "id": 24,
+      "category": "Dispute Resolution",
+      "icon": "balance-scale",
+      "title": "How disputes are handled",
+      "description": "If a customer disputes quality, provide your before/after photos. Ise Owo mediates fairly. Fraudulent disputes will be flagged."
+    },
+    {
+      "id": 25,
+      "category": "Dispute Resolution",
+      "icon": "refresh",
+      "title": "Re-do policy",
+      "description": "If a customer is unsatisfied with legitimate poor work, you may be asked to re-do the job at no cost. Repeated complaints may affect your standing."
+    },
+    {
+      "id": 26,
+      "category": "Code of Conduct",
+      "icon": "phone",
+      "title": "Before you call or WhatsApp a customer",
+      "description": "The first two times you use Call or WhatsApp from a job, agree to our contact Code of Conduct. Contact customers only about the active job — no off-platform solicitation."
+    }
+  ]
+}

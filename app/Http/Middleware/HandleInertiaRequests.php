@@ -47,6 +47,14 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
             ],
+            'marketing' => [
+                'contact_email' => config('marketing.contact_email'),
+                'contact_phone' => config('marketing.contact_phone'),
+                'contact_address' => config('marketing.contact_address'),
+                'whatsapp_group_url' => config('marketing.whatsapp_group_url'),
+                'app_store_url' => config('marketing.app_store_url'),
+                'play_store_url' => config('marketing.play_store_url'),
+            ],
         ];
     }
 }

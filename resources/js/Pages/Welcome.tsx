@@ -1,147 +1,228 @@
-import { Head } from '@inertiajs/react';
+import AppStoreButtons from '@/components/marketing/AppStoreButtons';
 import PublicLayout from '@/Layouts/PublicLayout';
-
-const categories = [
-    { name: 'Cleaning', blurb: 'Home, office & post-event', emoji: '🧹' },
-    { name: 'Cooking', blurb: 'Daily cook & meal prep', emoji: '🍳' },
-    { name: 'Electrical', blurb: 'Wiring, generator & repairs', emoji: '⚡' },
-    { name: 'Plumbing', blurb: 'Pipes, drains & installs', emoji: '🚿' },
-    { name: 'Carpentry', blurb: 'Assembly & woodwork', emoji: '🪚' },
-    { name: 'AC & appliances', blurb: 'Install & service', emoji: '❄️' },
-    { name: 'Painting & tiling', blurb: 'Walls & floors', emoji: '🎨' },
-    { name: 'Car washing', blurb: 'At your doorstep', emoji: '🚗' },
-    { name: 'Laundry', blurb: 'Wash & iron at home', emoji: '👕' },
-    { name: 'Babysitting', blurb: 'Verified childcare', emoji: '👶' },
-    { name: 'General labour', blurb: 'Moving & odd jobs', emoji: '💪' },
-];
-
-const stats = [
-    { label: 'Support', value: '24/7', sub: 'Customer care' },
-    { label: 'Artisans', value: 'Verified', sub: 'Identity checked' },
-    { label: 'Booking', value: 'Simple', sub: 'App or WhatsApp' },
-    { label: 'Coverage', value: 'Lagos+', sub: 'Expanding cities' },
-];
+import {
+    artisanSteps,
+    customerSteps,
+    HERO_IMAGE,
+    landingServices,
+    testimonials,
+    trustStats,
+    whyFeatures,
+} from '@/content/landing';
+import { Head, Link } from '@inertiajs/react';
 
 export default function Welcome() {
     return (
         <PublicLayout>
-            <Head title="Welcome" />
-            <section className="relative overflow-hidden bg-gradient-to-b from-brand-light via-white to-neutral-50">
-                <div
-                    className="pointer-events-none absolute inset-0 opacity-40"
-                    aria-hidden
-                    style={{
-                        backgroundImage:
-                            'radial-gradient(circle at 20% 20%, rgb(26 107 74 / 0.22), transparent 45%), radial-gradient(circle at 80% 0%, rgb(19 79 55 / 0.18), transparent 40%)',
-                    }}
-                />
-                <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24 lg:px-8 lg:pt-28">
-                    <div className="mx-auto max-w-3xl text-center">
-                        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-dark">
-                            Nigeria&apos;s home services marketplace
-                        </p>
-                        {/* was text-stone-900 */}
-                        <h1 className="mt-4 text-4xl font-bold tracking-tight text-neutral-900 sm:text-5xl lg:text-6xl">
-                            Skilled hands for{' '}
-                            <span className="bg-gradient-to-r from-brand-dark to-brand bg-clip-text text-transparent">
-                                your home
+            <Head title="Nigeria's Home Services Marketplace" />
+
+            <section className="relative overflow-hidden bg-white pt-16 pb-24 lg:pt-24 lg:pb-32">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="grid lg:grid-cols-2 gap-16 items-center">
+                        <div className="max-w-2xl">
+                            <span className="inline-block text-brand font-bold tracking-widest text-sm mb-4 uppercase">
+                                Nigeria&apos;s Home Services Marketplace
                             </span>
-                        </h1>
-                        {/* was text-stone-600 */}
-                        <p className="mt-6 text-lg leading-relaxed text-neutral-700 sm:text-xl">
-                            Book cleaning, cooking, repairs, electrical work, and more — from vetted
-                            artisans you can trust. Built for real Nigerian homes: simple, fast, and
-                            WhatsApp-friendly.
-                        </p>
-                        <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                            {/* was bg-stone-900 hover:bg-stone-800 ring-stone-900 */}
-                            <a
-                                href="#"
-                                className="inline-flex w-full min-h-[52px] max-w-xs items-center justify-center rounded-full bg-neutral-900 px-8 text-base font-semibold text-white shadow-lg transition hover:bg-neutral-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 sm:w-auto"
-                            >
-                                App Store
-                            </a>
-                            <a
-                                href="#"
-                                className="inline-flex w-full min-h-[52px] max-w-xs items-center justify-center rounded-full border-2 border-brand-dark bg-white px-8 text-base font-semibold text-brand-dark transition hover:bg-brand-light focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:w-auto"
-                            >
-                                Google Play
-                            </a>
+                            <h1 className="font-display text-5xl lg:text-7xl font-extrabold tracking-tight text-neutral-900 leading-[1.1] mb-8">
+                                Skilled hands for <span className="text-brand">your home</span>
+                            </h1>
+                            <p className="text-xl text-neutral-600 leading-relaxed mb-10 max-w-xl">
+                                Book cleaning, cooking, repairs, electrical work, and more — from{' '}
+                                <span className="border-b-2 border-brand/20 font-semibold">vetted</span> artisans you
+                                can trust. Built for real Nigerian homes: simple, fast, and WhatsApp-friendly.
+                            </p>
+                            <AppStoreButtons />
                         </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* was border-stone-200 */}
-            <section className="border-y border-neutral-200 bg-white py-16">
-                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-                    <div className="text-center">
-                        <h2 className="text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl">
-                            Services we cover
-                        </h2>
-                        <p className="mx-auto mt-3 max-w-2xl text-neutral-700">
-                            One place to find help for your home — from everyday chores to skilled trades.
-                        </p>
-                    </div>
-                    <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        {categories.map((c) => (
-                            <li
-                                key={c.name}
-                                className="group rounded-2xl border border-neutral-200 bg-neutral-50/80 p-5 shadow-sm transition hover:border-brand/30 hover:shadow-md"
-                            >
-                                <span className="text-2xl" aria-hidden>
-                                    {c.emoji}
-                                </span>
-                                <h3 className="mt-3 font-semibold text-neutral-900">{c.name}</h3>
-                                <p className="mt-1 text-sm text-neutral-700">{c.blurb}</p>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            </section>
-
-            <section className="py-16">
-                <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-                    <div className="rounded-3xl bg-gradient-to-br from-brand-dark to-neutral-900 px-6 py-12 text-white shadow-xl sm:px-12 lg:px-16">
-                        <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
-                            <div>
-                                <h2 className="text-2xl font-bold sm:text-3xl">Why families choose Ise Owo</h2>
-                                <p className="mt-4 text-brand-light/95 leading-relaxed">
-                                    We verify artisans, show clear pricing where possible, and keep support
-                                    within reach — so you spend less time worrying and more time living.
-                                </p>
+                        <div className="relative">
+                            <div className="aspect-[4/5] rounded-[32px] overflow-hidden bg-brand-light shadow-2xl">
+                                <img src={HERO_IMAGE} alt="Ise Owo artisan" className="w-full h-full object-cover" />
                             </div>
-                            <ul className="grid grid-cols-2 gap-6">
-                                {stats.map((s) => (
-                                    <li
-                                        key={s.label}
-                                        className="rounded-2xl bg-white/10 p-4 backdrop-blur-sm"
-                                    >
-                                        <p className="text-2xl font-bold text-white">{s.value}</p>
-                                        <p className="text-sm font-medium text-brand-light">{s.label}</p>
-                                        <p className="mt-1 text-xs text-brand-light/90">{s.sub}</p>
-                                    </li>
-                                ))}
-                            </ul>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* was border-stone-200 bg-stone-100 */}
-            <section className="border-t border-neutral-200 bg-neutral-100 py-16">
-                <div className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-                    <h2 className="text-2xl font-bold text-neutral-900">Earn with your skills</h2>
-                    <p className="mt-3 text-neutral-700">
-                        Join as an artisan: get matched to jobs, build your reputation, and grow your income
-                        — with tools designed for how work really happens in Nigeria.
+            <section className="bg-brand-light py-10 border-y border-neutral-100">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="flex flex-wrap justify-between items-center gap-8">
+                        {trustStats.map((s, i) => (
+                            <div key={s.label} className="flex items-center gap-8">
+                                {i > 0 ? <div className="hidden md:block h-8 w-px bg-neutral-300" aria-hidden /> : null}
+                                <div>
+                                    <p className="text-3xl font-bold text-brand">{s.value}</p>
+                                    <p className="text-sm text-neutral-600 font-medium">{s.label}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            <section id="services" className="py-24 bg-white">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="text-center mb-16">
+                        <h2 className="font-display text-4xl font-bold text-neutral-900 mb-4">
+                            What can we help you with today?
+                        </h2>
+                        <p className="text-neutral-600">Professional help for every corner of your home.</p>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {landingServices.map((c) => {
+                            const Icon = c.icon;
+                            return (
+                                <Link
+                                    key={c.name}
+                                    href="/services/list"
+                                    className="group bg-white p-8 rounded-2xl border border-neutral-100 hover:bg-brand transition-all duration-300"
+                                >
+                                    <div className="w-14 h-14 rounded-xl bg-brand-light flex items-center justify-center mb-6 text-brand group-hover:bg-white/20 group-hover:text-white transition-colors">
+                                        <Icon className="h-7 w-7" />
+                                    </div>
+                                    <h3 className="text-xl font-bold text-neutral-900 group-hover:text-white transition-colors">
+                                        {c.name}
+                                    </h3>
+                                    <p className="mt-2 text-sm text-neutral-500 group-hover:text-white/80 transition-colors">
+                                        {c.blurb}
+                                    </p>
+                                </Link>
+                            );
+                        })}
+                        <Link
+                            href="/services/list"
+                            className="flex flex-col items-center justify-center p-8 border border-dashed border-neutral-300 rounded-2xl hover:border-brand transition-all bg-white text-center"
+                        >
+                            <p className="font-bold text-brand text-lg">View full services directory</p>
+                            <p className="mt-2 text-sm text-neutral-500">Browse packages, pricing &amp; categories</p>
+                        </Link>
+                    </div>
+                </div>
+            </section>
+
+            <section className="py-24 bg-brand-light">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="grid lg:grid-cols-2 gap-24">
+                        <div>
+                            <h2 className="font-display text-3xl font-bold text-neutral-900 mb-12">For Customers</h2>
+                            <div className="space-y-10">
+                                {customerSteps.map((s) => (
+                                    <div key={s.step} className="flex gap-6">
+                                        <div className="flex-shrink-0 w-12 h-12 bg-brand text-white rounded-full flex items-center justify-center font-bold">
+                                            {s.step}
+                                        </div>
+                                        <div>
+                                            <h4 className="text-xl font-bold mb-2 text-neutral-900">{s.title}</h4>
+                                            <p className="text-neutral-600">{s.body}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <div>
+                            <h2 className="font-display text-3xl font-bold text-neutral-900 mb-12">For Artisans</h2>
+                            <div className="space-y-10">
+                                {artisanSteps.map((s) => (
+                                    <div key={s.step} className="flex gap-6">
+                                        <div className="flex-shrink-0 w-12 h-12 rounded-full border-2 border-brand text-brand flex items-center justify-center font-bold">
+                                            {s.step}
+                                        </div>
+                                        <div>
+                                            <h4 className="text-xl font-bold mb-2 text-neutral-900">{s.title}</h4>
+                                            <p className="text-neutral-600">{s.body}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    <p className="mt-12 text-center">
+                        <Link href="/services" className="text-brand font-bold hover:underline">
+                            See the full For You experience →
+                        </Link>
                     </p>
-                    <a
-                        href="#"
-                        className="mt-8 inline-flex min-h-[52px] items-center justify-center rounded-full bg-brand px-8 text-base font-semibold text-white shadow-md transition hover:bg-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                </div>
+            </section>
+
+            <section className="py-24 bg-white">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="bg-brand rounded-[40px] overflow-hidden p-12 lg:p-20 flex flex-col lg:flex-row gap-16 items-center">
+                        <div className="lg:w-1/2">
+                            <h2 className="font-display text-4xl lg:text-5xl font-extrabold text-white mb-8 leading-tight">
+                                Why families choose Ise Owo
+                            </h2>
+                            <p className="text-xl text-brand-light leading-relaxed">
+                                We verify artisans, show clear pricing where possible, and keep support within reach.
+                            </p>
+                        </div>
+                        <div className="lg:w-1/2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {whyFeatures.map((f) => (
+                                <div
+                                    key={f.label}
+                                    className="bg-white/10 backdrop-blur-sm p-8 rounded-[12px] border border-white/10"
+                                >
+                                    <p className="text-2xl font-bold text-white mb-1">{f.value}</p>
+                                    <p className="text-brand-light font-bold text-sm mb-4">{f.label}</p>
+                                    <p className="text-white/70 text-sm">{f.sub}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section className="py-24 bg-white border-y border-neutral-100">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+                    <h2 className="font-display text-3xl font-extrabold mb-6 text-neutral-900">Earn with your skills</h2>
+                    <p className="text-lg text-neutral-600 mb-10">
+                        Join as an artisan: get matched to jobs, build your reputation, and grow your income.
+                    </p>
+                    <Link
+                        href="/services#artisan"
+                        className="inline-block bg-brand text-white px-10 py-4 rounded-xl font-extrabold text-lg hover:opacity-90 transition"
                     >
                         Register as an artisan
-                    </a>
+                    </Link>
+                </div>
+            </section>
+
+            <section className="py-24 bg-white">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <h2 className="font-display text-3xl font-extrabold text-center mb-16 text-neutral-900">
+                        Trusted by thousands
+                    </h2>
+                    <div className="grid md:grid-cols-3 gap-8">
+                        {testimonials.map((t) => (
+                            <div
+                                key={t.name}
+                                className="bg-white p-8 rounded-[12px] shadow-sm border border-neutral-100"
+                            >
+                                <div className="flex gap-1 text-brand-orange mb-6" aria-hidden>
+                                    {'★★★★★'}
+                                </div>
+                                <p className="text-neutral-700 italic mb-8 leading-relaxed">&ldquo;{t.quote}&rdquo;</p>
+                                <div className="flex items-center gap-4">
+                                    <img src={t.avatar} alt={t.name} className="w-12 h-12 rounded-full object-cover" />
+                                    <div>
+                                        <p className="font-bold">{t.name}</p>
+                                        <p className="text-xs text-neutral-500">{t.location}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            <section className="py-24 bg-white">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="bg-neutral-900 rounded-[40px] text-center p-16 lg:p-24 text-white">
+                        <h2 className="font-display text-4xl lg:text-5xl font-extrabold mb-8">
+                            Ready to simplify your home?
+                        </h2>
+                        <p className="text-xl text-neutral-400 mb-12 max-w-2xl mx-auto">
+                            Download the Ise Owo app today. Available on iOS and Android.
+                        </p>
+                        <AppStoreButtons variant="light" size="lg" className="justify-center" />
+                    </div>
                 </div>
             </section>
         </PublicLayout>
