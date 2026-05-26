@@ -50,6 +50,7 @@ class HandleInertiaRequests extends Middleware
             'marketing' => [
                 'contact_email' => config('marketing.contact_email'),
                 'contact_phone' => config('marketing.contact_phone'),
+                'contact_whatsapp_url' => config('marketing.contact_whatsapp_url'),
                 'contact_address' => config('marketing.contact_address'),
                 'whatsapp_group_url' => config('marketing.whatsapp_group_url'),
                 'app_store_url' => config('marketing.app_store_url'),

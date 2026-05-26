@@ -12,6 +12,8 @@ import {
     Zap,
 } from 'lucide-react';
 
+export const BRAND_HERO_IMAGE =
+    '/images/ise-owo-introduction.png';
 export const HERO_IMAGE =
     'https://lh3.googleusercontent.com/aida-public/AB6AXuAMlY15A31c5jyJSB4zqOlNTRAbMFf25MQNNLkR0ONY6MT48GtdcequyvWaSyiiG5Hgle8TJ71doWKoYZvZAQ4F1AP8fH2JmV7P-cJNu3cyby48lgIh7rqvPjThJoUJi23mdq6evjIj93eqJg6ekswndHDOShRMKRrhRv4iO-HzbJAC7XAHzTD4JAIQMubnRhuzBhuaUb69pEZPSIcuciO_ISXl6eGBKFB6T4hYUGrdfYjigQ9O-j_zWkwDiK8ry5CF0KbpR1lQ5AO-';
 

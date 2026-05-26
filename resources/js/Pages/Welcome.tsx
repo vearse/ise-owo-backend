@@ -2,8 +2,8 @@ import AppStoreButtons from '@/components/marketing/AppStoreButtons';
 import PublicLayout from '@/Layouts/PublicLayout';
 import {
     artisanSteps,
+    BRAND_HERO_IMAGE,
     customerSteps,
-    HERO_IMAGE,
     landingServices,
     testimonials,
     trustStats,
@@ -33,9 +33,20 @@ export default function Welcome() {
                             </p>
                             <AppStoreButtons />
                         </div>
-                        <div className="relative">
-                            <div className="aspect-[4/5] rounded-[32px] overflow-hidden bg-brand-light shadow-2xl">
-                                <img src={HERO_IMAGE} alt="Ise Owo artisan" className="w-full h-full object-cover" />
+                        <div className="relative flex justify-center lg:justify-end items-center min-h-[280px] sm:min-h-[360px]">
+                            <div
+                                className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(100%,420px)] aspect-square rounded-full bg-brand-light blur-3xl opacity-50"
+                                aria-hidden
+                            />
+                            <div className="relative z-10 w-full max-w-[260px] sm:max-w-[300px] lg:max-w-[340px] max-h-[min(72vh,560px)] flex items-center justify-center">
+                                <img
+                                    src={BRAND_HERO_IMAGE}
+                                    alt="Ise Owo app preview — browse home services and artisans"
+                                    className="w-full h-auto max-h-[min(72vh,560px)] object-contain drop-shadow-2xl"
+                                    width={1530}
+                                    height={3036}
+                                    fetchPriority="high"
+                                />
                             </div>
                         </div>
                     </div>

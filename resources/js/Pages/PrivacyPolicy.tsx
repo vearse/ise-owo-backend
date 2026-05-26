@@ -1,6 +1,11 @@
 import LegalDocument from '@/components/marketing/LegalDocument';
 import PublicLayout from '@/Layouts/PublicLayout';
-import { privacyPolicySections } from '@/content/legal';
+import {
+    legalMeta,
+    privacyPolicyFooter,
+    privacyPolicyIntro,
+    privacyPolicySections,
+} from '@/content/legal';
 import { Head } from '@inertiajs/react';
 
 export default function PrivacyPolicy() {
@@ -10,8 +15,11 @@ export default function PrivacyPolicy() {
             <div className="bg-white">
                 <LegalDocument
                     title="Privacy Policy"
-                    intro="How Ise Owo collects, uses, and protects your personal information when you use our platform."
+                    intro={privacyPolicyIntro}
+                    meta={[`Effective date: ${legalMeta.effectiveDate}`, legalMeta.registrationNo]}
                     sections={privacyPolicySections}
+                    lastUpdated={legalMeta.effectiveDate}
+                    footer={privacyPolicyFooter}
                 />
             </div>
         </PublicLayout>

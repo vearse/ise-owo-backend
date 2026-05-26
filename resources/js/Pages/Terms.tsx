@@ -1,6 +1,6 @@
 import LegalDocument from '@/components/marketing/LegalDocument';
 import PublicLayout from '@/Layouts/PublicLayout';
-import { termsSections } from '@/content/legal';
+import { legalMeta, termsFooter, termsIntro, termsSections } from '@/content/legal';
 import { Head } from '@inertiajs/react';
 
 export default function Terms() {
@@ -10,8 +10,11 @@ export default function Terms() {
             <div className="bg-white">
                 <LegalDocument
                     title="Terms & Conditions"
-                    intro="Rules for using the Ise Owo website and mobile applications as a customer or artisan."
+                    intro={termsIntro}
+                    meta={[`Effective date: ${legalMeta.effectiveDate}`, legalMeta.registrationNo]}
                     sections={termsSections}
+                    lastUpdated={legalMeta.effectiveDate}
+                    footer={termsFooter}
                 />
             </div>
         </PublicLayout>

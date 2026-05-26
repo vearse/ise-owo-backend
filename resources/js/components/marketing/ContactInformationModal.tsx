@@ -1,12 +1,15 @@
 import { useEffect, useId, useRef } from 'react';
 import { useMarketing } from '@/hooks/useMarketing';
 import { useMarketingContact } from '@/components/marketing/MarketingContactContext';
-import { Mail, MapPin, Phone, X } from 'lucide-react';
+import { Mail, MessageCircle, Phone, X } from 'lucide-react';
 
 function formatPhoneDisplay(phone: string): string {
     const digits = phone.replace(/\D/g, '');
     if (digits.startsWith('234') && digits.length >= 13) {
-        return `+${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6, 9)} ${digits.slice(9)}`.trim();
+        return `0${digits.slice(3)}`;
+    }
+    if (digits.startsWith('0') && digits.length === 11) {
+        return digits;
     }
     return phone;
 }
@@ -15,7 +18,7 @@ export default function ContactInformationModal() {
     const titleId = useId();
     const dialogRef = useRef<HTMLDivElement>(null);
     const { contactOpen, closeContact } = useMarketingContact();
-    const { contact_email, contact_phone, contact_address } = useMarketing();
+    const { contact_email, contact_phone, contact_whatsapp_url, contact_address } = useMarketing();
 
     useEffect(() => {
         if (!contactOpen) return;
@@ -33,6 +36,7 @@ export default function ContactInformationModal() {
     if (!contactOpen) return null;
 
     const telHref = contact_phone.replace(/\s/g, '');
+    const displayPhone = formatPhoneDisplay(contact_phone);
 
     return (
         <div
@@ -84,16 +88,20 @@ export default function ContactInformationModal() {
                         </div>
                         <div className="flex flex-col items-center text-center p-6 rounded-[12px] bg-surface-container-low border border-surface-container shadow-sm hover:shadow-ambient-hover hover:-translate-y-1 transition-all duration-300">
                             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-4">
-                                <MapPin className="h-6 w-6" />
+                                <MessageCircle className="h-6 w-6" />
                             </div>
-                            <h3 className="text-lg font-semibold text-primary mb-1">Office</h3>
-                            <address className="text-on-surface-variant not-italic">
-                                {contact_address.line1}
-                                <br />
-                                {contact_address.line2}
-                                <br />
-                                {contact_address.line3}
-                            </address>
+                            <h3 className="text-lg font-semibold text-primary mb-1">WhatsApp</h3>
+                            <a
+                                href={contact_whatsapp_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-on-surface-variant hover:text-primary transition-colors"
+                            >
+                                <span className="block">{contact_address.line1}</span>
+                                <span className="block font-semibold text-neutral-900 mt-1">
+                                    {contact_address.line2 || displayPhone}
+                                </span>
+                            </a>
                         </div>
                         <div className="flex flex-col items-center text-center p-6 rounded-[12px] bg-surface-container-low border border-surface-container shadow-sm hover:shadow-ambient-hover hover:-translate-y-1 transition-all duration-300">
                             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-4">
@@ -102,9 +110,9 @@ export default function ContactInformationModal() {
                             <h3 className="text-lg font-semibold text-primary mb-1">Phone</h3>
                             <a
                                 href={`tel:${telHref}`}
-                                className="text-on-surface-variant hover:text-primary transition-colors"
+                                className="text-on-surface-variant hover:text-primary transition-colors font-semibold"
                             >
-                                {formatPhoneDisplay(contact_phone)}
+                                {displayPhone}
                             </a>
                         </div>
                     </div>

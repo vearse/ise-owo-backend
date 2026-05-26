@@ -34,12 +34,17 @@ return [
     */
     'contact_email' => env('MARKETING_CONTACT_EMAIL', 'hello@iseowoapp.com'),
 
-    'contact_phone' => env('MARKETING_CONTACT_PHONE', '+2348000000000'),
+    'contact_phone' => env('MARKETING_CONTACT_PHONE', '+2348056657860'),
+
+    'contact_whatsapp_url' => env(
+        'MARKETING_CONTACT_WHATSAPP_URL',
+        'https://wa.me/2348056657860',
+    ),
 
     'contact_address' => [
-        'line1' => env('MARKETING_CONTACT_ADDRESS_LINE1', '14 Dignity Way'),
-        'line2' => env('MARKETING_CONTACT_ADDRESS_LINE2', 'Victoria Island'),
-        'line3' => env('MARKETING_CONTACT_ADDRESS_LINE3', 'Lagos, Nigeria'),
+        'line1' => env('MARKETING_CONTACT_ADDRESS_LINE1', 'Message us directly on WhatsApp'),
+        'line2' => env('MARKETING_CONTACT_ADDRESS_LINE2', '08056657860'),
+        'line3' => env('MARKETING_CONTACT_ADDRESS_LINE3', ''),
     ],
 
     'whatsapp_group_url' => env(

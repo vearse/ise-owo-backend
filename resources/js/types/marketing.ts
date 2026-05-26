@@ -9,6 +9,7 @@ export type MarketingContactAddress = {
 export type MarketingShared = {
     contact_email: string;
     contact_phone: string;
+    contact_whatsapp_url: string;
     contact_address: MarketingContactAddress;
     whatsapp_group_url: string;
     app_store_url: string;

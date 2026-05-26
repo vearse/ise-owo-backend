@@ -1,8 +1,8 @@
 export const CUSTOMER_HERO_IMAGE =
-    'https://lh3.googleusercontent.com/aida-public/AB6AXuD8X0o2ixwx1aNDsJlP0BAcLGkrgcNuFI_xXrQFnDVZ74vLc0NxhCA-nwnB-yqSTEhqW47wWE3516HBfazpx591-ejKj9fcwm3rg8E1WSIwJ0O6C-b0wi_2JV9lYtKIza9hS6tD-pY7TyEgZLDshmrcJO_NjL2r0nA5r5cSwh47sdFA9XwPASKOEvCOacx8bx2mDm8GP6sHWfv1DpUknWUHQh4_INrtm3cFQ-VlEyothiRvYueAD5sSpe6-jnWW-cAUG663_0n_CFpE';
+    '/images/marketing/2150409981.jpg';
 
 export const ARTISAN_HERO_IMAGE =
-    'https://lh3.googleusercontent.com/aida-public/AB6AXuAC-df0oHtZbsehsLWYsCbcvnUXQknTul0OFZUdKLwPKSZyaTkNnAUhNxGvcR0OegDGRp3B-MKXdDy9RDZIZdN8WvDtg6f74Kbpc4yV6rUOkiuvtMW-rMfc77X4I57YYV_4BgItaWxqozV0Mxj9z1AfmB2xt7DaFL0ik9G5phGv5sO0FEGBGM0zyIdPBZFHdrvWBPdNt4LG9DBxmqWxtC6eBHJXcUqGeYvjOEMJu6Uw_S5c9d6B7Jx9XlWv3cmGvdhal36NVh994S2z';
+    '/images/marketing/93661ytwsfdg67.jpg';
 
 export const popularServices = [
     'Cleaning',

@@ -23,20 +23,8 @@ export default function PublicFooter() {
                         </p>
                     </div>
 
-                    <div>
-                        <h4 className="font-bold mb-6 text-brand-light">Contact</h4>
-                        <ul className="space-y-4 text-neutral-400 text-sm">
-                            <li>
-                                <button
-                                    type="button"
-                                    onClick={openContact}
-                                    className="hover:text-white transition-colors text-left font-medium"
-                                >
-                                    Contact us
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
+                    <div className=""></div>
+
 
                     <div>
                         <h4 className="font-bold mb-6 text-brand-light">Legal</h4>
@@ -83,6 +71,15 @@ export default function PublicFooter() {
                     <div>
                         <h4 className="font-bold mb-6 text-brand-light">Support</h4>
                         <ul className="space-y-4 text-neutral-400 text-sm">
+                            <li>
+                                <button
+                                    type="button"
+                                    onClick={openContact}
+                                    className="hover:text-white transition-colors text-left font-medium"
+                                >
+                                    Contact us
+                                </button>
+                            </li>
                             <li>
                                 <Link href="/faq" className="hover:text-white transition-colors">
                                     FAQ

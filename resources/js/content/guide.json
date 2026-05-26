@@ -1,47 +1,6 @@
 {
   "userGuide": [
-    {
-      "id": 1,
-      "category": "Getting Started",
-      "icon": "info-circle",
-      "title": "Understand what Ise Owo offers",
-      "description": "Ise Owo connects you with verified, trusted artisans for home services like cleaning, plumbing, electrical work, and more."
-    },
-    {
-      "id": 2,
-      "category": "Getting Started",
-      "icon": "search",
-      "title": "Search for a service",
-      "description": "Use the search bar or browse categories to find the type of service you need."
-    },
-    {
-      "id": 3,
-      "category": "Getting Started",
-      "icon": "microphone",
-      "title": "Use voice search (optional)",
-      "description": "Tap the mic icon to describe your request using your voice for faster input."
-    },
-    {
-      "id": 4,
-      "category": "Choosing an Artisan",
-      "icon": "users",
-      "title": "View available artisans",
-      "description": "Browse verified artisans near you and explore their profiles before making a selection."
-    },
-    {
-      "id": 5,
-      "category": "Choosing an Artisan",
-      "icon": "star",
-      "title": "Check ratings and reviews",
-      "description": "Review ratings, past jobs, and customer feedback to choose a reliable artisan. Avoid profiles with no reviews or negative patterns."
-    },
-    {
-      "id": 6,
-      "category": "Choosing an Artisan",
-      "icon": "shield",
-      "title": "Verify artisan credentials",
-      "description": "Look for Gold Trust Badges, NIN verification status, tool checklists, and years of experience before booking."
-    },
+ 
     {
       "id": 7,
       "category": "Code of Conduct",
@@ -120,41 +79,6 @@
       "description": "Theft, assault, property damage, or harassment must be reported immediately. Use 'Report an issue' from the job screen and contact local authorities."
     },
     {
-      "id": 18,
-      "category": "Job Completion",
-      "icon": "check-circle",
-      "title": "Complete the service",
-      "description": "Inspect the work thoroughly. Confirm completion in the app only when you are fully satisfied with the quality delivered."
-    },
-    {
-      "id": 19,
-      "category": "Job Completion",
-      "icon": "pencil",
-      "title": "Leave an honest review",
-      "description": "Rate the artisan (1-5 stars) and write a detailed review. Your feedback helps other customers and builds the artisan's reputation. Fraudulent reviews may be removed."
-    },
-    {
-      "id": 20,
-      "category": "Dispute Resolution",
-      "icon": "balance-scale",
-      "title": "How disputes are handled",
-      "description": "If work quality is poor or items are damaged, do not mark completion. Contact support immediately via the job screen with photos as evidence."
-    },
-    {
-      "id": 21,
-      "category": "Account & Verification",
-      "icon": "id-card",
-      "title": "Your verification required",
-      "description": "After your first completed job, you must verify your identity (NIN) to continue booking. This keeps our community safe and accountable."
-    },
-    {
-      "id": 22,
-      "category": "Account & Verification",
-      "icon": "bell",
-      "title": "Turn on notifications",
-      "description": "Allow notifications so you do not miss acceptance, on-the-way, and arrival updates for your bookings."
-    },
-    {
       "id": 23,
       "category": "Support",
       "icon": "life-ring",
@@ -177,20 +101,6 @@
     }
   ],
   "artisanGuide": [
-    {
-      "id": 1,
-      "category": "Getting Started",
-      "icon": "info-circle",
-      "title": "Understand how Ise Owo works",
-      "description": "Ise Owo connects you with customers looking for your skills. You are an independent professional — you set your prices and choose your jobs."
-    },
-    {
-      "id": 2,
-      "category": "Getting Started",
-      "icon": "user",
-      "title": "Set up your profile",
-      "description": "Add your real name, profile photo, years of experience, and a professional bio. Complete profiles receive 3x more job requests."
-    },
     {
       "id": 3,
       "category": "Services & Pricing",
@@ -255,20 +165,6 @@
       "description": "Caregiving roles require extra care. Background checks apply. Any report of inappropriate conduct with vulnerable persons triggers immediate investigation and potential police referral."
     },
     {
-      "id": 12,
-      "category": "Job Management",
-      "icon": "inbox",
-      "title": "Respond to job requests",
-      "description": "Check incoming requests and respond within 15 minutes to maintain high response scores. Ignoring requests lowers your visibility."
-    },
-    {
-      "id": 13,
-      "category": "Job Management",
-      "icon": "comments",
-      "title": "Communicate professionally",
-      "description": "Use the in-app chat for all communication. Keep conversations respectful and job-focused. Do not solicit customers outside the platform for direct jobs."
-    },
-    {
       "id": 14,
       "category": "Safety",
       "icon": "clock-o",
@@ -281,13 +177,6 @@
       "icon": "camera",
       "title": "Document your work",
       "description": "Take before and after photos of every job. This protects you in disputes and builds your portfolio for future customers."
-    },
-    {
-      "id": 16,
-      "category": "Job Management",
-      "icon": "check",
-      "title": "Complete jobs responsibly",
-      "description": "Deliver quality work as agreed. Do not leave jobs unfinished. If issues arise, communicate immediately and offer solutions."
     },
     {
       "id": 17,
