@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { useMarketing } from '@/hooks/useMarketing';
 import { useMarketingContact } from '@/components/marketing/MarketingContactContext';
-import { Mail, MessageCircle, Phone, X } from 'lucide-react';
+import { Mail, MessageCircle, MapPin, X } from 'lucide-react';
 
 function formatPhoneDisplay(phone: string): string {
     const digits = phone.replace(/\D/g, '');
@@ -105,15 +105,12 @@ export default function ContactInformationModal() {
                         </div>
                         <div className="flex flex-col items-center text-center p-6 rounded-[12px] bg-surface-container-low border border-surface-container shadow-sm hover:shadow-ambient-hover hover:-translate-y-1 transition-all duration-300">
                             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-4">
-                                <Phone className="h-6 w-6" />
+                                <MapPin className="h-6 w-6" />
                             </div>
-                            <h3 className="text-lg font-semibold text-primary mb-1">Phone</h3>
-                            <a
-                                href={`tel:${telHref}`}
-                                className="text-on-surface-variant hover:text-primary transition-colors font-semibold"
-                            >
-                                {displayPhone}
-                            </a>
+                            <h3 className="text-lg font-semibold text-primary mb-1">Location</h3>
+                            <p className="text-on-surface-variant font-semibold">
+                                No. 2, Sambe Close, Alafia Estate, Oke Ira, Ogba, Lagos State
+                            </p>
                         </div>
                     </div>
                 </div>
