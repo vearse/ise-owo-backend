@@ -95,11 +95,25 @@ class PublicArtisanHidesSelfForCustomerTest extends TestCase
         $this->assertContains($otherProfileId, $ids);
     }
 
-    public function test_guest_sees_all_approved_artisans_in_index(): void
+    public function test_unauthenticated_requests_cannot_browse_artisans(): void
+    {
+        $x = $this->seedCatalog();
+        $artisan = $this->approvedArtisanUser($x['lga'], $x['cat'], $x['service']);
+        $profileId = (int) ArtisanProfile::query()->where('user_id', $artisan->id)->value('id');
+
+        $this->getJson('/api/v1/artisans')->assertUnauthorized();
+        $this->getJson("/api/v1/artisans/{$profileId}")->assertUnauthorized();
+        $this->getJson("/api/v1/artisans/{$profileId}/reviews")->assertUnauthorized();
+    }
+
+    public function test_authenticated_customer_sees_approved_artisans_in_index(): void
     {
         $x = $this->seedCatalog();
         $a = $this->approvedArtisanUser($x['lga'], $x['cat'], $x['service']);
         $b = $this->approvedArtisanUser($x['lga'], $x['cat'], $x['service']);
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+
+        Sanctum::actingAs($customer);
 
         $res = $this->getJson('/api/v1/artisans')->assertOk();
         $ids = collect($res->json('data.data'))->pluck('id')->all();

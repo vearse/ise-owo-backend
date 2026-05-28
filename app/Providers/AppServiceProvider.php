@@ -61,6 +61,26 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(30)->by('otp_ip:'.$request->ip());
         });
 
+        RateLimiter::for('otp_verify', function (Request $request) {
+            $phone = strtolower(trim((string) $request->input('phone', '')));
+
+            return Limit::perMinute(15)->by('otp_verify:'.$request->ip().'|'.$phone);
+        });
+
+        RateLimiter::for('auth', function (Request $request) {
+            $key = strtolower(trim((string) ($request->input('email') ?? $request->input('phone') ?? '')));
+
+            return Limit::perMinute(15)->by('auth:'.$request->ip().'|'.$key);
+        });
+
+        RateLimiter::for('public_lookups', function (Request $request) {
+            return Limit::perMinute(120)->by('public_lookups:'.$request->ip());
+        });
+
+        RateLimiter::for('artisan_browse', function (Request $request) {
+            return Limit::perMinute(90)->by((string) $request->user()?->id ?: $request->ip());
+        });
+
         RateLimiter::for('nin', function (Request $request) {
             return Limit::perMinute(5)->by((string) $request->user()?->id ?: $request->ip());
         });

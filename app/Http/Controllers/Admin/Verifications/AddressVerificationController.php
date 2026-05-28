@@ -23,8 +23,12 @@ final class AddressVerificationController extends Controller
 
     public function index(Request $request): Response
     {
+        $tab = $request->string('tab')->toString();
+        $tab = in_array($tab, ['pending', 'verified'], true) ? $tab : 'pending';
         $perPage = (int) $request->input('per_page', 25);
-        $paginator = $this->addressVerification->paginatePending($perPage);
+        $paginator = $tab === 'verified'
+            ? $this->addressVerification->paginateVerified($perPage)
+            : $this->addressVerification->paginatePending($perPage);
 
         $rows = collect($paginator->items())->map(function (UserLocation $loc): array {
             $user = $loc->user;
@@ -47,6 +51,9 @@ final class AddressVerificationController extends Controller
                 'address_verification_status' => $loc->address_verification_status,
                 'address_verified' => $loc->address_verified,
                 'reference_id' => $loc->address_verification_reference_id,
+                'manual_note' => $loc->address_manual_verification_note,
+                'manual_verified_at' => $loc->address_manual_verified_at?->toIso8601String(),
+                'manual_verified_by' => $loc->addressManualVerifiedByAdmin?->name,
                 'updated_at' => $loc->updated_at?->toIso8601String(),
             ];
         })->values()->all();
@@ -61,6 +68,7 @@ final class AddressVerificationController extends Controller
                 'prev_page_url' => $paginator->previousPageUrl(),
                 'next_page_url' => $paginator->nextPageUrl(),
             ],
+            'activeTab' => $tab,
         ]);
     }
 
@@ -68,12 +76,14 @@ final class AddressVerificationController extends Controller
     {
         /** @var Admin $admin */
         $admin = Auth::guard('admin')->user();
-        $this->addressVerification->verifyManual(
+        $decision = (bool) $request->validated('decision');
+        $this->addressVerification->applyManualDecision(
             $user_location,
             $admin,
+            $decision,
             $request->validated('note')
         );
 
-        return redirect()->back()->with('success', 'Address marked verified.');
+        return redirect()->back()->with('success', $decision ? 'Address marked verified.' : 'Address marked for customer update.');
     }
 }

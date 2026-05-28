@@ -19,7 +19,8 @@ final class VerifyUserLocationAddressRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'note' => ['required', 'string', 'max:5000'],
+            'decision' => ['required', 'boolean'],
+            'note' => ['nullable', 'string', 'max:5000'],
         ];
     }
 }

@@ -225,7 +225,7 @@ class JobController extends Controller
             'state_id' => ['sometimes', 'nullable', 'integer', 'exists:states,id'],
             'lga_id' => ['sometimes', 'nullable', 'integer', 'exists:lgas,id'],
             'area' => ['sometimes', 'nullable', 'string', 'max:191'],
-            'street_address' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'street_address' => ['sometimes', 'nullable', 'string', 'max:200'],
             'scheduled_date' => ['sometimes', 'nullable', 'date'],
             'scheduled_time' => ['sometimes', 'nullable', 'date_format:H:i'],
             'price_type' => ['sometimes', 'nullable', Rule::in(['hourly', 'fixed', 'negotiable'])],

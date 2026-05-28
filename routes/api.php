@@ -38,14 +38,14 @@ use App\Http\Middleware\TouchUserLastSeen;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
-    // Auth//->middleware('throttle:otp');
+    // Auth (unauthenticated)
     Route::prefix('auth')->group(function (): void {
         Route::post('request-otp', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');
-        Route::post('verify-otp', [AuthController::class, 'verifyOtp']); // ->middleware('throttle:otp');
-        Route::post('register', [AuthController::class, 'register']);
-        Route::post('login', [AuthController::class, 'login']);
+        Route::post('verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp_verify');
+        Route::post('register', [AuthController::class, 'register'])->middleware('throttle:auth');
+        Route::post('login', [AuthController::class, 'login'])->middleware('throttle:auth');
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:otp');
-        Route::post('reset-password', [AuthController::class, 'resetPassword']);
+        Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth');
 
         Route::middleware(['auth:sanctum', TouchUserLastSeen::class])->group(function (): void {
             Route::post('logout', [AuthController::class, 'logout']);
@@ -57,25 +57,27 @@ Route::prefix('v1')->group(function (): void {
         });
     });
 
-    // Lookups
-    Route::prefix('locations')->group(function (): void {
-        Route::get('countries', [LocationController::class, 'countries']);
-        Route::get('states', [LocationController::class, 'states']);
-        Route::get('lgas', [LocationController::class, 'lgas']);
+    // Catalog / location lookups (no auth)
+    Route::middleware('throttle:public_lookups')->group(function (): void {
+        Route::prefix('locations')->group(function (): void {
+            Route::get('countries', [LocationController::class, 'countries']);
+            Route::get('states', [LocationController::class, 'states']);
+            Route::get('lgas', [LocationController::class, 'lgas']);
+        });
+
+        Route::get('services', [ServiceCategoryController::class, 'index']);
+        Route::get('service-categories', [ServiceCategoryController::class, 'index']);
     });
 
-    Route::get('services', [ServiceCategoryController::class, 'index']);
-    Route::get('service-categories', [ServiceCategoryController::class, 'index']);
-
-    // Public (optional auth: signed-in users never see their own artisan row in customer discovery)
-    Route::middleware('optional.sanctum')->group(function (): void {
-        Route::get('artisans', [PublicArtisanController::class, 'index']);
-        Route::get('artisans/{id}', [PublicArtisanController::class, 'show']);
-        Route::get('artisans/{id}/reviews', [PublicArtisanController::class, 'reviews']);
-    });
-
-    // User
+    // Authenticated API
     Route::middleware(['auth:sanctum', TouchUserLastSeen::class])->group(function (): void {
+        // Artisan discovery (signed-in customers; viewer never sees own artisan row)
+        Route::middleware('throttle:artisan_browse')->group(function (): void {
+            Route::get('artisans', [PublicArtisanController::class, 'index']);
+            Route::get('artisans/{id}', [PublicArtisanController::class, 'show'])->whereNumber('id');
+            Route::get('artisans/{id}/reviews', [PublicArtisanController::class, 'reviews'])->whereNumber('id');
+        });
+
         Route::get('profile', [ProfileController::class, 'show']);
         Route::put('profile', [ProfileController::class, 'update']);
         Route::put('profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:unlock');

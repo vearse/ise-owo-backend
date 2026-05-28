@@ -183,7 +183,7 @@ trait ServicePackagesData
     // -------------------------------------------------------------
     // CATERING, COOKING & BAKING
     // -------------------------------------------------------------
-    $this->tierMap['meal-prep-service'] = [
+    $food_packages = [
         [
             'name' => 'Small (1-2 people, 3 days)',
             'description' => 'Prepare 9 portioned meals for 1 to 2 people covering 3 days. Meals should be cooked, packaged, and labelled clearly. Expected to take about 4 hours.',
@@ -213,6 +213,9 @@ trait ServicePackagesData
             'requires_materials' => true,
         ],
     ];
+
+    $this->tierMap['meal-prep-service'] = $food_packages;
+    $this->tierMap['private-chef-service'] = $food_packages;
 
     $this->tierMap['nigerian-soups-swallows'] = [
         [

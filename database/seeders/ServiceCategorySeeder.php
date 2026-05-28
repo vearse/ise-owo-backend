@@ -34,8 +34,9 @@ class ServiceCategorySeeder extends Seeder
                     'icon' => 'MaterialIcons/restaurant',
                     'services' => [
                         // Daily cooking
-                        ['name' => 'Meal prep service', 'slug' => 'meal-prep-service', 'price' => 2000, 'icon' => 'MaterialIcons/food-bank', 'avg_hours' => 3],
+                        ['name' => 'Private Chef service', 'slug' => 'private-chef-service', 'price' => 2500, 'icon' => 'MaterialIcons/food-bank', 'avg_hours' => 3],
                         ['name' => 'Nigerian soups & swallows', 'slug' => 'nigerian-soups-swallows', 'price' => 3000, 'icon' => 'MaterialIcons/food-bank', 'avg_hours' => 4],
+                        ['name' => 'Meal prep service', 'slug' => 'meal-prep-service', 'price' => 2000, 'icon' => 'MaterialIcons/food-bank', 'avg_hours' => 3],
 
                         // Catering
                         ['name' => 'Catering services', 'slug' => 'catering-services', 'price' => 2500, 'icon' => 'MaterialIcons/restaurant', 'avg_hours' => 6],
@@ -267,39 +268,6 @@ class ServiceCategorySeeder extends Seeder
             ],
         ],
 
-        // ============================================================
-        // GROUP: automotive → Automotive
-        // ============================================================
-        [
-            'group' => 'automotive',
-            'categories' => [
-                [
-                    'name' => 'Driving Services',
-                    'slug' => 'driving-services',
-                    'icon' => 'MaterialIcons/drive-eta',
-                    'services' => [
-                        ['name' => 'Personal driver', 'slug' => 'personal-driver', 'price' => 2000, 'icon' => 'MaterialIcons/person', 'avg_hours' => 4],
-                        ['name' => 'Errand driver', 'slug' => 'errand-driver', 'price' => 1800, 'icon' => 'MaterialIcons/local-shipping', 'avg_hours' => 2],
-                        ['name' => 'Airport pickup/drop-off', 'slug' => 'airport-pickup-dropoff', 'price' => 2500, 'icon' => 'MaterialIcons/flight', 'avg_hours' => 3],
-                    ],
-                ],
-                [
-                    'name' => 'Automotive Care',
-                    'slug' => 'automotive-care',
-                    'icon' => 'MaterialIcons/car-repair',
-                    'services' => [
-                        ['name' => 'Car wash', 'slug' => 'car-wash', 'price' => 1600, 'icon' => 'MaterialIcons/local-car-wash', 'avg_hours' => 1],
-                        ['name' => 'Car detailing', 'slug' => 'car-detailing', 'price' => 2000, 'icon' => 'MaterialIcons/auto-awesome', 'avg_hours' => 3],
-                        ['name' => 'Battery jumpstart', 'slug' => 'battery-jumpstart', 'price' => 1500, 'icon' => 'MaterialIcons/battery-charging-full', 'avg_hours' => 1],
-                        ['name' => 'Tyre change', 'slug' => 'tyre-change', 'price' => 1500, 'icon' => 'MaterialIcons/tire-repair', 'avg_hours' => 1],
-                        // ⭐ NEW: Vulcanizer service
-                        ['name' => 'Vulcanizer (tyre repair/inflation)', 'slug' => 'vulcanizer-tyre-repair-inflation', 'price' => 1000, 'icon' => 'MaterialIcons/tire-repair', 'avg_hours' => 1],
-                        ['name' => 'Basic car diagnosis', 'slug' => 'basic-car-diagnosis', 'price' => 2500, 'icon' => 'MaterialIcons/car-repair', 'avg_hours' => 1],
-                        ['name' => 'Oil change service', 'slug' => 'oil-change-service', 'price' => 1800, 'icon' => 'MaterialIcons/oil-barrel', 'avg_hours' => 1],
-                    ],
-                ],
-            ],
-        ],
 
         // ============================================================
         // GROUP: personal_artisan → Personal & beauty
@@ -380,6 +348,41 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Certificate & document framing', 'slug' => 'certificate-document-framing', 'price' => 2000, 'icon' => 'MaterialIcons/description', 'avg_hours' => 1.5],
                         ['name' => 'Event signage framing (welcome boards)', 'slug' => 'event-signage-framing', 'price' => 4500, 'icon' => 'MaterialIcons/celebration', 'avg_hours' => 3],
                         ['name' => 'Frame repair & glass replacement', 'slug' => 'frame-repair-glass-replacement', 'price' => 2000, 'icon' => 'MaterialIcons/build', 'avg_hours' => 1],
+                    ],
+                ],
+            ],
+        ],
+
+
+        // ============================================================
+        // GROUP: automotive → Automotive
+        // ============================================================
+        [
+            'group' => 'automotive',
+            'categories' => [
+                [
+                    'name' => 'Driving Services',
+                    'slug' => 'driving-services',
+                    'icon' => 'MaterialIcons/drive-eta',
+                    'services' => [
+                        ['name' => 'Personal driver', 'slug' => 'personal-driver', 'price' => 2000, 'icon' => 'MaterialIcons/person', 'avg_hours' => 4],
+                        ['name' => 'Errand driver', 'slug' => 'errand-driver', 'price' => 1800, 'icon' => 'MaterialIcons/local-shipping', 'avg_hours' => 2],
+                        ['name' => 'Airport pickup/drop-off', 'slug' => 'airport-pickup-dropoff', 'price' => 2500, 'icon' => 'MaterialIcons/flight', 'avg_hours' => 3],
+                    ],
+                ],
+                [
+                    'name' => 'Automotive Care',
+                    'slug' => 'automotive-care',
+                    'icon' => 'MaterialIcons/car-repair',
+                    'services' => [
+                        ['name' => 'Car wash', 'slug' => 'car-wash', 'price' => 1600, 'icon' => 'MaterialIcons/local-car-wash', 'avg_hours' => 1],
+                        ['name' => 'Car detailing', 'slug' => 'car-detailing', 'price' => 2000, 'icon' => 'MaterialIcons/auto-awesome', 'avg_hours' => 3],
+                        ['name' => 'Battery jumpstart', 'slug' => 'battery-jumpstart', 'price' => 1500, 'icon' => 'MaterialIcons/battery-charging-full', 'avg_hours' => 1],
+                        ['name' => 'Tyre change', 'slug' => 'tyre-change', 'price' => 1500, 'icon' => 'MaterialIcons/tire-repair', 'avg_hours' => 1],
+                        // ⭐ NEW: Vulcanizer service
+                        ['name' => 'Vulcanizer (tyre repair/inflation)', 'slug' => 'vulcanizer-tyre-repair-inflation', 'price' => 1000, 'icon' => 'MaterialIcons/tire-repair', 'avg_hours' => 1],
+                        ['name' => 'Basic car diagnosis', 'slug' => 'basic-car-diagnosis', 'price' => 2500, 'icon' => 'MaterialIcons/car-repair', 'avg_hours' => 1],
+                        ['name' => 'Oil change service', 'slug' => 'oil-change-service', 'price' => 1800, 'icon' => 'MaterialIcons/oil-barrel', 'avg_hours' => 1],
                     ],
                 ],
             ],

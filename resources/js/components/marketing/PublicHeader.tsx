@@ -1,7 +1,7 @@
 import { publicNavLinks } from '@/components/marketing/navLinks';
 import { useMarketing } from '@/hooks/useMarketing';
 import { Link, usePage } from '@inertiajs/react';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, Download } from 'lucide-react';
 import { useState } from 'react';
 
 export default function PublicHeader() {
@@ -45,9 +45,16 @@ export default function PublicHeader() {
                 <div className="flex items-center gap-3">
                     <a
                         href={appHref}
-                        className="inline-flex bg-brand text-white px-6 py-2.5 rounded-full font-semibold text-sm hover:opacity-90 transition-all shrink-0"
+                        className="hidden md:inline-flex bg-brand text-white px-6 py-2.5 rounded-full font-semibold text-sm hover:opacity-90 transition-all shrink-0"
                     >
                         Download App
+                    </a>
+                    <a
+                        href={appHref}
+                        className="md:hidden p-2 rounded-lg text-brand hover:bg-brand/10 transition-colors"
+                        aria-label="Download app"
+                    >
+                        <Download className="h-6 w-6" />
                     </a>
                     <button
                         type="button"
@@ -73,12 +80,6 @@ export default function PublicHeader() {
                             {item.label}
                         </Link>
                     ))}
-                    <a
-                        href={appHref}
-                        className="inline-flex justify-center bg-brand text-white px-6 py-2.5 rounded-full font-semibold text-sm mt-2"
-                    >
-                        Download App
-                    </a>
                 </nav>
             ) : null}
         </header>

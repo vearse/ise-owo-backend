@@ -30,27 +30,28 @@ type LocationRow = {
     address_verification_status: string;
     address_verified: boolean;
     reference_id: string | null;
+    manual_note?: string | null;
+    manual_verified_at?: string | null;
+    manual_verified_by?: string | null;
     updated_at: string | null;
 };
 
 export default function AddressVerification({
     locationsPaginator,
+    activeTab,
 }: {
     locationsPaginator: LaravelPaginator<LocationRow>;
-    filters: { per_page: number };
+    activeTab: 'pending' | 'verified';
 }) {
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busyId, setBusyId] = useState<number | null>(null);
 
-    const verify = (row: LocationRow) => {
-        const note = (notes[row.id] ?? '').trim();
-        if (!note) {
-            return;
-        }
+    const submitDecision = (row: LocationRow, decision: boolean) => {
+        const note = (notes[row.id] ?? '').trim() || null;
         setBusyId(row.id);
         router.patch(
             `/admin/verification/addresses/${row.id}/verify`,
-            { note },
+            { decision, note },
             {
                 preserveScroll: true,
                 onFinish: () => setBusyId(null),
@@ -66,9 +67,27 @@ export default function AddressVerification({
                 </Link>
                 <h1 className="mt-2 text-2xl font-bold text-neutral-900">Address verification</h1>
                 <p className="mt-1 text-sm text-neutral-600">
-                    All saved user locations where <strong className="font-semibold">address verified</strong> is still false.
-                    Mark verified after review; a note is required for the audit trail.
+                    Review saved addresses and record YES/NO decisions. Notes are auto-generated and include any note you provide.
                 </p>
+            </div>
+
+            <div className="mb-4 flex items-center gap-2">
+                <Link
+                    href="/admin/verification/addresses?tab=pending"
+                    className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
+                        activeTab === 'pending' ? 'bg-brand text-white' : 'border border-neutral-300 text-neutral-700 hover:bg-neutral-50'
+                    }`}
+                >
+                    Pending
+                </Link>
+                <Link
+                    href="/admin/verification/addresses?tab=verified"
+                    className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
+                        activeTab === 'verified' ? 'bg-brand text-white' : 'border border-neutral-300 text-neutral-700 hover:bg-neutral-50'
+                    }`}
+                >
+                    Verified
+                </Link>
             </div>
 
             <div className="overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
@@ -78,14 +97,16 @@ export default function AddressVerification({
                             <th className="px-4 py-3">User</th>
                             <th className="px-4 py-3">Location</th>
                             <th className="px-4 py-3">Status</th>
-                            <th className="px-4 py-3 min-w-[220px]">Admin note &amp; action</th>
+                            <th className="px-4 py-3 min-w-[260px]">Admin note &amp; action</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y">
                         {locationsPaginator.data.length === 0 ? (
                             <tr>
                                 <td colSpan={4} className="px-4 py-10 text-center text-neutral-500">
-                                    No unverified addresses — all saved locations are verified.
+                                    {activeTab === 'pending'
+                                        ? 'No unverified addresses — all saved locations are verified.'
+                                        : 'No verified addresses yet.'}
                                 </td>
                             </tr>
                         ) : (
@@ -120,21 +141,43 @@ export default function AddressVerification({
                                         </div>
                                     </td>
                                     <td className="px-4 py-3">
-                                        <textarea
-                                            className="mb-2 w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-xs"
-                                            rows={3}
-                                            placeholder="Required note (audit)"
-                                            value={notes[row.id] ?? ''}
-                                            onChange={(e) => setNotes((prev) => ({ ...prev, [row.id]: e.target.value }))}
-                                        />
-                                        <button
-                                            type="button"
-                                            disabled={busyId === row.id || !(notes[row.id] ?? '').trim()}
-                                            className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-                                            onClick={() => verify(row)}
-                                        >
-                                            {busyId === row.id ? 'Saving…' : 'Mark verified'}
-                                        </button>
+                                        {activeTab === 'pending' ? (
+                                            <>
+                                                <textarea
+                                                    className="mb-2 w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-xs"
+                                                    rows={3}
+                                                    placeholder="Optional note (auto-note added)"
+                                                    value={notes[row.id] ?? ''}
+                                                    onChange={(e) => setNotes((prev) => ({ ...prev, [row.id]: e.target.value }))}
+                                                />
+                                                <div className="flex gap-2">
+                                                    <button
+                                                        type="button"
+                                                        disabled={busyId === row.id}
+                                                        className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                                                        onClick={() => submitDecision(row, true)}
+                                                    >
+                                                        {busyId === row.id ? 'Saving…' : 'Yes, Verify'}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={busyId === row.id}
+                                                        className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 disabled:opacity-50"
+                                                        onClick={() => submitDecision(row, false)}
+                                                    >
+                                                        {busyId === row.id ? 'Saving…' : 'No, Request update'}
+                                                    </button>
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <div className="space-y-1 text-xs">
+                                                <div className="font-medium text-neutral-800">{row.manual_note ?? '—'}</div>
+                                                <div className="text-neutral-500">
+                                                    {row.manual_verified_by ? `By ${row.manual_verified_by}` : 'By admin'} ·{' '}
+                                                    {row.manual_verified_at ? new Date(row.manual_verified_at).toLocaleString() : '—'}
+                                                </div>
+                                            </div>
+                                        )}
                                     </td>
                                 </tr>
                             ))

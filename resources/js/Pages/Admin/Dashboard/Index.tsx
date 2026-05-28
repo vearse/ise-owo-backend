@@ -108,6 +108,8 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
     }, []);
 
     const ngnFmt = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 });
+    const estimatedPlatformTake =
+        metrics.revenue_month != null ? ngnFmt.format((metrics.revenue_month / 100) * 0.03) : null;
 
     const fmtDt = (iso: string | null) =>
         iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
@@ -190,7 +192,7 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                         <StatsCard
                             title="Completed job value"
                             value={ngnFmt.format(metrics.revenue_month / 100)}
-                            subtitle="This month · minor ×100"
+                            subtitle={`3% estimate: ${estimatedPlatformTake ?? '—'}`}
                         />
                     </div>
                 ) : null}

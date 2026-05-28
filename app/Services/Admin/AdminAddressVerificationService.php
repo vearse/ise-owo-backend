@@ -42,21 +42,63 @@ final class AdminAddressVerificationService
             ->withQueryString();
     }
 
-    public function verifyManual(UserLocation $location, Admin $admin, string $note): UserLocation
+    /**
+     * @return LengthAwarePaginator<int, UserLocation>
+     */
+    public function paginateVerified(int $perPage = 25): LengthAwarePaginator
     {
-        if ($location->address_verified) {
+        $perPage = max(5, min(100, $perPage));
+
+        return UserLocation::query()
+            ->where('address_verified', true)
+            ->with([
+                'user:id,name,phone,email,user_type',
+                'state:id,name',
+                'lga:id,name',
+                'country:id,name',
+                'addressManualVerifiedByAdmin:id,name',
+            ])
+            ->orderByDesc('address_verified_at')
+            ->orderByDesc('updated_at')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    public function applyManualDecision(UserLocation $location, Admin $admin, bool $decision, ?string $note = null): UserLocation
+    {
+        if ($decision && $location->address_verified) {
             return $location;
         }
 
-        return DB::transaction(function () use ($location, $admin, $note): UserLocation {
-            $location->forceFill([
-                'address_verified' => true,
-                'address_verified_at' => now(),
-                'address_verification_status' => 'verified',
-                'address_manual_verified_at' => now(),
-                'address_manual_verified_by_admin_id' => $admin->id,
-                'address_manual_verification_note' => $note,
-            ])->save();
+        return DB::transaction(function () use ($location, $admin, $decision, $note): UserLocation {
+            $baseNote = trim((string) $note);
+            $autoNote = sprintf(
+                '[%s] %s by %s',
+                now()->toDateTimeString(),
+                $decision ? 'Address marked correct (YES)' : 'Address marked incorrect (NO)',
+                $admin->name ?? ('Admin #'.$admin->id),
+            );
+            $finalNote = $baseNote !== '' ? ($autoNote.' | '.$baseNote) : $autoNote;
+
+            if ($decision) {
+                $location->forceFill([
+                    'address_verified' => true,
+                    'address_verified_at' => now(),
+                    'address_verification_status' => 'verified',
+                    'address_manual_verified_at' => now(),
+                    'address_manual_verified_by_admin_id' => $admin->id,
+                    'address_manual_verification_note' => $finalNote,
+                ])->save();
+            } else {
+                $location->forceFill([
+                    'address_verified' => false,
+                    'address_verified_at' => null,
+                    'address_verification_status' => 'needs_update',
+                    'address_manual_verified_at' => now(),
+                    'address_manual_verified_by_admin_id' => $admin->id,
+                    'address_manual_verification_note' => $finalNote,
+                ])->save();
+            }
 
             activity()
                 ->causedBy($admin)
@@ -64,9 +106,10 @@ final class AdminAddressVerificationService
                 ->withProperties([
                     'user_id' => $location->user_id,
                     'user_location_id' => $location->id,
-                    'note' => $note,
+                    'decision' => $decision ? 'yes' : 'no',
+                    'note' => $finalNote,
                 ])
-                ->log('user_location.address_verified_manual');
+                ->log($decision ? 'user_location.address_verified_manual' : 'user_location.address_rejected_manual');
 
             return $location->fresh() ?? $location;
         });
