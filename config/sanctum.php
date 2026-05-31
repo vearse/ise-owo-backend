@@ -62,7 +62,7 @@ return [
     |
     */
 
-    'token_ttl_days' => (int) env('SANCTUM_TOKEN_TTL_DAYS', 90),
+    'token_ttl_days' => (int) env('SANCTUM_TOKEN_TTL_DAYS', 60),
 
     /*
     |--------------------------------------------------------------------------

@@ -225,6 +225,34 @@ export default function Index({
                         ))}
                     </select>
                 </div>
+                <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium uppercase text-neutral-600">Created from</label>
+                    <input
+                        type="date"
+                        className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                        value={(filters.date_from as string) ?? ''}
+                        onChange={(e) =>
+                            applyFilters({
+                                ...filters,
+                                date_from: e.target.value,
+                            })
+                        }
+                    />
+                </div>
+                <div className="flex flex-col gap-1">
+                    <label className="text-xs font-medium uppercase text-neutral-600">Created to</label>
+                    <input
+                        type="date"
+                        className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                        value={(filters.date_to as string) ?? ''}
+                        onChange={(e) =>
+                            applyFilters({
+                                ...filters,
+                                date_to: e.target.value,
+                            })
+                        }
+                    />
+                </div>
             </FilterToolbar>
 
             <div className="overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm">

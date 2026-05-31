@@ -14,6 +14,7 @@ type Metrics = Partial<{
     pending_jobs: number;
     completed_jobs: number;
     jobs_today: number;
+    users_joined_today: number;
     revenue_month: number;
     pending_verification: number;
     open_sos_alerts: number;
@@ -108,8 +109,11 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
     }, []);
 
     const ngnFmt = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 });
-    const estimatedPlatformTake =
-        metrics.revenue_month != null ? ngnFmt.format((metrics.revenue_month / 100) * 0.03) : null;
+    const potentialProfit =
+        metrics.revenue_month != null ? ngnFmt.format((metrics.revenue_month / 100) * 0.05) : null;
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const dailyReviewTodayHref = `/admin/daily-review?date=${todayIso}`;
 
     const fmtDt = (iso: string | null) =>
         iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
@@ -117,15 +121,20 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
     return (
         <AdminLayout title="Dashboard">
             <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
-                {metrics.total_users != null ? (
-                    <StatsCard title="Total users" value={String(metrics.total_users)} subtitle="Customers" />
-                ) : null}
-                {metrics.active_users_last_two_months != null ? (
-                    <StatsCard
-                        title="Active users"
-                        value={String(metrics.active_users_last_two_months)}
-                        subtitle="Used the app in the last 2 months"
-                    />
+                {metrics.total_users != null && metrics.active_users_last_two_months != null ? (
+                    <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+                        <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Users</p>
+                        <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
+                            <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
+                                {String(metrics.active_users_last_two_months)}
+                            </Link>
+                            <span className="font-light text-neutral-400">/</span>
+                            <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
+                                {String(metrics.total_users)}
+                            </Link>
+                        </p>
+                        <p className="text-xs text-neutral-600">Active (2 mo) / Customers</p>
+                    </div>
                 ) : null}
                 {canArtisans && metrics.total_artisans != null && metrics.active_artisans_approved != null ? (
                     <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
@@ -151,6 +160,7 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                         title="Awaiting verification"
                         value={String(metrics.pending_verification)}
                         subtitle="Artisan profiles in review"
+                        href="/admin/verification"
                         className={metrics.pending_verification > 0 ? 'ring-2 ring-amber-400/60' : undefined}
                     />
                 ) : null}
@@ -165,13 +175,19 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                     </Link>
                 ) : null}
                 {metrics.active_jobs != null ? (
-                    <StatsCard title="Active jobs" value={String(metrics.active_jobs)} subtitle="Accepted → in progress" />
+                    <StatsCard
+                        title="Active jobs"
+                        value={String(metrics.active_jobs)}
+                        subtitle="Accepted → in progress"
+                        href="/admin/jobs?status=active"
+                    />
                 ) : null}
                 {metrics.pending_jobs != null ? (
                     <StatsCard
                         title="Pending jobs"
                         value={String(metrics.pending_jobs)}
                         subtitle="Awaiting pickup / dispatch"
+                        href="/admin/jobs?status=pending"
                         className={metrics.pending_jobs > 0 ? 'ring-2 ring-amber-400/60' : undefined}
                     />
                 ) : null}
@@ -180,19 +196,41 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                         title="Open SOS"
                         value={String(metrics.open_sos_alerts)}
                         subtitle="Live safety sessions"
+                        href="/admin/sos"
                         className={metrics.open_sos_alerts > 0 ? 'ring-2 ring-rose-400/70' : undefined}
                     />
                 ) : null}
                 {metrics.completed_jobs != null ? (
-                    <StatsCard title="Completed jobs" value={String(metrics.completed_jobs)} subtitle="All time" />
+                    <StatsCard
+                        title="Completed jobs"
+                        value={String(metrics.completed_jobs)}
+                        subtitle="All time"
+                        href="/admin/jobs?status=completed"
+                    />
                 ) : null}
-                {metrics.jobs_today != null ? <StatsCard title="Jobs today" value={String(metrics.jobs_today)} subtitle="Created" /> : null}
+                {metrics.jobs_today != null ? (
+                    <StatsCard
+                        title="Jobs today"
+                        value={String(metrics.jobs_today)}
+                        subtitle="Created · open daily review"
+                        href={dailyReviewTodayHref}
+                    />
+                ) : null}
+                {metrics.users_joined_today != null ? (
+                    <StatsCard
+                        title="Users joined today"
+                        value={String(metrics.users_joined_today)}
+                        subtitle="All account types · open daily review"
+                        href={dailyReviewTodayHref}
+                    />
+                ) : null}
                 {metrics.revenue_month != null ? (
                     <div className="sm:col-span-2">
                         <StatsCard
                             title="Completed job value"
                             value={ngnFmt.format(metrics.revenue_month / 100)}
-                            subtitle={`3% estimate: ${estimatedPlatformTake ?? '—'}`}
+                            subtitle={`Potential profit: ${potentialProfit ?? '—'}`}
+                            href="/admin/payments"
                         />
                     </div>
                 ) : null}

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Artisans\ArtisanController;
 use App\Http\Controllers\Admin\Artisans\VerificationController;
 use App\Http\Controllers\Admin\Auth\AdminLoginController;
 use App\Http\Controllers\Admin\Auth\AdminLogoutController;
+use App\Http\Controllers\Admin\DailyReviewController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DispatchController;
 use App\Http\Controllers\Admin\Disputes\DisputeController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Admin\MarketplaceCoverageController;
 use App\Http\Controllers\Admin\Payments\PaymentController;
 use App\Http\Controllers\Admin\ReportedIssuesController;
 use App\Http\Controllers\Admin\Reports\ReportController;
+use App\Http\Controllers\Admin\Services\AdminCatalogServiceController;
 use App\Http\Controllers\Admin\Services\CatalogController;
 use App\Http\Controllers\Admin\Services\ServiceCatalogController;
 use App\Http\Controllers\Admin\Services\ServiceToolsController;
@@ -44,6 +46,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('logout', [AdminLogoutController::class, 'destroy'])->name('logout');
 
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('daily-review', [DailyReviewController::class, 'index'])
+            ->middleware('permission:jobs.view|users.view,admin')
+            ->name('daily-review.index');
 
         Route::middleware('permission:users.view,admin')->group(function (): void {
             Route::get('users', [PanelUserController::class, 'index'])->name('users.index');
@@ -142,7 +148,16 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('tools', [ToolLibraryController::class, 'index'])->name('tools.index');
         });
 
+        Route::middleware('permission:services.create,admin')->group(function (): void {
+            Route::post('catalog/categories/{category}/services', [AdminCatalogServiceController::class, 'store'])
+                ->name('catalog.services.store');
+        });
+
         Route::middleware('permission:services.update,admin')->group(function (): void {
+            Route::patch('catalog/services/{service}', [AdminCatalogServiceController::class, 'update'])
+                ->name('catalog.services.update');
+            Route::patch('catalog/services/{service}/active', [AdminCatalogServiceController::class, 'setActive'])
+                ->name('catalog.services.active');
             Route::patch('services/{service}', [ServiceCatalogController::class, 'update'])->name('services.update');
             Route::post('services/{service}/tools/sync', [ServiceToolsController::class, 'sync'])->name('services.tools.sync');
 

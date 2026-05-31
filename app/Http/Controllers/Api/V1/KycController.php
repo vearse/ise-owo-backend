@@ -58,8 +58,6 @@ class KycController extends Controller
 
     public function status(Request $request): JsonResponse
     {
-        info('status', $this->kyc->status($request->user()));
-
         return response()->success($this->kyc->status($request->user()));
     }
 

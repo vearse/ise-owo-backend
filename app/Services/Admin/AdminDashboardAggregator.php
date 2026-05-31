@@ -75,6 +75,11 @@ final class AdminDashboardAggregator
                 ->whereNotNull('last_seen_at')
                 ->where('last_seen_at', '>=', $recentCutoff)
                 ->count();
+
+            $today = Carbon::today();
+            $metrics['users_joined_today'] = User::query()
+                ->whereDate('created_at', $today)
+                ->count();
         }
 
         if ($admin->can('artisans.view')) {

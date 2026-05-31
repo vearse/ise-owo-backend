@@ -41,6 +41,8 @@ final class JobController extends Controller
                 'assignment' => $request->input('assignment'),
                 'publication_status' => $request->input('publication_status'),
                 'service_category_id' => $request->input('service_category_id'),
+                'date_from' => $request->input('date_from'),
+                'date_to' => $request->input('date_to'),
                 'per_page' => $request->input('per_page', 20),
             ],
             'serviceCategories' => ServiceCategory::query()->orderBy('name')->get(['id', 'name']),
