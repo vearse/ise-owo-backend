@@ -79,6 +79,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::middleware('permission:artisans.update,admin')->group(function (): void {
             Route::patch('artisans/{artisan}/services/{artisan_service}', [ArtisanController::class, 'updateServiceVisibility'])->name('artisans.services.visibility');
+            Route::patch('artisans/{artisan}/tier/recalculate', [ArtisanController::class, 'recalculateTier'])->name('artisans.tier.recalculate');
         });
 
         Route::middleware('permission:artisans.verify,admin')->group(function (): void {

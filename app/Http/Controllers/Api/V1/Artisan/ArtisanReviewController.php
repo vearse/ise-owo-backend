@@ -62,7 +62,7 @@ class ArtisanReviewController extends Controller
         $artisan = $request->user();
         $job = $review->job;
 
-        DB::transaction(function () use ($review, $data, $job, $artisan): void {
+        DB::transaction(function () use ($review, $data, $job, $artisan, $request): void {
             $review->forceFill([
                 'artisan_response' => $data['message'],
                 'artisan_responded_at' => now(),
@@ -87,7 +87,7 @@ class ArtisanReviewController extends Controller
                     'job_id' => $job->id,
                     'user_location_id' => $job->user_location_id,
                     'address_correct' => true,
-                ]);
+                ], $request);
 
                 return;
             }
@@ -114,7 +114,7 @@ class ArtisanReviewController extends Controller
                 'job_id' => $job->id,
                 'support_ticket_uuid' => $ticket->uuid,
                 'address_correct' => false,
-            ]);
+            ], $request);
         });
 
         return response()->success($review->fresh(), 'Reply saved.');

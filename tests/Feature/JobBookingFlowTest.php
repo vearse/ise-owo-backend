@@ -20,8 +20,11 @@ use App\Models\State;
 use App\Models\User;
 use App\Models\UserLocation;
 use App\Models\UserSetting;
+use App\Notifications\ExpoOnlyQueuedNotification;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -931,6 +934,130 @@ class JobBookingFlowTest extends TestCase
 
         Sanctum::actingAs($artisan2);
         $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")->assertForbidden();
+    }
+
+    public function test_counter_offer_reranks_dispatches_and_notifies_customer(): void
+    {
+        Queue::fake();
+
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan1 = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+        $artisan2 = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        UserSetting::mergePreferences((int) $customer->id, ['choose_artisan' => true]);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '9 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-03',
+            'scheduled_time' => '14:00',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        $before = $this->getJson("/api/v1/jobs/{$uuid}")->assertOk();
+        $dispatchIds = collect($before->json('data.dispatches'))->pluck('id')->all();
+        $this->assertGreaterThanOrEqual(2, count($dispatchIds));
+
+        Sanctum::actingAs($artisan2);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/counter-offer", [
+            'offered_price' => 15000,
+            'duration_hours' => 2,
+            'negotiation_note' => 'Includes parts',
+        ])->assertOk();
+
+        Sanctum::actingAs($customer);
+
+        $after = $this->getJson("/api/v1/jobs/{$uuid}")->assertOk();
+        $firstDispatchArtisanId = $after->json('data.dispatches.0.artisan_id');
+        $this->assertSame($artisan2->id, $firstDispatchArtisanId);
+        $this->assertSame('15000.00', $after->json('data.dispatches.0.offered_price'));
+
+        $this->assertSame(1, $customer->fresh()->notifications()->count());
+
+        Queue::assertPushed(SendQueuedNotifications::class, function (SendQueuedNotifications $job): bool {
+            if ($job->channels !== ['expo']) {
+                return false;
+            }
+
+            return $job->notification instanceof ExpoOnlyQueuedNotification;
+        });
+    }
+
+    public function test_dispatch_payload_includes_review_stats_from_profile(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+        $profile = ArtisanProfile::query()->where('user_id', $artisan->id)->firstOrFail();
+        $profile->forceFill([
+            'average_rating' => 4.5,
+            'total_reviews' => 12,
+            'total_jobs' => 8,
+        ])->save();
+
+        UserSetting::mergePreferences((int) $customer->id, ['choose_artisan' => true]);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '9 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-03',
+            'scheduled_time' => '14:00',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        $show = $this->getJson("/api/v1/jobs/{$uuid}")->assertOk();
+        $artisanPayload = collect($show->json('data.dispatches'))
+            ->firstWhere('artisan_id', $artisan->id)['artisan'] ?? null;
+
+        $this->assertNotNull($artisanPayload);
+        $this->assertSame('4.50', (string) $artisanPayload['average_rating']);
+        $this->assertSame(12, (int) $artisanPayload['total_reviews']);
+        $this->assertSame(8, (int) $artisanPayload['total_jobs']);
     }
 
     public function test_profile_update_merges_choose_artisan_preference(): void

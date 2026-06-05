@@ -133,7 +133,7 @@ class ProfileController extends Controller
         if ($user->wasChanged()) {
             $this->activityLog->log($user, 'profile.updated', $user, [
                 'changed' => array_keys($user->getChanges()),
-            ]);
+            ], $request);
         }
 
         return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])), 'Profile updated.');
@@ -236,7 +236,7 @@ class ProfileController extends Controller
                 $this->activityLog->log($fresh, 'profile.shell_switched', $user, [
                     'browse_as_customer' => true,
                     'user_type' => UserType::Artisan->value,
-                ]);
+                ], $request);
 
                 return response()->success(ApiUserFormatter::toArray($fresh), 'Showing customer workspace.');
             }
@@ -252,7 +252,7 @@ class ProfileController extends Controller
             $user->user_type = UserType::User;
             $user->save();
 
-            $this->activityLog->log($user->fresh(), 'profile.role_switched', $user, ['user_type' => UserType::User->value]);
+            $this->activityLog->log($user->fresh(), 'profile.role_switched', $user, ['user_type' => UserType::User->value], $request);
 
             return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])), 'Role updated.');
         }
@@ -274,7 +274,7 @@ class ProfileController extends Controller
         $this->activityLog->log($user->fresh(), 'profile.role_switched', $user, [
             'user_type' => UserType::Artisan->value,
             'browse_as_customer' => false,
-        ]);
+        ], $request);
 
         return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])), 'Role updated.');
     }
@@ -393,7 +393,7 @@ class ProfileController extends Controller
         /** @var User $freshUser */
         $freshUser = $result['user'];
 
-        $this->activityLog->log($freshUser, 'profile.password_changed', $freshUser);
+        $this->activityLog->log($freshUser, 'profile.password_changed', $freshUser, null, $request);
 
         return response()->success([
             'access_token' => $result['token'],

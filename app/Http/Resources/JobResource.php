@@ -6,6 +6,7 @@ use App\Enums\JobStatus;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\UserSetting;
+use App\Services\Artisan\ArtisanProfileOfferResolver;
 use App\Services\Jobs\JobArtisanDurationResolver;
 use App\Services\Jobs\JobLifecycle;
 use App\Support\ApiUserFormatter;
@@ -117,7 +118,10 @@ class JobResource extends JsonResource
                 'sort_order' => $m->sort_order,
             ])),
             'dispatches' => $this->whenLoaded('dispatches', function () {
-                return $this->dispatches->map(function ($d) {
+                return $this->dispatches
+                    ->sortByDesc(fn ($d) => $d->updated_at?->getTimestamp() ?? 0)
+                    ->values()
+                    ->map(function ($d) {
                     $row = [
                         'id' => $d->id,
                         'artisan_id' => $d->artisan_id,
@@ -126,9 +130,14 @@ class JobResource extends JsonResource
                         'offer_note' => $d->offer_note,
                         'offer_duration_hours' => $d->offer_duration_hours,
                         'offered_at' => $d->offered_at?->toIso8601String(),
+                        'updated_at' => $d->updated_at?->toIso8601String(),
                     ];
                     if ($d->relationLoaded('artisan') && $d->artisan) {
                         $profile = $d->artisan->relationLoaded('artisanProfile') ? $d->artisan->artisanProfile : null;
+                        $profileOffer = null;
+                        if ($profile !== null) {
+                            $profileOffer = app(ArtisanProfileOfferResolver::class)->resolveForJob($profile, $this->resource);
+                        }
                         $row['artisan'] = [
                             'id' => $d->artisan->id,
                             'artisan_profile_id' => $profile?->id,
@@ -139,6 +148,9 @@ class JobResource extends JsonResource
                             'total_jobs' => $profile?->total_jobs,
                             'total_reviews' => $profile?->total_reviews,
                             'years_experience' => $profile?->years_experience,
+                            'profile_offer' => $profileOffer,
+                            'base_lga_name' => $profile?->relationLoaded('baseLga') ? $profile->baseLga?->name : null,
+                            'base_state_name' => $profile?->relationLoaded('baseState') ? $profile->baseState?->name : null,
                         ];
                     } else {
                         $row['artisan'] = null;

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\DirectUploadContext;
 use App\Http\Controllers\Controller;
+use App\Services\Audit\UserActivityLogger;
 use App\Services\Kyc\KycService;
 use App\Services\Media\DirectUploadConfirmationService;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +18,7 @@ class KycController extends Controller
     public function __construct(
         private KycService $kyc,
         private DirectUploadConfirmationService $directUploads,
+        private UserActivityLogger $activityLog,
     ) {}
 
     public function verifyNin(Request $request): JsonResponse
@@ -28,6 +30,10 @@ class KycController extends Controller
         ]);
 
         $dto = $this->kyc->verifyNin($request->user(), $data['nin']);
+
+        $this->activityLog->log($request->user(), 'kyc.nin_verified', $request->user(), [
+            'status' => $dto->ninVerificationStatus,
+        ], $request);
 
         return response()->success([
             'success' => $dto->success,
@@ -45,15 +51,24 @@ class KycController extends Controller
             'nin.digits' => 'Input a valid NIN',
         ]);
 
-        $kyc = $this->kyc->saveNinStub($request->user(), $data['nin']);
+        $user = $request->user();
+        $dto = $this->kyc->verifyNin($user, $data['nin']);
+        $kyc = $user->fresh()->kyc;
+
+        $this->activityLog->log($user, 'kyc.nin_submitted', $user, [
+            'status' => $dto->ninVerificationStatus,
+        ], $request);
 
         return response()->success([
-            'kyc' => [
+            'success' => $dto->success,
+            'nin_verification_status' => $dto->ninVerificationStatus,
+            'message' => $dto->message,
+            'kyc' => $kyc ? [
                 'nin' => $kyc->nin,
                 'nin_status' => $kyc->nin_status,
                 'nin_verified' => $kyc->nin_verified,
-            ],
-        ], 'NIN saved.');
+            ] : null,
+        ], $dto->message);
     }
 
     public function status(Request $request): JsonResponse
@@ -77,6 +92,10 @@ class KycController extends Controller
             'context' => DirectUploadContext::KycAltId->value,
         ]), $request->header('Idempotency-Key'));
 
+        $this->activityLog->log($request->user(), 'kyc.alt_id_uploaded', $request->user(), [
+            'alt_id_type' => $payload['alt_id_type'],
+        ], $request);
+
         /** @phpstan-ignore offsetAccess.nonOffsetAccessible */
         return response()->success(['kyc' => $result['kyc'] ?? []], 'Uploaded.');
     }
@@ -95,6 +114,8 @@ class KycController extends Controller
             'context' => DirectUploadContext::KycFacePhoto->value,
         ]), $request->header('Idempotency-Key'));
 
+        $this->activityLog->log($request->user(), 'kyc.face_photo_uploaded', $request->user(), null, $request);
+
         /** @phpstan-ignore offsetAccess.nonOffsetAccessible */
         return response()->success(['face_photo' => $result['face_photo'] ?? null], 'Uploaded.');
     }
@@ -110,6 +131,11 @@ class KycController extends Controller
         } catch (\RuntimeException $e) {
             return response()->error($e->getMessage(), 400);
         }
+
+        $this->activityLog->log($request->user(), 'kyc.address_verification_started', $request->user(), [
+            'user_location_id' => (int) $data['user_location_id'],
+            'status' => $result['status'],
+        ], $request);
 
         return response()->success([
             'reference_id' => $result['reference_id'],
@@ -131,6 +157,11 @@ class KycController extends Controller
         } catch (\RuntimeException $e) {
             return response()->error($e->getMessage(), 400);
         }
+
+        $this->activityLog->log($request->user(), 'kyc.address_verification_synced', $request->user(), [
+            'user_location_id' => (int) $data['user_location_id'],
+            'address_verified' => $location->address_verified,
+        ], $request);
 
         return response()->success([
             'user_location' => $location,

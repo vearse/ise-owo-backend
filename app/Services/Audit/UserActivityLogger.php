@@ -6,6 +6,7 @@ use App\Enums\UserType;
 use App\Models\User;
 use App\Models\UserActivityLog;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 
 class UserActivityLogger
 {
@@ -14,6 +15,7 @@ class UserActivityLogger
         string $action,
         ?Model $subject = null,
         ?array $metadata = null,
+        ?Request $request = null,
     ): void {
         $actorType = match ($user->user_type) {
             UserType::Artisan => 'artisan',
@@ -30,5 +32,9 @@ class UserActivityLogger
             'metadata' => $metadata,
             'created_at' => now(),
         ]);
+
+        if ($request !== null) {
+            $request->attributes->set('activity_logged', true);
+        }
     }
 }

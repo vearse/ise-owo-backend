@@ -49,7 +49,7 @@ class SupportTicketController extends Controller
 
         $this->activityLog->log($request->user(), 'support.ticket_created', $ticket, [
             'category' => $ticket->category,
-        ]);
+        ], $request);
 
         return response()->created(new SupportTicketResource($ticket), 'Support ticket submitted.');
     }

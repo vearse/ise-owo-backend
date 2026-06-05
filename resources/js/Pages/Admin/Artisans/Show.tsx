@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
@@ -73,6 +73,7 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
     const canUpdateServices = useAdminCan('artisans.update');
     const canViewUsers = useAdminCan('users.view');
     const canJobs = useAdminCan('jobs.view');
+    const flashSuccess = (usePage().props.flash as { success?: string } | undefined)?.success;
 
     const coverage = formatCoverage(profile.coverage_lga_ids);
 
@@ -82,6 +83,17 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                 <Link href="/admin/artisans" className="text-sm font-semibold text-brand underline">
                     ← Back to artisans
                 </Link>
+                {canUpdateServices ? (
+                    <button
+                        type="button"
+                        className="rounded-lg border border-brand/30 bg-brand-light/40 px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-light"
+                        onClick={() =>
+                            router.patch(`/admin/artisans/${profile.id}/tier/recalculate`, {}, { preserveScroll: true })
+                        }
+                    >
+                        Recalculate tier
+                    </button>
+                ) : null}
                 {canViewUsers && profile.user?.id != null ? (
                     <div className="flex flex-wrap gap-3 text-sm font-semibold">
                         <Link href={`/admin/users/${profile.user.id}`} prefetch className="text-brand underline">
@@ -99,6 +111,11 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                     </div>
                 ) : null}
             </div>
+            {flashSuccess ? (
+                <p className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+                    {flashSuccess}
+                </p>
+            ) : null}
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_1fr]">
                 <div className="space-y-4">

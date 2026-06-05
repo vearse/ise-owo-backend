@@ -52,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'ensure.admin' => EnsureAdminAccess::class,
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,
+            'log.api.activity' => \App\Http\Middleware\LogUserApiActivity::class,
         ]);
     })
     ->withSchedule(function (Schedule $schedule): void {

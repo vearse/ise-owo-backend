@@ -182,7 +182,7 @@ class AuthService
         }
 
         $plain = (string) random_int(100000, 999999);
-        $message = "Your Ise Owo password reset code is: {$plain}. Valid for 15 minutes.";
+        $message = "Your Ise Owo password reset code is: {$plain}. Expires in 15 minutes. Do not share this code with anyone.";
         $sent = false;
 
         if ($this->shouldSendSms()) {

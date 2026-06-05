@@ -92,24 +92,38 @@ class KycNinMockTest extends TestCase
         $this->assertTrue($user->fresh()->kyc->nin_verified);
     }
 
-    public function test_save_nin_stub_persists_pending_without_external_call(): void
+    public function test_save_nin_calls_real_identity_verification(): void
     {
-        $user = User::factory()->create([
-            'user_type' => UserType::User,
+        Config::set('identity.driver', 'qoreid');
+        Config::set('services.qoreid.token', 'test-token');
+        Config::set('services.qoreid.base_url', 'https://api.qoreid.test');
+
+        Http::fake([
+            'https://api.qoreid.test/*' => Http::response([
+                'firstname' => 'John',
+                'lastname' => 'Doe',
+            ], 200),
         ]);
+
+        $user = User::factory()->create([
+            'user_type' => UserType::Artisan,
+            'first_name' => 'John',
+            'last_name' => 'Doe',
+            'name' => 'John Doe',
+        ]);
+
+        $user->artisanProfile()->create(['profile_status' => 'incomplete']);
         Sanctum::actingAs($user);
 
         $this->postJson('/api/v1/kyc/save-nin', [
             'nin' => '10987654321',
         ])->assertOk()
+            ->assertJsonPath('data.success', true)
+            ->assertJsonPath('data.nin_verification_status', 'verified')
             ->assertJsonPath('data.kyc.nin', '10987654321')
-            ->assertJsonPath('data.kyc.nin_status', 'pending')
-            ->assertJsonPath('data.kyc.nin_verified', false);
+            ->assertJsonPath('data.kyc.nin_status', 'verified')
+            ->assertJsonPath('data.kyc.nin_verified', true);
 
-        $kyc = $user->fresh()->kyc;
-        $this->assertNotNull($kyc);
-        $this->assertSame('10987654321', $kyc->nin);
-        $this->assertSame('pending', $kyc->nin_status);
-        $this->assertFalse($kyc->nin_verified);
+        $this->assertTrue($user->fresh()->kyc->nin_verified);
     }
 }

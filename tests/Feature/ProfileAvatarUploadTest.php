@@ -5,8 +5,6 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Support\ApiUserFormatter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -16,27 +14,24 @@ class ProfileAvatarUploadTest extends TestCase
 
     public function test_multipart_avatar_upload_stores_relative_path_and_returns_asset_url(): void
     {
-        Storage::fake('public');
-
         $user = User::factory()->create();
         Sanctum::actingAs($user);
-
-        $file = UploadedFile::fake()->image('face.jpg', 100, 100);
+        $secureUrl = 'https://res.cloudinary.com/dm4c9lucg/image/upload/v1/ise-owo-app/profile/avatar_test.jpg';
 
         $response = $this->post('/api/v1/profile/avatar', [
-            'photo' => $file,
+            'public_id' => 'ise-owo-app/profile/avatar_test',
+            'secure_url' => $secureUrl,
+            'bytes' => 1234,
+            'resource_type' => 'image',
+            'format' => 'jpg',
         ]);
 
         $response->assertOk();
 
         $fresh = $user->fresh();
-        $this->assertNotNull($fresh->avatar);
-        $this->assertStringStartsWith('avatars/', $fresh->avatar);
-        $this->assertDoesNotMatchRegularExpression('#^https?://#i', $fresh->avatar);
+        $this->assertSame($secureUrl, $fresh->avatar);
 
         $expected = ApiUserFormatter::publicAvatarUrl($fresh->avatar);
         $response->assertJsonPath('data.avatar', $expected);
-
-        Storage::disk('public')->assertExists($fresh->avatar);
     }
 }

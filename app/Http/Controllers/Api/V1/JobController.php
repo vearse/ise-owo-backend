@@ -94,6 +94,8 @@ class JobController extends Controller
 
         $job = $this->bookings->createDraft($request->user(), $data);
 
+        $this->activityLog->log($request->user(), 'job.draft_created', $job, null, $request);
+
         return response()->success(new JobResource($job->load(['serviceCategory', 'service.tools', 'servicePackage', 'userLocation', 'media'])), 'Draft created', 201);
     }
 
@@ -121,7 +123,9 @@ class JobController extends Controller
         }
         if ((int) $request->user()->id === (int) $job->customer_id
             && $job->status === JobStatus::Dispatching) {
-            $with[] = 'dispatches.artisan.artisanProfile';
+            $with[] = 'dispatches.artisan.artisanProfile.baseLga';
+            $with[] = 'dispatches.artisan.artisanProfile.baseState';
+            $with[] = 'dispatches.artisan.artisanProfile.services.packages';
         }
         $job->load($with);
 
@@ -150,8 +154,15 @@ class JobController extends Controller
             'customer',
             'artisan.artisanProfile',
             'cancellation',
+            'dispatches.artisan.artisanProfile.baseLga',
+            'dispatches.artisan.artisanProfile.baseState',
+            'dispatches.artisan.artisanProfile.services.packages',
         ];
         $job->load($with);
+
+        $this->activityLog->log($request->user(), 'job.artisan_selected', $job, [
+            'artisan_user_id' => (int) $data['artisan_user_id'],
+        ], $request);
 
         return response()->success(new JobResource($job));
     }
@@ -183,6 +194,10 @@ class JobController extends Controller
         }
         $job->load($with);
 
+        $this->activityLog->log($request->user(), 'job.handshake_proposed', $job, [
+            'amount' => (string) $data['amount'],
+        ], $request);
+
         return response()->success(new JobResource($job));
     }
 
@@ -203,9 +218,13 @@ class JobController extends Controller
             'review',
             'customer',
             'cancellation',
-            'dispatches.artisan',
+            'dispatches.artisan.artisanProfile.baseLga',
+            'dispatches.artisan.artisanProfile.baseState',
+            'dispatches.artisan.artisanProfile.services.packages',
         ];
         $job->load($with);
+
+        $this->activityLog->log($request->user(), 'job.redispatch_requested', $job, null, $request);
 
         return response()->success(new JobResource($job), 'Job reopened to artisans.');
     }
@@ -239,7 +258,7 @@ class JobController extends Controller
         $job = $this->bookings->updateDraft($job, $request->user(), $data);
 
         if ($data !== []) {
-            $this->activityLog->log($request->user(), 'job.updated', $job, ['fields' => array_keys($data)]);
+            $this->activityLog->log($request->user(), 'job.updated', $job, ['fields' => array_keys($data)], $request);
         }
 
         return response()->success(new JobResource($job->load(['serviceCategory', 'service.tools', 'servicePackage', 'userLocation', 'media'])));
@@ -252,7 +271,7 @@ class JobController extends Controller
 
         $job = $this->bookings->publish($job, $request->user());
 
-        $this->activityLog->log($request->user(), 'job.published', $job);
+        $this->activityLog->log($request->user(), 'job.published', $job, null, $request);
 
         return response()->success(new JobResource($job->load(['serviceCategory', 'service.tools', 'servicePackage', 'userLocation', 'media', 'events'])));
     }
@@ -275,7 +294,7 @@ class JobController extends Controller
             CancellationParty::Customer,
         );
 
-        $this->activityLog->log($request->user(), 'job.cancelled', $job);
+        $this->activityLog->log($request->user(), 'job.cancelled', $job, null, $request);
 
         return response()->success(new JobResource($job->load(['events', 'cancellation'])));
     }
@@ -302,6 +321,8 @@ class JobController extends Controller
             $with[] = 'artisan.artisanProfile';
         }
         $job->load($with);
+
+        $this->activityLog->log($request->user(), 'job.work_started_acknowledged', $job, null, $request);
 
         return response()->success(new JobResource($job));
     }
@@ -339,6 +360,11 @@ class JobController extends Controller
         }
         $job->load($with);
 
+        $this->activityLog->log($request->user(), 'job.rescheduled', $job, [
+            'scheduled_date' => $data['scheduled_date'],
+            'scheduled_time' => $data['scheduled_time'],
+        ], $request);
+
         return response()->success(new JobResource($job));
     }
 
@@ -364,6 +390,8 @@ class JobController extends Controller
         }
         $job->load($with);
 
+        $this->activityLog->log($request->user(), 'job.completed_by_customer', $job, null, $request);
+
         return response()->success(new JobResource($job));
     }
 
@@ -388,13 +416,18 @@ class JobController extends Controller
             'payload' => $data,
         ]);
 
-        JobIssueReport::query()->create([
+        $report = JobIssueReport::query()->create([
             'job_id' => $job->id,
             'user_id' => $request->user()->id,
             'category' => $data['category'] ?? null,
             'description' => $data['description'],
             'resolution' => $data['resolution'] ?? null,
         ]);
+
+        $this->activityLog->log($request->user(), 'job.issue_reported', $job, [
+            'report_id' => $report->id,
+            'category' => $data['category'] ?? null,
+        ], $request);
 
         return response()->success(null, 'Report received. We will follow up shortly.', 202);
     }
@@ -424,6 +457,10 @@ class JobController extends Controller
             'sort_order' => $sort,
         ]);
 
+        $this->activityLog->log($request->user(), 'job.media_uploaded', $job, [
+            'media_id' => $media->id,
+        ], $request);
+
         return response()->success([
             'id' => $media->id,
             'url' => ApiUserFormatter::publicJobMediaUrl($path, 'public'),
@@ -449,6 +486,10 @@ class JobController extends Controller
         }
 
         $media->delete();
+
+        $this->activityLog->log($request->user(), 'job.media_deleted', $job, [
+            'media_id' => $mediaId,
+        ], $request);
 
         return response()->success(null, 'Removed');
     }
@@ -503,6 +544,11 @@ class JobController extends Controller
         $this->jobEvents->log($job, JobEventName::ReviewSubmitted, $request->user());
 
         $this->jobLifecycleNotifications->notifyArtisanReviewSubmitted($job, $review);
+
+        $this->activityLog->log($request->user(), 'job.review_submitted', $job, [
+            'review_id' => $review->id,
+            'rating' => $review->rating,
+        ], $request);
 
         return response()->success([
             'review' => [

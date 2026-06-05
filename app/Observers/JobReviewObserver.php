@@ -5,9 +5,13 @@ namespace App\Observers;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
 use App\Models\JobReview;
+use App\Services\Artisan\ArtisanTierSyncService;
 
 class JobReviewObserver
 {
+    public function __construct(
+        private ArtisanTierSyncService $tierSync,
+    ) {}
     public function saved(JobReview $review): void
     {
         if (! $review->is_published) {
@@ -85,20 +89,11 @@ class JobReviewObserver
             ->where('is_published', true)
             ->count();
 
-        $totalJobs = $profile->total_jobs;
-        $tier = 'starter';
-        if ($totalJobs >= 100 && $avgProfile >= 4.8) {
-            $tier = 'elite';
-        } elseif ($totalJobs >= 30 && $avgProfile >= 4.5) {
-            $tier = 'pro';
-        } elseif ($totalJobs >= 10 && $avgProfile >= 4.0) {
-            $tier = 'trusted';
-        }
-
         $profile->forceFill([
             'average_rating' => $avgProfile,
             'total_reviews' => $totalReviews,
-            'tier' => $tier,
         ])->save();
+
+        $this->tierSync->syncTierFromGrowthRules($profile);
     }
 }

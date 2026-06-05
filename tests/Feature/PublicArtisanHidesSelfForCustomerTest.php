@@ -122,6 +122,51 @@ class PublicArtisanHidesSelfForCustomerTest extends TestCase
         $this->assertContains(ArtisanProfile::query()->where('user_id', $b->id)->value('id'), $ids);
     }
 
+    public function test_index_filters_by_service_id_and_state_id(): void
+    {
+        $x = $this->seedCatalog();
+        $state = State::query()->whereKey($x['lga']->state_id)->firstOrFail();
+
+        $otherState = State::query()->create([
+            'country_id' => $state->country_id,
+            'name' => 'Abuja',
+            'code' => 'AB',
+            'is_active' => true,
+        ]);
+        $otherLga = Lga::query()->create(['state_id' => $otherState->id, 'name' => 'Garki', 'is_active' => true]);
+
+        $inState = $this->approvedArtisanUser($x['lga'], $x['cat'], $x['service']);
+        $otherStateUser = User::factory()->create(['user_type' => UserType::Artisan]);
+        $otherProfile = ArtisanProfile::query()->create([
+            'user_id' => $otherStateUser->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'base_lga_id' => $otherLga->id,
+            'base_state_id' => $otherState->id,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $otherProfile->id,
+            'service_id' => $x['service']->id,
+            'service_category_id' => $x['cat']->id,
+            'status' => 'active',
+        ]);
+
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        Sanctum::actingAs($customer);
+
+        $res = $this->getJson('/api/v1/artisans?'.http_build_query([
+            'service_id' => $x['service']->id,
+            'state_id' => $state->id,
+            'available' => 1,
+        ]))->assertOk();
+
+        $ids = collect($res->json('data.data'))->pluck('id')->all();
+        $inStateProfileId = (int) ArtisanProfile::query()->where('user_id', $inState->id)->value('id');
+
+        $this->assertContains($inStateProfileId, $ids);
+        $this->assertNotContains($otherProfile->id, $ids);
+    }
+
     public function test_authenticated_viewer_gets_404_for_own_public_portfolio(): void
     {
         $x = $this->seedCatalog();

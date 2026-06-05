@@ -211,7 +211,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Show.tsx": {
-    "file": "assets/Show-DuzrahEy.js",
+    "file": "assets/Show-B55DWWyk.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Artisans/Show.tsx",
     "isDynamicEntry": true,
@@ -653,7 +653,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-GJvxr3S2.js",
+    "file": "assets/app-BBbbjRZ5.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -706,7 +706,7 @@
       "resources/js/Pages/Welcome.tsx"
     ],
     "css": [
-      "assets/app-C5xAIfvE.css"
+      "assets/app-D5Wt7A39.css"
     ]
   }
 }

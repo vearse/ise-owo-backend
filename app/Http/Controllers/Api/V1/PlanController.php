@@ -35,7 +35,7 @@ class PlanController extends Controller
         $plan->load('remindable');
         $this->activityLog->log($request->user(), 'plan.created', $plan, [
             'remindable_type' => $plan->remindable_type,
-        ]);
+        ], $request);
 
         return response()->created($plan);
     }
@@ -52,7 +52,7 @@ class PlanController extends Controller
     {
         $plan = $this->resolvePlan($request, $id);
         $this->plans->cancel($plan);
-        $this->activityLog->log($request->user(), 'plan.cancelled', $plan);
+        $this->activityLog->log($request->user(), 'plan.cancelled', $plan, null, $request);
 
         return response()->success(null, 'Cancelled.');
     }
@@ -61,7 +61,7 @@ class PlanController extends Controller
     {
         $plan = $this->resolvePlan($request, $id);
         $updated = $this->plans->markCompletedByUser($plan);
-        $this->activityLog->log($request->user(), 'plan.completed_by_user', $updated);
+        $this->activityLog->log($request->user(), 'plan.completed_by_user', $updated, null, $request);
 
         return response()->success($updated, 'Completed.');
     }

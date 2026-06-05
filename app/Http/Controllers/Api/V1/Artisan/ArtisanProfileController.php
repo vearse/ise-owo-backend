@@ -130,7 +130,7 @@ class ArtisanProfileController extends Controller
 
         $this->activityLog->log($user, 'artisan_profile.updated', $profile, [
             'fields' => array_keys($data),
-        ]);
+        ], $request);
 
         return response()->success([
             'artisan_profile' => $profile->only([
@@ -158,7 +158,7 @@ class ArtisanProfileController extends Controller
 
         $this->activityLog->log($user, 'artisan_profile.coverage_updated', $profile->fresh(), [
             'base_lga_id' => (int) $data['base_lga_id'],
-        ]);
+        ], $request);
 
         return response()->success($profile->fresh(['baseLga', 'baseState']), 'Coverage updated.');
     }
@@ -184,6 +184,10 @@ class ArtisanProfileController extends Controller
 
         $this->artisanServices->syncFromRequest($profile, $data['services']);
 
+        $this->activityLog->log($user, 'artisan_profile.services_synced', $profile, [
+            'service_count' => count($data['services']),
+        ], $request);
+
         return response()->success(null, 'Services updated.');
     }
 
@@ -204,6 +208,8 @@ class ArtisanProfileController extends Controller
 
         $this->profiles->setWhatsapp($profile, $data['whatsapp_number']);
 
+        $this->activityLog->log($user, 'artisan_profile.whatsapp_updated', $profile, null, $request);
+
         return response()->success(null, 'WhatsApp number saved.');
     }
 
@@ -219,6 +225,10 @@ class ArtisanProfileController extends Controller
         ]);
 
         $dto = $this->kyc->verifyNin($user, $data['nin']);
+
+        $this->activityLog->log($user, 'artisan_profile.nin_verified', $user, [
+            'status' => $dto->ninVerificationStatus,
+        ], $request);
 
         return response()->success([
             'success' => $dto->success,
@@ -240,6 +250,8 @@ class ArtisanProfileController extends Controller
         }
 
         $this->profiles->submitForReview($profile);
+
+        $this->activityLog->log($user, 'artisan_profile.submitted_for_review', $profile, null, $request);
 
         return response()->success(null, 'Profile submitted for review.');
     }

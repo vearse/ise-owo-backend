@@ -34,6 +34,7 @@ class ArtisanPoolBuilder
                     ->where('status', 'active')
                     ->where('is_hidden_from_customers', false);
             })
+            ->when($job->state_id !== null, fn ($q) => $q->where('base_state_id', $job->state_id))
             ->when($job->scheduled_at !== null, function ($q) use ($job): void {
                 $at = $job->scheduled_at;
                 if (! $at instanceof CarbonInterface) {

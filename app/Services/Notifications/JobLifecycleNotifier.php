@@ -4,6 +4,7 @@ namespace App\Services\Notifications;
 
 use App\Enums\CancellationParty;
 use App\Models\Job;
+use App\Models\JobDispatch;
 use App\Models\JobReview;
 use App\Models\User;
 use App\Models\UserSetting;
@@ -12,6 +13,7 @@ use App\Notifications\Job\JobArtisanArrivedNotification;
 use App\Notifications\Job\JobCancelledNotification;
 use App\Notifications\Job\JobCompletedByArtisanNotification;
 use App\Notifications\Job\JobCompletedByCustomerNotification;
+use App\Notifications\Job\JobCounterOfferReceivedNotification;
 use App\Notifications\Job\JobHandshakeAcceptedNotification;
 use App\Notifications\Job\JobHandshakeProposedNotification;
 use App\Notifications\Job\JobHandshakeRejectedNotification;
@@ -47,6 +49,18 @@ class JobLifecycleNotifier
                 $customer,
                 UserSetting::NOTIFICATION_JOB_LIFECYCLE,
                 new JobAcceptedByArtisanNotification($job),
+            );
+        }
+    }
+
+    public function notifyCustomerCounterOfferReceived(Job $job, JobDispatch $dispatch, User $artisan): void
+    {
+        $customer = $job->customer;
+        if ($customer) {
+            NotificationTopicGate::notify(
+                $customer,
+                UserSetting::NOTIFICATION_QUOTES_OFFERS,
+                new JobCounterOfferReceivedNotification($job, $dispatch, $artisan),
             );
         }
     }

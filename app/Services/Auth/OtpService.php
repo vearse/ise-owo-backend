@@ -48,7 +48,7 @@ class OtpService
 
         $mins = max(1, (int) ceil($ttl / 60));
         $minuteLabel = $mins === 1 ? 'minute' : 'minutes';
-        $message = "Your Ise Owo verification code is: {$plain}. It expires in  {$mins} {$minuteLabel}.";
+        $message = "Your Ise Owo verification code is: {$plain}. Expires in  {$mins} {$minuteLabel}. Do not share this code with anyone.";
         if (! app()->environment('production')) {
             Log::info('OTP generated (non-production)', [
                 'phone' => $this->maskPhone($phone),

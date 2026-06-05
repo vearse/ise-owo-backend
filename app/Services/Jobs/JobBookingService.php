@@ -23,10 +23,12 @@ use App\Models\User;
 use App\Models\UserLocation;
 use App\Models\UserSetting;
 use App\Services\Artisan\ArtisanEarningRecorderService;
+use App\Services\Artisan\ArtisanTierSyncService;
 use App\Services\Marketplace\MarketplaceCoverageService;
 use App\Services\Notifications\JobLifecycleNotifier;
 use App\Support\CustomerWorkspace;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -40,6 +42,7 @@ class JobBookingService
         private BroadcastDispatcher $broadcaster,
         private JobLifecycleNotifier $jobNotifications,
         private ArtisanEarningRecorderService $artisanEarnings,
+        private ArtisanTierSyncService $tierSync,
         private JobStatusTransitionService $statusTransitions,
         private MarketplaceCoverageService $marketplaceCoverage,
     ) {}
@@ -204,7 +207,6 @@ class JobBookingService
             ]);
 
             $profiles = $this->ranker->rank($this->poolBuilder->eligibleProfiles($job), $job);
-            $cap = (int) config('jobs.broadcast_pool_size', 10);
 
             if ($mode === JobAssignmentMode::Direct) {
                 $targetId = $job->target_artisan_id;
@@ -233,7 +235,7 @@ class JobBookingService
 
                 $slice = collect([$profile]);
             } else {
-                $slice = $profiles->take($cap);
+                $slice = $this->selectDispatchPool($profiles, $job);
             }
 
             if ($slice->isEmpty()) {
@@ -343,8 +345,7 @@ class JobBookingService
             ]);
 
             $profiles = $this->ranker->rank($this->poolBuilder->eligibleProfiles($locked), $locked);
-            $cap = (int) config('jobs.broadcast_pool_size', 10);
-            $slice = $profiles->filter(fn (ArtisanProfile $p): bool => (int) $p->user_id !== $previousArtisanId)->take($cap);
+            $slice = $this->selectDispatchPool($profiles, $locked, $previousArtisanId);
 
             if ($slice->isEmpty()) {
                 throw ValidationException::withMessages([
@@ -581,6 +582,18 @@ class JobBookingService
                 'duration_hours' => (string) $durationHours,
                 'negotiation_note' => $negotiationNote,
             ]);
+
+            $jobId = $job->id;
+            $dispatchId = $dispatch->id;
+            $artisanId = $artisan->id;
+            DB::afterCommit(function () use ($jobId, $dispatchId, $artisanId): void {
+                $fresh = Job::query()->with('customer')->find($jobId);
+                $freshDispatch = JobDispatch::query()->find($dispatchId);
+                $freshArtisan = User::query()->find($artisanId);
+                if ($fresh && $freshDispatch && $freshArtisan) {
+                    $this->jobNotifications->notifyCustomerCounterOfferReceived($fresh, $freshDispatch, $freshArtisan);
+                }
+            });
 
             return $job->fresh();
         });
@@ -846,6 +859,7 @@ class JobBookingService
 
         if ($profile) {
             $profile->increment('total_jobs');
+            $this->tierSync->syncTierFromGrowthRules($profile->fresh());
         }
     }
 
@@ -937,5 +951,73 @@ class JobBookingService
                 : (string) $job->scheduled_date;
             $job->scheduled_at = Carbon::parse($d.' '.$job->scheduled_time);
         }
+    }
+
+    /**
+     * Prefer artisans covering the job LGA (up to pool cap), then fill from the same state.
+     *
+     * @param  Collection<int, ArtisanProfile>  $rankedProfiles
+     * @return Collection<int, ArtisanProfile>
+     */
+    private function selectDispatchPool(Collection $rankedProfiles, Job $job, ?int $excludeArtisanUserId = null): Collection
+    {
+        $cap = (int) config('jobs.broadcast_pool_size', 7);
+        $lgaId = $job->lga_id !== null ? (int) $job->lga_id : null;
+        $stateId = $job->state_id !== null ? (int) $job->state_id : null;
+
+        $pool = $rankedProfiles;
+        if ($excludeArtisanUserId !== null) {
+            $pool = $pool->filter(fn (ArtisanProfile $p): bool => (int) $p->user_id !== $excludeArtisanUserId)->values();
+        }
+
+        $coversLga = function (ArtisanProfile $p) use ($lgaId): bool {
+            if ($lgaId === null) {
+                return false;
+            }
+            if ((int) ($p->base_lga_id ?? 0) === $lgaId) {
+                return true;
+            }
+            $coverage = $p->coverage_lga_ids ?? [];
+
+            return in_array($lgaId, array_map('intval', is_array($coverage) ? $coverage : []), true);
+        };
+
+        $inSameState = function (ArtisanProfile $p) use ($stateId): bool {
+            return $stateId !== null && (int) ($p->base_state_id ?? 0) === $stateId;
+        };
+
+        $lgaArtisans = $pool->filter($coversLga)->values();
+        $stateArtisans = $pool->filter(fn (ArtisanProfile $p): bool => $inSameState($p) && ! $coversLga($p))->values();
+
+        $selected = collect();
+        $seenUserIds = [];
+
+        $take = function (ArtisanProfile $p) use (&$selected, &$seenUserIds, $cap): void {
+            if ($selected->count() >= $cap) {
+                return;
+            }
+            if (in_array((int) $p->user_id, $seenUserIds, true)) {
+                return;
+            }
+            $selected->push($p);
+            $seenUserIds[] = (int) $p->user_id;
+        };
+
+        foreach ($lgaArtisans as $profile) {
+            $take($profile);
+        }
+
+        foreach ($stateArtisans as $profile) {
+            if ($selected->count() >= $cap) {
+                break;
+            }
+            $take($profile);
+        }
+
+        if ($selected->isEmpty()) {
+            return $pool->take($cap);
+        }
+
+        return $selected;
     }
 }

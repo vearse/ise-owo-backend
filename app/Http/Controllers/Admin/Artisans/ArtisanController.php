@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Artisans;
 use App\Http\Controllers\Controller;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
-// use App\Support\ApiUserFormatter;
+use App\Services\Artisan\ArtisanTierSyncService;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +16,10 @@ use Inertia\Response;
 
 final class ArtisanController extends Controller
 {
+    public function __construct(
+        private ArtisanTierSyncService $tierSync,
+    ) {}
+
     public function index(Request $request): Response
     {
         $perPage = (int) $request->input('per_page', 20);
@@ -123,5 +127,20 @@ final class ArtisanController extends Controller
         ])->save();
 
         return redirect()->back();
+    }
+
+    public function recalculateTier(ArtisanProfile $artisan): RedirectResponse
+    {
+        $result = $this->tierSync->syncTierFromGrowthRules($artisan);
+
+        $message = $result['changed']
+            ? sprintf(
+                'Tier updated from %s to %s.',
+                $result['previous_tier'] ?? '—',
+                $result['new_tier'],
+            )
+            : sprintf('Tier unchanged (%s). Metrics do not qualify for an upgrade yet.', $result['new_tier']);
+
+        return redirect()->back()->with('success', $message);
     }
 }

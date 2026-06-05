@@ -15,6 +15,7 @@ use App\Enums\JobPublicationStatus;
 use App\Services\Jobs\ArtisanRanker;
 use App\Services\Jobs\ArtisanPoolBuilder;
 use App\Services\Jobs\BroadcastDispatcher;
+use App\Services\Audit\UserActivityLogger;
 
 class ArtisanJobController extends Controller
 {
@@ -23,6 +24,7 @@ class ArtisanJobController extends Controller
         private ArtisanRanker $ranker,
         private ArtisanPoolBuilder $poolBuilder,
         private BroadcastDispatcher $broadcaster,
+        private UserActivityLogger $activityLog,
     ) {}
 
     public function offers(Request $request): JsonResponse
@@ -135,6 +137,8 @@ class ArtisanJobController extends Controller
 
         $job = $this->bookings->acceptDispatch($job, $request->user());
 
+        $this->activityLog->log($request->user(), 'artisan_job.offer_accepted', $job, null, $request);
+
         return response()->success(new JobResource($job->load(['events', 'serviceCategory', 'service.tools'])));
     }
 
@@ -148,6 +152,10 @@ class ArtisanJobController extends Controller
         ]);
 
         $this->bookings->declineDispatch($job, $request->user(), $data['reason'] ?? null);
+
+        $this->activityLog->log($request->user(), 'artisan_job.offer_declined', $job, [
+            'reason' => $data['reason'] ?? null,
+        ], $request);
 
         return response()->success(null, 'Offer declined');
     }
@@ -181,6 +189,10 @@ class ArtisanJobController extends Controller
             'userLocation',
         ]);
 
+        $this->activityLog->log($request->user(), 'artisan_job.counter_offer_submitted', $job, [
+            'offered_price' => (string) $data['offered_price'],
+        ], $request);
+
         return response()->success(new JobResource($job));
     }
 
@@ -207,6 +219,10 @@ class ArtisanJobController extends Controller
             'cancellation',
         ]);
 
+        $this->activityLog->log($request->user(), 'artisan_job.handshake_responded', $job, [
+            'accept' => (bool) $data['accept'],
+        ], $request);
+
         return response()->success(new JobResource($job));
     }
 
@@ -218,6 +234,8 @@ class ArtisanJobController extends Controller
         $job = $this->bookings->markOnTheWay($job, $request->user());
 
         $job->load(['events', 'serviceCategory', 'service.tools', 'customer', 'media', 'userLocation']);
+
+        $this->activityLog->log($request->user(), 'artisan_job.started', $job, null, $request);
 
         return response()->success(new JobResource($job));
     }
@@ -231,6 +249,8 @@ class ArtisanJobController extends Controller
 
         $job->load(['events', 'serviceCategory', 'service.tools', 'customer', 'userLocation', 'artisan.artisanProfile', 'cancellation']);
 
+        $this->activityLog->log($request->user(), 'artisan_job.arrived', $job, null, $request);
+
         return response()->success(new JobResource($job));
     }
 
@@ -241,6 +261,8 @@ class ArtisanJobController extends Controller
 
         $job = $this->bookings->markCompleted($job, $request->user());
         $job->load(['serviceCategory', 'service.tools', 'servicePackage', 'customer', 'media', 'userLocation', 'events']);
+
+        $this->activityLog->log($request->user(), 'artisan_job.completed', $job, null, $request);
 
         return response()->success(new JobResource($job));
     }
