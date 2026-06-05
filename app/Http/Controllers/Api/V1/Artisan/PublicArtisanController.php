@@ -44,12 +44,7 @@ class PublicArtisanController extends Controller
             $q->where('is_available', $request->boolean('available'));
         }
 
-        if ($request->filled('service_id')) {
-            $serviceId = (int) $request->query('service_id');
-            $q->whereHas('services', fn ($s) => $s->where('service_id', $serviceId)
-                ->where('status', 'active')
-                ->where('is_hidden_from_customers', false));
-        } elseif ($request->filled('service_category_id')) {
+        if ($request->filled('service_category_id')) {
             $cid = (int) $request->query('service_category_id');
             $q->where(function ($w) use ($cid): void {
                 $w->whereHas('preferredCatalogService', fn ($s) => $s->where('service_category_id', $cid))
@@ -57,6 +52,13 @@ class PublicArtisanController extends Controller
                         ->where('status', 'active')
                         ->where('is_hidden_from_customers', false));
             });
+        }
+
+        if ($request->filled('service_id')) {
+            $serviceId = (int) $request->query('service_id');
+            $q->whereHas('services', fn ($s) => $s->where('service_id', $serviceId)
+                ->where('status', 'active')
+                ->where('is_hidden_from_customers', false));
         }
 
         if ($request->filled('state_id')) {

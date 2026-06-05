@@ -1014,6 +1014,15 @@ class JobBookingService
             $take($profile);
         }
 
+        if ($selected->count() < $cap) {
+            foreach ($pool as $profile) {
+                if ($selected->count() >= $cap) {
+                    break;
+                }
+                $take($profile);
+            }
+        }
+
         if ($selected->isEmpty()) {
             return $pool->take($cap);
         }
