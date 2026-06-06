@@ -2,7 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
-import { useAdminCan } from '@/hooks/useAdminCan';
+import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
 type LaravelPaginator<T> = {
     data: T[];
@@ -60,6 +60,10 @@ type KycSlice = {
     face_verified?: boolean;
     nin_first_name?: string | null;
     nin_last_name?: string | null;
+    nin_age?: number | null;
+    nin_date_of_birth?: string | null;
+    nin_failure_reason?: string | null;
+    nin_verified_at?: string | null;
     nin_admin_verification_detail?: string | null;
 };
 
@@ -116,6 +120,7 @@ export default function Verification({
     filters: FiltersShape;
 }) {
     const canOverrideNin = useAdminCan('artisans.nin_override');
+    const isSuperAdmin = useIsSuperRole();
     const rejectForm = useForm({ reason: '' });
     const ninForm = useForm({
         nin_verified: false,
@@ -279,7 +284,7 @@ export default function Verification({
                             <div className="mt-6 grid gap-6 lg:grid-cols-2">
                                 <div className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-5">
                                     <h3 className="text-base font-semibold text-neutral-900">Identity &amp; KYC photos</h3>
-                                    <p className="mt-2 text-xs text-neutral-600">NIN capture and selfie from onboarding.</p>
+                                    <p className="mt-2 text-xs text-neutral-600">NIN capture and selfie from onboarding. NIN number is never shown.</p>
                                     <dl className="mt-4 grid gap-2 text-xs text-neutral-700">
                                         <MiniRow label="NIN status" value={detail.user?.kyc?.nin_status ?? '—'} />
                                         <MiniRow label="NIN verified (system)" value={detail.user?.kyc?.nin_verified ? 'Yes' : 'No'} />
@@ -290,6 +295,19 @@ export default function Verification({
                                                 [detail.user?.kyc?.nin_first_name, detail.user?.kyc?.nin_last_name].filter(Boolean).join(' ') || '—'
                                             }
                                         />
+                                        <MiniRow
+                                            label={isSuperAdmin ? 'Date of birth' : 'Age'}
+                                            value={
+                                                isSuperAdmin && detail.user?.kyc?.nin_date_of_birth
+                                                    ? detail.user.kyc.nin_date_of_birth
+                                                    : detail.user?.kyc?.nin_age != null
+                                                      ? `${detail.user.kyc.nin_age} years`
+                                                      : '—'
+                                            }
+                                        />
+                                        {detail.user?.kyc?.nin_failure_reason ? (
+                                            <MiniRow label="Failure reason" value={detail.user.kyc.nin_failure_reason} />
+                                        ) : null}
                                     </dl>
                                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                         <KycFigure label="NIN photo" url={detail.user?.kyc?.nin_photo_url} />

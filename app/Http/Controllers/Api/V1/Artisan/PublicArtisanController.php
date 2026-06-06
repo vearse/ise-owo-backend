@@ -26,6 +26,8 @@ class PublicArtisanController extends Controller
             'lga_id' => ['nullable', 'integer', 'exists:lgas,id'],
             'available' => ['nullable', 'boolean'],
             'sort' => ['nullable', 'in:rating,jobs,distance'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
         $hiddenFromDiscovery = UserSetting::userIdsHiddenFromDiscovery();
@@ -81,7 +83,9 @@ class PublicArtisanController extends Controller
             $q->orderByDesc('average_rating')->orderByDesc('total_jobs');
         }
 
-        $paginator = $q->paginate(15);
+        $perPage = min(50, max(1, (int) $request->query('per_page', 15)));
+
+        $paginator = $q->paginate($perPage);
 
         return response()->success($paginator);
     }

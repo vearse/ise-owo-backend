@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Admin;
+
+use App\Models\UserKyc;
+use App\Support\ApiUserFormatter;
+use Carbon\CarbonInterface;
+
+final class KycAdminFormatter
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public static function payload(UserKyc $kyc, bool $isSuperAdmin, bool $includeMaskedNin = false): array
+    {
+        $payload = [
+            'nin_status' => $kyc->nin_status,
+            'nin_verified' => (bool) $kyc->nin_verified,
+            'nin_verified_at' => $kyc->nin_verified_at?->toIso8601String(),
+            'nin_first_name' => $kyc->nin_first_name,
+            'nin_last_name' => $kyc->nin_last_name,
+            'nin_failure_reason' => $kyc->nin_failure_reason,
+            'nin_admin_verification_detail' => $kyc->nin_admin_verification_detail,
+            'nin_photo_url' => ApiUserFormatter::publicJobMediaUrl($kyc->nin_photo_url),
+            'face_photo' => ApiUserFormatter::publicJobMediaUrl($kyc->face_photo),
+            'face_verified' => (bool) $kyc->face_verified,
+            'kyc_status' => $kyc->kyc_status,
+            'kyc_approved_at' => $kyc->kyc_approved_at?->toIso8601String(),
+            'kyc_rejection_reason' => $kyc->kyc_rejection_reason,
+            'alt_id_type' => $kyc->alt_id_type,
+            'alt_id_verified' => (bool) $kyc->alt_id_verified,
+            'alt_id_masked' => self::maskSensitiveId($kyc->alt_id_number),
+        ];
+
+        if ($includeMaskedNin) {
+            $payload['nin_masked'] = self::maskSensitiveId($kyc->nin);
+        }
+
+        self::appendBirthInfo($payload, $kyc->nin_date_of_birth, $isSuperAdmin);
+
+        return $payload;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private static function appendBirthInfo(array &$payload, ?CarbonInterface $birthdate, bool $isSuperAdmin): void
+    {
+        if ($birthdate === null) {
+            return;
+        }
+
+        if ($isSuperAdmin) {
+            $payload['nin_date_of_birth'] = $birthdate->toDateString();
+
+            return;
+        }
+
+        $age = self::ageFromBirthdate($birthdate);
+        if ($age !== null) {
+            $payload['nin_age'] = $age;
+        }
+    }
+
+    public static function ageFromBirthdate(CarbonInterface $birthdate): ?int
+    {
+        $age = $birthdate->age;
+
+        return $age >= 0 ? $age : null;
+    }
+
+    public static function maskSensitiveId(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $len = mb_strlen($value);
+        if ($len <= 4) {
+            return str_repeat('•', $len);
+        }
+
+        return str_repeat('•', $len - 4).mb_substr($value, -4);
+    }
+}

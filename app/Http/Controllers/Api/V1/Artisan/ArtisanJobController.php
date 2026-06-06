@@ -168,7 +168,7 @@ class ArtisanJobController extends Controller
         $data = $request->validate([
             'offered_price' => ['required', 'numeric', 'min:0'],
             'duration_hours' => ['required', 'numeric', 'min:0.25', 'max:72'],
-            'negotiation_note' => ['nullable', 'string', 'max:2000'],
+            'negotiation_note' => ['nullable', 'string', 'max:150'],
         ]);
 
         $job = $this->bookings->submitCounterOffer(

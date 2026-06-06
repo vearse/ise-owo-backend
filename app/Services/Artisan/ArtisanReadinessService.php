@@ -10,7 +10,7 @@ use App\Models\UserKyc;
 class ArtisanReadinessService
 {
     /** Minimum weighted completion (%) before an artisan may submit for admin review. */
-    public const int SUBMIT_FOR_REVIEW_MIN_COMPLETION = 70;
+    public const int SUBMIT_FOR_REVIEW_MIN_COMPLETION = 90;
 
     public function getReadinessReport(ArtisanProfile $profile): ReadinessReport
     {

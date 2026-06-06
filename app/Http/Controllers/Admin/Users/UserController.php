@@ -65,8 +65,12 @@ final class UserController extends Controller
         $resolved = $this->users->userForDetail($user);
         $bookings = $this->users->recentBookingsPayloadFor($resolved, 5);
 
+        /** @var Admin|null $admin */
+        $admin = Auth::guard('admin')->user();
+        $isSuperAdmin = $admin !== null && $admin->hasRole('super_admin');
+
         $payload = [
-            'user' => $this->users->formatUserForAdminDetail($resolved),
+            'user' => $this->users->formatUserForAdminDetail($resolved, $isSuperAdmin),
             'bookings' => $bookings,
         ];
 

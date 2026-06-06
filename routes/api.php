@@ -1,12 +1,5 @@
 <?php
 
-use App\Http\Controllers\Api\V1\Admin\AdminDispatchApiController;
-use App\Http\Controllers\Api\V1\Admin\AdminDisputeController;
-use App\Http\Controllers\Api\V1\Admin\AdminMarketplaceCoverageController;
-use App\Http\Controllers\Api\V1\Admin\AdminSupportSuggestionController;
-use App\Http\Controllers\Api\V1\Admin\AdminSupportTicketController;
-use App\Http\Controllers\Api\V1\Admin\AdminToolController;
-use App\Http\Controllers\Api\V1\Admin\AdminVerificationApiController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanAvailabilityController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanBankAccountController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanCertificationController;
@@ -112,38 +105,6 @@ Route::prefix('v1')->group(function (): void {
             Route::get('suggestions', [SupportSuggestionController::class, 'index']);
             Route::post('suggestions', [SupportSuggestionController::class, 'store']);
             Route::get('suggestions/{uuid}', [SupportSuggestionController::class, 'show']);
-        });
-
-        Route::middleware('admin')->prefix('admin/support')->group(function (): void {
-            Route::get('tickets', [AdminSupportTicketController::class, 'index']);
-            Route::patch('tickets/{uuid}', [AdminSupportTicketController::class, 'update']);
-            Route::get('suggestions', [AdminSupportSuggestionController::class, 'index']);
-            Route::patch('suggestions/{uuid}', [AdminSupportSuggestionController::class, 'update']);
-        });
-
-        Route::middleware('admin')->prefix('admin')->group(function (): void {
-            Route::get('disputes', [AdminDisputeController::class, 'index']);
-            Route::get('disputes/{uuid}', [AdminDisputeController::class, 'show']);
-            Route::patch('disputes/{uuid}', [AdminDisputeController::class, 'update']);
-            Route::post('disputes/{uuid}/resolve', [AdminDisputeController::class, 'resolve']);
-            Route::post('disputes/{uuid}/notes', [AdminDisputeController::class, 'storeNote']);
-
-            Route::get('verification/queue', [AdminVerificationApiController::class, 'queue']);
-            Route::get('artisans/{id}/verification-detail', [AdminVerificationApiController::class, 'detail'])->whereNumber('id');
-            Route::post('artisans/{id}/verification/decision', [AdminVerificationApiController::class, 'decision'])->whereNumber('id');
-
-            Route::get('marketplace/coverage', [AdminMarketplaceCoverageController::class, 'show']);
-            Route::patch('marketplace/coverage', [AdminMarketplaceCoverageController::class, 'update']);
-
-            Route::get('tools', [AdminToolController::class, 'index']);
-            Route::post('tools', [AdminToolController::class, 'store']);
-            Route::patch('tools/{tool}', [AdminToolController::class, 'update']);
-            Route::get('catalog/services/{service}/tools', [AdminToolController::class, 'toolsForService'])->whereNumber('service');
-            Route::post('catalog/services/{service}/tools/sync', [AdminToolController::class, 'syncService'])->whereNumber('service');
-
-            Route::get('dispatch/queue', [AdminDispatchApiController::class, 'queue']);
-            Route::get('dispatch/candidates', [AdminDispatchApiController::class, 'candidates']);
-            Route::patch('jobs/{uuid}/assign', [AdminDispatchApiController::class, 'assign']);
         });
 
         Route::prefix('jobs')->group(function (): void {

@@ -8,6 +8,7 @@ use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Models\UserKyc;
 use App\Support\Identity\NinNameMatch;
+use App\Support\Identity\NinVerificationUserMessage;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -32,7 +33,7 @@ class QoreIdIdentityDriver implements IdentityVerificationDriverInterface
             return new NinVerificationDTO(
                 success: false,
                 ninVerificationStatus: 'pending',
-                message: 'NIN verification is pending server configuration.',
+                message: NinVerificationUserMessage::pendingUnavailable(),
                 rawResponse: null,
             );
         }
@@ -49,10 +50,13 @@ class QoreIdIdentityDriver implements IdentityVerificationDriverInterface
         }
 
         if (! $response->successful()) {
+            $providerMsg = (string) ($json['message'] ?? 'Qore ID request failed');
+            $msg = NinVerificationUserMessage::failure($json, $providerMsg);
+
             $kyc->forceFill([
                 'nin' => $nin,
                 'nin_status' => 'failed',
-                'nin_failure_reason' => $json['message'] ?? 'Qore ID request failed',
+                'nin_failure_reason' => $providerMsg,
                 'qoreid_response' => $json,
                 'identity_provider_response' => $json,
             ])->save();
@@ -60,7 +64,7 @@ class QoreIdIdentityDriver implements IdentityVerificationDriverInterface
             return new NinVerificationDTO(
                 success: false,
                 ninVerificationStatus: 'failed',
-                message: $json['message'] ?? 'Verification failed',
+                message: $msg,
                 rawResponse: $json,
             );
         }
@@ -101,7 +105,7 @@ class QoreIdIdentityDriver implements IdentityVerificationDriverInterface
         return new NinVerificationDTO(
             success: $verified,
             ninVerificationStatus: $status,
-            message: $verified ? 'NIN verified' : 'Name does not match NIN record',
+            message: $verified ? NinVerificationUserMessage::verified() : NinVerificationUserMessage::nameMismatch(),
             rawResponse: $payload !== [] ? $payload : null,
         );
     }

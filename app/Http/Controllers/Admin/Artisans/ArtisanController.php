@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Artisans;
 
 use App\Http\Controllers\Controller;
+use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
 use App\Services\Artisan\ArtisanTierSyncService;
+use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -90,7 +93,7 @@ final class ArtisanController extends Controller
     public function show(ArtisanProfile $artisan): Response
     {
         $artisan->loadMissing([
-            'user',
+            'user.kyc',
             'preferredCatalogService:id,name',
             'baseState',
             'baseLga',
@@ -104,9 +107,18 @@ final class ArtisanController extends Controller
                 ->orderBy('id'),
         ]);
 
+        /** @var Admin|null $admin */
+        $admin = Auth::guard('admin')->user();
+        $isSuperAdmin = $admin !== null && $admin->hasRole('super_admin');
+
         $user = $artisan->user;
         if ($user !== null) {
             $user->setAttribute('avatar_url', ApiUserFormatter::publicAvatarUrl($user->avatar));
+            $kyc = $user->kyc;
+            $user->setAttribute(
+                'kyc',
+                $kyc !== null ? KycAdminFormatter::payload($kyc, $isSuperAdmin) : null,
+            );
         }
 
         return Inertia::render('Admin/Artisans/Show', [

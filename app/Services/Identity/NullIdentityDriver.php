@@ -6,6 +6,7 @@ use App\Contracts\Identity\IdentityVerificationDriverInterface;
 use App\DTOs\Artisan\NinVerificationDTO;
 use App\Models\ArtisanProfile;
 use App\Models\User;
+use App\Support\Identity\NinVerificationUserMessage;
 
 class NullIdentityDriver implements IdentityVerificationDriverInterface
 {
@@ -23,7 +24,7 @@ class NullIdentityDriver implements IdentityVerificationDriverInterface
         return new NinVerificationDTO(
             success: false,
             ninVerificationStatus: 'pending',
-            message: 'NIN verification is disabled. Configure IDENTITY_VERIFICATION_DRIVER.',
+            message: NinVerificationUserMessage::pendingUnavailable(),
             rawResponse: null,
         );
     }

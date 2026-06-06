@@ -2,7 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
-import { useAdminCan, useAdminCanAny } from '@/hooks/useAdminCan';
+import { useAdminCan, useAdminCanAny, useIsSuperRole } from '@/hooks/useAdminCan';
 
 function normalizeKycToken(value: string | null | undefined): string {
     return String(value ?? '')
@@ -42,6 +42,7 @@ type KycSlice = {
     nin_first_name?: string | null;
     nin_last_name?: string | null;
     nin_date_of_birth?: string | null;
+    nin_age?: number | null;
     nin_failure_reason?: string | null;
     nin_photo_url?: string | null;
     face_verified?: boolean;
@@ -147,6 +148,7 @@ export default function Show({
     const canAddressVerify = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
     const canApproveKyc = useAdminCanAny(['users.kyc_approve', 'artisans.verify']);
     const canJobs = useAdminCan('jobs.view');
+    const isSuperAdmin = useIsSuperRole();
     const [kycModalOpen, setKycModalOpen] = useState(false);
     const approveKycForm = useForm({ note: '' });
     const kycAwaitingApproval = Boolean(user.kyc && user.kyc_awaits_admin_approval);
@@ -378,7 +380,11 @@ export default function Show({
                                         <dt className="text-xs font-semibold uppercase text-neutral-500">Name on ID (NIN)</dt>
                                         <dd>
                                             {[user.kyc.nin_first_name, user.kyc.nin_last_name].filter(Boolean).join(' ') || '—'}
-                                            {user.kyc.nin_date_of_birth ? ` · DOB ${user.kyc.nin_date_of_birth}` : ''}
+                                            {isSuperAdmin && user.kyc.nin_date_of_birth
+                                                ? ` · DOB ${user.kyc.nin_date_of_birth}`
+                                                : user.kyc.nin_age != null
+                                                  ? ` · Age ${user.kyc.nin_age}`
+                                                  : ''}
                                         </dd>
                                     </div>
                                     {user.kyc.nin_failure_reason ? (

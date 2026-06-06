@@ -8,6 +8,7 @@ use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Models\UserKyc;
 use App\Support\Identity\NinNameMatch;
+use App\Support\Identity\NinVerificationUserMessage;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
@@ -36,7 +37,7 @@ class PrembblyIdentityDriver implements IdentityVerificationDriverInterface
             return new NinVerificationDTO(
                 success: false,
                 ninVerificationStatus: 'pending',
-                message: 'NIN verification is pending server configuration.',
+                message: NinVerificationUserMessage::pendingUnavailable(),
                 rawResponse: null,
             );
         }
@@ -49,12 +50,13 @@ class PrembblyIdentityDriver implements IdentityVerificationDriverInterface
         }
 
         if (! $response->successful() || ! $this->isPrembblySuccess($json)) {
-            $msg = $this->failureMessage($json, $response);
+            $providerMsg = $this->failureMessage($json, $response);
+            $msg = NinVerificationUserMessage::failure($json, $providerMsg);
 
             $kyc->forceFill([
                 'nin' => $nin,
                 'nin_status' => 'failed',
-                'nin_failure_reason' => $msg,
+                'nin_failure_reason' => $providerMsg,
                 'identity_provider_response' => $json !== [] ? $json : null,
             ])->save();
 
@@ -155,7 +157,7 @@ class PrembblyIdentityDriver implements IdentityVerificationDriverInterface
         return new NinVerificationDTO(
             success: $verified,
             ninVerificationStatus: $status,
-            message: $verified ? 'NIN verified' : 'Name does not match NIN record',
+            message: $verified ? NinVerificationUserMessage::verified() : NinVerificationUserMessage::nameMismatch(),
             rawResponse: $json !== [] ? $json : null,
         );
     }

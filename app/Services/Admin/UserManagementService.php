@@ -10,6 +10,7 @@ use App\Models\Admin;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\UserKyc;
+use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -222,7 +223,7 @@ final class UserManagementService
     /**
      * @return array<string, mixed>
      */
-    public function formatUserForAdminDetail(User $user): array
+    public function formatUserForAdminDetail(User $user, bool $isSuperAdmin = false): array
     {
         $kyc = $user->kyc;
         $locations = $user->locations->map(function ($l): array {
@@ -292,25 +293,9 @@ final class UserManagementService
             'require_pin_for_sensitive_actions' => (bool) $user->require_pin_for_sensitive_actions,
             'locations' => $locations,
             'kyc_awaits_admin_approval' => $kycAwaiting,
-            'kyc' => $kyc !== null ? [
-                'nin_status' => $kyc->nin_status,
-                'nin_verified' => (bool) $kyc->nin_verified,
-                'nin_masked' => $this->maskSensitiveId($kyc->nin),
-                'kyc_status' => $kyc->kyc_status,
-                'nin_admin_verification_detail' => $kyc->nin_admin_verification_detail,
-                'nin_verified_at' => $kyc->nin_verified_at?->toIso8601String(),
-                'kyc_approved_at' => $kyc->kyc_approved_at?->toIso8601String(),
-                'kyc_rejection_reason' => $kyc->kyc_rejection_reason,
-                'nin_first_name' => $kyc->nin_first_name,
-                'nin_last_name' => $kyc->nin_last_name,
-                'nin_date_of_birth' => $kyc->nin_date_of_birth?->toDateString(),
-                'nin_failure_reason' => $kyc->nin_failure_reason,
-                'nin_photo_url' => ApiUserFormatter::publicAvatarUrl($kyc->nin_photo_url),
-                'face_verified' => (bool) $kyc->face_verified,
-                'alt_id_type' => $kyc->alt_id_type,
-                'alt_id_verified' => (bool) $kyc->alt_id_verified,
-                'alt_id_masked' => $this->maskSensitiveId($kyc->alt_id_number),
-            ] : null,
+            'kyc' => $kyc !== null
+                ? KycAdminFormatter::payload($kyc, $isSuperAdmin, includeMaskedNin: true)
+                : null,
             'artisan_profile' => $ap !== null ? [
                 'id' => $ap->id,
                 'profile_status' => is_string($ap->profile_status) ? $ap->profile_status : (string) $ap->profile_status,
@@ -360,19 +345,6 @@ final class UserManagementService
         $id = User::query()->whereRaw('LOWER(email) = ?', [$email])->value('id');
 
         return $id !== null ? (int) $id : null;
-    }
-
-    private function maskSensitiveId(?string $value): ?string
-    {
-        if ($value === null || $value === '') {
-            return null;
-        }
-        $len = mb_strlen($value);
-        if ($len <= 4) {
-            return str_repeat('•', $len);
-        }
-
-        return str_repeat('•', $len - 4).mb_substr($value, -4);
     }
 
     public function suspendUser(User $user, Admin $admin): void

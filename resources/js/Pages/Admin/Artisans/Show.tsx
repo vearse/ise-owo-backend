@@ -2,9 +2,29 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { type ReactNode, useState } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
-import { useAdminCan } from '@/hooks/useAdminCan';
+import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
-type UserSlice = { id: number; name?: string | null; phone?: string | null; email?: string | null; avatar_url?: string | null };
+type UserSlice = {
+    id: number;
+    name?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    avatar_url?: string | null;
+    kyc?: KycSlice | null;
+};
+
+type KycSlice = {
+    nin_status?: string | null;
+    nin_verified?: boolean;
+    nin_verified_at?: string | null;
+    nin_first_name?: string | null;
+    nin_last_name?: string | null;
+    nin_age?: number | null;
+    nin_date_of_birth?: string | null;
+    nin_failure_reason?: string | null;
+    face_verified?: boolean;
+    nin_photo_url?: string | null;
+};
 type GeoSlice = { name?: string | null };
 type CertRow = {
     id: number;
@@ -73,6 +93,7 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
     const canUpdateServices = useAdminCan('artisans.update');
     const canViewUsers = useAdminCan('users.view');
     const canJobs = useAdminCan('jobs.view');
+    const isSuperAdmin = useIsSuperRole();
     const flashSuccess = (usePage().props.flash as { success?: string } | undefined)?.success;
 
     const coverage = formatCoverage(profile.coverage_lga_ids);
@@ -159,6 +180,56 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                         <p className="mt-2 text-sm text-neutral-700">{profile.bio?.trim() || 'No bio captured yet.'}</p>
                     </div>
 
+                    {profile.user?.kyc ? (
+                        <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+                            <h3 className="text-lg font-semibold text-neutral-900">Identity (NIN)</h3>
+                            <p className="mt-1 text-xs text-neutral-600">NIN number is never shown here for security.</p>
+                            <dl className="mt-4 grid gap-3 text-sm text-neutral-800 sm:grid-cols-2">
+                                <Row label="NIN status" value={profile.user.kyc.nin_status ?? '—'} />
+                                <Row label="NIN verified" value={profile.user.kyc.nin_verified ? 'Yes' : 'No'} />
+                                <Row
+                                    label="Name on NIN"
+                                    value={
+                                        [profile.user.kyc.nin_first_name, profile.user.kyc.nin_last_name].filter(Boolean).join(' ') || '—'
+                                    }
+                                />
+                                <Row
+                                    label={isSuperAdmin ? 'Date of birth' : 'Age'}
+                                    value={
+                                        isSuperAdmin && profile.user.kyc.nin_date_of_birth
+                                            ? profile.user.kyc.nin_date_of_birth
+                                            : profile.user.kyc.nin_age != null
+                                              ? `${profile.user.kyc.nin_age} years`
+                                              : '—'
+                                    }
+                                />
+                                <Row label="Face verified" value={profile.user.kyc.face_verified ? 'Yes' : 'No'} />
+                                {profile.user.kyc.nin_verified_at ? (
+                                    <Row
+                                        label="NIN verified at"
+                                        value={new Date(profile.user.kyc.nin_verified_at).toLocaleString()}
+                                    />
+                                ) : null}
+                                {profile.user.kyc.nin_failure_reason ? (
+                                    <div className="sm:col-span-2">
+                                        <dt className="text-[11px] font-semibold uppercase text-neutral-500">Failure reason</dt>
+                                        <dd className="text-sm text-red-800">{profile.user.kyc.nin_failure_reason}</dd>
+                                    </div>
+                                ) : null}
+                            </dl>
+                            {profile.user.kyc.nin_photo_url ? (
+                                <div className="mt-4">
+                                    <p className="text-[11px] font-semibold uppercase text-neutral-500">NIN photo</p>
+                                    <img
+                                        src={profile.user.kyc.nin_photo_url}
+                                        alt=""
+                                        className="mt-2 max-h-40 rounded-lg border border-neutral-200 object-contain"
+                                    />
+                                </div>
+                            ) : null}
+                        </div>
+                    ) : null}
+
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                         <h3 className="text-lg font-semibold text-neutral-900">Portfolio photos</h3>
                         <p className="mt-1 text-xs text-neutral-600">Portfolio entries as shown to customers respect visibility unless stated.</p>
@@ -221,72 +292,59 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                         </table>
                     </div>
 
-                    <div className="overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
-                        <div className="border-b border-neutral-100 px-4 py-3">
-                            <h3 className="text-sm font-semibold text-neutral-900">Services</h3>
-                            <p className="mt-1 text-xs text-neutral-600">
-                                Artisan pause/active controls the mobile app; marketplace visibility hides the offering from customers.
-                            </p>
-                        </div>
-                        <table className="min-w-full divide-y text-sm">
-                            <thead className="bg-neutral-50 text-left text-[11px] font-semibold uppercase text-neutral-600">
-                                <tr>
-                                    {/* <th className="w-14 px-3 py-2">Icon</th> */}
-                                    <th className="px-4 py-2">Service</th>
-                                    <th className="px-4 py-2">Category</th>
-                                    <th className="px-4 py-2">Status</th>
-                                    <th className="px-4 py-2">Price</th>
-                                    <th className="px-4 py-2">Packages</th>
-                                    <th className="px-4 py-2">Marketplace</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y">
-                                {!profile.services?.length ? (
-                                    <tr>
-                                        <td colSpan={7} className="px-4 py-4 text-sm text-neutral-600">
-                                            No artisan services.
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    profile.services.map((svc) => (
-                                        <tr key={svc.id}>
-                                            {/* <td className="px-3 py-2 text-center align-top text-lg">{svc.service?.icon ?? '—'}</td> */}
-                                            <td className="px-4 py-2 align-top">
-                                                {svc.service?.name ?? `Service #${svc.id}`}
-                                                {svc.is_primary ? (
-                                                    <span className="ml-2 rounded bg-neutral-100 px-1.5 text-[10px] font-bold uppercase text-neutral-700">
-                                                        Primary
+                    <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+                        <h3 className="text-sm font-semibold text-neutral-900">Services</h3>
+                        <p className="mt-1 text-xs text-neutral-600">
+                            Artisan pause/active controls the mobile app; marketplace visibility hides the offering from customers.
+                        </p>
+                        <ul className="mt-4 space-y-3">
+                            {!profile.services?.length ? (
+                                <li className="text-sm text-neutral-600">No artisan services.</li>
+                            ) : (
+                                profile.services.map((svc) => (
+                                    <li key={svc.id} className="rounded-xl border border-neutral-100 bg-neutral-50/50 p-4 ring-1 ring-neutral-100">
+                                        <div className="flex items-start gap-3">
+                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-lg ring-1 ring-neutral-100">
+                                                {svc.service?.icon ?? '◇'}
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span className="font-semibold text-neutral-900">
+                                                        {svc.service?.name ?? `Service #${svc.id}`}
                                                     </span>
+                                                    {svc.is_primary ? (
+                                                        <span className="rounded bg-neutral-900/5 px-1.5 text-[10px] font-bold uppercase text-neutral-700">
+                                                            Primary
+                                                        </span>
+                                                    ) : null}
+                                                    <span className="text-[10px] font-semibold uppercase text-neutral-500">{svc.status ?? '—'}</span>
+                                                </div>
+                                                <p className="mt-1 text-xs text-neutral-600">{svc.service_category?.name ?? '—'}</p>
+                                                <p className="mt-2 font-mono text-sm text-neutral-800">
+                                                    {svc.price_amount != null ? `₦${svc.price_amount}` : '—'}{' '}
+                                                    <span className="font-sans text-xs text-neutral-500">{svc.price_type ?? ''}</span>
+                                                </p>
+                                                {svc.packages?.length ? (
+                                                    <p className="mt-2 text-xs text-neutral-700">
+                                                        {svc.packages
+                                                            .map((p) => `${p.name ?? p.label ?? 'Pkg'} (${p.price != null ? `₦${p.price}` : '—'})`)
+                                                            .join(' · ')}
+                                                    </p>
                                                 ) : null}
-                                            </td>
-                                            <td className="px-4 py-2">{svc.service_category?.name ?? '—'}</td>
-                                            <td className="px-4 py-2">
-                                                <span className="uppercase">{svc.status ?? '—'}</span>
-                                            </td>
-                                            <td className="px-4 py-2">
-                                                {svc.price_amount != null ? `₦${svc.price_amount}` : '—'}{' '}
-                                                <span className="text-xs text-neutral-500">{svc.price_type ?? ''}</span>
-                                            </td>
-                                            <td className="max-w-[200px] px-4 py-2 text-xs text-neutral-700">
-                                                {svc.packages?.length
-                                                    ? svc.packages
-                                                        .map((p) => `${p.name ?? p.label ?? 'Pkg'} (${p.price != null ? `₦${p.price}` : '—'})`)
-                                                        .join(' · ')
-                                                    : '—'}
-                                            </td>
-                                            <td className="px-4 py-2">
-                                                <MarketplaceToggle
-                                                    profileId={profile.id}
-                                                    serviceId={svc.id}
-                                                    hidden={Boolean(svc.is_hidden_from_customers)}
-                                                    canUpdate={canUpdateServices}
-                                                />
-                                            </td>
-                                        </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
+                                                <div className="mt-3">
+                                                    <MarketplaceToggle
+                                                        profileId={profile.id}
+                                                        serviceId={svc.id}
+                                                        hidden={Boolean(svc.is_hidden_from_customers)}
+                                                        canUpdate={canUpdateServices}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </li>
+                                ))
+                            )}
+                        </ul>
                     </div>
                 </div>
             </div>

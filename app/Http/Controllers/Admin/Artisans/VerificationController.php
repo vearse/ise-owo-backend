@@ -11,6 +11,7 @@ use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Services\Admin\VerificationService;
+use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -191,16 +192,11 @@ final class VerificationController extends Controller
             return null;
         }
 
-        return [
-            'nin_status' => $k->nin_status,
-            'nin_verified' => (bool) $k->nin_verified,
-            'nin_photo_url' => ApiUserFormatter::publicJobMediaUrl($k->nin_photo_url),
-            'face_photo' => ApiUserFormatter::publicJobMediaUrl($k->face_photo),
-            'face_verified' => (bool) $k->face_verified,
-            'nin_first_name' => $k->nin_first_name,
-            'nin_last_name' => $k->nin_last_name,
-            'nin_admin_verification_detail' => $k->nin_admin_verification_detail,
-        ];
+        /** @var Admin|null $admin */
+        $admin = Auth::guard('admin')->user();
+        $isSuperAdmin = $admin !== null && $admin->hasRole('super_admin');
+
+        return KycAdminFormatter::payload($k, $isSuperAdmin);
     }
 
     public function approve(ArtisanProfile $artisan): RedirectResponse

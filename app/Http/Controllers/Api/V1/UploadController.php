@@ -52,8 +52,6 @@ class UploadController extends Controller
             ], Response::HTTP_SERVICE_UNAVAILABLE);
         }
 
-        info('config', [$this->directUploads->configPayloadFor($enum)]);
-
         return response()->success($this->directUploads->configPayloadFor($enum));
     }
 
@@ -66,8 +64,6 @@ class UploadController extends Controller
 
         /** @phpstan-ignore argument.type */
         $payload = $this->directUploads->confirm($user, $request->all(), $idempotencyKey);
-
-        info('confirm', [$payload]);
 
         return response()->success($payload, 'Upload confirmed.');
     }

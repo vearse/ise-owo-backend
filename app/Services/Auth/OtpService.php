@@ -75,11 +75,15 @@ class OtpService
                 // Non-production: keep cached OTP so verify/register still work using the logged code.
             }
         } else {
+            if (app()->environment('production')) {
+                Cache::forget($key);
+                throw new RuntimeException('Could not send verification SMS. Try again shortly.');
+            }
+
             Log::info('OTP SMS skipped (SMS provider not configured)', [
                 'phone' => $this->maskPhone($phone),
-                'code' => $plain,
+                'purpose' => OtpSendRateLimiter::PURPOSE_LOGIN,
                 'provider' => SmsConfig::defaultProvider(),
-                'environment' => app()->environment(),
             ]);
             $sent = true;
         }
