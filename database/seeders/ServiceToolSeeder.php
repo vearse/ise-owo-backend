@@ -401,10 +401,24 @@ class ServiceToolSeeder extends Seeder
         $this->serviceToolMap['uniform-sewing'] = $tailoringTools;
 
         // ==================== EVENT SERVICES ====================
+        $this->serviceToolMap['event-planning-coordination'] = [
+            ['tool' => 'Smartphone with Planner Apps', 'required' => true],
+            ['tool' => 'Laptop / Tablet', 'required' => true],
+            ['tool' => 'Event Timeline Template', 'required' => false, 'recommended' => true],
+            ['tool' => 'Vendor Contact List', 'required' => true],
+            ['tool' => 'Measuring Tape', 'required' => false, 'recommended' => true],
+            ['tool' => 'Clipboard / Planner', 'required' => true],
+            ['tool' => 'Sewing Kit / Safety Pins', 'required' => false, 'recommended' => true],
+        ];
+        $this->serviceToolMap['live-band-performance'] = [
+            ['tool' => 'Musical Instruments', 'required' => true],
+            ['tool' => 'Speakers', 'required' => true],
+            ['tool' => 'Microphones',                           'required' => true],
+        ];
         $this->serviceToolMap['dj-services'] = [
             ['tool' => 'DJ Controller', 'required' => true],
             ['tool' => 'Speakers', 'required' => true],
-            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Laptop / Tablet', 'required' => true],
         ];
         $this->serviceToolMap['mc-services'] = [];
         $this->serviceToolMap['event-decoration'] = [

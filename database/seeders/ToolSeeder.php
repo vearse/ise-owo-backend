@@ -228,6 +228,16 @@ class ToolSeeder extends Seeder
         ['name' => 'Eyelash Kit', 'icon' => 'MaterialIcons/visibility', 'category' => 'Beauty'],
 
         // Events & DJ
+        // Event Planning & Coordination
+        ['name' => 'Smartphone with Planner Apps', 'icon' => 'MaterialIcons/phone-android', 'category' => 'Events'],
+        ['name' => 'Laptop / Tablet', 'icon' => 'MaterialIcons/laptop', 'category' => 'Events'],
+        ['name' => 'Event Timeline Template', 'icon' => 'MaterialIcons/event-note', 'category' => 'Events'],
+        ['name' => 'Vendor Contact List', 'icon' => 'MaterialIcons/contacts', 'category' => 'Events'],
+        ['name' => 'Clipboard / Planner', 'icon' => 'MaterialIcons/assignment', 'category' => 'Events'],
+        ['name' => 'Sewing Kit / Safety Pins', 'icon' => 'MaterialIcons/sewing', 'category' => 'Events'],
+
+        // Live Band
+        ['name' => 'Musical Instruments', 'icon' => 'MaterialIcons/music-note', 'category' => 'Events'],
         ['name' => 'DJ Controller', 'icon' => 'MaterialIcons/music-note', 'category' => 'Events'],
         ['name' => 'Speakers', 'icon' => 'MaterialIcons/speaker', 'category' => 'Events'],
         ['name' => 'Mixer', 'icon' => 'MaterialIcons/tune', 'category' => 'Events'],

@@ -313,11 +313,13 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'event-services',
                     'icon' => 'MaterialIcons/celebration',
                     'services' => [
+                        ['name' => 'Event planning & coordination', 'slug' => 'event-planning-coordination', 'price' => 5000, 'icon' => 'MaterialIcons/event', 'avg_hours' => 8],
                         ['name' => 'DJ services', 'slug' => 'dj-services', 'price' => 3200, 'icon' => 'MaterialIcons/music-note', 'avg_hours' => 5],
                         ['name' => 'MC services', 'slug' => 'mc-services', 'price' => 3000, 'icon' => 'MaterialIcons/mic', 'avg_hours' => 4],
                         ['name' => 'Event decoration', 'slug' => 'event-decoration', 'price' => 2800, 'icon' => 'MaterialIcons/auto-awesome', 'avg_hours' => 4],
                         ['name' => 'Sound system setup', 'slug' => 'sound-system-setup', 'price' => 2000, 'icon' => 'MaterialIcons/speaker', 'avg_hours' => 2],
                         ['name' => 'Singing & Ushering services', 'slug' => 'singing-ushering-services', 'price' => 2000, 'icon' => 'MaterialIcons/group', 'avg_hours' => 5],
+                        ['name' => 'Live band performance', 'slug' => 'live-band-performance', 'price' => 8000, 'icon' => 'MaterialIcons/library-music', 'avg_hours' => 4],
                     ],
                 ],
                 [

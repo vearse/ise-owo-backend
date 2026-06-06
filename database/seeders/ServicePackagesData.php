@@ -281,60 +281,81 @@ trait ServicePackagesData
 
     $this->tierMap['small-chops-finger-foods'] = [
         [
-            'name' => '50 pieces (intimate gathering)',
-            'description' => 'Prepare 50 pieces of assorted small chops for a small gathering. Items should be freshly made, well-presented, and ready to serve. Expected to take about 2 hours. This service will likely require extra materials from the market.',
+            'name' => 'Partner Combo (for 2)',
+            'description' => 'A cosy selection for two. Puff‑puff, samosa, spring rolls, and peppered chicken wings. Nicely arranged in a small gift tray. Ideal for a romantic evening or anniversary.',
+            'price' => 6000,
+            'estimated_hours' => 1.5,
+            'requires_materials' => true,
+        ],
+        [
+            'name' => 'Mini Starter Pack',
+            'description' => 'Perfect for small home gatherings. Includes puff‑puff, samosa, spring rolls, and gizdodo. Serves 5‑8 guests. Freshly fried and packed in disposable trays.',
             'price' => 12000,
             'estimated_hours' => 2,
             'requires_materials' => true,
         ],
         [
-            'name' => '100 pieces',
-            'description' => 'Prepare 100 pieces of assorted small chops. Items should be freshly made, well-presented, and ready to serve on arrival. Expected to take about 4 hours. This service will likely require extra materials from the market.',
-            'price' => 21500,
+            'name' => 'Classic Party Mix',
+            'description' => 'Balanced selection for birthdays and casual celebrations. Puff‑puff, samosa, spring rolls, mosa, and peppered chicken. Serves 10‑20 guests. Neatly presented in foil containers.',
+            'price' => 25000,
             'estimated_hours' => 4,
             'requires_materials' => true,
         ],
         [
-            'name' => '200 pieces',
-            'description' => 'Prepare 200 pieces of assorted small chops for a mid-size event. All items should be freshly made and neatly presented. Expected to take about 7 hours — a near full day of work. This service will likely require extra materials from the market.',
-            'price' => 41500,
+            'name' => 'Premium Cocktail Package',
+            'description' => 'Elevated finger foods for weddings, receptions, and corporate events. Gizdodo, chicken wings, mini meat pies, samosa, spring rolls, and puff‑puff. Serves 30‑50 guests. Arranged in chafing dishes or premium party packs.',
+            'price' => 50000,
             'estimated_hours' => 7,
             'requires_materials' => true,
         ],
         [
-            'name' => '500 pieces',
-            'description' => 'Prepare 500 pieces of assorted small chops for a large event. This is a large job that spans more than a day. This service will likely require extra materials from the market.',
+            'name' => 'Large Event Catering Pack',
+            'description' => 'High‑volume small chops for large parties and ceremonies. Assorted premium items including peppered snail, chicken strips, mosa, spring rolls, samosa, and more. Serves 100+ guests. Includes bulk preparation and serving support.',
             'price' => 95000,
             'estimated_hours' => 14,
+            'requires_materials' => true,
+        ],
+        [
+            'name' => 'Custom Request (tell us your preference)',
+            'description' => 'You specify the items and guest count. The artisan will contact you to confirm availability and pricing. Ideal for specific dietary needs or cultural favourites.',
+            'price' => 10000,
+            'estimated_hours' => 2,
             'requires_materials' => true,
         ],
     ];
 
     $this->tierMap['shawarma-party-pack'] = [
         [
-            'name' => '10 rolls',
-            'description' => 'Prepare 10 freshly made shawarma rolls. Each roll should be well-filled, wrapped, and ready to serve. Expected to take about 2 hours. This service will likely require extra materials from the market.',
+            'name' => 'Date Night Combo (2 rolls)',
+            'description' => 'Two freshly made chicken or beef shawarma rolls with a side of spicy dip and a cold drink. Perfect for a movie night or cosy evening at home. Serves 2.',
+            'price' => 5000,
+            'estimated_hours' => 1,
+            'requires_materials' => true,
+        ],
+        [
+            'name' => 'Family Shawarma Pack',
+            'description' => 'Freshly prepared chicken or beef shawarma rolls for a small family. Serves 4‑6 people. Wrapped in foil with classic cabbage, carrot, ketchup and mayo.',
             'price' => 10000,
             'estimated_hours' => 2,
             'requires_materials' => true,
         ],
         [
-            'name' => '25 rolls',
-            'description' => 'Prepare 25 freshly made shawarma rolls for a small gathering. All rolls should be consistently filled, wrapped, and presented. Expected to take about 3 hours. This service will likely require extra materials from the market.',
+            'name' => 'Hangout Combo',
+            'description' => 'Great for birthdays, movie nights, or casual gatherings. A mix of chicken and beef shawarma, some with sausage or cheese upgrade. Serves 10‑15 guests.',
             'price' => 23000,
             'estimated_hours' => 3,
             'requires_materials' => true,
         ],
         [
-            'name' => '50 rolls',
-            'description' => 'Prepare 50 shawarma rolls for a mid-size event. All rolls freshly made, wrapped, and ready to serve. Expected to take about 5 hours. This service will likely require extra materials from the market.',
+            'name' => 'Office Lunch Package',
+            'description' => 'Bulk shawarma preparation for office teams, meetings, and group lunches. Generously filled rolls with beef/chicken, neatly packed. Serves 20‑30 people.',
             'price' => 43500,
             'estimated_hours' => 5,
             'requires_materials' => true,
         ],
         [
-            'name' => '100 rolls (party pack)',
-            'description' => 'Prepare 100 shawarma rolls for a large event or party. This is a full day of work expected to take around 8 hours. This service will likely require extra materials from the market.',
+            'name' => 'Party Shawarma Tray',
+            'description' => 'Large‑scale shawarma catering for weddings and big events. Jumbo‑sized rolls with mozzarella, beef/chicken, and assorted toppings. Serves 50‑80 guests. Branded wrapper optional.',
             'price' => 80000,
             'estimated_hours' => 8,
             'requires_materials' => true,
@@ -3099,6 +3120,69 @@ trait ServicePackagesData
             'description' => 'Set up an outdoor canopy and arrange chairs to agreed layout for an event. Should be fully installed and tidy before guests arrive. Expected to take about 5 hours. This service will likely require extra materials from the market.',
             'price' => 40000,
             'estimated_hours' => 5,
+            'requires_materials' => true,
+        ],
+    ];
+
+    $this->tierMap['event-planning-coordination'] =  [
+        [
+            'name'               => 'Event consultation session',
+            'description'        => 'A focused one-on-one planning session to map out your event timeline, vendor checklist, and budget plan. Suitable for birthdays, owambe, and small gatherings. Planner delivers a written run-of-show and vendor recommendation list. Expected to take about 2 hours. No materials required.',
+            'price'              => 8000,
+            'estimated_hours'    => 2,
+            'requires_materials' => false,
+        ],
+        [
+            'name'               => 'Small event coordination',
+            'description'        => 'Full on-the-day coordination for intimate events of up to 50 guests. Covers vendor follow-up, setup supervision, timeline management, and guest flow. Planner arrives 2 hours before the event starts and stays until wrap-up. Expected to take about 8 hours. No materials required.',
+            'price'              => 25000,
+            'estimated_hours'    => 8,
+            'requires_materials' => false,
+        ],
+        [
+            'name'               => 'Mid-size event coordination',
+            'description'        => 'Full coordination for birthday parties, introduction ceremonies, and corporate events between 50 and 150 guests. Includes one pre-event planning meeting, vendor coordination, décor supervision, and complete on-the-day management from setup to closeout. Expected to take about 10 hours across pre-event meeting and event day. This service will likely require stationery and coordination materials.',
+            'price'              => 50000,
+            'estimated_hours'    => 10,
+            'requires_materials' => true,
+        ],
+        [
+            'name'               => 'Full wedding coordination',
+            'description'        => 'Comprehensive coordination package covering traditional introduction and white wedding ceremonies. Includes bridal party management, vendor supervision, timeline execution, and post-event wrap-up. Planner works across rehearsal day and both ceremony days. Expected to take about 24 hours total across all days. This service will require printed signage, stationery, and coordination materials.',
+            'price'              => 120000,
+            'estimated_hours'    => 24,
+            'requires_materials' => true,
+        ],
+    ];
+
+    $this->tierMap['live-band-performance'] = [
+
+        [
+            'name'               => 'Mini live band',
+            'description'        => 'A small live band of 2 to 3 musicians performing for 2 hours. Suitable for intimate dinners, house parties, and small birthday gatherings. Band provides their own instruments. Customer is responsible for providing a clear performance space. Expected to take about 2 hours. No materials required from customer.',
+            'price'              => 25000,
+            'estimated_hours'    => 2,
+            'requires_materials' => false,
+        ],
+        [
+            'name'               => 'Standard live band',
+            'description'        => 'A full live band of 4 to 6 musicians performing for up to 4 hours. Covers highlife, afrobeats, fuji, and contemporary Nigerian music. Suitable for birthday parties, owambe, and naming ceremonies. Band brings instruments and a basic sound system. Expected to take about 5 hours including setup. No materials required from customer.',
+            'price'              => 40000,
+            'estimated_hours'    => 5,
+            'requires_materials' => false,
+        ],
+        [
+            'name'               => 'Full event live band',
+            'description'        => 'A complete live band performance for weddings, large owambe parties, and corporate events. Band of 6 or more musicians with full sound setup, backup equipment, and a dedicated sound engineer. Performs across multiple sets throughout the day with short breaks. Expected to take about 8 hours including setup and breakdown. Band will require a dedicated power source on site.',
+            'price'              => 80000,
+            'estimated_hours'    => 8,
+            'requires_materials' => true,
+        ],
+        [
+            'name'               => 'Fuji or juju specialist band',
+            'description'        => 'Specialist traditional Nigerian music performance featuring fuji or juju genre musicians for cultural celebrations, traditional weddings, and owambe parties. Includes full band with talking drum, sekere, and lead vocalist. Performs across the full event duration. Expected to take about 8 hours. This service will require a dedicated power source and open performance area.',
+            'price'              => 100000,
+            'estimated_hours'    => 8,
             'requires_materials' => true,
         ],
     ];
