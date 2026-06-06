@@ -56,4 +56,9 @@ return [
 
     'play_store_url' => env('MARKETING_PLAY_STORE_URL', '#'),
 
+    'account_deletion_support_email' => env(
+        'ACCOUNT_DELETION_SUPPORT_EMAIL',
+        'support@iseowo.com',
+    ),
+
 ];

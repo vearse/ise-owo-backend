@@ -92,6 +92,14 @@ final class MarketingPublicPagesTest extends TestCase
     }
 
     #[Test]
+    public function delete_account_page_renders(): void
+    {
+        $this->get('/delete-account')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('DeleteAccount'));
+    }
+
+    #[Test]
     public function inertia_shares_marketing_props(): void
     {
         Config::set('marketing.whatsapp_group_url', 'https://chat.whatsapp.com/test');

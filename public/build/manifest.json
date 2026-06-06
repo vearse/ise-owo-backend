@@ -98,8 +98,8 @@
     "file": "assets/jsx-runtime-DFXZTnBm.js",
     "name": "jsx-runtime"
   },
-  "_legal-Dzhk1QqM.js": {
-    "file": "assets/legal-Dzhk1QqM.js",
+  "_legal-B_f5kgof.js": {
+    "file": "assets/legal-B_f5kgof.js",
     "name": "legal",
     "imports": [
       "_jsx-runtime-DFXZTnBm.js"
@@ -571,8 +571,18 @@
       "_PublicLayout-DVDEezp0.js"
     ]
   },
+  "resources/js/Pages/DeleteAccount.tsx": {
+    "file": "assets/DeleteAccount-Bj4p0XdG.js",
+    "name": "DeleteAccount",
+    "src": "resources/js/Pages/DeleteAccount.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_jsx-runtime-DFXZTnBm.js",
+      "_PublicLayout-DVDEezp0.js"
+    ]
+  },
   "resources/js/Pages/Faq.tsx": {
-    "file": "assets/Faq-COGLF835.js",
+    "file": "assets/Faq-wlUkXwmh.js",
     "name": "Faq",
     "src": "resources/js/Pages/Faq.tsx",
     "isDynamicEntry": true,
@@ -583,18 +593,18 @@
     ]
   },
   "resources/js/Pages/PrivacyPolicy.tsx": {
-    "file": "assets/PrivacyPolicy-Bi4BgXfJ.js",
+    "file": "assets/PrivacyPolicy-Bf9YpGvp.js",
     "name": "PrivacyPolicy",
     "src": "resources/js/Pages/PrivacyPolicy.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
       "_PublicLayout-DVDEezp0.js",
-      "_legal-Dzhk1QqM.js"
+      "_legal-B_f5kgof.js"
     ]
   },
   "resources/js/Pages/Services.tsx": {
-    "file": "assets/Services-2fniBrzO.js",
+    "file": "assets/Services-cwTPEnfu.js",
     "name": "Services",
     "src": "resources/js/Pages/Services.tsx",
     "isDynamicEntry": true,
@@ -610,7 +620,7 @@
     ]
   },
   "resources/js/Pages/Services/List.tsx": {
-    "file": "assets/List-rkNi8s42.js",
+    "file": "assets/List-BJJ-SkBn.js",
     "name": "List",
     "src": "resources/js/Pages/Services/List.tsx",
     "isDynamicEntry": true,
@@ -628,18 +638,18 @@
     ]
   },
   "resources/js/Pages/Terms.tsx": {
-    "file": "assets/Terms-CL_n1J6C.js",
+    "file": "assets/Terms-Dv6ZIe1S.js",
     "name": "Terms",
     "src": "resources/js/Pages/Terms.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
       "_PublicLayout-DVDEezp0.js",
-      "_legal-Dzhk1QqM.js"
+      "_legal-B_f5kgof.js"
     ]
   },
   "resources/js/Pages/Welcome.tsx": {
-    "file": "assets/Welcome-DLQ_hs30.js",
+    "file": "assets/Welcome-DIbfgBSD.js",
     "name": "Welcome",
     "src": "resources/js/Pages/Welcome.tsx",
     "isDynamicEntry": true,
@@ -653,7 +663,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-Bq01RkMP.js",
+    "file": "assets/app-DyNz_c7w.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -698,6 +708,7 @@
       "resources/js/Pages/Admin/Users/Show.tsx",
       "resources/js/Pages/Admin/Verifications/AddressVerification.tsx",
       "resources/js/Pages/CodeOfConduct.tsx",
+      "resources/js/Pages/DeleteAccount.tsx",
       "resources/js/Pages/Faq.tsx",
       "resources/js/Pages/PrivacyPolicy.tsx",
       "resources/js/Pages/Services/List.tsx",
@@ -706,7 +717,7 @@
       "resources/js/Pages/Welcome.tsx"
     ],
     "css": [
-      "assets/app-D5Wt7A39.css"
+      "assets/app-Du5Am5c8.css"
     ]
   }
 }

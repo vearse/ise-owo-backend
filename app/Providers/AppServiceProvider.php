@@ -127,6 +127,15 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by((string) $request->user()?->id ?: 'guest:'.$request->ip());
         });
 
+        RateLimiter::for('account_deletion', function (Request $request) {
+            $phone = strtolower(trim((string) $request->input('phone', '')));
+
+            return [
+                Limit::perHour(5)->by('account_deletion_ip:'.$request->ip()),
+                Limit::perDay(3)->by('account_deletion_phone:'.$phone),
+            ];
+        });
+
         app(ArtisanGrowthConfigRepository::class)->assertValid();
     }
 }
