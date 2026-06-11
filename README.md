@@ -4,6 +4,7 @@ Laravel API + Inertia React admin panel for the Nigerian home-services marketpla
 
 ## Documentation
 
+- `../docs/BRANCHING.md` — **git branches** (`main` production, `staging` patches/QA, `mvp` active dev)
 - `../PROJECT_SCOPE.md` — full scope (dispatch, WhatsApp, payments, admin)
 - `../01_ARCHITECTURE.md` — domain layout, API conventions, DevOps
 - `../02_DATABASE_DESIGN.md` — schema

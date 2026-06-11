@@ -114,3 +114,13 @@ Stay on this single-app setup for MVP1. Consider separate worker/scheduler servi
 - Queue backlog stays high under load  
 - You need to scale workers independently  
 - You want zero-downtime worker deploys separate from web  
+
+## 8. Branch → environment mapping
+
+| Branch | Typical Coolify target |
+|--------|-------------------------|
+| `main` | Production |
+| `staging` | Staging / pre-production |
+| `mvp` | Dev (optional preview) |
+
+See [Branching strategy](../../docs/BRANCHING.md) for the full workflow (backend + mobile).

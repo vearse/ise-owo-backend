@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             ServicePackageSeeder::class,
             ToolSeeder::class,
             ServiceToolSeeder::class,
+            ServiceCollectionSeeder::class,
         ]);
     }
 }
