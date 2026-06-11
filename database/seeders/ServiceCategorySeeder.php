@@ -387,6 +387,19 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Oil change service', 'slug' => 'oil-change-service', 'price' => 1800, 'icon' => 'MaterialIcons/oil-barrel', 'avg_hours' => 1],
                     ],
                 ],
+
+                [
+                    'name' => 'Moving & Labour',
+                    'slug' => 'moving-labour',
+                    'icon' => 'MaterialIcons/local-shipping',
+                    'services' => [
+                        ['name' => 'House moving', 'slug' => 'house-moving', 'price' => 2000, 'icon' => 'MaterialIcons/local-shipping', 'avg_hours' => 5],
+                        ['name' => 'Furniture moving', 'slug' => 'furniture-moving', 'price' => 2000, 'icon' => 'MaterialIcons/chair', 'avg_hours' => 3],
+                        ['name' => 'Loading & unloading', 'slug' => 'loading-unloading', 'price' => 1500, 'icon' => 'MaterialIcons/upload', 'avg_hours' => 2],
+                        ['name' => 'General labour', 'slug' => 'general-labour', 'price' => 1300, 'icon' => 'MaterialIcons/engineering', 'avg_hours' => 4],
+                        ['name' => 'Site cleanup', 'slug' => 'site-cleanup', 'price' => 1500, 'icon' => 'MaterialIcons/delete-sweep', 'avg_hours' => 3],
+                    ],
+                ],
             ],
         ],
 
@@ -413,18 +426,6 @@ class ServiceCategorySeeder extends Seeder
                     ],
                 ],
 
-                [
-                    'name' => 'Moving & Labour',
-                    'slug' => 'moving-labour',
-                    'icon' => 'MaterialIcons/local-shipping',
-                    'services' => [
-                        ['name' => 'House moving', 'slug' => 'house-moving', 'price' => 2000, 'icon' => 'MaterialIcons/local-shipping', 'avg_hours' => 5],
-                        ['name' => 'Furniture moving', 'slug' => 'furniture-moving', 'price' => 2000, 'icon' => 'MaterialIcons/chair', 'avg_hours' => 3],
-                        ['name' => 'Loading & unloading', 'slug' => 'loading-unloading', 'price' => 1500, 'icon' => 'MaterialIcons/upload', 'avg_hours' => 2],
-                        ['name' => 'General labour', 'slug' => 'general-labour', 'price' => 1300, 'icon' => 'MaterialIcons/engineering', 'avg_hours' => 4],
-                        ['name' => 'Site cleanup', 'slug' => 'site-cleanup', 'price' => 1500, 'icon' => 'MaterialIcons/delete-sweep', 'avg_hours' => 3],
-                    ],
-                ],
                 [
                     'name' => 'Casual Support',
                     'slug' => 'casual-support',
