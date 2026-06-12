@@ -120,6 +120,16 @@ class User extends Authenticatable
         return $this->hasMany(Job::class, 'customer_id');
     }
 
+    public function customerBundles(): HasMany
+    {
+        return $this->hasMany(CustomerBundle::class, 'customer_id');
+    }
+
+    public function recurringPlans(): HasMany
+    {
+        return $this->hasMany(RecurringPlan::class, 'customer_id');
+    }
+
     public function jobsAsArtisan(): HasMany
     {
         return $this->hasMany(Job::class, 'artisan_id');

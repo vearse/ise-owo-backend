@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Services\Recurring;
+
+use App\Enums\JobAssignmentMode;
+use App\Enums\RecurringOccurrenceStatus;
+use App\Models\Job;
+use App\Models\RecurringOccurrence;
+use App\Models\User;
+use App\Services\Jobs\JobBookingService;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+
+class RecurringJobFactory
+{
+    public function __construct(
+        private JobBookingService $jobBookings,
+    ) {}
+
+    public function confirmAndSpawnJob(RecurringOccurrence $occurrence, User $customer, bool $autoConfirmed = false): Job
+    {
+        return DB::transaction(function () use ($occurrence, $customer, $autoConfirmed): Job {
+            $occurrence->loadMissing('plan');
+            $plan = $occurrence->plan;
+
+            if ((int) $plan->customer_id !== (int) $customer->id) {
+                abort(403, 'Not your recurring plan.');
+            }
+
+            if ($occurrence->status !== RecurringOccurrenceStatus::PendingConfirmation) {
+                abort(422, 'Occurrence is not pending confirmation.');
+            }
+
+            $time = is_string($plan->preferred_time)
+                ? substr($plan->preferred_time, 0, 5)
+                : Carbon::parse($plan->preferred_time)->format('H:i');
+
+            $assignmentMode = JobAssignmentMode::Broadcast;
+            $targetArtisanId = null;
+            if ($plan->preferred_artisan_id && ! $plan->allow_artisan_replacement) {
+                $assignmentMode = JobAssignmentMode::Direct;
+                $targetArtisanId = $plan->preferred_artisan_id;
+            } elseif ($plan->preferred_artisan_id) {
+                $assignmentMode = JobAssignmentMode::Direct;
+                $targetArtisanId = $plan->preferred_artisan_id;
+            }
+
+            $payload = [
+                'service_id' => $plan->service_id,
+                'service_category_id' => $plan->service_category_id,
+                'user_location_id' => $plan->user_location_id,
+                'country_id' => $plan->country_id,
+                'state_id' => $plan->state_id,
+                'lga_id' => $plan->lga_id,
+                'area' => $plan->area,
+                'street_address' => $plan->street_address,
+                'scheduled_date' => $occurrence->scheduled_for->format('Y-m-d'),
+                'scheduled_time' => $time,
+                'offered_price' => $plan->agreed_price,
+                'price_type' => 'fixed',
+                'assignment_mode' => $assignmentMode->value,
+                'target_artisan_id' => $targetArtisanId,
+            ];
+
+            $job = $this->jobBookings->createDraft($customer, $payload);
+            $job->recurring_plan_id = $plan->id;
+            $job->save();
+
+            $job = $this->jobBookings->publish($job, $customer);
+
+            $occurrence->update([
+                'job_id' => $job->id,
+                'status' => RecurringOccurrenceStatus::Confirmed,
+                'confirmed_at' => now(),
+                'auto_confirmed' => $autoConfirmed,
+            ]);
+
+            $plan->increment('total_occurrences');
+            $plan->next_occurrence_date = app(RecurringDateCalculator::class)
+                ->advanceNextOccurrenceDate($plan, $occurrence->scheduled_for);
+            $plan->save();
+
+            return $job->fresh();
+        });
+    }
+
+    public function markOccurrenceCompletedForJob(Job $job): void
+    {
+        $occurrence = RecurringOccurrence::query()
+            ->where('job_id', $job->id)
+            ->first();
+
+        if ($occurrence && $occurrence->status === RecurringOccurrenceStatus::Confirmed) {
+            $occurrence->update(['status' => RecurringOccurrenceStatus::Completed]);
+        }
+    }
+}

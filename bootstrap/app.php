@@ -60,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('reengagement:dispatch')->daily();
         $schedule->command('media:prune-abandoned-direct-uploads')->daily();
         $schedule->command('jobs:cancel-stale-dispatching')->hourly();
+        $schedule->command('recurring:process-daily')->dailyAt('06:00')->timezone('Africa/Lagos');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         RenderJsonExceptions::register($exceptions);

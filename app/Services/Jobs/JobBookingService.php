@@ -809,6 +809,7 @@ class JobBookingService
         });
 
         $this->jobNotifications->notifyArtisanJobCompletedByCustomer($fresh);
+        app(\App\Services\Recurring\RecurringJobFactory::class)->markOccurrenceCompletedForJob($fresh);
 
         return $fresh;
     }
@@ -839,6 +840,7 @@ class JobBookingService
         });
 
         $this->jobNotifications->notifyCustomerJobCompletedByArtisan($fresh);
+        app(\App\Services\Recurring\RecurringJobFactory::class)->markOccurrenceCompletedForJob($fresh);
 
         return $fresh;
     }
@@ -908,7 +910,7 @@ class JobBookingService
             'service_category_id', 'service_id', 'service_package_id', 'description',
             'country_id', 'state_id', 'lga_id', 'area', 'street_address', 'user_location_id',
             'scheduled_date', 'scheduled_time', 'price_type', 'offered_price', 'duration_hours',
-            'assignment_mode', 'target_artisan_id',
+            'assignment_mode', 'target_artisan_id', 'customer_bundle_id', 'wants_recurring',
         ];
 
         return array_intersect_key($data, array_flip($keys));

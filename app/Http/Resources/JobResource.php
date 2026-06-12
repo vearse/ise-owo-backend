@@ -31,6 +31,8 @@ class JobResource extends JsonResource
             'publication_status' => $this->publication_status?->value,
             'assignment_mode' => $this->assignment_mode?->value,
             'customer_selects_artisan' => (bool) $this->customer_selects_artisan,
+            'wants_recurring' => (bool) $this->wants_recurring,
+            'recurring_plan_id' => $this->recurring_plan_id,
             'status' => $this->status?->value,
             'suggested_price' => $this->suggested_price,
             'offered_price' => $this->offered_price,

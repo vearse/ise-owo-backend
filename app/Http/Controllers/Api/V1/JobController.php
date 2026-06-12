@@ -90,6 +90,7 @@ class JobController extends Controller
             'assignment_mode' => ['nullable', Rule::enum(JobAssignmentMode::class)],
             'target_artisan_id' => ['nullable', 'integer', 'exists:users,id'],
             'title' => ['nullable', 'string', 'max:191'],
+            'wants_recurring' => ['nullable', 'boolean'],
         ]);
 
         $job = $this->bookings->createDraft($request->user(), $data);
@@ -253,6 +254,7 @@ class JobController extends Controller
             'assignment_mode' => ['sometimes', 'nullable', Rule::enum(JobAssignmentMode::class)],
             'target_artisan_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
             'title' => ['sometimes', 'nullable', 'string', 'max:191'],
+            'wants_recurring' => ['sometimes', 'boolean'],
         ]);
 
         $job = $this->bookings->updateDraft($job, $request->user(), $data);

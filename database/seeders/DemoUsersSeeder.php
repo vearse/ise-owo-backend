@@ -232,6 +232,74 @@ class DemoUsersSeeder extends Seeder
             cat: $cat,
         );
 
+        // ——— Recurring-booking demo specialists (approved, distinct services) ———
+        $this->seedArtisanForServiceSlug(
+            phone: '+234902000101',
+            name: 'Babatunde Woodworks',
+            email: 'artisan.babatunde@demo.test',
+            serviceSlug: 'furniture-repair',
+            price: 35000,
+            country: $country,
+            state: $lagos,
+            baseLga: $lgaIkeja,
+            coverageIds: array_slice($lgaIdsForCoverage, 0, 3),
+        );
+        $this->seedArtisanForServiceSlug(
+            phone: '+234902000102',
+            name: 'Amaka Clean Co.',
+            email: 'artisan.amaka@demo.test',
+            serviceSlug: 'deep-cleaning',
+            price: 15000,
+            country: $country,
+            state: $lagos,
+            baseLga: $lgaSurulere,
+            coverageIds: [$lgaSurulere->id, $lgaIkeja->id],
+        );
+        $this->seedArtisanForServiceSlug(
+            phone: '+234902000103',
+            name: 'Segun PlumbFix',
+            email: 'artisan.segun@demo.test',
+            serviceSlug: 'leak-repair',
+            price: 12000,
+            country: $country,
+            state: $lagos,
+            baseLga: $lgaIkeja,
+            coverageIds: array_slice($lgaIdsForCoverage, 0, 2),
+        );
+        $this->seedArtisanForServiceSlug(
+            phone: '+234902000104',
+            name: 'Fatima Spark Electric',
+            email: 'artisan.fatima@demo.test',
+            serviceSlug: 'electrical-maintenance',
+            price: 18000,
+            country: $country,
+            state: $lagos,
+            baseLga: $lgaIkeja,
+            coverageIds: array_slice($lgaIdsForCoverage, 0, 4),
+        );
+        $this->seedArtisanForServiceSlug(
+            phone: '+234902000105',
+            name: 'Chuka Caterers',
+            email: 'artisan.chuka@demo.test',
+            serviceSlug: 'catering-services',
+            price: 45000,
+            country: $country,
+            state: $lagos,
+            baseLga: $lgaSurulere,
+            coverageIds: [$lgaSurulere->id],
+        );
+        $this->seedArtisanForServiceSlug(
+            phone: '+234902000106',
+            name: 'Hassan Movers',
+            email: 'artisan.hassan@demo.test',
+            serviceSlug: 'house-moving',
+            price: 25000,
+            country: $country,
+            state: $lagos,
+            baseLga: $lgaIkeja,
+            coverageIds: array_slice($lgaIdsForCoverage, 0, 5),
+        );
+
         $this->command->info('Demo users seeded. Login password for all: '.self::PASSWORD);
         $this->command->table(
             ['Role', 'Phone', 'Scenario'],
@@ -249,6 +317,97 @@ class DemoUsersSeeder extends Seeder
                 ['Artisan', '+234902000006', 'suspended'],
                 ['Artisan', '+234902000007', 'approved, 8 services'],
                 ['Artisan', '+234902000008', 'approved, is_available=false'],
+                ['Artisan', '+234902000101', 'Babatunde — furniture repair'],
+                ['Artisan', '+234902000102', 'Amaka — deep cleaning'],
+                ['Artisan', '+234902000103', 'Segun — plumbing'],
+                ['Artisan', '+234902000104', 'Fatima — electrical'],
+                ['Artisan', '+234902000105', 'Chuka — catering'],
+                ['Artisan', '+234902000106', 'Hassan — house moving'],
+            ]
+        );
+    }
+
+    private function seedArtisanForServiceSlug(
+        string $phone,
+        string $name,
+        string $email,
+        string $serviceSlug,
+        float $price,
+        Country $country,
+        State $state,
+        Lga $baseLga,
+        array $coverageIds,
+    ): void {
+        $catalogService = Service::query()->where('slug', $serviceSlug)->first();
+        if (! $catalogService) {
+            $this->command->warn("Service slug {$serviceSlug} not found — skip artisan {$name}.");
+
+            return;
+        }
+
+        $user = User::query()->updateOrCreate(
+            ['phone' => $phone],
+            [
+                'name' => $name,
+                'email' => $email,
+                'password' => self::PASSWORD,
+                'user_type' => UserType::Artisan,
+                'is_phone_verified' => true,
+                'is_active' => true,
+                'whatsapp_optin' => true,
+            ]
+        );
+
+        $profile = ArtisanProfile::query()->updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'bio' => "Specialist demo artisan for {$catalogService->name}.",
+                'years_experience' => 8,
+                'whatsapp_number' => $phone,
+                'whatsapp_verified' => true,
+                'base_state_id' => $state->id,
+                'base_lga_id' => $baseLga->id,
+                'coverage_lga_ids' => array_values(array_unique($coverageIds)),
+                'profile_status' => 'approved',
+                'approved_at' => now()->subMonth(),
+                'is_available' => true,
+                'average_rating' => 4.85,
+                'total_jobs' => 28,
+                'total_reviews' => 22,
+                'tier' => 'pro',
+                'preferred_catalog_service_id' => $catalogService->id,
+            ]
+        );
+
+        $profile->services()->withTrashed()->forceDelete();
+        ArtisanService::query()->updateOrCreate(
+            [
+                'artisan_profile_id' => $profile->id,
+                'service_id' => $catalogService->id,
+            ],
+            [
+                'service_category_id' => $catalogService->service_category_id,
+                'price_type' => 'fixed',
+                'price_amount' => $price,
+                'years_experience' => 8,
+                'description' => 'Primary offering: '.$catalogService->name,
+                'service_rating' => 4.9,
+                'service_jobs_count' => 20,
+                'status' => 'active',
+            ]
+        );
+
+        UserKyc::query()->updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'nin' => sprintf('223456789%02d', min(99, $user->id)),
+                'nin_verified' => true,
+                'nin_status' => 'verified',
+                'nin_first_name' => explode(' ', $name)[0] ?? 'Demo',
+                'nin_last_name' => explode(' ', $name)[1] ?? 'Specialist',
+                'nin_verified_at' => now()->subDays(20),
+                'kyc_status' => 'approved',
+                'kyc_approved_at' => now()->subDays(20),
             ]
         );
     }
@@ -440,7 +599,7 @@ class DemoUsersSeeder extends Seeder
             $profileData
         );
 
-        $profile->services()->delete();
+        $profile->services()->withTrashed()->forceDelete();
 
         $serviceCount = match ($scenario) {
             'approved_pro' => 3,
@@ -465,26 +624,30 @@ class DemoUsersSeeder extends Seeder
             if (! $catalogService) {
                 continue;
             }
-            ArtisanService::query()->updateOrCreate([
-                'artisan_profile_id' => $profile->id,
-                'service_id' => $catalogService->id,
-                'service_category_id' => $c->id,
-                'price_type' => $i === 0 ? 'fixed' : 'negotiable',
-                'price_amount' => 5000 + ($i * 500),
-                'years_experience' => min(15, $i + 2),
-                'description' => 'Demo offering for '.$c->name,
-                'service_rating' => match ($scenario) {
-                    'approved_pro', 'approved_busy', 'max_eight_services' => round(4.2 + ($i * 0.05), 2),
-                    'approved_starter', 'suspended' => 4.0,
-                    default => 0,
-                },
-                'service_jobs_count' => match ($scenario) {
-                    'approved_pro' => 12 + $i * 5,
-                    'max_eight_services' => 3 + $i,
-                    default => 0,
-                },
-                'status' => 'active',
-            ]);
+            ArtisanService::query()->updateOrCreate(
+                [
+                    'artisan_profile_id' => $profile->id,
+                    'service_id' => $catalogService->id,
+                ],
+                [
+                    'service_category_id' => $c->id,
+                    'price_type' => $i === 0 ? 'fixed' : 'negotiable',
+                    'price_amount' => 5000 + ($i * 500),
+                    'years_experience' => min(15, $i + 2),
+                    'description' => 'Demo offering for '.$c->name,
+                    'service_rating' => match ($scenario) {
+                        'approved_pro', 'approved_busy', 'max_eight_services' => round(4.2 + ($i * 0.05), 2),
+                        'approved_starter', 'suspended' => 4.0,
+                        default => 0,
+                    },
+                    'service_jobs_count' => match ($scenario) {
+                        'approved_pro' => 12 + $i * 5,
+                        'max_eight_services' => 3 + $i,
+                        default => 0,
+                    },
+                    'status' => 'active',
+                ]
+            );
             if ($i === 0) {
                 $preferredCatalogServiceId = $catalogService->id;
             }
@@ -514,17 +677,21 @@ class DemoUsersSeeder extends Seeder
         ArtisanCertification::query()->where('artisan_profile_id', $profile->id)->delete();
         if (in_array($scenario, ['approved_pro', 'pending_review', 'max_eight_services'], true)) {
             $firstCat = $cat(0);
-            ArtisanCertification::query()->updateOrCreate([
-                'artisan_profile_id' => $profile->id,
-                'service_category_id' => $firstCat->id,
-                'title' => 'Demo Trade Certificate',
-                'issuing_body' => 'Demo Board',
-                'issued_date' => now()->subYears(2)->toDateString(),
-                'file_url' => 'https://res.cloudinary.com/demo/raw/upload/v1/cert-demo.pdf',
-                'file_type' => 'pdf',
-                'verification_status' => 'unverified',
-                'is_visible' => true,
-            ]);
+            ArtisanCertification::query()->updateOrCreate(
+                [
+                    'artisan_profile_id' => $profile->id,
+                    'service_category_id' => $firstCat->id,
+                    'title' => 'Demo Trade Certificate',
+                ],
+                [
+                    'issuing_body' => 'Demo Board',
+                    'issued_date' => now()->subYears(2)->toDateString(),
+                    'file_url' => 'https://res.cloudinary.com/demo/raw/upload/v1/cert-demo.pdf',
+                    'file_type' => 'pdf',
+                    'verification_status' => 'unverified',
+                    'is_visible' => true,
+                ]
+            );
         }
     }
 }

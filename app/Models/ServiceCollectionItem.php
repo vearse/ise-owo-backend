@@ -10,7 +10,12 @@ class ServiceCollectionItem extends Model
 
     public function collection()
     {
-        return $this->belongsTo(ServiceCollection::class);
+        return $this->belongsTo(ServiceCollection::class, 'service_collection_id');
+    }
+
+    public function serviceCollection()
+    {
+        return $this->belongsTo(ServiceCollection::class, 'service_collection_id');
     }
 
     public function service()

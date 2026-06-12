@@ -22,7 +22,7 @@ class Job extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'uuid', 'customer_id', 'artisan_id', 'service_category_id', 'service_id', 'service_package_id',
+        'uuid', 'customer_id', 'customer_bundle_id', 'recurring_plan_id', 'wants_recurring', 'artisan_id', 'service_category_id', 'service_id', 'service_package_id',
         'title', 'description',
         'country_id', 'state_id', 'lga_id', 'area', 'street_address', 'user_location_id',
         'scheduled_date', 'scheduled_time', 'scheduled_at', 'rescheduled_at',
@@ -52,6 +52,7 @@ class Job extends Model
             'cancellation_party' => CancellationParty::class,
             'cancellation_reason_code' => CancellationReasonCode::class,
             'customer_selects_artisan' => 'boolean',
+            'wants_recurring' => 'boolean',
             'suggested_price' => 'decimal:2',
             'offered_price' => 'decimal:2',
             'agreed_price' => 'decimal:2',
@@ -74,6 +75,21 @@ class Job extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    public function customerBundle(): BelongsTo
+    {
+        return $this->belongsTo(CustomerBundle::class);
+    }
+
+    public function recurringPlan(): BelongsTo
+    {
+        return $this->belongsTo(RecurringPlan::class);
+    }
+
+    public function recurringOccurrence(): HasOne
+    {
+        return $this->hasOne(RecurringOccurrence::class, 'job_id');
     }
 
     public function artisan(): BelongsTo
