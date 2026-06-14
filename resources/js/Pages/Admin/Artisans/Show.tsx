@@ -199,15 +199,16 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                                     }
                                 />
                                 <Row
-                                    label={isSuperAdmin ? 'Date of birth' : 'Age'}
+                                    label="Age"
                                     value={
-                                        isSuperAdmin && profile.user.kyc.nin_date_of_birth
-                                            ? profile.user.kyc.nin_date_of_birth
-                                            : profile.user.kyc.nin_age != null
-                                              ? `${profile.user.kyc.nin_age} years`
-                                              : '—'
+                                        profile.user.kyc.nin_age != null
+                                            ? `${profile.user.kyc.nin_age} years`
+                                            : '—'
                                     }
                                 />
+                                {isSuperAdmin && profile.user.kyc.nin_date_of_birth ? (
+                                    <Row label="Date of birth" value={profile.user.kyc.nin_date_of_birth} />
+                                ) : null}
                                 <Row label="Face verified" value={profile.user.kyc.face_verified ? 'Yes' : 'No'} />
                                 {profile.user.kyc.nin_verified_at ? (
                                     <Row

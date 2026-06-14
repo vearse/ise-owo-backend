@@ -107,15 +107,22 @@ class JobResource extends JsonResource
                 ];
             }),
             'artisan_id' => $this->artisan_id,
-            'artisan' => $this->whenLoaded('artisan', fn () => [
-                'id' => $this->artisan->id,
-                'name' => $this->artisan->name,
-                'avatar' => ApiUserFormatter::publicAvatarUrl($this->artisan->avatar),
-                'phone' => $this->artisan->phone,
-                'whatsapp_number' => $this->artisan->relationLoaded('artisanProfile')
-                    ? $this->artisan->artisanProfile?->whatsapp_number
-                    : null,
-            ]),
+            'artisan' => $this->whenLoaded('artisan', function () {
+                $profile = $this->artisan->relationLoaded('artisanProfile')
+                    ? $this->artisan->artisanProfile
+                    : null;
+
+                return [
+                    'id' => $this->artisan->id,
+                    'name' => $this->artisan->name,
+                    'avatar' => ApiUserFormatter::publicAvatarUrl($this->artisan->avatar),
+                    'phone' => $this->artisan->phone,
+                    'whatsapp_number' => $profile?->whatsapp_number,
+                    'tier' => $profile?->tier,
+                    'average_rating' => $profile?->average_rating,
+                    'total_reviews' => $profile?->total_reviews,
+                ];
+            }),
             'media' => $this->whenLoaded('media', fn () => $this->media->map(fn ($m) => [
                 'id' => $m->id,
                 'url' => $m->url(),

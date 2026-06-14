@@ -380,11 +380,10 @@ export default function Show({
                                         <dt className="text-xs font-semibold uppercase text-neutral-500">Name on ID (NIN)</dt>
                                         <dd>
                                             {[user.kyc.nin_first_name, user.kyc.nin_last_name].filter(Boolean).join(' ') || '—'}
+                                            {user.kyc.nin_age != null ? ` · Age ${user.kyc.nin_age}` : ''}
                                             {isSuperAdmin && user.kyc.nin_date_of_birth
                                                 ? ` · DOB ${user.kyc.nin_date_of_birth}`
-                                                : user.kyc.nin_age != null
-                                                  ? ` · Age ${user.kyc.nin_age}`
-                                                  : ''}
+                                                : ''}
                                         </dd>
                                     </div>
                                     {user.kyc.nin_failure_reason ? (

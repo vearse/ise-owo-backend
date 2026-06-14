@@ -302,15 +302,16 @@ export default function Verification({
                                             }
                                         />
                                         <MiniRow
-                                            label={isSuperAdmin ? 'Date of birth' : 'Age'}
+                                            label="Age"
                                             value={
-                                                isSuperAdmin && detail.user?.kyc?.nin_date_of_birth
-                                                    ? detail.user.kyc.nin_date_of_birth
-                                                    : detail.user?.kyc?.nin_age != null
-                                                      ? `${detail.user.kyc.nin_age} years`
-                                                      : '—'
+                                                detail.user?.kyc?.nin_age != null
+                                                    ? `${detail.user.kyc.nin_age} years`
+                                                    : '—'
                                             }
                                         />
+                                        {isSuperAdmin && detail.user?.kyc?.nin_date_of_birth ? (
+                                            <MiniRow label="Date of birth" value={detail.user.kyc.nin_date_of_birth} />
+                                        ) : null}
                                         {detail.user?.kyc?.nin_failure_reason ? (
                                             <MiniRow label="Failure reason" value={detail.user.kyc.nin_failure_reason} />
                                         ) : null}
