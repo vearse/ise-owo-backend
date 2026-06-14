@@ -60,6 +60,7 @@ class JobController extends Controller
             'artisan.artisanProfile',
             'review',
             'cancellation',
+            'conversation',
         ])
             ->orderByDesc('id')
             ->paginate(20);
@@ -118,6 +119,7 @@ class JobController extends Controller
             'review',
             'customer',
             'cancellation',
+            'conversation',
         ];
         if ($job->artisan_id) {
             $with[] = 'artisan.artisanProfile';

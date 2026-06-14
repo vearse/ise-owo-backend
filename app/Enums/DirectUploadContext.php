@@ -14,6 +14,7 @@ enum DirectUploadContext: string
     case KycFacePhoto = 'kyc_face_photo';
     case SupportTicketAttachment = 'support_ticket_attachment';
     case JobMedia = 'job_media';
+    case ChatAttachment = 'chat_attachment';
 
     /**
      * @return array<int, non-falsy-string>

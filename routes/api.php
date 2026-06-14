@@ -22,6 +22,8 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PushTokenController;
+use App\Http\Controllers\Api\V1\ConversationController;
+use App\Http\Controllers\Api\V1\ConversationMessageController;
 use App\Http\Controllers\Api\V1\CustomerBundleController;
 use App\Http\Controllers\Api\V1\RecurringPlanController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
@@ -113,6 +115,14 @@ Route::prefix('v1')->group(function (): void {
         Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
         Route::post('notifications/read', [NotificationController::class, 'markRead']);
 
+        Route::get('conversations', [ConversationController::class, 'index']);
+        Route::get('conversations/unread-total', [ConversationController::class, 'unreadTotal']);
+        Route::get('conversations/{uuid}', [ConversationController::class, 'show']);
+        Route::get('conversations/{uuid}/messages', [ConversationMessageController::class, 'index']);
+        Route::post('conversations/{uuid}/messages', [ConversationMessageController::class, 'store'])
+            ->middleware('throttle:chat_send');
+        Route::post('conversations/{uuid}/read', [ConversationMessageController::class, 'markRead']);
+
         Route::post('push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:push_tokens');
         Route::delete('push-tokens', [PushTokenController::class, 'destroy'])->middleware('throttle:push_tokens');
 
@@ -153,6 +163,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('{uuid}/media', [JobController::class, 'storeMedia']);
             Route::delete('{uuid}/media/{mediaId}', [JobController::class, 'destroyMedia']);
             Route::post('{uuid}/review', [JobController::class, 'storeReview']);
+            Route::get('{uuid}/conversation', [ConversationController::class, 'forJob']);
             Route::get('{uuid}/disputes', [JobDisputeController::class, 'index']);
             Route::post('{uuid}/disputes', [JobDisputeController::class, 'store']);
         });
@@ -240,6 +251,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('jobs/active', [ArtisanJobController::class, 'active']);
             Route::get('jobs/past', [ArtisanJobController::class, 'past']);
             Route::get('jobs/{uuid}', [ArtisanJobController::class, 'show']);
+            Route::get('jobs/{uuid}/conversation', [ConversationController::class, 'forJob']);
 
             Route::post('jobs/{uuid}/accept', [ArtisanJobController::class, 'accept']);
             Route::post('jobs/{uuid}/decline', [ArtisanJobController::class, 'decline']);

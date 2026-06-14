@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
 use Illuminate\Http\RedirectResponse;
@@ -22,19 +23,49 @@ final class SettingsController extends Controller
                 AppSetting::KEY_CUSTOMER_BOOKING_KYC_JOB_THRESHOLD,
                 2
             ),
+            'chat_open_at_job_status' => AppSetting::getString(
+                AppSetting::KEY_CHAT_OPEN_AT_JOB_STATUS,
+                JobStatus::Accepted->value,
+            ),
+            'job_status_options' => array_map(
+                static fn (JobStatus $status): array => [
+                    'value' => $status->value,
+                    'label' => $status->label(),
+                ],
+                [
+                    JobStatus::Pending,
+                    JobStatus::Dispatching,
+                    JobStatus::Accepted,
+                    JobStatus::OnTheWay,
+                    JobStatus::ArtisanArrived,
+                    JobStatus::InProgress,
+                    JobStatus::Completed,
+                ],
+            ),
             'canUpdate' => $admin !== null && $admin->can('platform_settings.update'),
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
+        $allowedStatuses = implode(',', array_map(
+            static fn (JobStatus $status): string => $status->value,
+            JobStatus::cases(),
+        ));
+
         $data = $request->validate([
             'customer_booking_kyc_job_threshold' => ['required', 'integer', 'min:0', 'max:500'],
+            'chat_open_at_job_status' => ['required', 'string', 'in:'.$allowedStatuses],
         ]);
 
         AppSetting::putInt(
             AppSetting::KEY_CUSTOMER_BOOKING_KYC_JOB_THRESHOLD,
             (int) $data['customer_booking_kyc_job_threshold'],
+        );
+
+        AppSetting::putString(
+            AppSetting::KEY_CHAT_OPEN_AT_JOB_STATUS,
+            (string) $data['chat_open_at_job_status'],
         );
 
         return redirect()->back()->with('success', 'Platform settings updated.');

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\JobStatus;
+use App\Models\Conversation;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\UserSetting;
@@ -10,6 +11,7 @@ use App\Services\Artisan\ArtisanProfileOfferResolver;
 use App\Services\Jobs\JobArtisanDurationResolver;
 use App\Services\Jobs\JobLifecycle;
 use App\Support\ApiUserFormatter;
+use App\Support\Chat\ChatAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -166,8 +168,43 @@ class JobResource extends JsonResource
                 'rating' => $this->review->rating,
                 'comment' => $this->review->comment,
             ]),
+            ...$this->resolveChatPayload($request),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
+        ];
+    }
+
+    /**
+     * @return array{conversation_uuid: string|null, chat_unread_count: int, chat_available: bool}
+     */
+    private function resolveChatPayload(Request $request): array
+    {
+        $chatAvailable = ChatAvailability::jobAllowsChat($this->resource);
+
+        if (! $this->relationLoaded('conversation')) {
+            return [
+                'conversation_uuid' => null,
+                'chat_unread_count' => 0,
+                'chat_available' => $chatAvailable,
+            ];
+        }
+
+        $conversation = $this->conversation;
+        if (! $conversation instanceof Conversation) {
+            return [
+                'conversation_uuid' => null,
+                'chat_unread_count' => 0,
+                'chat_available' => $chatAvailable,
+            ];
+        }
+
+        $viewer = $request->user();
+        $viewerId = $viewer instanceof User ? (int) $viewer->id : 0;
+
+        return [
+            'conversation_uuid' => $conversation->uuid,
+            'chat_unread_count' => $conversation->unreadForUser($viewerId),
+            'chat_available' => $chatAvailable,
         ];
     }
 

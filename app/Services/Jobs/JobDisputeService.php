@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Jobs;
 
+use App\Enums\ChatSystemMessageKey;
 use App\Enums\JobDisputeNoteVisibility;
 use App\Enums\JobDisputeStatus;
 use App\Enums\JobStatus;
@@ -12,6 +13,7 @@ use App\Models\Job;
 use App\Models\JobDispute;
 use App\Models\JobDisputeNote;
 use App\Models\User;
+use App\Services\Chat\ConversationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,6 +21,7 @@ final class JobDisputeService
 {
     public function __construct(
         private JobStatusTransitionService $statusTransitions,
+        private ConversationService $conversations,
     ) {}
 
     /**
@@ -57,6 +60,10 @@ final class JobDisputeService
 
             $job->status = JobStatus::Disputed;
             $job->save();
+
+            $fresh = $job->fresh();
+            $this->conversations->reopenForDispute($fresh);
+            $this->conversations->recordStatusMessage($fresh, ChatSystemMessageKey::DisputeOpened);
 
             return $dispute;
         });
@@ -100,6 +107,9 @@ final class JobDisputeService
             }
 
             unset($userActor);
+
+            $fresh = $job->fresh();
+            $this->conversations->recordStatusMessage($fresh, ChatSystemMessageKey::DisputeResolved);
 
             return $dispute->fresh() ?? $dispute;
         });

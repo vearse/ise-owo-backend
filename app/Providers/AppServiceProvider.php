@@ -136,6 +136,10 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('chat_send', function (Request $request) {
+            return Limit::perMinute(30)->by((string) $request->user()?->id ?: 'guest:'.$request->ip());
+        });
+
         app(ArtisanGrowthConfigRepository::class)->assertValid();
     }
 }

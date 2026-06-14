@@ -4,6 +4,7 @@ namespace App\Services\Jobs;
 
 use App\Enums\CancellationParty;
 use App\Enums\CancellationReasonCode;
+use App\Enums\ChatSystemMessageKey;
 use App\Enums\HandshakeStatus;
 use App\Enums\JobAssignmentMode;
 use App\Enums\JobDispatchStatus;
@@ -24,6 +25,7 @@ use App\Models\UserLocation;
 use App\Models\UserSetting;
 use App\Services\Artisan\ArtisanEarningRecorderService;
 use App\Services\Artisan\ArtisanTierSyncService;
+use App\Services\Chat\ConversationService;
 use App\Services\Marketplace\MarketplaceCoverageService;
 use App\Services\Notifications\JobLifecycleNotifier;
 use App\Support\CustomerWorkspace;
@@ -45,6 +47,7 @@ class JobBookingService
         private ArtisanTierSyncService $tierSync,
         private JobStatusTransitionService $statusTransitions,
         private MarketplaceCoverageService $marketplaceCoverage,
+        private ConversationService $conversations,
     ) {}
 
     /**
@@ -344,6 +347,8 @@ class JobBookingService
                 'previous_artisan_id' => $previousArtisanId,
             ]);
 
+            $this->conversations->pauseForRedispatch($locked);
+
             $profiles = $this->ranker->rank($this->poolBuilder->eligibleProfiles($locked), $locked);
             $slice = $this->selectDispatchPool($profiles, $locked, $previousArtisanId);
 
@@ -508,6 +513,8 @@ class JobBookingService
             $this->jobNotifications->notifyCustomerArtisanAccepted($out);
         });
 
+        $this->conversations->openForJob($out);
+
         return $out;
     }
 
@@ -614,6 +621,7 @@ class JobBookingService
 
         $fresh = $job->fresh();
         $this->jobNotifications->notifyCustomerOnTheWay($fresh);
+        $this->conversations->recordStatusMessage($fresh, ChatSystemMessageKey::ArtisanOnTheWay);
 
         return $fresh;
     }
@@ -644,6 +652,7 @@ class JobBookingService
 
         $fresh = $job->fresh();
         $this->jobNotifications->notifyCustomerArtisanArrived($fresh);
+        $this->conversations->recordStatusMessage($fresh, ChatSystemMessageKey::ArtisanArrived);
 
         return $fresh;
     }
@@ -669,6 +678,7 @@ class JobBookingService
 
         $fresh = $job->fresh();
         $this->jobNotifications->notifyArtisanWorkInProgress($fresh, 'customer_ack');
+        $this->conversations->recordStatusMessage($fresh, ChatSystemMessageKey::JobStarted);
 
         return $fresh;
     }
@@ -763,6 +773,7 @@ class JobBookingService
 
             $out = $locked->fresh();
             $this->jobNotifications->notifyCustomerHandshakeAccepted($out, $this->formatNgnAmountDisplay($pending));
+            $this->conversations->recordStatusMessage($out, ChatSystemMessageKey::JobStarted);
 
             return $out;
         });
@@ -810,6 +821,7 @@ class JobBookingService
 
         $this->jobNotifications->notifyArtisanJobCompletedByCustomer($fresh);
         app(\App\Services\Recurring\RecurringJobFactory::class)->markOccurrenceCompletedForJob($fresh);
+        $this->conversations->recordStatusMessage($fresh, ChatSystemMessageKey::JobCompleted);
 
         return $fresh;
     }
@@ -841,6 +853,7 @@ class JobBookingService
 
         $this->jobNotifications->notifyCustomerJobCompletedByArtisan($fresh);
         app(\App\Services\Recurring\RecurringJobFactory::class)->markOccurrenceCompletedForJob($fresh);
+        $this->conversations->recordStatusMessage($fresh, ChatSystemMessageKey::JobCompleted);
 
         return $fresh;
     }
@@ -889,6 +902,7 @@ class JobBookingService
         $fresh = $job->fresh();
         if ($movedToInProgress) {
             $this->jobNotifications->notifyArtisanWorkInProgress($fresh, 'reschedule');
+            $this->conversations->recordStatusMessage($fresh, ChatSystemMessageKey::JobStarted);
         }
 
         return $fresh;

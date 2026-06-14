@@ -10,11 +10,13 @@ use App\Models\UserActivityLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\SeedsChatConversation;
 use Tests\TestCase;
 
 final class ApiActivityLoggingTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsChatConversation;
 
     protected function setUp(): void
     {
@@ -71,6 +73,21 @@ final class ApiActivityLoggingTest extends TestCase
         $this->assertSame('customer', $log->actor_type);
         $this->assertNotEmpty($log->action);
         $this->assertStringContainsString('user.locations', $log->action);
+    }
+
+    public function test_conversation_read_action_is_normalized_and_within_column_limit(): void
+    {
+        $data = $this->seedAcceptedJobWithConversation();
+        Sanctum::actingAs($data['customer']);
+
+        UserActivityLog::query()->delete();
+
+        $this->postJson("/api/v1/conversations/{$data['conversation']->uuid}/read")->assertOk();
+
+        $log = UserActivityLog::query()->latest('id')->first();
+        $this->assertNotNull($log);
+        $this->assertSame('api.api.v1.conversations.{id}.read', $log->action);
+        $this->assertLessThanOrEqual(64, strlen($log->action));
     }
 }
 

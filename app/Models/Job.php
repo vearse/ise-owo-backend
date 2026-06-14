@@ -182,6 +182,11 @@ class Job extends Model
         return $this->hasMany(JobDispute::class);
     }
 
+    public function conversation(): HasOne
+    {
+        return $this->hasOne(Conversation::class);
+    }
+
     public function issueReports(): HasMany
     {
         return $this->hasMany(JobIssueReport::class);

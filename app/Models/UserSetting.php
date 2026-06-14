@@ -26,6 +26,8 @@ class UserSetting extends Model
 
     public const NOTIFICATION_PROMOS_REFERRALS = 'promos_referrals';
 
+    public const NOTIFICATION_CHAT_MESSAGES = 'chat_messages';
+
     protected $fillable = [
         'user_id',
         'setting_key',
@@ -84,6 +86,7 @@ class UserSetting extends Model
             self::NOTIFICATION_QUOTES_OFFERS => true,
             self::NOTIFICATION_REVIEWS => true,
             self::NOTIFICATION_PROMOS_REFERRALS => true,
+            self::NOTIFICATION_CHAT_MESSAGES => true,
         ];
     }
 

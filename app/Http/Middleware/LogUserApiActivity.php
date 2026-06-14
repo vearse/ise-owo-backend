@@ -44,7 +44,8 @@ final class LogUserApiActivity
         if (str_starts_with($path, 'api/v1/admin/')) {
             return $response;
         }
-        $action = 'api.'.str_replace(['/', '-'], ['.', '_'], $path);
+
+        $action = $this->resolveActionKey($path);
 
         $this->activityLog->log($user, $action, null, [
             'method' => $request->method(),
@@ -53,5 +54,21 @@ final class LogUserApiActivity
         ]);
 
         return $response;
+    }
+
+    /**
+     * Stable, length-safe action key for activity logs (UUIDs → `{id}`).
+     */
+    private function resolveActionKey(string $path): string
+    {
+        $normalized = preg_replace(
+            '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i',
+            '{id}',
+            $path
+        ) ?? $path;
+
+        $action = 'api.'.str_replace(['/', '-'], ['.', '_'], $normalized);
+
+        return strlen($action) > 64 ? substr($action, 0, 64) : $action;
     }
 }

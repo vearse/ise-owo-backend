@@ -66,6 +66,11 @@ SESSION_DRIVER=redis
 REDIS_HOST=...
 REDIS_PASSWORD=...
 REDIS_PORT=6379
+
+# Optional: bounded queue drain on container start (chat broadcast jobs, notifications, etc.)
+STARTUP_QUEUE_DRAIN=1
+STARTUP_QUEUE_BUDGET_JOBS=150
+STARTUP_QUEUE_BUDGET_SECONDS=90
 ```
 
 After changing env: redeploy or run `php artisan config:cache` in **Terminal**.
