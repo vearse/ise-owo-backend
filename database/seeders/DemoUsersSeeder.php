@@ -17,7 +17,8 @@ use App\Models\UserKyc;
 use Illuminate\Database\Seeder;
 
 /**
- * Test users for local / QA:5 customers + 8 artisans in different states.
+ * Test users for local / QA: 5 customers + 8 artisans in different states.
+ * Phones are full Nigerian mobile E.164 (+234 + 10 digits), e.g. +2349010000001 or 09010000001.
  * Password for every seeded user: password
  *
  * Run: php artisan db:seed --class=DemoUsersSeeder
@@ -65,7 +66,7 @@ class DemoUsersSeeder extends Seeder
 
         // ———5 customers ———
         $this->seedCustomer(
-            phone: '+234901000001',
+            phone: '+2349010000001',
             name: 'Customer Amina',
             email: 'customer.amina@demo.test',
             scenario: 'basic',
@@ -76,7 +77,7 @@ class DemoUsersSeeder extends Seeder
         );
 
         $this->seedCustomer(
-            phone: '+234901000002',
+            phone: '+2349010000002',
             name: 'Customer Chidi',
             email: 'customer.chidi@demo.test',
             scenario: 'kyc_pending',
@@ -87,7 +88,7 @@ class DemoUsersSeeder extends Seeder
         );
 
         $this->seedCustomer(
-            phone: '+234901000003',
+            phone: '+2349010000003',
             name: 'Customer Funke',
             email: 'customer.funke@demo.test',
             scenario: 'one_address',
@@ -98,7 +99,7 @@ class DemoUsersSeeder extends Seeder
         );
 
         $this->seedCustomer(
-            phone: '+234901000004',
+            phone: '+2349010000004',
             name: 'Customer Emeka',
             email: 'customer.emeka@demo.test',
             scenario: 'two_addresses',
@@ -109,7 +110,7 @@ class DemoUsersSeeder extends Seeder
         );
 
         $this->seedCustomer(
-            phone: '+234901000005',
+            phone: '+2349010000005',
             name: 'Customer Zainab',
             email: 'customer.zainab@demo.test',
             scenario: 'unverified_phone',
@@ -122,7 +123,7 @@ class DemoUsersSeeder extends Seeder
         // ——— 8 artisans ———
         // 1) Approved “pro” — multiple services, stats, available
         $this->seedArtisan(
-            phone: '+234902000001',
+            phone: '+2349020000001',
             name: 'Artisan Tunde Pro',
             email: 'artisan.tunde@demo.test',
             scenario: 'approved_pro',
@@ -136,7 +137,7 @@ class DemoUsersSeeder extends Seeder
 
         // 2) Approved starter — one service, low stats
         $this->seedArtisan(
-            phone: '+234902000002',
+            phone: '+2349020000002',
             name: 'Artisan Kemi Starter',
             email: 'artisan.kemi@demo.test',
             scenario: 'approved_starter',
@@ -150,7 +151,7 @@ class DemoUsersSeeder extends Seeder
 
         // 3) Pending review — gates complete, submitted
         $this->seedArtisan(
-            phone: '+234902000003',
+            phone: '+2349020000003',
             name: 'Artisan Ibrahim Pending',
             email: 'artisan.ibrahim@demo.test',
             scenario: 'pending_review',
@@ -164,7 +165,7 @@ class DemoUsersSeeder extends Seeder
 
         // 4) Incomplete — no NIN, missing readiness
         $this->seedArtisan(
-            phone: '+234902000004',
+            phone: '+2349020000004',
             name: 'Artisan Ngozi Incomplete',
             email: 'artisan.ngozi@demo.test',
             scenario: 'incomplete',
@@ -178,7 +179,7 @@ class DemoUsersSeeder extends Seeder
 
         // 5) Rejected — can resubmit
         $this->seedArtisan(
-            phone: '+234902000005',
+            phone: '+2349020000005',
             name: 'Artisan Yusuf Rejected',
             email: 'artisan.yusuf@demo.test',
             scenario: 'rejected',
@@ -192,7 +193,7 @@ class DemoUsersSeeder extends Seeder
 
         // 6) Suspended — was listed, now hidden
         $this->seedArtisan(
-            phone: '+234902000006',
+            phone: '+2349020000006',
             name: 'Artisan Ada Suspended',
             email: 'artisan.ada@demo.test',
             scenario: 'suspended',
@@ -206,7 +207,7 @@ class DemoUsersSeeder extends Seeder
 
         // 7) Max services (8) — edge of cap
         $this->seedArtisan(
-            phone: '+234902000007',
+            phone: '+2349020000007',
             name: 'Artisan Multi-Skill Max',
             email: 'artisan.multi@demo.test',
             scenario: 'max_eight_services',
@@ -220,7 +221,7 @@ class DemoUsersSeeder extends Seeder
 
         // 8) Approved but unavailable (busy)
         $this->seedArtisan(
-            phone: '+234902000008',
+            phone: '+2349020000008',
             name: 'Artisan Bola Busy',
             email: 'artisan.bola@demo.test',
             scenario: 'approved_busy',
@@ -234,7 +235,7 @@ class DemoUsersSeeder extends Seeder
 
         // ——— Recurring-booking demo specialists (approved, distinct services) ———
         $this->seedArtisanForServiceSlug(
-            phone: '+234902000101',
+            phone: '+2349020000101',
             name: 'Babatunde Woodworks',
             email: 'artisan.babatunde@demo.test',
             serviceSlug: 'furniture-repair',
@@ -245,7 +246,7 @@ class DemoUsersSeeder extends Seeder
             coverageIds: array_slice($lgaIdsForCoverage, 0, 3),
         );
         $this->seedArtisanForServiceSlug(
-            phone: '+234902000102',
+            phone: '+2349020000102',
             name: 'Amaka Clean Co.',
             email: 'artisan.amaka@demo.test',
             serviceSlug: 'deep-cleaning',
@@ -256,7 +257,7 @@ class DemoUsersSeeder extends Seeder
             coverageIds: [$lgaSurulere->id, $lgaIkeja->id],
         );
         $this->seedArtisanForServiceSlug(
-            phone: '+234902000103',
+            phone: '+2349020000103',
             name: 'Segun PlumbFix',
             email: 'artisan.segun@demo.test',
             serviceSlug: 'leak-repair',
@@ -267,7 +268,7 @@ class DemoUsersSeeder extends Seeder
             coverageIds: array_slice($lgaIdsForCoverage, 0, 2),
         );
         $this->seedArtisanForServiceSlug(
-            phone: '+234902000104',
+            phone: '+2349020000104',
             name: 'Fatima Spark Electric',
             email: 'artisan.fatima@demo.test',
             serviceSlug: 'electrical-maintenance',
@@ -278,7 +279,7 @@ class DemoUsersSeeder extends Seeder
             coverageIds: array_slice($lgaIdsForCoverage, 0, 4),
         );
         $this->seedArtisanForServiceSlug(
-            phone: '+234902000105',
+            phone: '+2349020000105',
             name: 'Chuka Caterers',
             email: 'artisan.chuka@demo.test',
             serviceSlug: 'catering-services',
@@ -289,7 +290,7 @@ class DemoUsersSeeder extends Seeder
             coverageIds: [$lgaSurulere->id],
         );
         $this->seedArtisanForServiceSlug(
-            phone: '+234902000106',
+            phone: '+2349020000106',
             name: 'Hassan Movers',
             email: 'artisan.hassan@demo.test',
             serviceSlug: 'house-moving',
@@ -304,25 +305,25 @@ class DemoUsersSeeder extends Seeder
         $this->command->table(
             ['Role', 'Phone', 'Scenario'],
             [
-                ['Customer', '+234901000001', 'basic verified'],
-                ['Customer', '+234901000002', 'KYC pending NIN'],
-                ['Customer', '+234901000003', 'one default address'],
-                ['Customer', '+234901000004', 'two addresses'],
-                ['Customer', '+234901000005', 'phone not verified'],
-                ['Artisan', '+234902000001', 'approved pro, 3 services, stats'],
-                ['Artisan', '+234902000002', 'approved starter, 1 service'],
-                ['Artisan', '+234902000003', 'pending_review (ready)'],
-                ['Artisan', '+234902000004', 'incomplete (no NIN)'],
-                ['Artisan', '+234902000005', 'rejected'],
-                ['Artisan', '+234902000006', 'suspended'],
-                ['Artisan', '+234902000007', 'approved, 8 services'],
-                ['Artisan', '+234902000008', 'approved, is_available=false'],
-                ['Artisan', '+234902000101', 'Babatunde — furniture repair'],
-                ['Artisan', '+234902000102', 'Amaka — deep cleaning'],
-                ['Artisan', '+234902000103', 'Segun — plumbing'],
-                ['Artisan', '+234902000104', 'Fatima — electrical'],
-                ['Artisan', '+234902000105', 'Chuka — catering'],
-                ['Artisan', '+234902000106', 'Hassan — house moving'],
+                ['Customer', '+2349010000001', 'basic verified'],
+                ['Customer', '+2349010000002', 'KYC pending NIN'],
+                ['Customer', '+2349010000003', 'one default address'],
+                ['Customer', '+2349010000004', 'two addresses'],
+                ['Customer', '+2349010000005', 'phone not verified'],
+                ['Artisan', '+2349020000001', 'approved pro, 3 services, stats'],
+                ['Artisan', '+2349020000002', 'approved starter, 1 service'],
+                ['Artisan', '+2349020000003', 'pending_review (ready)'],
+                ['Artisan', '+2349020000004', 'incomplete (no NIN)'],
+                ['Artisan', '+2349020000005', 'rejected'],
+                ['Artisan', '+2349020000006', 'suspended'],
+                ['Artisan', '+2349020000007', 'approved, 8 services'],
+                ['Artisan', '+2349020000008', 'approved, is_available=false'],
+                ['Artisan', '+2349020000101', 'Babatunde — furniture repair'],
+                ['Artisan', '+2349020000102', 'Amaka — deep cleaning'],
+                ['Artisan', '+2349020000103', 'Segun — plumbing'],
+                ['Artisan', '+2349020000104', 'Fatima — electrical'],
+                ['Artisan', '+2349020000105', 'Chuka — catering'],
+                ['Artisan', '+2349020000106', 'Hassan — house moving'],
             ]
         );
     }
