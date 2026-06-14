@@ -28,8 +28,36 @@ class DemoUsersSeeder extends Seeder
 {
     private const PASSWORD = 'password';
 
+    /**
+     * Previous seeder used 9-digit NSN (invalid). Map old stored phones → current E.164.
+     *
+     * @var array<string, string>
+     */
+    private const LEGACY_PHONE_MAP = [
+        '+234901000001' => '+2349010000001',
+        '+234901000002' => '+2349010000002',
+        '+234901000003' => '+2349010000003',
+        '+234901000004' => '+2349010000004',
+        '+234901000005' => '+2349010000005',
+        '+234902000001' => '+2349020000001',
+        '+234902000002' => '+2349020000002',
+        '+234902000003' => '+2349020000003',
+        '+234902000004' => '+2349020000004',
+        '+234902000005' => '+2349020000005',
+        '+234902000006' => '+2349020000006',
+        '+234902000007' => '+2349020000007',
+        '+234902000008' => '+2349020000008',
+        '+234902000101' => '+2349020000101',
+        '+234902000102' => '+2349020000102',
+        '+234902000103' => '+2349020000103',
+        '+234902000104' => '+2349020000104',
+        '+234902000105' => '+2349020000105',
+        '+234902000106' => '+2349020000106',
+    ];
+
     public function run(): void
     {
+        $this->migrateLegacyDemoPhones();
         $country = Country::query()->where('code', 'NG')->first();
         if (! $country) {
             $this->command->error('Run CountrySeeder first.');
@@ -347,10 +375,10 @@ class DemoUsersSeeder extends Seeder
         }
 
         $user = User::query()->updateOrCreate(
-            ['phone' => $phone],
+            ['email' => $email],
             [
+                'phone' => $phone,
                 'name' => $name,
-                'email' => $email,
                 'password' => self::PASSWORD,
                 'user_type' => UserType::Artisan,
                 'is_phone_verified' => true,
@@ -426,10 +454,10 @@ class DemoUsersSeeder extends Seeder
         $verified = $scenario !== 'unverified_phone';
 
         $user = User::query()->updateOrCreate(
-            ['phone' => $phone],
+            ['email' => $email],
             [
+                'phone' => $phone,
                 'name' => $name,
-                'email' => $email,
                 'password' => self::PASSWORD,
                 'user_type' => UserType::User,
                 'is_phone_verified' => $verified,
@@ -504,10 +532,10 @@ class DemoUsersSeeder extends Seeder
         callable $cat,
     ): void {
         $user = User::query()->updateOrCreate(
-            ['phone' => $phone],
+            ['email' => $email],
             [
+                'phone' => $phone,
                 'name' => $name,
-                'email' => $email,
                 'password' => self::PASSWORD,
                 'user_type' => UserType::Artisan,
                 'is_phone_verified' => true,
@@ -693,6 +721,16 @@ class DemoUsersSeeder extends Seeder
                     'is_visible' => true,
                 ]
             );
+        }
+    }
+
+    private function migrateLegacyDemoPhones(): void
+    {
+        foreach (self::LEGACY_PHONE_MAP as $old => $new) {
+            $updated = User::query()->where('phone', $old)->update(['phone' => $new]);
+            if ($updated > 0 && $this->command !== null) {
+                $this->command->line("Migrated demo phone {$old} → {$new} ({$updated} user(s)).");
+            }
         }
     }
 }

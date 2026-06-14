@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Artisans;
 
+use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\NinOverrideVerificationRequest;
 use App\Http\Requests\Admin\RejectVerificationRequest;
@@ -107,6 +108,12 @@ final class VerificationController extends Controller
                 ->orderBy('id'),
         ]);
 
+        $profile->loadCount([
+            'jobsAsAssignedArtisan as completed_jobs_count' => static function ($query): void {
+                $query->where('status', JobStatus::Completed->value);
+            },
+        ]);
+
         $user = $profile->user;
 
         return [
@@ -118,6 +125,8 @@ final class VerificationController extends Controller
             'work_address' => $profile->work_address,
             'tier' => $profile->tier,
             'years_experience' => $profile->years_experience,
+            'total_jobs' => $profile->total_jobs,
+            'completed_jobs_count' => (int) ($profile->completed_jobs_count ?? 0),
             'whatsapp_number' => $profile->whatsapp_number,
             'whatsapp_verified' => (bool) $profile->whatsapp_verified,
             'verification_submitted_at' => optional($profile->verification_submitted_at)->toIso8601String(),

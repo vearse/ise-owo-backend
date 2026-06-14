@@ -31,6 +31,8 @@ type ArtisanDetail =
           work_address?: string | null;
           tier?: string | null;
           years_experience?: number | null;
+          total_jobs?: number | null;
+          completed_jobs_count?: number;
           whatsapp_number?: string | null;
           whatsapp_verified?: boolean;
           verification_submitted_at?: string | null;
@@ -254,6 +256,10 @@ export default function Verification({
                                         <MiniRow label="Email" value={detail.user?.email ?? '—'} />
                                         <MiniRow label="WhatsApp" value={detail.whatsapp_number ?? '—'} />
                                         <MiniRow label="Tier" value={detail.tier ?? '—'} />
+                                        <MiniRow
+                                            label="Total completions"
+                                            value={String(detail.completed_jobs_count ?? detail.total_jobs ?? 0)}
+                                        />
                                         <MiniRow
                                             label="Experience (yrs)"
                                             value={detail.years_experience != null ? String(detail.years_experience) : '—'}

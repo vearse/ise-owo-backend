@@ -68,6 +68,7 @@ type ArtisanProfileShow = {
     is_available?: boolean;
     average_rating?: string | number | null;
     total_jobs?: number | null;
+    completed_jobs_count?: number;
     total_reviews?: number | null;
     coverage_lga_ids?: unknown;
     user?: UserSlice;
@@ -164,7 +165,11 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                             />
                             <Row label="Preferred catalog" value={profile.preferred_catalog_service?.name ?? '—'} />
                             <Row label="Avg rating" value={profile.average_rating != null ? String(profile.average_rating) : '—'} />
-                            <Row label="Platform job count" value={String(profile.total_jobs ?? 0)} />
+                            <Row
+                                label="Total completions"
+                                value={String(profile.completed_jobs_count ?? profile.total_jobs ?? 0)}
+                            />
+                            <Row label="Platform job tally" value={String(profile.total_jobs ?? 0)} />
                             <Row label="Reviews" value={String(profile.total_reviews ?? 0)} />
                         </dl>
                     </div>

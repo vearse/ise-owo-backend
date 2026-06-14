@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Artisans;
 
+use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
@@ -30,7 +31,13 @@ final class ArtisanController extends Controller
 
         $q = ArtisanProfile::query()
             ->with(['user:id,name,phone,avatar', 'baseState:id,name', 'baseLga:id,name'])
-            ->withCount(['services', 'jobsAsAssignedArtisan']);
+            ->withCount([
+                'services',
+                'jobsAsAssignedArtisan',
+                'jobsAsAssignedArtisan as completed_jobs_count' => static function ($query): void {
+                    $query->where('status', JobStatus::Completed->value);
+                },
+            ]);
 
         if ($request->filled('search')) {
             $term = trim((string) $request->input('search'));
@@ -64,6 +71,7 @@ final class ArtisanController extends Controller
                 'tier' => $p->tier,
                 'average_rating' => $p->average_rating !== null ? (string) $p->average_rating : null,
                 'total_jobs' => $p->total_jobs,
+                'completed_jobs_count' => (int) ($p->completed_jobs_count ?? 0),
                 'is_available' => (bool) $p->is_available,
                 'services_count' => $p->services_count,
                 'assigned_jobs_count' => $p->jobs_as_assigned_artisan_count,
@@ -105,6 +113,11 @@ final class ArtisanController extends Controller
             'services' => fn ($q) => $q->with(['service:id,name,icon', 'serviceCategory:id,name', 'packages'])
                 ->orderByDesc('is_primary')
                 ->orderBy('id'),
+        ]);
+        $artisan->loadCount([
+            'jobsAsAssignedArtisan as completed_jobs_count' => static function ($query): void {
+                $query->where('status', JobStatus::Completed->value);
+            },
         ]);
 
         /** @var Admin|null $admin */

@@ -198,7 +198,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Index.tsx": {
-    "file": "assets/Index-B6aLqwgN.js",
+    "file": "assets/Index-Xjvplk8a.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Artisans/Index.tsx",
     "isDynamicEntry": true,
@@ -211,7 +211,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Show.tsx": {
-    "file": "assets/Show-Du7sBSrW.js",
+    "file": "assets/Show-DKrGzJid.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Artisans/Show.tsx",
     "isDynamicEntry": true,
@@ -222,7 +222,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Verification.tsx": {
-    "file": "assets/Verification-DaFU6Xm4.js",
+    "file": "assets/Verification-UGkXwZI8.js",
     "name": "Verification",
     "src": "resources/js/Pages/Admin/Artisans/Verification.tsx",
     "isDynamicEntry": true,
@@ -423,7 +423,7 @@
     ]
   },
   "resources/js/Pages/Admin/Settings/Index.tsx": {
-    "file": "assets/Index-CuTrpw5X.js",
+    "file": "assets/Index-D8Mwqcci.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Settings/Index.tsx",
     "isDynamicEntry": true,
@@ -663,7 +663,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-DyNz_c7w.js",
+    "file": "assets/app-CmLcl6Ux.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
