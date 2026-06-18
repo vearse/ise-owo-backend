@@ -158,7 +158,8 @@ export default function Verification({
 
     return (
         <AdminLayout title="Verification queue">
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-2">
                 {(Object.keys(bucketLabels) as FiltersShape['bucket'][]).map((b) => {
                     const active = filters.bucket === b;
                     return (
@@ -174,6 +175,13 @@ export default function Verification({
                         </Link>
                     );
                 })}
+                </div>
+                <Link
+                    href={route('admin.verification.certifications.index')}
+                    className="rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"
+                >
+                    Certification queue
+                </Link>
             </div>
             <div className="flex min-h-[70vh] flex-col gap-4 lg:flex-row">
                 <aside className="w-full shrink-0 border border-neutral-200 bg-white shadow-sm lg:max-w-sm lg:self-start">

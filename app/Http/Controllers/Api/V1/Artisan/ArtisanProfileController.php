@@ -6,6 +6,7 @@ use App\Enums\UserType;
 use App\Http\Controllers\Controller;
 use App\Models\ArtisanProfile;
 use App\Models\UserSetting;
+use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Services\Artisan\ArtisanProfileService;
 use App\Services\Artisan\ArtisanReadinessService;
 use App\Services\Artisan\ArtisanServiceService;
@@ -20,6 +21,7 @@ class ArtisanProfileController extends Controller
 {
     public function __construct(
         private ArtisanProfileService $profiles,
+        private ArtisanJobCompletionStatsService $jobCompletionStats,
         private ArtisanReadinessService $readiness,
         private ArtisanServiceService $artisanServices,
         private KycService $kyc,
@@ -33,16 +35,22 @@ class ArtisanProfileController extends Controller
             return response()->forbidden('Artisan account required.');
         }
 
-        $profile = ArtisanProfile::query()->firstOrCreate(
-            ['user_id' => $user->id],
-            ['profile_status' => 'incomplete']
-        );
-        $report = $this->readiness->getReadinessReport($profile->fresh());
+        $profile = $this->jobCompletionStats->applyCountsQuery(ArtisanProfile::query())
+            ->firstOrCreate(
+                ['user_id' => $user->id],
+                ['profile_status' => 'incomplete']
+            );
+        $profile = $this->jobCompletionStats->applyCountsQuery(ArtisanProfile::query())
+            ->with(['preferredCatalogService', 'baseLga', 'baseState'])
+            ->whereKey($profile->id)
+            ->firstOrFail();
+        $report = $this->readiness->getReadinessReport($profile);
+        $this->jobCompletionStats->appendToProfile($profile);
 
         return response()->success([
             'user' => ApiUserFormatter::toArray($user->load(['artisanProfile', 'kyc'])),
             'readiness' => $report->toArray(),
-            'artisan_profile' => $profile->load(['preferredCatalogService', 'baseLga', 'baseState']),
+            'artisan_profile' => $profile,
         ]);
     }
 

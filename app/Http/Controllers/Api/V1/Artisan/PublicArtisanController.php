@@ -7,14 +7,14 @@ use App\Models\ArtisanProfile;
 use App\Models\JobReview;
 use App\Models\User;
 use App\Models\UserSetting;
-use App\Services\Artisan\ArtisanReadinessService;
+use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PublicArtisanController extends Controller
 {
     public function __construct(
-        private ArtisanReadinessService $readiness,
+        private ArtisanJobCompletionStatsService $jobCompletionStats,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -92,7 +92,7 @@ class PublicArtisanController extends Controller
 
     public function show(Request $request, int $id): JsonResponse
     {
-        $profile = ArtisanProfile::query()
+        $profile = $this->jobCompletionStats->applyCountsQuery(ArtisanProfile::query())
             ->with([
                 'user',
                 'preferredCatalogService',
@@ -106,7 +106,9 @@ class PublicArtisanController extends Controller
                             ->orderBy('sort_order')
                             ->orderBy('id'),
                     ]),
-                'certifications' => fn ($q) => $q->where('is_visible', true),
+                'certifications' => fn ($q) => $q->where('is_visible', true)
+                    ->where('verification_status', 'verified')
+                    ->with(['files', 'artisanService.service', 'serviceCategory']),
                 'portfolioPhotos' => fn ($q) => $q->where('is_visible', true)
                     ->orderBy('sort_order')
                     ->orderBy('id'),
@@ -122,12 +124,7 @@ class PublicArtisanController extends Controller
             abort(404);
         }
 
-        if ($profile->completeness_score === null) {
-            $profile->setAttribute(
-                'completeness_score',
-                $this->readiness->getReadinessReport($profile)->completion
-            );
-        }
+        $this->jobCompletionStats->appendToProfile($profile);
 
         $artisanPrefs = UserSetting::mergedArtisanPreferencesForUser((int) $profile->user_id);
         if (($artisanPrefs['show_starting_price_on_profile'] ?? true) === false) {

@@ -392,12 +392,21 @@ final class DirectUploadConfirmationService
                 'issued_date' => $issuedDate ?? null,
                 'expiry_date' => $expiryDate ?? null,
             ]);
+            $cert->forceFill([
+                'verification_status' => 'unverified',
+                'is_visible' => false,
+            ])->save();
+            $cert->files()->create([
+                'file_url' => $secureUrl,
+                'file_type' => $fileType,
+                'sort_order' => 0,
+            ]);
 
             $media = $this->createMediaRecord($user, DirectUploadContext::ArtisanCertification, $validated, $cert);
 
             return [
                 'media' => $this->mediaBrief($media),
-                'certification' => $cert->fresh(['serviceCategory']),
+                'certification' => $cert->fresh(['serviceCategory', 'files']),
             ];
         });
     }

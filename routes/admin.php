@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\Admins\AdminAccountController;
 use App\Http\Controllers\Admin\Artisans\ArtisanController;
+use App\Http\Controllers\Admin\Artisans\CertificationVerificationController;
 use App\Http\Controllers\Admin\Artisans\VerificationController;
 use App\Http\Controllers\Admin\Auth\AdminLoginController;
 use App\Http\Controllers\Admin\Auth\AdminLogoutController;
@@ -84,6 +85,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::middleware('permission:artisans.verify,admin')->group(function (): void {
             Route::get('verification', [VerificationController::class, 'index'])->name('verification.index');
+            Route::get('verification/certifications', [CertificationVerificationController::class, 'index'])->name('verification.certifications.index');
+            Route::patch('verification/certifications/{certification}/approve', [CertificationVerificationController::class, 'approve'])->name('verification.certifications.approve');
+            Route::patch('verification/certifications/{certification}/reject', [CertificationVerificationController::class, 'reject'])->name('verification.certifications.reject');
             Route::patch('verification/{artisan}/approve', [VerificationController::class, 'approve'])->name('verification.approve');
             Route::patch('verification/{artisan}/reject', [VerificationController::class, 'reject'])->name('verification.reject');
             Route::patch('verification/{artisan}/nin-override', [VerificationController::class, 'ninOverride'])

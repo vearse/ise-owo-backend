@@ -29,7 +29,7 @@ final class ArtisanTierSyncService
         $currentGrowthTier = (string) ($payload['progress']['current_tier'] ?? 'Starter');
         $dbTier = strtolower($currentGrowthTier);
 
-        if (! in_array($dbTier, ['starter', 'trusted', 'pro', 'elite'], true)) {
+        if (! in_array($dbTier, ['starter', 'experience', 'trusted', 'pro', 'elite'], true)) {
             $dbTier = 'starter';
         }
 

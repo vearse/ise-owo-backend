@@ -209,6 +209,7 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('certifications', [ArtisanCertificationController::class, 'index']);
             Route::post('certifications', [ArtisanCertificationController::class, 'store']);
+            Route::patch('certifications/{id}', [ArtisanCertificationController::class, 'update']);
             Route::delete('certifications/{id}', [ArtisanCertificationController::class, 'destroy']);
             Route::post('certifications/{id}/toggle-visibility', [ArtisanCertificationController::class, 'toggleVisibility']);
 

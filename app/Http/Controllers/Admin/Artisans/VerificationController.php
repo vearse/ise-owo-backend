@@ -100,7 +100,11 @@ final class VerificationController extends Controller
                 'serviceCategory:id,name',
                 'artisanService' => fn ($sq) => $sq->with(['service:id,name,icon']),
             ])->orderBy('sort_order')->orderBy('id'),
-            'certifications' => fn ($q) => $q->with('serviceCategory:id,name')->orderByDesc('id'),
+            'certifications' => fn ($q) => $q->with([
+                'serviceCategory:id,name',
+                'artisanService' => fn ($sq) => $sq->with(['service:id,name']),
+                'files',
+            ])->orderByDesc('id'),
             'services' => fn ($q) => $q->with([
                 'service:id,name,icon',
                 'serviceCategory:id,name',
@@ -163,11 +167,17 @@ final class VerificationController extends Controller
                     'id' => $cert->id,
                     'title' => $cert->title,
                     'issuing_body' => $cert->issuing_body,
+                    'issued_date' => optional($cert->issued_date)->format('Y-m-d'),
                     'file_url' => $cert->file_public_url ?? ApiUserFormatter::publicJobMediaUrl($cert->getRawOriginal('file_url')),
                     'file_type' => $cert->file_type,
                     'is_visible' => (bool) $cert->is_visible,
                     'verification_status' => $cert->verification_status,
                     'service_category' => ['name' => $cert->serviceCategory?->name],
+                    'files' => $cert->files->map(static fn ($f): array => [
+                        'id' => $f->id,
+                        'file_url' => $f->file_public_url,
+                        'file_type' => $f->file_type,
+                    ])->values()->all(),
                 ];
             })->values()->all(),
             'services' => $profile->services->map(static function ($service): array {

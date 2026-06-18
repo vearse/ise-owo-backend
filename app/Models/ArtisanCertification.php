@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\ApiUserFormatter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ArtisanCertification extends Model
 {
@@ -13,8 +14,18 @@ class ArtisanCertification extends Model
     ];
 
     protected $fillable = [
-        'artisan_profile_id', 'service_category_id', 'title', 'issuing_body', 'issued_date',
-        'expiry_date', 'file_url', 'file_type', 'verification_status', 'rejection_reason', 'is_visible',
+        'artisan_profile_id',
+        'artisan_service_id',
+        'service_category_id',
+        'title',
+        'issuing_body',
+        'issued_date',
+        'expiry_date',
+        'file_url',
+        'file_type',
+        'verification_status',
+        'rejection_reason',
+        'is_visible',
     ];
 
     protected function casts(): array
@@ -31,9 +42,19 @@ class ArtisanCertification extends Model
         return $this->belongsTo(ArtisanProfile::class, 'artisan_profile_id');
     }
 
+    public function artisanService(): BelongsTo
+    {
+        return $this->belongsTo(ArtisanService::class, 'artisan_service_id');
+    }
+
     public function serviceCategory(): BelongsTo
     {
         return $this->belongsTo(ServiceCategory::class, 'service_category_id');
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(ArtisanCertificationFile::class, 'artisan_certification_id')->orderBy('sort_order');
     }
 
     public function getFilePublicUrlAttribute(): ?string

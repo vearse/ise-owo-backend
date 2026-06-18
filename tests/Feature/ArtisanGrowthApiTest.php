@@ -40,7 +40,7 @@ final class ArtisanGrowthApiTest extends TestCase
                 'data' => [
                     'schema_version',
                     'tiers',
-                    'metrics' => ['jobs_completed', 'rating', 'certifications_count'],
+                    'metrics' => ['jobs_completed', 'rating', 'certifications_count', 'verified_certifications_count', 'years_experience'],
                     'progress' => [
                         'current_tier',
                         'next_tier',
@@ -51,7 +51,7 @@ final class ArtisanGrowthApiTest extends TestCase
                     ],
                 ],
             ]);
-        $this->assertCount(4, $res->json('data.tiers'));
+        $this->assertCount(5, $res->json('data.tiers'));
         $this->assertSame(10, $res->json('data.metrics.jobs_completed'));
     }
 
