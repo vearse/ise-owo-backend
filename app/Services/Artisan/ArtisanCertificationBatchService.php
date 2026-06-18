@@ -189,13 +189,15 @@ final class ArtisanCertificationBatchService
     private function createMediaRecord(User $user, array $validated, ArtisanCertification $cert): Media
     {
         return Media::query()->create([
-            'user_id' => $user->id,
+            'uploaded_by' => $user->id,
             'context' => DirectUploadContext::ArtisanCertification->value,
             'public_id' => (string) $validated['public_id'],
             'secure_url' => (string) $validated['secure_url'],
             'bytes' => (int) $validated['bytes'],
             'resource_type' => (string) $validated['resource_type'],
-            'format' => (string) $validated['format'],
+            'format' => isset($validated['format_normalized']) && is_string($validated['format_normalized'])
+                ? $validated['format_normalized']
+                : (string) $validated['format'],
             'subject_type' => ArtisanCertification::class,
             'subject_id' => $cert->id,
         ]);
