@@ -9,8 +9,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (Schema::getConnection()->getDriverName() === 'mysql') {
+        $driver = Schema::getConnection()->getDriverName();
+
+        if ($driver === 'mysql') {
             DB::statement("ALTER TABLE artisan_profiles MODIFY tier ENUM('starter', 'experience', 'trusted', 'pro', 'elite') NOT NULL DEFAULT 'starter'");
+        } elseif ($driver === 'pgsql') {
+            DB::statement('ALTER TABLE artisan_profiles DROP CONSTRAINT IF EXISTS artisan_profiles_tier_check');
+            DB::statement("ALTER TABLE artisan_profiles ADD CONSTRAINT artisan_profiles_tier_check CHECK (tier::text = ANY (ARRAY['starter'::character varying, 'experience'::character varying, 'trusted'::character varying, 'pro'::character varying, 'elite'::character varying]))");
         }
 
         Schema::table('artisan_certifications', function (Blueprint $table) {
