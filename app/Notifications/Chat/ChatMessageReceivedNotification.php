@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Notifications\Chat;
 
+use App\Enums\MessageType;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Services\Chat\MessageService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 class ChatMessageReceivedNotification extends Notification implements ShouldQueue
 {
@@ -32,7 +35,7 @@ class ChatMessageReceivedNotification extends Notification implements ShouldQueu
      */
     public function toDatabase(object $notifiable): array
     {
-        return $this->payload();
+        return $this->payload($notifiable);
     }
 
     /**
@@ -40,7 +43,7 @@ class ChatMessageReceivedNotification extends Notification implements ShouldQueu
      */
     public function toExpo(object $notifiable): array
     {
-        $p = $this->payload();
+        $p = $this->payload($notifiable);
 
         return [
             'title' => $p['title'],
@@ -52,14 +55,32 @@ class ChatMessageReceivedNotification extends Notification implements ShouldQueu
     /**
      * @return array<string, mixed>
      */
-    private function payload(): array
+    private function payload(object $notifiable): array
     {
-        $this->conversation->loadMissing('job');
+        $this->conversation->loadMissing(['job', 'customer', 'artisan']);
+        $this->message->loadMissing('sender');
+
+        $senderName = trim((string) ($this->message->sender?->name ?? ''));
+        if ($senderName === '') {
+            $senderName = 'Someone';
+        }
+
+        $type = $this->message->type instanceof MessageType
+            ? $this->message->type
+            : MessageType::from((string) $this->message->type);
+
+        $preview = match ($type) {
+            MessageType::Image => 'Sent a photo',
+            MessageType::Text => $this->textPreview(),
+            default => 'New message',
+        };
 
         return [
             'kind' => 'chat_message_received',
-            'title' => 'New message',
-            'body' => 'You have a new message on your booking.',
+            'title' => $senderName,
+            'body' => $preview,
+            'sender_name' => $senderName,
+            'sender_id' => $this->message->sender_id,
             'conversation_uuid' => $this->conversation->uuid,
             'job_uuid' => $this->conversation->job?->uuid,
             'message_uuid' => $this->message->uuid,
@@ -67,5 +88,17 @@ class ChatMessageReceivedNotification extends Notification implements ShouldQueu
                 ? '/job/'.$this->conversation->job->uuid.'/chat'
                 : null,
         ];
+    }
+
+    private function textPreview(): string
+    {
+        try {
+            $plain = app(MessageService::class)->decryptBody($this->message, $this->conversation);
+            $plain = trim(preg_replace('/\s+/', ' ', $plain) ?? '');
+
+            return $plain === '' ? 'Sent a message' : Str::limit($plain, 120);
+        } catch (\Throwable) {
+            return 'Sent a message';
+        }
     }
 }

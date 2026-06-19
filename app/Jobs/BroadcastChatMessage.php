@@ -7,11 +7,12 @@ namespace App\Jobs;
 use App\Events\Chat\MessageSent;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Services\Chat\ChatBroadcastService;
 use App\Services\Chat\MessageService;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
-class BroadcastChatMessage implements ShouldQueue
+/** Publishes decrypted payload to Soketi after the HTTP response is sent. */
+class BroadcastChatMessage
 {
     use Queueable;
 
@@ -36,6 +37,6 @@ class BroadcastChatMessage implements ShouldQueue
 
         $payload = $messages->toBroadcastPayload($message, $conversation);
 
-        broadcast(new MessageSent($conversation->uuid, $payload));
+        ChatBroadcastService::publish(new MessageSent($conversation->uuid, $payload));
     }
 }

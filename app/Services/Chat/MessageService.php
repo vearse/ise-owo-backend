@@ -75,7 +75,7 @@ final class MessageService
             $conversation->update(['last_message_at' => $message->created_at ?? now()]);
 
             DB::afterCommit(function () use ($message): void {
-                BroadcastChatMessage::dispatchSync($message->id);
+                BroadcastChatMessage::dispatchAfterResponse($message->id);
             });
 
             return $message;
@@ -120,8 +120,12 @@ final class MessageService
 
             $readAt = now()->toIso8601String();
 
-            DB::afterCommit(function () use ($conversation, $reader, $readAt): void {
-                broadcast(new MessagesRead(
+            DB::afterCommit(function () use ($conversation, $reader, $readAt, $updated): void {
+                if ($updated <= 0) {
+                    return;
+                }
+
+                ChatBroadcastService::publish(new MessagesRead(
                     $conversation->uuid,
                     (int) $reader->id,
                     $readAt,
@@ -224,7 +228,7 @@ final class MessageService
             $this->forgetUnreadCache((int) $sender->id);
 
             DB::afterCommit(function () use ($conversation, $message, $recipientId): void {
-                BroadcastChatMessage::dispatchSync($message->id);
+                BroadcastChatMessage::dispatchAfterResponse($message->id);
 
                 $recipient = User::query()->find($recipientId);
                 if ($recipient instanceof User) {
