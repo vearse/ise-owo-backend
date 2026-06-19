@@ -10,6 +10,7 @@ use App\Enums\MessageType;
 use App\Jobs\BroadcastChatMessage;
 use App\Events\Chat\MessagesRead;
 use App\Models\Conversation;
+use App\Services\Chat\ChatBroadcastService;
 use App\Models\Message;
 use App\Models\User;
 use App\Models\UserSetting;

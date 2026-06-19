@@ -12,7 +12,9 @@ final class ChatBroadcastService
     public static function publish(object $event): void
     {
         try {
-            broadcast($event);
+            // Hold the PendingBroadcast until destruct runs inside this try block (not after it).
+            $pending = broadcast($event);
+            unset($pending);
         } catch (\Throwable $e) {
             Log::warning('Chat realtime broadcast failed', [
                 'event' => $event::class,
