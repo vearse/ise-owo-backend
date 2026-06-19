@@ -966,6 +966,20 @@ class JobBookingService
             $d = $job->scheduled_date instanceof Carbon ? $job->scheduled_date->format('Y-m-d')
                 : (string) $job->scheduled_date;
             $job->scheduled_at = Carbon::parse($d.' '.$job->scheduled_time);
+            $this->assertScheduleNotInPast($job);
+        }
+    }
+
+    private function assertScheduleNotInPast(Job $job): void
+    {
+        if ($job->scheduled_at === null) {
+            return;
+        }
+
+        if ($job->scheduled_at->isPast()) {
+            throw ValidationException::withMessages([
+                'schedule' => 'Scheduled date and time must be in the future.',
+            ]);
         }
     }
 

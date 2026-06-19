@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Services\Chat\MessageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
-use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\SeedsChatConversation;
@@ -69,9 +68,9 @@ class ChatBroadcastTest extends TestCase
         ])->assertForbidden();
     }
 
-    public function test_sending_message_dispatches_broadcast_job(): void
+    public function test_sending_message_broadcasts_message_sent_event(): void
     {
-        Bus::fake([BroadcastChatMessage::class]);
+        Event::fake([MessageSent::class]);
 
         $data = $this->seedAcceptedJobWithConversation();
 
@@ -82,7 +81,7 @@ class ChatBroadcastTest extends TestCase
             'body' => 'Realtime please',
         ])->assertCreated();
 
-        Bus::assertDispatched(BroadcastChatMessage::class);
+        Event::assertDispatched(MessageSent::class);
     }
 
     public function test_mark_read_broadcasts_messages_read_event(): void

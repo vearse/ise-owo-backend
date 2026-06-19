@@ -1077,4 +1077,46 @@ class JobBookingFlowTest extends TestCase
         $this->assertNotNull($row);
         $this->assertTrue((bool) ($row->setting_value['choose_artisan'] ?? false));
     }
+
+    public function test_draft_update_rejects_past_scheduled_time(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-19 14:00:00', 'Africa/Lagos'));
+
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '12 Balogun Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $uuid = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated()->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-06-19',
+            'scheduled_time' => '09:00',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['schedule']);
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'scheduled_date' => '2026-06-19',
+            'scheduled_time' => '15:00',
+            'offered_price' => 12500,
+        ])->assertOk();
+
+        Carbon::setTestNow();
+    }
 }
