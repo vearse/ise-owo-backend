@@ -351,8 +351,9 @@ class RecurringPlanApiTest extends TestCase
     }
 
     #[Test]
-    public function break_occurrence_does_not_spawn_next_pending_row(): void
+    public function break_occurrence_spawns_next_pending_row(): void
     {
+        Carbon::setTestNow('2026-06-08 10:00:00');
         ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
 
         $plan = RecurringPlan::query()->create([
@@ -372,13 +373,13 @@ class RecurringPlanApiTest extends TestCase
             'remind_before_days' => 2,
             'billing_frequency' => 'per_occurrence',
             'status' => RecurringPlanStatus::Active,
-            'anchor_date' => now()->toDateString(),
-            'next_occurrence_date' => now()->addWeek()->toDateString(),
+            'anchor_date' => '2026-06-09',
+            'next_occurrence_date' => '2026-06-09',
         ]);
 
         $occurrence = RecurringOccurrence::query()->create([
             'recurring_plan_id' => $plan->id,
-            'scheduled_for' => now()->addWeek()->toDateString(),
+            'scheduled_for' => '2026-06-09',
             'status' => RecurringOccurrenceStatus::PendingConfirmation,
         ]);
 
@@ -387,9 +388,11 @@ class RecurringPlanApiTest extends TestCase
         $response = $this->actingAs($customer)->postJson("/api/v1/recurring-occurrences/{$occurrence->id}/break");
         $response->assertOk();
 
-        $this->assertSame($beforeCount, RecurringOccurrence::query()->where('recurring_plan_id', $plan->id)->count());
+        $this->assertSame($beforeCount + 1, RecurringOccurrence::query()->where('recurring_plan_id', $plan->id)->count());
         $occurrence->refresh();
         $this->assertSame(RecurringOccurrenceStatus::Skipped, $occurrence->status);
+
+        Carbon::setTestNow();
     }
 
     #[Test]
@@ -577,6 +580,42 @@ class RecurringPlanApiTest extends TestCase
     }
 
     #[Test]
+    public function break_on_pending_occurrence_schedules_next_visit(): void
+    {
+        Carbon::setTestNow('2026-06-08 10:00:00');
+        ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
+        $plan = $this->createActivePlan($customer, $job, $artisan, [
+            'frequency' => 'weekly',
+            'days_of_week' => [1],
+            'anchor_date' => '2026-06-09',
+            'next_occurrence_date' => '2026-06-09',
+        ]);
+
+        $occurrence = RecurringOccurrence::query()->create([
+            'recurring_plan_id' => $plan->id,
+            'scheduled_for' => '2026-06-09',
+            'status' => RecurringOccurrenceStatus::PendingConfirmation,
+        ]);
+
+        $response = $this->actingAs($customer)->postJson("/api/v1/recurring-occurrences/{$occurrence->id}/break");
+        $response->assertOk();
+
+        $plan->refresh();
+        $occurrence->refresh();
+        $this->assertSame(RecurringOccurrenceStatus::Skipped, $occurrence->status);
+        $this->assertNotNull($plan->next_occurrence_date);
+        $this->assertTrue(
+            RecurringOccurrence::query()
+                ->where('recurring_plan_id', $plan->id)
+                ->whereDate('scheduled_for', $plan->next_occurrence_date)
+                ->where('status', RecurringOccurrenceStatus::PendingConfirmation)
+                ->exists()
+        );
+
+        Carbon::setTestNow();
+    }
+
+    #[Test]
     public function artisan_mark_complete_and_customer_confirm_complete_flow(): void
     {
         Carbon::setTestNow('2026-06-16 06:30:00');
@@ -624,6 +663,90 @@ class RecurringPlanApiTest extends TestCase
         $spawnedJob->refresh();
         $this->assertSame(RecurringOccurrenceStatus::Completed, $occurrence->status);
         $this->assertSame(JobStatus::Completed, $spawnedJob->status);
+
+        Carbon::setTestNow();
+    }
+
+    #[Test]
+    public function artisan_can_mark_complete_six_hours_after_scheduled_time(): void
+    {
+        Carbon::setTestNow('2026-06-16 15:00:00');
+        ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
+        $plan = $this->createActivePlan($customer, $job, $artisan);
+
+        $spawnedJob = Job::query()->create([
+            'title' => 'Recurring visit',
+            'customer_id' => $customer->id,
+            'artisan_id' => $artisan->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'country_id' => $job->country_id,
+            'state_id' => $job->state_id,
+            'lga_id' => $job->lga_id,
+            'user_location_id' => $job->user_location_id,
+            'street_address' => $job->street_address,
+            'publication_status' => JobPublicationStatus::Published,
+            'status' => JobStatus::InProgress,
+            'agreed_price' => 5000,
+            'offered_price' => 5000,
+            'scheduled_date' => '2026-06-16',
+            'scheduled_time' => '09:00',
+            'price_type' => 'fixed',
+            'recurring_plan_id' => $plan->id,
+        ]);
+
+        $occurrence = RecurringOccurrence::query()->create([
+            'recurring_plan_id' => $plan->id,
+            'scheduled_for' => '2026-06-16',
+            'status' => RecurringOccurrenceStatus::Confirmed,
+            'job_id' => $spawnedJob->id,
+            'confirmed_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($artisan)->postJson("/api/v1/artisan/recurring-occurrences/{$occurrence->id}/mark-complete")
+            ->assertOk();
+
+        Carbon::setTestNow();
+    }
+
+    #[Test]
+    public function artisan_cannot_mark_complete_thirteen_hours_after_scheduled_time(): void
+    {
+        Carbon::setTestNow('2026-06-16 22:01:00');
+        ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
+        $plan = $this->createActivePlan($customer, $job, $artisan);
+
+        $spawnedJob = Job::query()->create([
+            'title' => 'Recurring visit',
+            'customer_id' => $customer->id,
+            'artisan_id' => $artisan->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'country_id' => $job->country_id,
+            'state_id' => $job->state_id,
+            'lga_id' => $job->lga_id,
+            'user_location_id' => $job->user_location_id,
+            'street_address' => $job->street_address,
+            'publication_status' => JobPublicationStatus::Published,
+            'status' => JobStatus::InProgress,
+            'agreed_price' => 5000,
+            'offered_price' => 5000,
+            'scheduled_date' => '2026-06-16',
+            'scheduled_time' => '09:00',
+            'price_type' => 'fixed',
+            'recurring_plan_id' => $plan->id,
+        ]);
+
+        $occurrence = RecurringOccurrence::query()->create([
+            'recurring_plan_id' => $plan->id,
+            'scheduled_for' => '2026-06-16',
+            'status' => RecurringOccurrenceStatus::Confirmed,
+            'job_id' => $spawnedJob->id,
+            'confirmed_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($artisan)->postJson("/api/v1/artisan/recurring-occurrences/{$occurrence->id}/mark-complete")
+            ->assertStatus(422);
 
         Carbon::setTestNow();
     }

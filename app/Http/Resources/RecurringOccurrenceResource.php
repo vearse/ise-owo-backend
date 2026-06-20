@@ -6,6 +6,7 @@ use App\Models\RecurringOccurrence;
 use App\Models\RecurringPlan;
 use App\Services\Recurring\RecurringOccurrenceWindowService;
 use App\Services\Recurring\RecurringPlanService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,10 +35,19 @@ class RecurringOccurrenceResource extends JsonResource
             && ($schedulePermissions['can_mark_unavailable'] ?? true)
             && ! ($schedulePermissions['schedule_actions_locked'] ?? false);
 
+        $scheduledTimeLabel = $plan instanceof RecurringPlan
+            ? self::formatPreferredTimeLabel($plan->preferred_time)
+            : null;
+        $scheduledForLabel = $this->scheduled_for?->format('D M j');
+        if ($scheduledForLabel && $scheduledTimeLabel) {
+            $scheduledForLabel .= ' · '.$scheduledTimeLabel;
+        }
+
         return [
             'id' => $this->id,
             'scheduled_for' => $this->scheduled_for?->format('Y-m-d'),
-            'scheduled_for_label' => $this->scheduled_for?->format('D M j'),
+            'scheduled_for_label' => $scheduledForLabel,
+            'scheduled_time_label' => $scheduledTimeLabel,
             'status' => $this->status?->value,
             'status_label' => $this->status?->label(),
             'notification_sent_at' => $this->notification_sent_at?->toIso8601String(),
@@ -51,12 +61,30 @@ class RecurringOccurrenceResource extends JsonResource
                 ? $plan->preferredArtisan?->name
                 : null,
             'can_break' => $canBreak,
-            'can_confirm_complete' => ($windowFlags['can_customer_confirm_complete'] ?? false)
-                || ($windowFlags['can_customer_confirm_past'] ?? false),
+            'can_confirm_complete' => $windowFlags['can_customer_confirm_complete'] ?? false,
+            'can_report_not_satisfied' => $windowFlags['can_customer_report_not_satisfied'] ?? false,
             'can_mark_unavailable' => $canUnavailable,
             'can_mark_complete' => $windowFlags['can_artisan_mark_complete'] ?? false,
+            'can_report_visit_missed' => $windowFlags['can_artisan_report_visit_missed'] ?? false,
             'in_confirm_window' => $windowFlags['in_confirm_window'] ?? false,
+            'visit_outcome_window_open' => $windowFlags['visit_outcome_window_open'] ?? false,
+            'visit_outcome_window_closed' => $windowFlags['visit_outcome_window_closed'] ?? false,
             'is_past' => $windowFlags['is_past'] ?? false,
         ];
+    }
+
+    private static function formatPreferredTimeLabel(mixed $preferredTime): ?string
+    {
+        if (! is_string($preferredTime) || trim($preferredTime) === '') {
+            return null;
+        }
+
+        $time = substr($preferredTime, 0, 5);
+
+        try {
+            return Carbon::createFromFormat('H:i', $time)->format('g:i A');
+        } catch (\Throwable) {
+            return $time;
+        }
     }
 }

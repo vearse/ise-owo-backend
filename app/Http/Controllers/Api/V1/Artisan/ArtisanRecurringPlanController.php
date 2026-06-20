@@ -154,6 +154,16 @@ class ArtisanRecurringPlanController extends Controller
         ]);
     }
 
+    public function markOccurrenceNotComplete(Request $request, int $id): JsonResponse
+    {
+        $occurrence = RecurringOccurrence::query()->with('plan')->findOrFail($id);
+        $occurrence = $this->plans->markOccurrenceNotCompleteByArtisan($occurrence, $request->user());
+
+        return response()->success([
+            'occurrence' => (new RecurringOccurrenceResource($occurrence->load(['job', 'plan'])))->resolve($request),
+        ]);
+    }
+
     public function stop(Request $request, string $uuid): JsonResponse
     {
         $data = $request->validate([

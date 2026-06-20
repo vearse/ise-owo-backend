@@ -9,7 +9,9 @@ use App\Notifications\Recurring\RecurringOccurrenceAutoBookedNotification;
 use App\Notifications\Recurring\RecurringOccurrenceAwaitingCustomerNotification;
 use App\Notifications\Recurring\RecurringOccurrenceBreakNotification;
 use App\Notifications\Recurring\RecurringOccurrenceCompletedByCustomerNotification;
+use App\Notifications\Recurring\RecurringOccurrenceNotSatisfiedNotification;
 use App\Notifications\Recurring\RecurringOccurrenceUnavailableNotification;
+use App\Notifications\Recurring\RecurringOccurrenceVisitMissedNotification;
 use App\Notifications\Recurring\RecurringPlanAcceptedByArtisanNotification;
 use App\Notifications\Recurring\RecurringPlanDeclinedNotification;
 use App\Notifications\Recurring\RecurringPlanOfferNotification;
@@ -109,5 +111,25 @@ class RecurringPlanNotifier
         }
 
         $occurrence->plan->customer->notify(new RecurringOccurrenceUnavailableNotification($occurrence));
+    }
+
+    public function notifyCustomerOccurrenceVisitMissed(RecurringOccurrence $occurrence): void
+    {
+        $occurrence->loadMissing('plan.customer');
+        if (! $occurrence->plan?->customer) {
+            return;
+        }
+
+        $occurrence->plan->customer->notify(new RecurringOccurrenceVisitMissedNotification($occurrence));
+    }
+
+    public function notifyArtisanOccurrenceNotSatisfied(RecurringOccurrence $occurrence, RecurringPlan $plan): void
+    {
+        $plan->loadMissing('preferredArtisan');
+        if (! $plan->preferredArtisan) {
+            return;
+        }
+
+        $plan->preferredArtisan->notify(new RecurringOccurrenceNotSatisfiedNotification($occurrence, $plan));
     }
 }

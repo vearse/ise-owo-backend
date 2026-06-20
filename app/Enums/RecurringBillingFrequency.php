@@ -11,7 +11,7 @@ enum RecurringBillingFrequency: string
     public function label(): string
     {
         return match ($this) {
-            self::PerOccurrence => 'Pay per occurrence',
+            self::PerOccurrence => 'Pay per billing period',
             self::Weekly => 'Pay weekly',
             self::Monthly => 'Pay monthly',
         };

@@ -200,6 +200,16 @@ class RecurringPlanController extends Controller
         ]);
     }
 
+    public function reportNotSatisfiedOccurrence(Request $request, int $id): JsonResponse
+    {
+        $occurrence = RecurringOccurrence::query()->with('plan')->findOrFail($id);
+        $occurrence = $this->plans->reportOccurrenceNotSatisfiedByCustomer($occurrence, $request->user());
+
+        return response()->success([
+            'occurrence' => (new RecurringOccurrenceResource($occurrence->load(['job', 'plan'])))->resolve($request),
+        ]);
+    }
+
     public function breakOccurrence(Request $request, int $id): JsonResponse
     {
         $occurrence = RecurringOccurrence::query()->with('plan')->findOrFail($id);

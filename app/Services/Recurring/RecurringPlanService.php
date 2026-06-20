@@ -381,7 +381,7 @@ class RecurringPlanService
 
         $windowFlags = $this->windows->actionFlags($occurrence, $plan);
         if (! $windowFlags['can_artisan_mark_complete']) {
-            abort(422, 'Complete can only be marked from three hours before the visit.');
+            abort(422, 'Visit completion can only be reported from three hours before until twelve hours after the visit.');
         }
 
         $occurrence->update([
@@ -394,6 +394,35 @@ class RecurringPlanService
         return $occurrence->fresh(['job']);
     }
 
+    public function markOccurrenceNotCompleteByArtisan(
+        RecurringOccurrence $occurrence,
+        User $artisan,
+    ): RecurringOccurrence {
+        $occurrence->loadMissing(['plan', 'job']);
+        $plan = $occurrence->plan;
+
+        if ((int) $plan->preferred_artisan_id !== (int) $artisan->id) {
+            abort(403);
+        }
+
+        $windowFlags = $this->windows->actionFlags($occurrence, $plan);
+        if (! $windowFlags['can_artisan_report_visit_missed']) {
+            abort(422, 'Visit missed can only be reported from three hours before until twelve hours after the visit.');
+        }
+
+        $fresh = $this->failOccurrence(
+            $occurrence,
+            $plan,
+            $artisan,
+            CancellationParty::Artisan,
+            CancellationReasonCode::ArtisanUnavailable,
+        );
+
+        $this->notifier->notifyCustomerOccurrenceVisitMissed($fresh);
+
+        return $fresh;
+    }
+
     public function confirmOccurrenceCompleteByCustomer(
         RecurringOccurrence $occurrence,
         User $customer,
@@ -403,15 +432,42 @@ class RecurringPlanService
         $this->assertOwner($plan, $customer);
 
         $windowFlags = $this->windows->actionFlags($occurrence, $plan);
-        if (! $windowFlags['can_customer_confirm_complete'] && ! $windowFlags['can_customer_confirm_past']) {
-            abort(422, 'This visit cannot be confirmed yet.');
+        if (! $windowFlags['can_customer_confirm_complete']) {
+            abort(422, 'This visit can only be confirmed from three hours before until twelve hours after the scheduled time.');
         }
 
         $fresh = $this->jobFactory->completeOccurrenceByCustomer($occurrence, $customer);
         $fresh->loadMissing('plan');
         if ($fresh->plan) {
             $this->notifier->notifyArtisanOccurrenceCompleted($fresh, $fresh->plan);
+            $this->ensureUpcomingOccurrence($fresh->plan->fresh());
         }
+
+        return $fresh;
+    }
+
+    public function reportOccurrenceNotSatisfiedByCustomer(
+        RecurringOccurrence $occurrence,
+        User $customer,
+    ): RecurringOccurrence {
+        $occurrence->loadMissing(['plan', 'job']);
+        $plan = $occurrence->plan;
+        $this->assertOwner($plan, $customer);
+
+        $windowFlags = $this->windows->actionFlags($occurrence, $plan);
+        if (! $windowFlags['can_customer_report_not_satisfied']) {
+            abort(422, 'Visit feedback can only be submitted from three hours before until twelve hours after the scheduled time.');
+        }
+
+        $fresh = $this->failOccurrence(
+            $occurrence,
+            $plan,
+            $customer,
+            CancellationParty::Customer,
+            CancellationReasonCode::ScheduleConflict,
+        );
+
+        $this->notifier->notifyArtisanOccurrenceNotSatisfied($fresh, $plan);
 
         return $fresh;
     }
@@ -570,6 +626,10 @@ class RecurringPlanService
 
             $plan->save();
 
+            if ($wasPending) {
+                $this->ensureUpcomingOccurrence($plan->fresh());
+            }
+
             $fresh = $occurrence->fresh(['plan']);
 
             if ($actionType === RecurringOccurrenceActionType::Break) {
@@ -579,6 +639,40 @@ class RecurringPlanService
             }
 
             return $fresh;
+        });
+    }
+
+    private function failOccurrence(
+        RecurringOccurrence $occurrence,
+        RecurringPlan $plan,
+        User $actor,
+        CancellationParty $party,
+        CancellationReasonCode $reason,
+    ): RecurringOccurrence {
+        return DB::transaction(function () use ($occurrence, $plan, $actor, $party, $reason): RecurringOccurrence {
+            $hadBookedJob = in_array($occurrence->status, [
+                RecurringOccurrenceStatus::Confirmed,
+                RecurringOccurrenceStatus::AwaitingCustomerCompletion,
+            ], true);
+
+            if ($occurrence->job_id) {
+                $occurrence->loadMissing('job');
+                $job = $occurrence->job;
+                if ($job instanceof Job && ! in_array($job->status, [JobStatus::Cancelled, JobStatus::Completed], true)) {
+                    $this->jobBookings->cancel($job, $actor, $reason, null, $party);
+                }
+            }
+
+            if ($hadBookedJob && $occurrence->job_id && (int) $plan->total_occurrences > 0) {
+                $plan->decrement('total_occurrences');
+            }
+
+            $occurrence->update(['status' => RecurringOccurrenceStatus::Failed]);
+            $plan->save();
+
+            $this->ensureUpcomingOccurrence($plan->fresh());
+
+            return $occurrence->fresh(['plan', 'job']);
         });
     }
 

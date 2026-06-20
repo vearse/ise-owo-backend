@@ -20,27 +20,55 @@ class RecurringOccurrenceWindowService
 
     /**
      * @return array{
+     *   opens_at: Carbon,
+     *   closes_at: Carbon,
+     *   in_outcome_window: bool,
+     *   before_outcome_window: bool,
+     *   after_outcome_window: bool
+     * }
+     */
+    public function visitOutcomeWindow(RecurringOccurrence $occurrence, RecurringPlan $plan): array
+    {
+        $scheduledAt = $this->scheduledAt($occurrence, $plan);
+        $now = now();
+        $opensAt = $scheduledAt->copy()->subHours(3);
+        $closesAt = $scheduledAt->copy()->addHours(15);
+
+        return [
+            'opens_at' => $opensAt,
+            'closes_at' => $closesAt,
+            'in_outcome_window' => $now->gte($opensAt) && $now->lte($closesAt),
+            'before_outcome_window' => $now->lt($opensAt),
+            'after_outcome_window' => $now->gt($closesAt),
+        ];
+    }
+
+    /**
+     * @return array{
      *   can_customer_break: bool,
      *   can_customer_confirm_complete: bool,
-     *   can_customer_confirm_past: bool,
+     *   can_customer_report_not_satisfied: bool,
      *   can_artisan_mark_unavailable: bool,
      *   can_artisan_mark_complete: bool,
+     *   can_artisan_report_visit_missed: bool,
      *   in_confirm_window: bool,
      *   in_unavailable_window: bool,
-     *   is_past: bool
+     *   is_past: bool,
+     *   visit_outcome_window_open: bool,
+     *   visit_outcome_window_closed: bool
      * }
      */
     public function actionFlags(RecurringOccurrence $occurrence, RecurringPlan $plan): array
     {
         $scheduledAt = $this->scheduledAt($occurrence, $plan);
         $now = now();
-        $confirmOpensAt = $scheduledAt->copy()->subHours(3);
+        $outcome = $this->visitOutcomeWindow($occurrence, $plan);
+        $confirmOpensAt = $outcome['opens_at'];
+        $confirmClosesAt = $outcome['closes_at'];
+        $inOutcomeWindow = $outcome['in_outcome_window'];
         $unavailableOpensAt = $scheduledAt->copy()->subDay();
-        $endOfDay = $scheduledAt->copy()->endOfDay();
 
-        $inConfirmWindow = $now->gte($confirmOpensAt) && $now->lte($endOfDay);
         $inUnavailableWindow = $now->gte($unavailableOpensAt) && $now->lt($confirmOpensAt);
-        $isPast = $now->gt($endOfDay);
 
         $status = $occurrence->status;
         $breakableStatuses = [
@@ -51,27 +79,31 @@ class RecurringOccurrenceWindowService
             RecurringOccurrenceStatus::PendingConfirmation,
             RecurringOccurrenceStatus::Confirmed,
         ];
+        $outcomeStatuses = [
+            RecurringOccurrenceStatus::Confirmed,
+            RecurringOccurrenceStatus::AwaitingCustomerCompletion,
+        ];
 
         return [
             'can_customer_break' => in_array($status, $breakableStatuses, true)
                 && $now->lt($confirmOpensAt),
-            'can_customer_confirm_complete' => in_array($status, [
-                RecurringOccurrenceStatus::Confirmed,
-                RecurringOccurrenceStatus::AwaitingCustomerCompletion,
-            ], true) && ($inConfirmWindow || $isPast),
-            'can_customer_confirm_past' => $isPast
-                && in_array($status, [
-                    RecurringOccurrenceStatus::Confirmed,
-                    RecurringOccurrenceStatus::AwaitingCustomerCompletion,
-                ], true),
+            'can_customer_confirm_complete' => in_array($status, $outcomeStatuses, true)
+                && $inOutcomeWindow,
+            'can_customer_report_not_satisfied' => in_array($status, $outcomeStatuses, true)
+                && $inOutcomeWindow,
             'can_artisan_mark_unavailable' => in_array($status, $unavailableStatuses, true)
                 && $inUnavailableWindow,
-            'can_artisan_mark_complete' => in_array($status, [
-                RecurringOccurrenceStatus::Confirmed,
-            ], true) && $inConfirmWindow && $occurrence->job_id !== null,
-            'in_confirm_window' => $inConfirmWindow,
+            'can_artisan_mark_complete' => $status === RecurringOccurrenceStatus::Confirmed
+                && $inOutcomeWindow
+                && $occurrence->job_id !== null,
+            'can_artisan_report_visit_missed' => $status === RecurringOccurrenceStatus::Confirmed
+                && $inOutcomeWindow
+                && $occurrence->job_id !== null,
+            'in_confirm_window' => $inOutcomeWindow,
             'in_unavailable_window' => $inUnavailableWindow,
-            'is_past' => $isPast,
+            'is_past' => $outcome['after_outcome_window'],
+            'visit_outcome_window_open' => $inOutcomeWindow,
+            'visit_outcome_window_closed' => $outcome['after_outcome_window'],
         ];
     }
 }

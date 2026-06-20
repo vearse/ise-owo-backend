@@ -113,6 +113,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('recurring-plans/{uuid}/occurrences', [RecurringPlanController::class, 'occurrences']);
         Route::post('recurring-occurrences/{id}/confirm', [RecurringPlanController::class, 'confirmOccurrence'])->whereNumber('id');
         Route::post('recurring-occurrences/{id}/confirm-complete', [RecurringPlanController::class, 'confirmCompleteOccurrence'])->whereNumber('id');
+        Route::post('recurring-occurrences/{id}/report-not-satisfied', [RecurringPlanController::class, 'reportNotSatisfiedOccurrence'])->whereNumber('id');
         Route::post('recurring-occurrences/{id}/break', [RecurringPlanController::class, 'breakOccurrence'])->whereNumber('id');
         Route::post('recurring-occurrences/{id}/skip', [RecurringPlanController::class, 'skipOccurrence'])->whereNumber('id');
 
@@ -263,6 +264,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('recurring-plans/{uuid}/resume', [ArtisanRecurringPlanController::class, 'resume']);
             Route::post('recurring-occurrences/{id}/mark-unavailable', [ArtisanRecurringPlanController::class, 'markOccurrenceUnavailable'])->whereNumber('id');
             Route::post('recurring-occurrences/{id}/mark-complete', [ArtisanRecurringPlanController::class, 'markOccurrenceComplete'])->whereNumber('id');
+            Route::post('recurring-occurrences/{id}/mark-not-complete', [ArtisanRecurringPlanController::class, 'markOccurrenceNotComplete'])->whereNumber('id');
             Route::get('jobs/active', [ArtisanJobController::class, 'active']);
             Route::get('jobs/past', [ArtisanJobController::class, 'past']);
             Route::get('jobs/{uuid}', [ArtisanJobController::class, 'show']);
