@@ -46,14 +46,14 @@ export default function CertificationVerification({
         if (!canVerify) {
             return;
         }
-        router.patch(route('admin.verification.certifications.approve', id), {}, { preserveScroll: true });
+        router.patch(`/admin/verification/certifications/${id}/approve`, {}, { preserveScroll: true });
     };
 
     const submitReject = (id: number) => {
         if (!canVerify) {
             return;
         }
-        rejectForm.patch(route('admin.verification.certifications.reject', id), {
+        rejectForm.patch(`/admin/verification/certifications/${id}/reject`, {
             preserveScroll: true,
             onSuccess: () => {
                 setRejectingId(null);
@@ -73,7 +73,7 @@ export default function CertificationVerification({
                     </p>
                 </div>
                 <Link
-                    href={route('admin.verification.index')}
+                    href="/admin/verification"
                     className="text-sm font-semibold text-emerald-800 hover:underline"
                 >
                     ← Profile verification

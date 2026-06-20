@@ -136,6 +136,7 @@ final class ArtisanController extends Controller
 
         return Inertia::render('Admin/Artisans/Show', [
             'profile' => $artisan,
+            'tierPromotion' => $this->tierSync->evaluateStarterExperiencePromotion($artisan),
         ]);
     }
 
@@ -156,16 +157,12 @@ final class ArtisanController extends Controller
 
     public function recalculateTier(ArtisanProfile $artisan): RedirectResponse
     {
-        $result = $this->tierSync->syncTierFromGrowthRules($artisan);
+        $result = $this->tierSync->adminPromoteStarterToExperience($artisan);
 
-        $message = $result['changed']
-            ? sprintf(
-                'Tier updated from %s to %s.',
-                $result['previous_tier'] ?? '—',
-                $result['new_tier'],
-            )
-            : sprintf('Tier unchanged (%s). Metrics do not qualify for an upgrade yet.', $result['new_tier']);
+        if ($result['changed']) {
+            return redirect()->back()->with('success', $result['message']);
+        }
 
-        return redirect()->back()->with('success', $message);
+        return redirect()->back()->with('error', $result['message']);
     }
 }

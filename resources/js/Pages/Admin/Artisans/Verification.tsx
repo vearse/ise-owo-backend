@@ -177,7 +177,7 @@ export default function Verification({
                 })}
                 </div>
                 <Link
-                    href={route('admin.verification.certifications.index')}
+                    href="/admin/verification/certifications"
                     className="rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"
                 >
                     Certification queue

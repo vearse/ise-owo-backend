@@ -33,8 +33,7 @@ class RecurringBillingPeriodService
 
     public function createPeriod(RecurringPlan $plan, Carbon $start, Carbon $end): RecurringBillingPeriod
     {
-        $sessions = $this->dates->countOccurrencesBetween($plan, $start, $end);
-        $total = round((float) $plan->agreed_price * $sessions, 2);
+        $total = round((float) $plan->agreed_price, 2);
         $fee = round($total * self::PREPAID_BOOKING_FEE_PERCENT / 100, 2);
 
         return RecurringBillingPeriod::query()->create([

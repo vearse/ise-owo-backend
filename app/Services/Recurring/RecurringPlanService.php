@@ -81,10 +81,10 @@ class RecurringPlanService
                 'days_of_month' => $daysOfMonth !== [] ? $daysOfMonth : null,
                 'preferred_time' => $payload['preferred_time'] ?? ($job->scheduled_time ? substr((string) $job->scheduled_time, 0, 8) : '09:00:00'),
                 'remind_before_days' => (int) ($payload['remind_before_days'] ?? 2),
-                'auto_confirm' => (bool) ($payload['auto_confirm'] ?? false),
+                'auto_confirm' => (bool) ($payload['auto_confirm'] ?? true),
                 'allow_artisan_replacement' => (bool) ($payload['allow_artisan_replacement'] ?? true),
                 'auto_payment' => (bool) ($payload['auto_payment'] ?? false),
-                'billing_frequency' => $payload['billing_frequency'] ?? RecurringBillingFrequency::PerOccurrence->value,
+                'billing_frequency' => $payload['billing_frequency'] ?? RecurringBillingFrequency::Weekly->value,
                 'status' => RecurringPlanStatus::PendingArtisan,
                 'anchor_date' => $anchor->toDateString(),
             ]);
@@ -215,26 +215,11 @@ class RecurringPlanService
 
     public function computeBillingAmount(RecurringPlan $plan, RecurringBillingFrequency $billingFrequency): float
     {
-        $today = Carbon::today();
-
+        // agreed_price is the customer-set amount per billing period (weekly or monthly).
         return match ($billingFrequency) {
-            RecurringBillingFrequency::PerOccurrence => round((float) $plan->agreed_price, 2),
-            RecurringBillingFrequency::Weekly => round(
-                (float) $plan->agreed_price * $this->dates->countOccurrencesBetween(
-                    $plan,
-                    $today->copy()->startOfWeek(Carbon::MONDAY),
-                    $today->copy()->endOfWeek(Carbon::SUNDAY),
-                ),
-                2,
-            ),
-            RecurringBillingFrequency::Monthly => round(
-                (float) $plan->agreed_price * $this->dates->countOccurrencesBetween(
-                    $plan,
-                    $today->copy()->startOfMonth(),
-                    $today->copy()->endOfMonth(),
-                ),
-                2,
-            ),
+            RecurringBillingFrequency::PerOccurrence,
+            RecurringBillingFrequency::Weekly,
+            RecurringBillingFrequency::Monthly => round((float) $plan->agreed_price, 2),
         };
     }
 

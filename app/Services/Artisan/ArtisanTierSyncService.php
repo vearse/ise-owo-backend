@@ -16,6 +16,93 @@ final class ArtisanTierSyncService
     ) {}
 
     /**
+     * Admin-only: promote Starter → Experience when veteran path qualifies (4+ years + verified cert).
+     *
+     * @return array{
+     *     eligible: bool,
+     *     years_experience: int,
+     *     verified_certifications: int,
+     *     message: string
+     * }
+     */
+    public function evaluateStarterExperiencePromotion(ArtisanProfile $profile): array
+    {
+        $profile->refresh();
+        $tier = strtolower((string) ($profile->tier ?? 'starter'));
+        $payload = $this->growthProgress->buildPayload($profile);
+        $years = (int) ($payload['metrics']['years_experience'] ?? 0);
+        $verifiedCerts = (int) ($payload['metrics']['verified_certifications_count'] ?? 0);
+        $yearsRequired = (int) config('artisan_growth.experience.years_path', 4);
+
+        if ($tier !== 'starter') {
+            return [
+                'eligible' => false,
+                'years_experience' => $years,
+                'verified_certifications' => $verifiedCerts,
+                'message' => 'Recalculate tier only applies to Starter artisans (promotes to Experience when qualified).',
+            ];
+        }
+
+        if ($years < $yearsRequired) {
+            return [
+                'eligible' => false,
+                'years_experience' => $years,
+                'verified_certifications' => $verifiedCerts,
+                'message' => "Requires at least {$yearsRequired} years of experience (currently {$years}).",
+            ];
+        }
+
+        if ($verifiedCerts < 1) {
+            return [
+                'eligible' => false,
+                'years_experience' => $years,
+                'verified_certifications' => $verifiedCerts,
+                'message' => 'Requires at least one admin-approved certification.',
+            ];
+        }
+
+        return [
+            'eligible' => true,
+            'years_experience' => $years,
+            'verified_certifications' => $verifiedCerts,
+            'message' => 'Eligible for Experience tier (4+ years and approved certification).',
+        ];
+    }
+
+    /**
+     * Admin manual promotion Starter → Experience (veteran certificate path only).
+     *
+     * @return array{profile: ArtisanProfile, previous_tier: string|null, new_tier: string, changed: bool, message: string}
+     */
+    public function adminPromoteStarterToExperience(ArtisanProfile $profile): array
+    {
+        $profile->refresh();
+        $previous = $profile->tier !== null ? (string) $profile->tier : null;
+        $evaluation = $this->evaluateStarterExperiencePromotion($profile);
+
+        if (! $evaluation['eligible']) {
+            return [
+                'profile' => $profile,
+                'previous_tier' => $previous,
+                'new_tier' => strtolower((string) ($profile->tier ?? 'starter')),
+                'changed' => false,
+                'message' => $evaluation['message'],
+            ];
+        }
+
+        $profile->forceFill(['tier' => 'experience'])->save();
+        $profile->refresh();
+
+        return [
+            'profile' => $profile,
+            'previous_tier' => $previous,
+            'new_tier' => 'experience',
+            'changed' => true,
+            'message' => sprintf('Tier updated from %s to experience.', $previous ?? 'starter'),
+        ];
+    }
+
+    /**
      * Recalculate tier from current profile metrics and save when changed.
      *
      * @return array{profile: ArtisanProfile, previous_tier: string|null, new_tier: string, changed: bool}

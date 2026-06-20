@@ -90,12 +90,25 @@ type PortfolioPhotoRow = {
     service_category?: { name?: string | null };
 };
 
-export default function Show({ profile }: { profile: ArtisanProfileShow }) {
+export default function Show({
+    profile,
+    tierPromotion,
+}: {
+    profile: ArtisanProfileShow;
+    tierPromotion?: {
+        eligible: boolean;
+        years_experience: number;
+        verified_certifications: number;
+        message: string;
+    };
+}) {
     const canUpdateServices = useAdminCan('artisans.update');
     const canViewUsers = useAdminCan('users.view');
     const canJobs = useAdminCan('jobs.view');
     const isSuperAdmin = useIsSuperRole();
     const flashSuccess = (usePage().props.flash as { success?: string } | undefined)?.success;
+    const flashError = (usePage().props.flash as { error?: string } | undefined)?.error;
+    const isStarter = (profile.tier ?? 'starter').toLowerCase() === 'starter';
 
     const coverage = formatCoverage(profile.coverage_lga_ids);
 
@@ -105,16 +118,23 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                 <Link href="/admin/artisans" className="text-sm font-semibold text-brand underline">
                     ← Back to artisans
                 </Link>
-                {canUpdateServices ? (
-                    <button
-                        type="button"
-                        className="rounded-lg border border-brand/30 bg-brand-light/40 px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-light"
-                        onClick={() =>
-                            router.patch(`/admin/artisans/${profile.id}/tier/recalculate`, {}, { preserveScroll: true })
-                        }
-                    >
-                        Recalculate tier
-                    </button>
+                {canUpdateServices && isStarter ? (
+                    <div className="flex flex-col items-end gap-1">
+                        <button
+                            type="button"
+                            className="rounded-lg border border-brand/30 bg-brand-light/40 px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-50"
+                            disabled={!tierPromotion?.eligible}
+                            title={tierPromotion?.message ?? 'Promote Starter → Experience when 4+ years and an approved certification exist.'}
+                            onClick={() =>
+                                router.patch(`/admin/artisans/${profile.id}/tier/recalculate`, {}, { preserveScroll: true })
+                            }
+                        >
+                            Promote to Experience
+                        </button>
+                        {tierPromotion && !tierPromotion.eligible ? (
+                            <p className="max-w-xs text-right text-[11px] text-neutral-500">{tierPromotion.message}</p>
+                        ) : null}
+                    </div>
                 ) : null}
                 {canViewUsers && profile.user?.id != null ? (
                     <div className="flex flex-wrap gap-3 text-sm font-semibold">
@@ -136,6 +156,11 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
             {flashSuccess ? (
                 <p className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
                     {flashSuccess}
+                </p>
+            ) : null}
+            {flashError ? (
+                <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-900">
+                    {flashError}
                 </p>
             ) : null}
 
