@@ -2,9 +2,12 @@
 
 namespace App\Services\Recurring;
 
+use App\Enums\CancellationParty;
+use App\Enums\CancellationReasonCode;
 use App\Enums\JobStatus;
 use App\Enums\RecurringBillingFrequency;
 use App\Enums\RecurringFrequency;
+use App\Enums\RecurringOccurrenceActionType;
 use App\Enums\RecurringOccurrenceStatus;
 use App\Enums\RecurringPlanStatus;
 use App\Models\Job;
@@ -12,6 +15,7 @@ use App\Models\RecurringArtisanUnavailabilityLog;
 use App\Models\RecurringOccurrence;
 use App\Models\RecurringPlan;
 use App\Models\User;
+use App\Services\Jobs\JobBookingService;
 use App\Services\Notifications\RecurringPlanNotifier;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +28,9 @@ class RecurringPlanService
         private RecurringBillingPeriodService $billing,
         private RecurringPlanDispatchService $dispatch,
         private RecurringPlanNotifier $notifier,
+        private RecurringOccurrenceWindowService $windows,
+        private RecurringJobFactory $jobFactory,
+        private JobBookingService $jobBookings,
     ) {}
 
     /**
@@ -101,7 +108,37 @@ class RecurringPlanService
     public function pause(RecurringPlan $plan, User $customer): RecurringPlan
     {
         $this->assertOwner($plan, $customer);
+        if ($plan->status !== RecurringPlanStatus::Active) {
+            abort(422, 'Only active plans can be paused.');
+        }
         $plan->update(['status' => RecurringPlanStatus::Paused]);
+
+        return $plan->fresh();
+    }
+
+    public function pauseByArtisan(RecurringPlan $plan, User $artisan): RecurringPlan
+    {
+        if ((int) $plan->preferred_artisan_id !== (int) $artisan->id) {
+            abort(403);
+        }
+        if ($plan->status !== RecurringPlanStatus::Active) {
+            abort(422, 'Only active plans can be paused.');
+        }
+        $plan->update(['status' => RecurringPlanStatus::Paused]);
+
+        return $plan->fresh();
+    }
+
+    public function resumeByArtisan(RecurringPlan $plan, User $artisan): RecurringPlan
+    {
+        if ((int) $plan->preferred_artisan_id !== (int) $artisan->id) {
+            abort(403);
+        }
+        if ($plan->status !== RecurringPlanStatus::Paused) {
+            abort(422, 'Plan is not paused.');
+        }
+        $plan->update(['status' => RecurringPlanStatus::Active]);
+        $this->ensureUpcomingOccurrence($plan);
 
         return $plan->fresh();
     }
@@ -266,7 +303,12 @@ class RecurringPlanService
             ]);
 
             $exclude = $stoppedArtisanId ? [(int) $stoppedArtisanId] : [];
-            $this->dispatch->dispatchPlan($clone, $customer, $exclude);
+            $notified = $this->dispatch->dispatchPlan($clone, $customer, $exclude);
+            if ($notified === []) {
+                throw ValidationException::withMessages([
+                    'plan' => ['No artisans are available for this recurring booking right now. Please try again later.'],
+                ]);
+            }
 
             return $clone->fresh(['service', 'preferredArtisan', 'originalJob']);
         });
@@ -283,59 +325,133 @@ class RecurringPlanService
             abort(403);
         }
 
-        if ($occurrence->status !== RecurringOccurrenceStatus::PendingConfirmation) {
-            abort(422, 'Only pending occurrences can be marked unavailable.');
+        if (! in_array($occurrence->status, [
+            RecurringOccurrenceStatus::PendingConfirmation,
+            RecurringOccurrenceStatus::Confirmed,
+        ], true)) {
+            abort(422, 'This occurrence cannot be marked unavailable.');
         }
 
-        $monthStart = Carbon::now()->startOfMonth();
-        $monthEnd = Carbon::now()->endOfMonth();
-        $countThisMonth = RecurringArtisanUnavailabilityLog::query()
-            ->where('recurring_plan_id', $plan->id)
-            ->where('artisan_id', $artisan->id)
-            ->whereBetween('marked_at', [$monthStart, $monthEnd])
-            ->count();
-
-        if ($countThisMonth >= 2) {
-            abort(422, 'You can mark unavailable at most twice per month.');
+        $permissions = $this->scheduleActionPermissions($plan);
+        if (! $permissions['can_mark_unavailable']) {
+            abort(422, 'Unavailable is not allowed for this month.');
         }
 
-        return DB::transaction(function () use ($occurrence, $plan, $artisan): RecurringOccurrence {
-            RecurringArtisanUnavailabilityLog::query()->create([
-                'recurring_plan_id' => $plan->id,
-                'recurring_occurrence_id' => $occurrence->id,
-                'artisan_id' => $artisan->id,
-                'marked_at' => now(),
-            ]);
+        $windowFlags = $this->windows->actionFlags($occurrence, $plan);
+        if (! $windowFlags['can_artisan_mark_unavailable']) {
+            abort(422, 'Unavailable can only be marked from one day before until three hours before the visit.');
+        }
 
-            $occurrence->update(['status' => RecurringOccurrenceStatus::Skipped]);
-            $plan->next_occurrence_date = $this->dates->advanceNextOccurrenceDate($plan, $occurrence->scheduled_for);
-            $plan->save();
-            $this->ensureUpcomingOccurrence($plan->fresh());
-
-            return $occurrence->fresh();
-        });
+        return $this->recordScheduleActionAndSkipOccurrence(
+            $occurrence,
+            $plan,
+            RecurringOccurrenceActionType::Unavailable,
+            $artisan->id,
+            $artisan->id,
+        );
     }
 
-    public function stopByArtisan(RecurringPlan $plan, User $artisan): RecurringPlan
+    public function breakOccurrence(RecurringOccurrence $occurrence, User $customer): RecurringOccurrence
+    {
+        $occurrence->loadMissing('plan');
+        $plan = $occurrence->plan;
+        $this->assertOwner($plan, $customer);
+
+        if (! in_array($occurrence->status, [
+            RecurringOccurrenceStatus::PendingConfirmation,
+            RecurringOccurrenceStatus::Confirmed,
+        ], true)) {
+            abort(422, 'This occurrence cannot be broken.');
+        }
+
+        $permissions = $this->scheduleActionPermissions($plan);
+        if (! $permissions['can_break_occurrence']) {
+            abort(422, 'Break is not allowed for this month.');
+        }
+
+        $windowFlags = $this->windows->actionFlags($occurrence, $plan);
+        if (! $windowFlags['can_customer_break']) {
+            abort(422, 'Break is only available until three hours before the visit.');
+        }
+
+        return $this->recordScheduleActionAndSkipOccurrence(
+            $occurrence,
+            $plan,
+            RecurringOccurrenceActionType::Break,
+            $customer->id,
+            $plan->preferred_artisan_id ? (int) $plan->preferred_artisan_id : null,
+        );
+    }
+
+    public function markOccurrenceCompleteByArtisan(
+        RecurringOccurrence $occurrence,
+        User $artisan,
+    ): RecurringOccurrence {
+        $occurrence->loadMissing(['plan', 'job']);
+        $plan = $occurrence->plan;
+
+        if ((int) $plan->preferred_artisan_id !== (int) $artisan->id) {
+            abort(403);
+        }
+
+        $windowFlags = $this->windows->actionFlags($occurrence, $plan);
+        if (! $windowFlags['can_artisan_mark_complete']) {
+            abort(422, 'Complete can only be marked from three hours before the visit.');
+        }
+
+        $occurrence->update([
+            'status' => RecurringOccurrenceStatus::AwaitingCustomerCompletion,
+            'artisan_marked_complete_at' => now(),
+        ]);
+
+        $this->notifier->notifyCustomerOccurrenceAwaitingConfirmation($occurrence->fresh(['plan']));
+
+        return $occurrence->fresh(['job']);
+    }
+
+    public function confirmOccurrenceCompleteByCustomer(
+        RecurringOccurrence $occurrence,
+        User $customer,
+    ): RecurringOccurrence {
+        $occurrence->loadMissing(['plan', 'job']);
+        $plan = $occurrence->plan;
+        $this->assertOwner($plan, $customer);
+
+        $windowFlags = $this->windows->actionFlags($occurrence, $plan);
+        if (! $windowFlags['can_customer_confirm_complete'] && ! $windowFlags['can_customer_confirm_past']) {
+            abort(422, 'This visit cannot be confirmed yet.');
+        }
+
+        $fresh = $this->jobFactory->completeOccurrenceByCustomer($occurrence, $customer);
+        $fresh->loadMissing('plan');
+        if ($fresh->plan) {
+            $this->notifier->notifyArtisanOccurrenceCompleted($fresh, $fresh->plan);
+        }
+
+        return $fresh;
+    }
+
+    public function stopByArtisan(RecurringPlan $plan, User $artisan, ?string $reason = null): RecurringPlan
     {
         if ((int) $plan->preferred_artisan_id !== (int) $artisan->id) {
             abort(403);
         }
 
-        $monthStart = Carbon::now()->startOfMonth();
-        $monthEnd = Carbon::now()->endOfMonth();
-        $countThisMonth = RecurringArtisanUnavailabilityLog::query()
-            ->where('recurring_plan_id', $plan->id)
-            ->where('artisan_id', $artisan->id)
-            ->whereBetween('marked_at', [$monthStart, $monthEnd])
-            ->count();
-
-        if ($countThisMonth < 2) {
-            abort(422, 'Stop is available after marking unavailable twice this month.');
+        $permissions = $this->scheduleActionPermissions($plan);
+        if (! $permissions['can_stop_recurring']) {
+            abort(422, 'Stop is available after schedule limits are reached this month.');
         }
 
-        return DB::transaction(function () use ($plan): RecurringPlan {
-            $plan->update(['status' => RecurringPlanStatus::StoppedByArtisan]);
+        $reason = trim((string) $reason);
+        if ($reason === '') {
+            abort(422, 'A reason is required to stop this recurring schedule.');
+        }
+
+        return DB::transaction(function () use ($plan, $reason): RecurringPlan {
+            $plan->update([
+                'status' => RecurringPlanStatus::StoppedByArtisan,
+                'stopped_reason' => $reason,
+            ]);
 
             RecurringOccurrence::query()
                 ->where('recurring_plan_id', $plan->id)
@@ -348,6 +464,66 @@ class RecurringPlanService
         });
     }
 
+    /**
+     * @return array{
+     *   break_count_this_month: int,
+     *   unavailability_count_this_month: int,
+     *   combined_actions_this_month: int,
+     *   schedule_actions_locked: bool,
+     *   can_break_occurrence: bool,
+     *   can_mark_unavailable: bool,
+     *   can_confirm_occurrence: bool,
+     *   can_stop_recurring: bool
+     * }
+     */
+    public function scheduleActionPermissions(RecurringPlan $plan): array
+    {
+        $counts = $this->monthlyScheduleActionCounts($plan);
+        $breakCount = $counts['break'];
+        $unavailableCount = $counts['unavailable'];
+        $combined = $counts['combined'];
+
+        $locked = $breakCount >= 2 || $unavailableCount >= 2 || $combined >= 3;
+
+        return [
+            'break_count_this_month' => $breakCount,
+            'unavailability_count_this_month' => $unavailableCount,
+            'combined_actions_this_month' => $combined,
+            'schedule_actions_locked' => $locked,
+            'can_break_occurrence' => ! $locked && $breakCount < 2 && $combined < 3,
+            'can_mark_unavailable' => ! $locked && $unavailableCount < 2 && $combined < 3,
+            'can_confirm_occurrence' => ! $locked && $combined < 3,
+            'can_stop_recurring' => $locked && $plan->status === RecurringPlanStatus::Active,
+        ];
+    }
+
+    /**
+     * @return array{break: int, unavailable: int, combined: int}
+     */
+    public function monthlyScheduleActionCounts(RecurringPlan $plan): array
+    {
+        $monthStart = Carbon::now()->startOfMonth();
+        $monthEnd = Carbon::now()->endOfMonth();
+
+        $break = RecurringArtisanUnavailabilityLog::query()
+            ->where('recurring_plan_id', $plan->id)
+            ->where('action_type', RecurringOccurrenceActionType::Break->value)
+            ->whereBetween('marked_at', [$monthStart, $monthEnd])
+            ->count();
+
+        $unavailable = RecurringArtisanUnavailabilityLog::query()
+            ->where('recurring_plan_id', $plan->id)
+            ->where('action_type', RecurringOccurrenceActionType::Unavailable->value)
+            ->whereBetween('marked_at', [$monthStart, $monthEnd])
+            ->count();
+
+        return [
+            'break' => $break,
+            'unavailable' => $unavailable,
+            'combined' => $break + $unavailable,
+        ];
+    }
+
     public function unavailabilityCountThisMonth(RecurringPlan $plan, int $artisanUserId): int
     {
         $monthStart = Carbon::now()->startOfMonth();
@@ -356,8 +532,69 @@ class RecurringPlanService
         return RecurringArtisanUnavailabilityLog::query()
             ->where('recurring_plan_id', $plan->id)
             ->where('artisan_id', $artisanUserId)
+            ->where('action_type', RecurringOccurrenceActionType::Unavailable->value)
             ->whereBetween('marked_at', [$monthStart, $monthEnd])
             ->count();
+    }
+
+    private function recordScheduleActionAndSkipOccurrence(
+        RecurringOccurrence $occurrence,
+        RecurringPlan $plan,
+        RecurringOccurrenceActionType $actionType,
+        int $actorUserId,
+        ?int $artisanId,
+    ): RecurringOccurrence {
+        return DB::transaction(function () use ($occurrence, $plan, $actionType, $actorUserId, $artisanId): RecurringOccurrence {
+            $wasPending = $occurrence->status === RecurringOccurrenceStatus::PendingConfirmation;
+            $wasConfirmed = $occurrence->status === RecurringOccurrenceStatus::Confirmed;
+
+            if ($wasConfirmed && $occurrence->job_id) {
+                $occurrence->loadMissing('job');
+                $job = $occurrence->job;
+                if ($job instanceof Job && ! in_array($job->status, [JobStatus::Cancelled, JobStatus::Completed], true)) {
+                    $actor = User::query()->find($actorUserId);
+                    $party = $actionType === RecurringOccurrenceActionType::Break
+                        ? CancellationParty::Customer
+                        : CancellationParty::Artisan;
+                    $reason = $actionType === RecurringOccurrenceActionType::Break
+                        ? CancellationReasonCode::ScheduleConflict
+                        : CancellationReasonCode::ArtisanUnavailable;
+
+                    $this->jobBookings->cancel($job, $actor, $reason, null, $party);
+                }
+
+                if ((int) $plan->total_occurrences > 0) {
+                    $plan->decrement('total_occurrences');
+                }
+            }
+
+            RecurringArtisanUnavailabilityLog::query()->create([
+                'recurring_plan_id' => $plan->id,
+                'recurring_occurrence_id' => $occurrence->id,
+                'artisan_id' => $artisanId,
+                'action_type' => $actionType->value,
+                'actor_user_id' => $actorUserId,
+                'marked_at' => now(),
+            ]);
+
+            $occurrence->update(['status' => RecurringOccurrenceStatus::Skipped]);
+
+            if ($wasPending) {
+                $plan->next_occurrence_date = $this->dates->advanceNextOccurrenceDate($plan, $occurrence->scheduled_for);
+            }
+
+            $plan->save();
+
+            $fresh = $occurrence->fresh(['plan']);
+
+            if ($actionType === RecurringOccurrenceActionType::Break) {
+                $this->notifier->notifyArtisanOccurrenceBreak($fresh);
+            } elseif ($actionType === RecurringOccurrenceActionType::Unavailable) {
+                $this->notifier->notifyCustomerOccurrenceUnavailable($fresh);
+            }
+
+            return $fresh;
+        });
     }
 
     public function ensureUpcomingOccurrence(RecurringPlan $plan): void
@@ -394,20 +631,7 @@ class RecurringPlanService
 
     public function skipOccurrence(RecurringOccurrence $occurrence, User $customer): RecurringOccurrence
     {
-        $occurrence->loadMissing('plan');
-        $this->assertOwner($occurrence->plan, $customer);
-
-        if ($occurrence->status !== RecurringOccurrenceStatus::PendingConfirmation) {
-            abort(422, 'Only pending occurrences can be skipped.');
-        }
-
-        $occurrence->update(['status' => RecurringOccurrenceStatus::Skipped]);
-        $plan = $occurrence->plan;
-        $plan->next_occurrence_date = $this->dates->advanceNextOccurrenceDate($plan, $occurrence->scheduled_for);
-        $plan->save();
-        $this->ensureUpcomingOccurrence($plan->fresh());
-
-        return $occurrence->fresh();
+        return $this->breakOccurrence($occurrence, $customer);
     }
 
     private function assertOwner(RecurringPlan $plan, User $customer): void

@@ -11,6 +11,8 @@ class RecurringArtisanUnavailabilityLog extends Model
         'recurring_plan_id',
         'recurring_occurrence_id',
         'artisan_id',
+        'action_type',
+        'actor_user_id',
         'marked_at',
     ];
 
@@ -34,5 +36,10 @@ class RecurringArtisanUnavailabilityLog extends Model
     public function artisan(): BelongsTo
     {
         return $this->belongsTo(User::class, 'artisan_id');
+    }
+
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_user_id');
     }
 }

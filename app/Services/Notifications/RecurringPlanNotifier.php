@@ -2,8 +2,14 @@
 
 namespace App\Services\Notifications;
 
+use App\Models\RecurringOccurrence;
 use App\Models\RecurringPlan;
 use App\Models\User;
+use App\Notifications\Recurring\RecurringOccurrenceAutoBookedNotification;
+use App\Notifications\Recurring\RecurringOccurrenceAwaitingCustomerNotification;
+use App\Notifications\Recurring\RecurringOccurrenceBreakNotification;
+use App\Notifications\Recurring\RecurringOccurrenceCompletedByCustomerNotification;
+use App\Notifications\Recurring\RecurringOccurrenceUnavailableNotification;
 use App\Notifications\Recurring\RecurringPlanAcceptedByArtisanNotification;
 use App\Notifications\Recurring\RecurringPlanDeclinedNotification;
 use App\Notifications\Recurring\RecurringPlanOfferNotification;
@@ -53,5 +59,55 @@ class RecurringPlanNotifier
         }
 
         $plan->customer->notify(new RecurringPlanStoppedByArtisanNotification($plan));
+    }
+
+    public function notifyCustomerOccurrenceAwaitingConfirmation(RecurringOccurrence $occurrence): void
+    {
+        $occurrence->loadMissing('plan.customer');
+        if (! $occurrence->plan?->customer) {
+            return;
+        }
+
+        $occurrence->plan->customer->notify(new RecurringOccurrenceAwaitingCustomerNotification($occurrence));
+    }
+
+    public function notifyArtisanOccurrenceCompleted(RecurringOccurrence $occurrence, RecurringPlan $plan): void
+    {
+        $plan->loadMissing('preferredArtisan');
+        if (! $plan->preferredArtisan) {
+            return;
+        }
+
+        $plan->preferredArtisan->notify(new RecurringOccurrenceCompletedByCustomerNotification($occurrence, $plan));
+    }
+
+    public function notifyCustomerOccurrenceAutoBooked(RecurringOccurrence $occurrence): void
+    {
+        $occurrence->loadMissing('plan.customer');
+        if (! $occurrence->plan?->customer) {
+            return;
+        }
+
+        $occurrence->plan->customer->notify(new RecurringOccurrenceAutoBookedNotification($occurrence));
+    }
+
+    public function notifyArtisanOccurrenceBreak(RecurringOccurrence $occurrence): void
+    {
+        $occurrence->loadMissing('plan.preferredArtisan');
+        if (! $occurrence->plan?->preferredArtisan) {
+            return;
+        }
+
+        $occurrence->plan->preferredArtisan->notify(new RecurringOccurrenceBreakNotification($occurrence));
+    }
+
+    public function notifyCustomerOccurrenceUnavailable(RecurringOccurrence $occurrence): void
+    {
+        $occurrence->loadMissing('plan.customer');
+        if (! $occurrence->plan?->customer) {
+            return;
+        }
+
+        $occurrence->plan->customer->notify(new RecurringOccurrenceUnavailableNotification($occurrence));
     }
 }

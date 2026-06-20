@@ -29,7 +29,8 @@ class ServiceCategorySeeder extends Seeder
                     ],
                 ],
                 [
-                    'name' => 'Catering, Cooking & Baking',
+                    'name' => 'Catering & Cooking',
+                    'description' => 'Catering, cooking & baking services',
                     'slug' => 'catering-cooking-baking',
                     'icon' => 'MaterialIcons/restaurant',
                     'services' => [
@@ -455,7 +456,7 @@ class ServiceCategorySeeder extends Seeder
                     ['slug' => $catData['slug']],
                     [
                         'name' => $catData['name'],
-                        'description' => $catData['name'],
+                        'description' => isset($catData['description']) ? $catData['description'] : $catData['name'],
                         'group' => $groupData['group'],
                         'icon' => $catData['icon'] ?? '📂',
                         'is_active' => true,

@@ -17,6 +17,7 @@ class RecurringOccurrence extends Model
         'notification_sent_at',
         'confirmed_at',
         'auto_confirmed',
+        'artisan_marked_complete_at',
     ];
 
     protected function casts(): array
@@ -27,6 +28,7 @@ class RecurringOccurrence extends Model
             'notification_sent_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'auto_confirmed' => 'boolean',
+            'artisan_marked_complete_at' => 'datetime',
         ];
     }
 

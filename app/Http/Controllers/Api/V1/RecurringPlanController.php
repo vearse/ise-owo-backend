@@ -74,9 +74,15 @@ class RecurringPlanController extends Controller
     public function show(Request $request, string $uuid): JsonResponse
     {
         $plan = $this->findOwnedPlan($request, $uuid, withOccurrences: true);
+        $plan->loadMissing(['originalJob.media', 'originalJob.servicePackage', 'originalJob.serviceCategory', 'preferredArtisan']);
+
+        $payload = (new RecurringPlanResource($plan))->resolve($request);
+        if ($plan->preferredArtisan && isset($payload['preferred_artisan']) && is_array($payload['preferred_artisan'])) {
+            $payload['preferred_artisan']['phone'] = $plan->preferredArtisan->phone;
+        }
 
         return response()->success([
-            'plan' => (new RecurringPlanResource($plan))->resolve($request),
+            'plan' => $payload,
         ]);
     }
 
@@ -171,11 +177,36 @@ class RecurringPlanController extends Controller
             abort(403);
         }
 
+        $permissions = $this->plans->scheduleActionPermissions($occurrence->plan);
+        if (! $permissions['can_confirm_occurrence']) {
+            abort(422, 'Confirm is not allowed for this month.');
+        }
+
         $job = $this->jobFactory->confirmAndSpawnJob($occurrence, $request->user());
 
         return response()->success([
             'job_uuid' => $job->uuid,
             'occurrence' => (new RecurringOccurrenceResource($occurrence->fresh(['job'])))->resolve($request),
+        ]);
+    }
+
+    public function confirmCompleteOccurrence(Request $request, int $id): JsonResponse
+    {
+        $occurrence = RecurringOccurrence::query()->with('plan')->findOrFail($id);
+        $occurrence = $this->plans->confirmOccurrenceCompleteByCustomer($occurrence, $request->user());
+
+        return response()->success([
+            'occurrence' => (new RecurringOccurrenceResource($occurrence->load(['job', 'plan'])))->resolve($request),
+        ]);
+    }
+
+    public function breakOccurrence(Request $request, int $id): JsonResponse
+    {
+        $occurrence = RecurringOccurrence::query()->with('plan')->findOrFail($id);
+        $occurrence = $this->plans->breakOccurrence($occurrence, $request->user());
+
+        return response()->success([
+            'occurrence' => (new RecurringOccurrenceResource($occurrence))->resolve($request),
         ]);
     }
 
@@ -192,9 +223,9 @@ class RecurringPlanController extends Controller
     private function findOwnedPlan(Request $request, string $uuid, bool $withOccurrences = false): RecurringPlan
     {
         $q = $request->user()->recurringPlans()->where('uuid', $uuid);
-        $q->with(['service', 'preferredArtisan', 'originalJob']);
+        $q->with(['service.category', 'preferredArtisan', 'originalJob.media', 'originalJob.servicePackage', 'originalJob.serviceCategory']);
         if ($withOccurrences) {
-            $q->with(['occurrences.job']);
+            $q->with(['occurrences.job', 'occurrences.plan']);
         }
 
         return $q->firstOrFail();

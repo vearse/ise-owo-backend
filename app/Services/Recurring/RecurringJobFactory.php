@@ -3,6 +3,7 @@
 namespace App\Services\Recurring;
 
 use App\Enums\JobAssignmentMode;
+use App\Enums\JobStatus;
 use App\Enums\RecurringOccurrenceStatus;
 use App\Models\Job;
 use App\Models\RecurringOccurrence;
@@ -87,8 +88,32 @@ class RecurringJobFactory
             ->where('job_id', $job->id)
             ->first();
 
-        if ($occurrence && $occurrence->status === RecurringOccurrenceStatus::Confirmed) {
+        if ($occurrence && in_array($occurrence->status, [
+            RecurringOccurrenceStatus::Confirmed,
+            RecurringOccurrenceStatus::AwaitingCustomerCompletion,
+        ], true)) {
             $occurrence->update(['status' => RecurringOccurrenceStatus::Completed]);
         }
+    }
+
+    public function completeOccurrenceByCustomer(RecurringOccurrence $occurrence, User $customer): RecurringOccurrence
+    {
+        return DB::transaction(function () use ($occurrence, $customer): RecurringOccurrence {
+            $occurrence->loadMissing(['plan', 'job']);
+            $job = $occurrence->job;
+
+            if ($job && $job->status !== JobStatus::Completed) {
+                if ($job->status !== JobStatus::InProgress) {
+                    $job->update(['status' => JobStatus::InProgress]);
+                }
+                app(\App\Services\Jobs\JobBookingService::class)->markCompletedByCustomer($job->fresh(), $customer);
+            } else {
+                $occurrence->update(['status' => RecurringOccurrenceStatus::Completed]);
+            }
+
+            $fresh = $occurrence->fresh(['job', 'plan']);
+
+            return $fresh;
+        });
     }
 }

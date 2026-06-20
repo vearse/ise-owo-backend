@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1\Artisan;
 
+use App\Enums\RecurringOccurrenceStatus;
 use App\Enums\RecurringPlanDispatchStatus;
 use App\Enums\RecurringPlanStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\RecurringOccurrenceResource;
 use App\Http\Resources\RecurringPlanResource;
 use App\Models\RecurringOccurrence;
 use App\Models\RecurringPlan;
@@ -24,6 +26,7 @@ class ArtisanRecurringPlanController extends Controller
     public function index(Request $request): JsonResponse
     {
         $artisanId = (int) $request->user()->id;
+        $tab = $request->query('tab', 'active');
 
         $pendingIds = RecurringPlanDispatch::query()
             ->where('artisan_id', $artisanId)
@@ -36,20 +39,61 @@ class ArtisanRecurringPlanController extends Controller
         $pending = RecurringPlan::query()
             ->whereIn('id', $pendingIds)
             ->where('status', RecurringPlanStatus::PendingArtisan)
-            ->with(['service', 'customer', 'preferredArtisan', 'occurrences'])
+            ->with(['service.category', 'customer', 'preferredArtisan', 'occurrences.job', 'occurrences.plan'])
             ->orderByDesc('created_at')
             ->get();
 
-        $active = RecurringPlan::query()
+        $activeQuery = RecurringPlan::query()
             ->where('preferred_artisan_id', $artisanId)
-            ->where('status', RecurringPlanStatus::Active)
-            ->with(['service', 'customer', 'preferredArtisan', 'occurrences'])
+            ->where('status', RecurringPlanStatus::Active);
+
+        $pastQuery = RecurringPlan::query()
+            ->where('preferred_artisan_id', $artisanId)
+            ->whereIn('status', [
+                RecurringPlanStatus::Paused,
+                RecurringPlanStatus::Cancelled,
+                RecurringPlanStatus::StoppedByArtisan,
+            ]);
+
+        $activePlans = (clone $activeQuery)
+            ->with(['service.category', 'customer', 'preferredArtisan', 'occurrences.job', 'occurrences.plan'])
             ->orderByDesc('created_at')
             ->get();
+
+        $pastPlans = (clone $pastQuery)
+            ->with(['service.category', 'customer', 'preferredArtisan', 'occurrences.job', 'occurrences.plan'])
+            ->orderByDesc('updated_at')
+            ->get();
+
+        $activeCount = (clone $activeQuery)->count();
+        $completedCount = RecurringOccurrence::query()
+            ->whereHas('plan', fn ($q) => $q->where('preferred_artisan_id', $artisanId))
+            ->where('status', RecurringOccurrenceStatus::Completed)
+            ->count();
+        $nextCount = RecurringOccurrence::query()
+            ->whereHas('plan', fn ($q) => $q->where('preferred_artisan_id', $artisanId)->where('status', RecurringPlanStatus::Active))
+            ->whereIn('status', [
+                RecurringOccurrenceStatus::PendingConfirmation,
+                RecurringOccurrenceStatus::Confirmed,
+                RecurringOccurrenceStatus::AwaitingCustomerCompletion,
+            ])
+            ->whereDate('scheduled_for', '>=', now()->toDateString())
+            ->count();
+        $monthlyIncome = $activePlans->sum(fn (RecurringPlan $plan) => app(RecurringPlanService::class)->computeMonthlySummaryAmount($plan));
+
+        $listed = $tab === 'past' ? $pastPlans : $activePlans;
 
         return response()->success([
             'pending_offers' => RecurringPlanResource::collection($pending)->resolve($request),
-            'active_plans' => RecurringPlanResource::collection($active)->resolve($request),
+            'active_plans' => RecurringPlanResource::collection($activePlans)->resolve($request),
+            'past_plans' => RecurringPlanResource::collection($pastPlans)->resolve($request),
+            'plans' => RecurringPlanResource::collection($listed)->resolve($request),
+            'stats' => [
+                'active_jobs' => $activeCount,
+                'completed_visits' => $completedCount,
+                'next_visits' => $nextCount,
+                'monthly_income_estimate' => round($monthlyIncome, 2),
+            ],
         ]);
     }
 
@@ -58,12 +102,9 @@ class ArtisanRecurringPlanController extends Controller
         $plan = $this->findArtisanPlan($request, $uuid, withOccurrences: true);
         $payload = (new RecurringPlanResource($plan))->resolve($request);
         $payload['has_open_dispatch'] = $this->dispatch->artisanHasOpenDispatch($plan, (int) $request->user()->id);
-        $payload['unavailability_count_this_month'] = $this->plans->unavailabilityCountThisMonth(
-            $plan,
-            (int) $request->user()->id,
-        );
-        $payload['can_stop_recurring'] = $payload['unavailability_count_this_month'] >= 2
-            && $plan->status === RecurringPlanStatus::Active;
+        if ($plan->relationLoaded('customer') && $plan->customer && isset($payload['customer']) && is_array($payload['customer'])) {
+            $payload['customer']['phone'] = $plan->customer->phone;
+        }
 
         return response()->success(['plan' => $payload]);
     }
@@ -99,17 +140,51 @@ class ArtisanRecurringPlanController extends Controller
         $occurrence = $this->plans->markOccurrenceUnavailable($occurrence, $request->user());
 
         return response()->success([
-            'occurrence' => $occurrence,
+            'occurrence' => (new RecurringOccurrenceResource($occurrence->load(['job', 'plan'])))->resolve($request),
+        ]);
+    }
+
+    public function markOccurrenceComplete(Request $request, int $id): JsonResponse
+    {
+        $occurrence = RecurringOccurrence::query()->with('plan')->findOrFail($id);
+        $occurrence = $this->plans->markOccurrenceCompleteByArtisan($occurrence, $request->user());
+
+        return response()->success([
+            'occurrence' => (new RecurringOccurrenceResource($occurrence->load(['job', 'plan'])))->resolve($request),
         ]);
     }
 
     public function stop(Request $request, string $uuid): JsonResponse
     {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+        ]);
+
         $plan = $this->findArtisanPlan($request, $uuid);
-        $plan = $this->plans->stopByArtisan($plan, $request->user());
+        $plan = $this->plans->stopByArtisan($plan, $request->user(), $data['reason']);
 
         return response()->success([
             'plan' => (new RecurringPlanResource($plan->load(['service', 'customer'])))->resolve($request),
+        ]);
+    }
+
+    public function pause(Request $request, string $uuid): JsonResponse
+    {
+        $plan = $this->findArtisanPlan($request, $uuid);
+        $plan = $this->plans->pauseByArtisan($plan, $request->user());
+
+        return response()->success([
+            'plan' => (new RecurringPlanResource($plan->load(['service', 'customer', 'occurrences'])))->resolve($request),
+        ]);
+    }
+
+    public function resume(Request $request, string $uuid): JsonResponse
+    {
+        $plan = $this->findArtisanPlan($request, $uuid);
+        $plan = $this->plans->resumeByArtisan($plan, $request->user());
+
+        return response()->success([
+            'plan' => (new RecurringPlanResource($plan->load(['service', 'customer', 'occurrences'])))->resolve($request),
         ]);
     }
 
@@ -125,9 +200,9 @@ class ArtisanRecurringPlanController extends Controller
                 });
         });
 
-        $q->with(['service', 'customer', 'preferredArtisan']);
+        $q->with(['service.category', 'customer', 'preferredArtisan', 'originalJob.media', 'originalJob.servicePackage', 'originalJob.serviceCategory']);
         if ($withOccurrences) {
-            $q->with(['occurrences.job']);
+            $q->with(['occurrences.job', 'occurrences.plan']);
         }
 
         return $q->firstOrFail();

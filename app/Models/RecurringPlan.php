@@ -42,6 +42,7 @@ class RecurringPlan extends Model
         'next_billing_date',
         'billing_amount',
         'status',
+        'stopped_reason',
         'total_occurrences',
         'anchor_date',
         'next_occurrence_date',

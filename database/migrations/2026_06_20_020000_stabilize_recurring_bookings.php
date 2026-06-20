@@ -39,7 +39,7 @@ return new class extends Migration
                 $table->id();
                 $table->foreignId('recurring_plan_id')->constrained()->cascadeOnDelete();
                 $table->foreignId('recurring_occurrence_id')->constrained()->cascadeOnDelete();
-                $table->foreignId('artisan_id')->constrained('users')->cascadeOnDelete();
+                $table->foreignId('artisan_id')->nullable()->constrained('users')->nullOnDelete();
                 $table->timestamp('marked_at');
                 $table->timestamps();
 

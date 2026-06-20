@@ -22,6 +22,8 @@ use App\Models\State;
 use App\Models\User;
 use App\Models\UserKyc;
 use App\Models\UserLocation;
+use App\Services\Recurring\RecurringScheduleProcessor;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use PHPUnit\Framework\Attributes\Test;
@@ -105,6 +107,57 @@ class RecurringPlanApiTest extends TestCase
         ]);
 
         return ['customer' => $customer, 'job' => $job];
+    }
+
+    /**
+     * @return array{customer: User, job: Job, artisan: User}
+     */
+    private function activePlanFixtures(): array
+    {
+        ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
+
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $artisan->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'base_lga_id' => $job->lga_id,
+            'base_state_id' => $job->state_id,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'status' => 'active',
+        ]);
+
+        return ['customer' => $customer, 'job' => $job, 'artisan' => $artisan];
+    }
+
+    private function createActivePlan(User $customer, Job $job, User $artisan, array $overrides = []): RecurringPlan
+    {
+        return RecurringPlan::query()->create(array_merge([
+            'customer_id' => $customer->id,
+            'original_job_id' => $job->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'preferred_artisan_id' => $artisan->id,
+            'country_id' => $job->country_id,
+            'state_id' => $job->state_id,
+            'lga_id' => $job->lga_id,
+            'user_location_id' => $job->user_location_id,
+            'street_address' => $job->street_address,
+            'agreed_price' => 5000,
+            'frequency' => 'weekly',
+            'days_of_week' => [1],
+            'preferred_time' => '09:00:00',
+            'remind_before_days' => 1,
+            'billing_frequency' => 'per_occurrence',
+            'allow_artisan_replacement' => true,
+            'status' => RecurringPlanStatus::Active,
+            'anchor_date' => now()->toDateString(),
+            'next_occurrence_date' => now()->addDay()->toDateString(),
+        ], $overrides));
     }
 
     #[Test]
@@ -267,5 +320,326 @@ class RecurringPlanApiTest extends TestCase
             'artisan_id' => $artisan->id,
             'status' => RecurringPlanDispatchStatus::Accepted->value,
         ]);
+    }
+
+    #[Test]
+    public function pending_plan_hides_occurrences_for_customer(): void
+    {
+        ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
+
+        $create = $this->actingAs($customer)->postJson('/api/v1/recurring-plans', [
+            'original_job_uuid' => $job->uuid,
+            'frequency' => 'weekly',
+            'days_of_week' => [1],
+            'preferred_time' => '09:00',
+        ]);
+
+        $create->assertCreated();
+        $uuid = $create->json('data.plan.uuid');
+        $this->assertSame('pending_artisan', $create->json('data.plan.status'));
+
+        RecurringOccurrence::query()->create([
+            'recurring_plan_id' => RecurringPlan::query()->where('uuid', $uuid)->value('id'),
+            'scheduled_for' => now()->addWeek()->toDateString(),
+            'status' => RecurringOccurrenceStatus::PendingConfirmation,
+        ]);
+
+        $show = $this->actingAs($customer)->getJson("/api/v1/recurring-plans/{$uuid}");
+        $show->assertOk();
+        $this->assertSame([], $show->json('data.plan.occurrences'));
+        $this->assertSame('Pending', $show->json('data.plan.status_label'));
+    }
+
+    #[Test]
+    public function break_occurrence_does_not_spawn_next_pending_row(): void
+    {
+        ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
+
+        $plan = RecurringPlan::query()->create([
+            'customer_id' => $customer->id,
+            'original_job_id' => $job->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'country_id' => $job->country_id,
+            'state_id' => $job->state_id,
+            'lga_id' => $job->lga_id,
+            'user_location_id' => $job->user_location_id,
+            'street_address' => $job->street_address,
+            'agreed_price' => 5000,
+            'frequency' => 'weekly',
+            'days_of_week' => [1],
+            'preferred_time' => '09:00:00',
+            'remind_before_days' => 2,
+            'billing_frequency' => 'per_occurrence',
+            'status' => RecurringPlanStatus::Active,
+            'anchor_date' => now()->toDateString(),
+            'next_occurrence_date' => now()->addWeek()->toDateString(),
+        ]);
+
+        $occurrence = RecurringOccurrence::query()->create([
+            'recurring_plan_id' => $plan->id,
+            'scheduled_for' => now()->addWeek()->toDateString(),
+            'status' => RecurringOccurrenceStatus::PendingConfirmation,
+        ]);
+
+        $beforeCount = RecurringOccurrence::query()->where('recurring_plan_id', $plan->id)->count();
+
+        $response = $this->actingAs($customer)->postJson("/api/v1/recurring-occurrences/{$occurrence->id}/break");
+        $response->assertOk();
+
+        $this->assertSame($beforeCount, RecurringOccurrence::query()->where('recurring_plan_id', $plan->id)->count());
+        $occurrence->refresh();
+        $this->assertSame(RecurringOccurrenceStatus::Skipped, $occurrence->status);
+    }
+
+    #[Test]
+    public function customer_can_break_confirmed_occurrence_before_three_hours(): void
+    {
+        Carbon::setTestNow('2026-06-15 10:00:00');
+        ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
+        $plan = $this->createActivePlan($customer, $job, $artisan);
+
+        $spawnedJob = Job::query()->create([
+            'title' => 'Recurring visit',
+            'customer_id' => $customer->id,
+            'artisan_id' => $artisan->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'country_id' => $job->country_id,
+            'state_id' => $job->state_id,
+            'lga_id' => $job->lga_id,
+            'user_location_id' => $job->user_location_id,
+            'street_address' => $job->street_address,
+            'publication_status' => JobPublicationStatus::Published,
+            'status' => JobStatus::Accepted,
+            'agreed_price' => 5000,
+            'offered_price' => 5000,
+            'scheduled_date' => '2026-06-16',
+            'scheduled_time' => '09:00',
+            'price_type' => 'fixed',
+            'recurring_plan_id' => $plan->id,
+        ]);
+
+        $occurrence = RecurringOccurrence::query()->create([
+            'recurring_plan_id' => $plan->id,
+            'scheduled_for' => '2026-06-16',
+            'status' => RecurringOccurrenceStatus::Confirmed,
+            'job_id' => $spawnedJob->id,
+            'confirmed_at' => now(),
+            'auto_confirmed' => true,
+        ]);
+        $plan->update(['next_occurrence_date' => '2026-06-23', 'total_occurrences' => 1]);
+
+        $response = $this->actingAs($customer)->postJson("/api/v1/recurring-occurrences/{$occurrence->id}/break");
+        $response->assertOk();
+
+        $occurrence->refresh();
+        $spawnedJob->refresh();
+        $this->assertSame(RecurringOccurrenceStatus::Skipped, $occurrence->status);
+        $this->assertSame(JobStatus::Cancelled, $spawnedJob->status);
+
+        Carbon::setTestNow();
+    }
+
+    #[Test]
+    public function artisan_can_mark_unavailable_on_auto_booked_occurrence(): void
+    {
+        Carbon::setTestNow('2026-06-15 10:00:00');
+        ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
+        $plan = $this->createActivePlan($customer, $job, $artisan);
+
+        $spawnedJob = Job::query()->create([
+            'title' => 'Recurring visit',
+            'customer_id' => $customer->id,
+            'artisan_id' => $artisan->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'country_id' => $job->country_id,
+            'state_id' => $job->state_id,
+            'lga_id' => $job->lga_id,
+            'user_location_id' => $job->user_location_id,
+            'street_address' => $job->street_address,
+            'publication_status' => JobPublicationStatus::Published,
+            'status' => JobStatus::Accepted,
+            'agreed_price' => 5000,
+            'offered_price' => 5000,
+            'scheduled_date' => '2026-06-16',
+            'scheduled_time' => '09:00',
+            'price_type' => 'fixed',
+            'recurring_plan_id' => $plan->id,
+        ]);
+
+        $occurrence = RecurringOccurrence::query()->create([
+            'recurring_plan_id' => $plan->id,
+            'scheduled_for' => '2026-06-16',
+            'status' => RecurringOccurrenceStatus::Confirmed,
+            'job_id' => $spawnedJob->id,
+            'confirmed_at' => now(),
+            'auto_confirmed' => true,
+        ]);
+        $plan->update(['next_occurrence_date' => '2026-06-23', 'total_occurrences' => 1]);
+
+        $response = $this->actingAs($artisan)->postJson("/api/v1/artisan/recurring-occurrences/{$occurrence->id}/mark-unavailable");
+        $response->assertOk();
+
+        $occurrence->refresh();
+        $spawnedJob->refresh();
+        $this->assertSame(RecurringOccurrenceStatus::Skipped, $occurrence->status);
+        $this->assertSame(JobStatus::Cancelled, $spawnedJob->status);
+
+        Carbon::setTestNow();
+    }
+
+    #[Test]
+    public function processor_auto_books_day_before_visit(): void
+    {
+        Carbon::setTestNow('2026-06-15 06:00:00');
+        ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
+        $plan = $this->createActivePlan($customer, $job, $artisan, ['auto_confirm' => false]);
+
+        $occurrence = RecurringOccurrence::query()->create([
+            'recurring_plan_id' => $plan->id,
+            'scheduled_for' => '2026-06-16',
+            'status' => RecurringOccurrenceStatus::PendingConfirmation,
+            'notification_sent_at' => now(),
+        ]);
+
+        app(RecurringScheduleProcessor::class)->run(Carbon::parse('2026-06-15'));
+
+        $occurrence->refresh();
+        $this->assertSame(RecurringOccurrenceStatus::Confirmed, $occurrence->status);
+        $this->assertNotNull($occurrence->job_id);
+
+        Carbon::setTestNow();
+    }
+
+    #[Test]
+    public function continue_with_replacement_dispatches_pool_and_excludes_stopped_artisan(): void
+    {
+        ['customer' => $customer, 'job' => $job, 'artisan' => $stoppedArtisan] = $this->activePlanFixtures();
+
+        $replacementArtisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        $replacementProfile = ArtisanProfile::query()->create([
+            'user_id' => $replacementArtisan->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'base_lga_id' => $job->lga_id,
+            'base_state_id' => $job->state_id,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $replacementProfile->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'status' => 'active',
+        ]);
+
+        $plan = $this->createActivePlan($customer, $job, $stoppedArtisan);
+        $plan->update([
+            'status' => RecurringPlanStatus::StoppedByArtisan,
+            'stopped_reason' => 'Relocating out of service area for a while.',
+        ]);
+
+        $response = $this->actingAs($customer)->postJson("/api/v1/recurring-plans/{$plan->uuid}/continue-with-replacement");
+        $response->assertOk();
+
+        $clone = RecurringPlan::query()->where('replaced_from_plan_id', $plan->id)->firstOrFail();
+        $this->assertNull($clone->preferred_artisan_id);
+        $this->assertTrue($clone->allow_artisan_replacement);
+        $this->assertSame(RecurringPlanStatus::PendingArtisan, $clone->status);
+
+        $this->assertDatabaseMissing('recurring_plan_dispatches', [
+            'recurring_plan_id' => $clone->id,
+            'artisan_id' => $stoppedArtisan->id,
+            'status' => RecurringPlanDispatchStatus::Sent->value,
+        ]);
+        $this->assertDatabaseHas('recurring_plan_dispatches', [
+            'recurring_plan_id' => $clone->id,
+            'artisan_id' => $replacementArtisan->id,
+            'status' => RecurringPlanDispatchStatus::Sent->value,
+        ]);
+    }
+
+    #[Test]
+    public function continue_with_replacement_returns_422_when_no_artisans_available(): void
+    {
+        ['customer' => $customer, 'job' => $job, 'artisan' => $stoppedArtisan] = $this->activePlanFixtures();
+
+        $plan = $this->createActivePlan($customer, $job, $stoppedArtisan);
+        $plan->update([
+            'status' => RecurringPlanStatus::StoppedByArtisan,
+            'stopped_reason' => 'Need to pause this recurring schedule for now.',
+        ]);
+
+        $response = $this->actingAs($customer)->postJson("/api/v1/recurring-plans/{$plan->uuid}/continue-with-replacement");
+        $response->assertStatus(422);
+        $response->assertJsonValidationErrors(['plan']);
+        $this->assertSame(0, RecurringPlan::query()->where('replaced_from_plan_id', $plan->id)->count());
+    }
+
+    #[Test]
+    public function artisan_mark_complete_and_customer_confirm_complete_flow(): void
+    {
+        Carbon::setTestNow('2026-06-16 06:30:00');
+        ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
+        $plan = $this->createActivePlan($customer, $job, $artisan);
+
+        $spawnedJob = Job::query()->create([
+            'title' => 'Recurring visit',
+            'customer_id' => $customer->id,
+            'artisan_id' => $artisan->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'country_id' => $job->country_id,
+            'state_id' => $job->state_id,
+            'lga_id' => $job->lga_id,
+            'user_location_id' => $job->user_location_id,
+            'street_address' => $job->street_address,
+            'publication_status' => JobPublicationStatus::Published,
+            'status' => JobStatus::InProgress,
+            'agreed_price' => 5000,
+            'offered_price' => 5000,
+            'scheduled_date' => '2026-06-16',
+            'scheduled_time' => '09:00',
+            'price_type' => 'fixed',
+            'recurring_plan_id' => $plan->id,
+        ]);
+
+        $occurrence = RecurringOccurrence::query()->create([
+            'recurring_plan_id' => $plan->id,
+            'scheduled_for' => '2026-06-16',
+            'status' => RecurringOccurrenceStatus::Confirmed,
+            'job_id' => $spawnedJob->id,
+            'confirmed_at' => now()->subDay(),
+        ]);
+
+        $markComplete = $this->actingAs($artisan)->postJson("/api/v1/artisan/recurring-occurrences/{$occurrence->id}/mark-complete");
+        $markComplete->assertOk();
+        $occurrence->refresh();
+        $this->assertSame(RecurringOccurrenceStatus::AwaitingCustomerCompletion, $occurrence->status);
+        $this->assertNotNull($occurrence->artisan_marked_complete_at);
+
+        $confirmComplete = $this->actingAs($customer)->postJson("/api/v1/recurring-occurrences/{$occurrence->id}/confirm-complete");
+        $confirmComplete->assertOk();
+        $occurrence->refresh();
+        $spawnedJob->refresh();
+        $this->assertSame(RecurringOccurrenceStatus::Completed, $occurrence->status);
+        $this->assertSame(JobStatus::Completed, $spawnedJob->status);
+
+        Carbon::setTestNow();
+    }
+
+    #[Test]
+    public function artisan_can_pause_and_resume_active_plan(): void
+    {
+        ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
+        $plan = $this->createActivePlan($customer, $job, $artisan);
+
+        $pause = $this->actingAs($artisan)->postJson("/api/v1/artisan/recurring-plans/{$plan->uuid}/pause");
+        $pause->assertOk();
+        $this->assertSame('paused', $pause->json('data.plan.status'));
+
+        $resume = $this->actingAs($artisan)->postJson("/api/v1/artisan/recurring-plans/{$plan->uuid}/resume");
+        $resume->assertOk();
+        $this->assertSame('active', $resume->json('data.plan.status'));
     }
 }

@@ -190,11 +190,29 @@ class ProcessRecurringSchedulesCommandTest extends TestCase
     }
 
     #[Test]
-    public function processor_skips_when_auto_confirm_disabled(): void
+    public function processor_auto_books_day_before_even_when_auto_confirm_disabled(): void
     {
         Carbon::setTestNow('2026-06-08');
         ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
-        $plan = $this->createActivePlan($customer, $job, ['auto_confirm' => false]);
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $artisan->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'base_lga_id' => $job->lga_id,
+            'base_state_id' => $job->state_id,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'status' => 'active',
+        ]);
+
+        $plan = $this->createActivePlan($customer, $job, [
+            'auto_confirm' => false,
+            'preferred_artisan_id' => $artisan->id,
+        ]);
 
         $occurrence = RecurringOccurrence::query()->create([
             'recurring_plan_id' => $plan->id,
@@ -206,8 +224,8 @@ class ProcessRecurringSchedulesCommandTest extends TestCase
         app(RecurringScheduleProcessor::class)->run(Carbon::parse('2026-06-08'));
 
         $occurrence->refresh();
-        $this->assertSame(RecurringOccurrenceStatus::Skipped, $occurrence->status);
-        $this->assertNull($occurrence->job_id);
+        $this->assertSame(RecurringOccurrenceStatus::Confirmed, $occurrence->status);
+        $this->assertNotNull($occurrence->job_id);
 
         Carbon::setTestNow();
     }
@@ -218,10 +236,12 @@ class ProcessRecurringSchedulesCommandTest extends TestCase
         Carbon::setTestNow('2026-06-08');
         ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
         $this->seedArtisanForJob($job);
+        $artisanId = ArtisanProfile::query()->where('base_lga_id', $job->lga_id)->value('user_id');
 
         $plan = $this->createActivePlan($customer, $job, [
             'auto_confirm' => true,
             'billing_frequency' => 'per_occurrence',
+            'preferred_artisan_id' => $artisanId,
         ]);
 
         $occurrence = RecurringOccurrence::query()->create([
@@ -247,10 +267,12 @@ class ProcessRecurringSchedulesCommandTest extends TestCase
         Carbon::setTestNow('2026-06-08');
         ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
         $this->seedArtisanForJob($job);
+        $artisanId = ArtisanProfile::query()->where('base_lga_id', $job->lga_id)->value('user_id');
 
         $plan = $this->createActivePlan($customer, $job, [
             'auto_confirm' => true,
             'billing_frequency' => 'weekly',
+            'preferred_artisan_id' => $artisanId,
         ]);
 
         $period = RecurringBillingPeriod::query()->create([

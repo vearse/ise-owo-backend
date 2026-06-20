@@ -87,45 +87,32 @@ class RecurringScheduleProcessor
         RecurringOccurrence::query()
             ->where('status', RecurringOccurrenceStatus::PendingConfirmation)
             ->whereDate('scheduled_for', $tomorrow->toDateString())
-            ->whereNotNull('notification_sent_at')
-            ->with(['plan.customer', 'billingPeriod'])
+            ->with(['plan.customer'])
             ->chunkById(100, function ($occurrences): void {
                 foreach ($occurrences as $occurrence) {
                     $plan = $occurrence->plan;
                     $customer = $plan->customer;
-                    if (! $customer instanceof User) {
+                    if (! $customer instanceof User || ! $plan->preferred_artisan_id) {
                         continue;
                     }
 
-                    $prepaidOk = $plan->billing_frequency !== RecurringBillingFrequency::PerOccurrence
-                        && $this->billing->canAutoConfirmForPrepaid($occurrence->billingPeriod);
+                    if ($plan->billing_frequency !== RecurringBillingFrequency::PerOccurrence) {
+                        $occurrence->loadMissing('billingPeriod');
+                        if (! $this->billing->canAutoConfirmForPrepaid($occurrence->billingPeriod)) {
+                            $occurrence->update(['status' => RecurringOccurrenceStatus::Skipped]);
 
-                    $canAuto = $plan->auto_confirm
-                        && ($plan->billing_frequency === RecurringBillingFrequency::PerOccurrence || $prepaidOk);
-
-                    if ($canAuto) {
-                        try {
-                            $this->jobFactory->confirmAndSpawnJob($occurrence, $customer, true);
-                        } catch (\Throwable) {
-                            $this->skipOccurrence($occurrence, $plan);
+                            continue;
                         }
-                    } else {
-                        $this->skipOccurrence($occurrence, $plan);
+                    }
+
+                    try {
+                        $this->jobFactory->confirmAndSpawnJob($occurrence, $customer, true);
+                        app(\App\Services\Notifications\RecurringPlanNotifier::class)
+                            ->notifyCustomerOccurrenceAutoBooked($occurrence->fresh(['plan']));
+                    } catch (\Throwable) {
+                        // Leave occurrence pending; customer may still break the day.
                     }
                 }
             });
-    }
-
-    private function skipOccurrence(RecurringOccurrence $occurrence, RecurringPlan $plan): void
-    {
-        DB::transaction(function () use ($occurrence, $plan): void {
-            $occurrence->update(['status' => RecurringOccurrenceStatus::Skipped]);
-            $plan->next_occurrence_date = $this->dates->advanceNextOccurrenceDate(
-                $plan,
-                $occurrence->scheduled_for
-            );
-            $plan->save();
-            $this->plans->ensureUpcomingOccurrence($plan->fresh());
-        });
     }
 }
