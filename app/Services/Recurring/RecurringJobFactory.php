@@ -40,9 +40,6 @@ class RecurringJobFactory
             if ($plan->preferred_artisan_id && ! $plan->allow_artisan_replacement) {
                 $assignmentMode = JobAssignmentMode::Direct;
                 $targetArtisanId = $plan->preferred_artisan_id;
-            } elseif ($plan->preferred_artisan_id) {
-                $assignmentMode = JobAssignmentMode::Direct;
-                $targetArtisanId = $plan->preferred_artisan_id;
             }
 
             $payload = [

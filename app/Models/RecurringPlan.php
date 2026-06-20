@@ -16,6 +16,7 @@ class RecurringPlan extends Model
         'uuid',
         'customer_id',
         'original_job_id',
+        'replaced_from_plan_id',
         'service_id',
         'service_category_id',
         'preferred_artisan_id',
@@ -31,6 +32,7 @@ class RecurringPlan extends Model
         'biweekly_week1_days',
         'biweekly_week2_days',
         'day_of_month',
+        'days_of_month',
         'preferred_time',
         'remind_before_days',
         'auto_confirm',
@@ -53,6 +55,7 @@ class RecurringPlan extends Model
             'days_of_week' => 'array',
             'biweekly_week1_days' => 'array',
             'biweekly_week2_days' => 'array',
+            'days_of_month' => 'array',
             'anchor_date' => 'date',
             'next_occurrence_date' => 'date',
             'next_billing_date' => 'date',
@@ -114,6 +117,21 @@ class RecurringPlan extends Model
         return $this->hasMany(RecurringBillingPeriod::class)->orderByDesc('period_start');
     }
 
+    public function replacedFromPlan(): BelongsTo
+    {
+        return $this->belongsTo(RecurringPlan::class, 'replaced_from_plan_id');
+    }
+
+    public function dispatches(): HasMany
+    {
+        return $this->hasMany(RecurringPlanDispatch::class);
+    }
+
+    public function unavailabilityLogs(): HasMany
+    {
+        return $this->hasMany(RecurringArtisanUnavailabilityLog::class);
+    }
+
     public function spawnedJobs(): HasMany
     {
         return $this->hasMany(Job::class, 'recurring_plan_id');
@@ -122,5 +140,10 @@ class RecurringPlan extends Model
     public function isActive(): bool
     {
         return $this->status === RecurringPlanStatus::Active;
+    }
+
+    public function isPendingArtisan(): bool
+    {
+        return $this->status === RecurringPlanStatus::PendingArtisan;
     }
 }

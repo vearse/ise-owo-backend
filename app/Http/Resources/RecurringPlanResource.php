@@ -51,6 +51,7 @@ class RecurringPlanResource extends JsonResource
             'biweekly_week1_days' => $this->biweekly_week1_days,
             'biweekly_week2_days' => $this->biweekly_week2_days,
             'day_of_month' => $this->day_of_month,
+            'days_of_month' => $this->days_of_month,
             'preferred_time' => is_string($this->preferred_time)
                 ? substr($this->preferred_time, 0, 5)
                 : $this->preferred_time,
@@ -72,6 +73,11 @@ class RecurringPlanResource extends JsonResource
                 'name' => $artisan->name,
                 'avatar' => $artisan->avatar,
             ] : null,
+            'customer' => $this->whenLoaded('customer', fn () => $this->customer ? [
+                'id' => $this->customer->id,
+                'name' => $this->customer->name,
+                'avatar' => $this->customer->avatar,
+            ] : null),
             'monthly_spend' => $monthlySpend,
             'completed_occurrences_this_month' => $completedThisMonth,
             'target_occurrences_this_month' => $targetThisMonth,

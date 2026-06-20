@@ -133,8 +133,8 @@ class RecurringDateCalculator
 
     private function nextMonthly(RecurringPlan $plan, Carbon $start): ?Carbon
     {
-        $dom = (int) ($plan->day_of_month ?? 0);
-        if ($dom < 1 || $dom > 28) {
+        $days = $this->normalizedDaysOfMonth($plan);
+        if ($days === []) {
             return null;
         }
 
@@ -142,14 +142,47 @@ class RecurringDateCalculator
         for ($m = 0; $m < 24; $m++) {
             $month = $cursor->copy()->addMonths($m);
             $daysInMonth = $month->daysInMonth;
-            $day = min($dom, $daysInMonth);
-            $candidate = $month->copy()->day($day)->startOfDay();
-            if ($candidate->gte($start)) {
-                return $candidate;
+            $best = null;
+            foreach ($days as $dom) {
+                $day = min($dom, $daysInMonth);
+                $candidate = $month->copy()->day($day)->startOfDay();
+                if ($candidate->gte($start) && ($best === null || $candidate->lt($best))) {
+                    $best = $candidate;
+                }
+            }
+            if ($best !== null) {
+                return $best;
             }
         }
 
         return null;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function normalizedDaysOfMonth(RecurringPlan $plan): array
+    {
+        $raw = $plan->days_of_month;
+        if (is_array($raw) && $raw !== []) {
+            $out = [];
+            foreach ($raw as $d) {
+                $n = (int) $d;
+                if ($n >= 1 && $n <= 28) {
+                    $out[] = $n;
+                }
+            }
+            sort($out);
+
+            return array_values(array_unique($out));
+        }
+
+        $dom = (int) ($plan->day_of_month ?? 0);
+        if ($dom >= 1 && $dom <= 28) {
+            return [$dom];
+        }
+
+        return [];
     }
 
     /**

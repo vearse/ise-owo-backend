@@ -12,8 +12,10 @@ use App\Models\ArtisanService;
 use App\Models\Country;
 use App\Models\Job;
 use App\Models\Lga;
+use App\Enums\RecurringPlanDispatchStatus;
 use App\Models\RecurringOccurrence;
 use App\Models\RecurringPlan;
+use App\Models\RecurringPlanDispatch;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\State;
@@ -136,6 +138,10 @@ class RecurringPlanApiTest extends TestCase
         $create->assertCreated();
         $uuid = $create->json('data.plan.uuid');
         $this->assertNotEmpty($uuid);
+        $this->assertSame('pending_artisan', $create->json('data.plan.status'));
+
+        $plan = RecurringPlan::query()->where('uuid', $uuid)->firstOrFail();
+        $plan->update(['status' => RecurringPlanStatus::Active]);
 
         $pause = $this->actingAs($customer)->postJson("/api/v1/recurring-plans/{$uuid}/pause");
         $pause->assertOk();
@@ -202,5 +208,64 @@ class RecurringPlanApiTest extends TestCase
         $occurrence->refresh();
         $this->assertSame(RecurringOccurrenceStatus::Confirmed, $occurrence->status);
         $this->assertNotNull($occurrence->job_id);
+    }
+
+    #[Test]
+    public function monthly_plan_accepts_up_to_ten_days_of_month(): void
+    {
+        ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
+
+        $response = $this->actingAs($customer)->postJson('/api/v1/recurring-plans', [
+            'original_job_uuid' => $job->uuid,
+            'frequency' => 'monthly',
+            'days_of_month' => [1, 5, 10, 15, 20, 25, 28],
+            'preferred_time' => '09:00',
+        ]);
+
+        $response->assertCreated();
+        $this->assertSame([1, 5, 10, 15, 20, 25, 28], $response->json('data.plan.days_of_month'));
+    }
+
+    #[Test]
+    public function artisan_can_accept_pending_recurring_plan(): void
+    {
+        ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
+
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        $job->update(['artisan_id' => $artisan->id]);
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $artisan->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'base_lga_id' => $job->lga_id,
+            'base_state_id' => $job->state_id,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'status' => 'active',
+        ]);
+
+        $create = $this->actingAs($customer)->postJson('/api/v1/recurring-plans', [
+            'original_job_uuid' => $job->uuid,
+            'frequency' => 'weekly',
+            'days_of_week' => [1, 3],
+            'preferred_time' => '09:00',
+            'preferred_artisan_id' => $artisan->id,
+        ]);
+
+        $create->assertCreated();
+        $uuid = $create->json('data.plan.uuid');
+
+        $accept = $this->actingAs($artisan)->postJson("/api/v1/artisan/recurring-plans/{$uuid}/accept");
+        $accept->assertOk();
+        $this->assertSame('active', $accept->json('data.plan.status'));
+
+        $this->assertDatabaseHas('recurring_plan_dispatches', [
+            'recurring_plan_id' => RecurringPlan::query()->where('uuid', $uuid)->value('id'),
+            'artisan_id' => $artisan->id,
+            'status' => RecurringPlanDispatchStatus::Accepted->value,
+        ]);
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Artisan\ArtisanCertificationController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanEarningsController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanGrowthController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanJobController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanRecurringPlanController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanPortfolioPhotoController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanProfileController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanReviewController;
@@ -107,6 +108,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('recurring-plans/{uuid}/pause', [RecurringPlanController::class, 'pause']);
         Route::post('recurring-plans/{uuid}/resume', [RecurringPlanController::class, 'resume']);
         Route::post('recurring-plans/{uuid}/cancel', [RecurringPlanController::class, 'cancel']);
+        Route::post('recurring-plans/{uuid}/continue-with-replacement', [RecurringPlanController::class, 'continueWithReplacement']);
         Route::get('recurring-plans/{uuid}/occurrences', [RecurringPlanController::class, 'occurrences']);
         Route::post('recurring-occurrences/{id}/confirm', [RecurringPlanController::class, 'confirmOccurrence'])->whereNumber('id');
         Route::post('recurring-occurrences/{id}/skip', [RecurringPlanController::class, 'skipOccurrence'])->whereNumber('id');
@@ -249,6 +251,12 @@ Route::prefix('v1')->group(function (): void {
             Route::post('reviews/{id}/reply', [ArtisanReviewController::class, 'reply']);
 
             Route::get('job-offers', [ArtisanJobController::class, 'offers']);
+            Route::get('recurring-plans', [ArtisanRecurringPlanController::class, 'index']);
+            Route::get('recurring-plans/{uuid}', [ArtisanRecurringPlanController::class, 'show']);
+            Route::post('recurring-plans/{uuid}/accept', [ArtisanRecurringPlanController::class, 'accept']);
+            Route::post('recurring-plans/{uuid}/decline', [ArtisanRecurringPlanController::class, 'decline']);
+            Route::post('recurring-plans/{uuid}/stop', [ArtisanRecurringPlanController::class, 'stop']);
+            Route::post('recurring-occurrences/{id}/mark-unavailable', [ArtisanRecurringPlanController::class, 'markOccurrenceUnavailable'])->whereNumber('id');
             Route::get('jobs/active', [ArtisanJobController::class, 'active']);
             Route::get('jobs/past', [ArtisanJobController::class, 'past']);
             Route::get('jobs/{uuid}', [ArtisanJobController::class, 'show']);

@@ -8,9 +8,11 @@ use App\Enums\RecurringFrequency;
 use App\Enums\RecurringOccurrenceStatus;
 use App\Enums\RecurringPlanStatus;
 use App\Models\Job;
+use App\Models\RecurringArtisanUnavailabilityLog;
 use App\Models\RecurringOccurrence;
 use App\Models\RecurringPlan;
 use App\Models\User;
+use App\Services\Notifications\RecurringPlanNotifier;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,6 +22,8 @@ class RecurringPlanService
     public function __construct(
         private RecurringDateCalculator $dates,
         private RecurringBillingPeriodService $billing,
+        private RecurringPlanDispatchService $dispatch,
+        private RecurringPlanNotifier $notifier,
     ) {}
 
     /**
@@ -47,6 +51,8 @@ class RecurringPlanService
 
             $price = $payload['agreed_price'] ?? $job->agreed_price ?? $job->offered_price ?? 0;
 
+            $daysOfMonth = $this->resolveDaysOfMonth($payload);
+
             $plan = RecurringPlan::query()->create([
                 'customer_id' => $customer->id,
                 'original_job_id' => $job->id,
@@ -64,28 +70,29 @@ class RecurringPlanService
                 'days_of_week' => $this->resolveDaysOfWeek($payload),
                 'biweekly_week1_days' => $payload['biweekly_week1_days'] ?? null,
                 'biweekly_week2_days' => $payload['biweekly_week2_days'] ?? null,
-                'day_of_month' => $payload['day_of_month'] ?? null,
+                'day_of_month' => $daysOfMonth[0] ?? null,
+                'days_of_month' => $daysOfMonth !== [] ? $daysOfMonth : null,
                 'preferred_time' => $payload['preferred_time'] ?? ($job->scheduled_time ? substr((string) $job->scheduled_time, 0, 8) : '09:00:00'),
                 'remind_before_days' => (int) ($payload['remind_before_days'] ?? 2),
                 'auto_confirm' => (bool) ($payload['auto_confirm'] ?? false),
                 'allow_artisan_replacement' => (bool) ($payload['allow_artisan_replacement'] ?? true),
                 'auto_payment' => (bool) ($payload['auto_payment'] ?? false),
                 'billing_frequency' => $payload['billing_frequency'] ?? RecurringBillingFrequency::PerOccurrence->value,
-                'status' => RecurringPlanStatus::Active,
+                'status' => RecurringPlanStatus::PendingArtisan,
                 'anchor_date' => $anchor->toDateString(),
             ]);
 
             $plan->next_occurrence_date = $this->dates->firstOccurrenceOnOrAfter($plan, Carbon::today());
-            $plan->billing_amount = $this->computeMonthlySummaryAmount($plan);
+            $billingFreq = $this->resolveBillingFrequency($plan->billing_frequency);
+            $plan->billing_amount = $this->computeBillingAmount($plan, $billingFreq);
             $plan->save();
 
-            $period = $this->billing->createInitialPeriodIfNeeded($plan);
-            if ($period) {
-                $plan->next_billing_date = $period->period_end->copy()->addDay();
-                $plan->save();
+            $notified = $this->dispatch->dispatchPlan($plan, $customer);
+            if ($notified === [] && ! $plan->allow_artisan_replacement) {
+                throw ValidationException::withMessages([
+                    'preferred_artisan_id' => ['Preferred artisan is unavailable and replacement is disabled.'],
+                ]);
             }
-
-            $this->ensureUpcomingOccurrence($plan);
 
             return $plan->fresh(['service', 'preferredArtisan', 'originalJob']);
         });
@@ -139,12 +146,23 @@ class RecurringPlanService
 
         $plan->fill(array_intersect_key($payload, array_flip([
             'agreed_price', 'frequency', 'days_of_week', 'biweekly_week1_days', 'biweekly_week2_days',
-            'day_of_month', 'preferred_time', 'remind_before_days', 'auto_confirm',
+            'day_of_month', 'days_of_month', 'preferred_time', 'remind_before_days', 'auto_confirm',
             'allow_artisan_replacement', 'auto_payment', 'billing_frequency', 'anchor_date',
         ])));
 
+        if (array_key_exists('days_of_month', $payload) || array_key_exists('day_of_month', $payload)) {
+            $daysOfMonth = $this->resolveDaysOfMonth(array_merge([
+                'frequency' => $plan->frequency?->value ?? $payload['frequency'] ?? 'monthly',
+                'day_of_month' => $plan->day_of_month,
+                'days_of_month' => $plan->days_of_month,
+            ], $payload));
+            $plan->days_of_month = $daysOfMonth !== [] ? $daysOfMonth : null;
+            $plan->day_of_month = $daysOfMonth[0] ?? null;
+        }
+
         $plan->next_occurrence_date = $this->dates->firstOccurrenceOnOrAfter($plan, Carbon::today());
-        $plan->billing_amount = $this->computeMonthlySummaryAmount($plan);
+        $billingFreq = $this->resolveBillingFrequency($payload['billing_frequency'] ?? $plan->billing_frequency);
+        $plan->billing_amount = $this->computeBillingAmount($plan, $billingFreq);
         $plan->save();
 
         return $plan->fresh();
@@ -152,11 +170,194 @@ class RecurringPlanService
 
     public function computeMonthlySummaryAmount(RecurringPlan $plan): float
     {
-        $start = Carbon::today()->startOfMonth();
-        $end = Carbon::today()->endOfMonth();
-        $sessions = $this->dates->countOccurrencesBetween($plan, $start, $end);
+        return $this->computeBillingAmount(
+            $plan,
+            RecurringBillingFrequency::Monthly,
+        );
+    }
 
-        return round((float) $plan->agreed_price * $sessions, 2);
+    public function computeBillingAmount(RecurringPlan $plan, RecurringBillingFrequency $billingFrequency): float
+    {
+        $today = Carbon::today();
+
+        return match ($billingFrequency) {
+            RecurringBillingFrequency::PerOccurrence => round((float) $plan->agreed_price, 2),
+            RecurringBillingFrequency::Weekly => round(
+                (float) $plan->agreed_price * $this->dates->countOccurrencesBetween(
+                    $plan,
+                    $today->copy()->startOfWeek(Carbon::MONDAY),
+                    $today->copy()->endOfWeek(Carbon::SUNDAY),
+                ),
+                2,
+            ),
+            RecurringBillingFrequency::Monthly => round(
+                (float) $plan->agreed_price * $this->dates->countOccurrencesBetween(
+                    $plan,
+                    $today->copy()->startOfMonth(),
+                    $today->copy()->endOfMonth(),
+                ),
+                2,
+            ),
+        };
+    }
+
+    public function activateAfterArtisanAccept(RecurringPlan $plan): RecurringPlan
+    {
+        if (! $plan->isPendingArtisan()) {
+            abort(422, 'Plan is not pending artisan acceptance.');
+        }
+
+        return DB::transaction(function () use ($plan): RecurringPlan {
+            $plan->update(['status' => RecurringPlanStatus::Active]);
+
+            $period = $this->billing->createInitialPeriodIfNeeded($plan);
+            if ($period) {
+                $plan->next_billing_date = $period->period_end->copy()->addDay();
+                $plan->save();
+            }
+
+            $this->ensureUpcomingOccurrence($plan->fresh());
+            $this->notifier->notifyCustomerPlanAccepted($plan);
+
+            return $plan->fresh(['service', 'preferredArtisan', 'occurrences']);
+        });
+    }
+
+    public function continueWithReplacement(RecurringPlan $plan, User $customer): RecurringPlan
+    {
+        $this->assertOwner($plan, $customer);
+        if ($plan->status !== RecurringPlanStatus::StoppedByArtisan) {
+            abort(422, 'Only stopped plans can be continued with a replacement.');
+        }
+
+        return DB::transaction(function () use ($plan, $customer): RecurringPlan {
+            $stoppedArtisanId = $plan->preferred_artisan_id;
+
+            $clone = RecurringPlan::query()->create([
+                'customer_id' => $plan->customer_id,
+                'original_job_id' => $plan->original_job_id,
+                'replaced_from_plan_id' => $plan->id,
+                'service_id' => $plan->service_id,
+                'service_category_id' => $plan->service_category_id,
+                'preferred_artisan_id' => null,
+                'country_id' => $plan->country_id,
+                'state_id' => $plan->state_id,
+                'lga_id' => $plan->lga_id,
+                'area' => $plan->area,
+                'street_address' => $plan->street_address,
+                'user_location_id' => $plan->user_location_id,
+                'agreed_price' => $plan->agreed_price,
+                'frequency' => $plan->frequency,
+                'days_of_week' => $plan->days_of_week,
+                'biweekly_week1_days' => $plan->biweekly_week1_days,
+                'biweekly_week2_days' => $plan->biweekly_week2_days,
+                'day_of_month' => $plan->day_of_month,
+                'days_of_month' => $plan->days_of_month,
+                'preferred_time' => $plan->preferred_time,
+                'remind_before_days' => $plan->remind_before_days,
+                'auto_confirm' => $plan->auto_confirm,
+                'allow_artisan_replacement' => true,
+                'auto_payment' => $plan->auto_payment,
+                'billing_frequency' => $plan->billing_frequency,
+                'billing_amount' => $plan->billing_amount,
+                'status' => RecurringPlanStatus::PendingArtisan,
+                'anchor_date' => $plan->anchor_date,
+                'next_occurrence_date' => $plan->next_occurrence_date,
+            ]);
+
+            $exclude = $stoppedArtisanId ? [(int) $stoppedArtisanId] : [];
+            $this->dispatch->dispatchPlan($clone, $customer, $exclude);
+
+            return $clone->fresh(['service', 'preferredArtisan', 'originalJob']);
+        });
+    }
+
+    public function markOccurrenceUnavailable(
+        RecurringOccurrence $occurrence,
+        User $artisan,
+    ): RecurringOccurrence {
+        $occurrence->loadMissing('plan');
+        $plan = $occurrence->plan;
+
+        if ((int) $plan->preferred_artisan_id !== (int) $artisan->id) {
+            abort(403);
+        }
+
+        if ($occurrence->status !== RecurringOccurrenceStatus::PendingConfirmation) {
+            abort(422, 'Only pending occurrences can be marked unavailable.');
+        }
+
+        $monthStart = Carbon::now()->startOfMonth();
+        $monthEnd = Carbon::now()->endOfMonth();
+        $countThisMonth = RecurringArtisanUnavailabilityLog::query()
+            ->where('recurring_plan_id', $plan->id)
+            ->where('artisan_id', $artisan->id)
+            ->whereBetween('marked_at', [$monthStart, $monthEnd])
+            ->count();
+
+        if ($countThisMonth >= 2) {
+            abort(422, 'You can mark unavailable at most twice per month.');
+        }
+
+        return DB::transaction(function () use ($occurrence, $plan, $artisan): RecurringOccurrence {
+            RecurringArtisanUnavailabilityLog::query()->create([
+                'recurring_plan_id' => $plan->id,
+                'recurring_occurrence_id' => $occurrence->id,
+                'artisan_id' => $artisan->id,
+                'marked_at' => now(),
+            ]);
+
+            $occurrence->update(['status' => RecurringOccurrenceStatus::Skipped]);
+            $plan->next_occurrence_date = $this->dates->advanceNextOccurrenceDate($plan, $occurrence->scheduled_for);
+            $plan->save();
+            $this->ensureUpcomingOccurrence($plan->fresh());
+
+            return $occurrence->fresh();
+        });
+    }
+
+    public function stopByArtisan(RecurringPlan $plan, User $artisan): RecurringPlan
+    {
+        if ((int) $plan->preferred_artisan_id !== (int) $artisan->id) {
+            abort(403);
+        }
+
+        $monthStart = Carbon::now()->startOfMonth();
+        $monthEnd = Carbon::now()->endOfMonth();
+        $countThisMonth = RecurringArtisanUnavailabilityLog::query()
+            ->where('recurring_plan_id', $plan->id)
+            ->where('artisan_id', $artisan->id)
+            ->whereBetween('marked_at', [$monthStart, $monthEnd])
+            ->count();
+
+        if ($countThisMonth < 2) {
+            abort(422, 'Stop is available after marking unavailable twice this month.');
+        }
+
+        return DB::transaction(function () use ($plan): RecurringPlan {
+            $plan->update(['status' => RecurringPlanStatus::StoppedByArtisan]);
+
+            RecurringOccurrence::query()
+                ->where('recurring_plan_id', $plan->id)
+                ->where('status', RecurringOccurrenceStatus::PendingConfirmation)
+                ->update(['status' => RecurringOccurrenceStatus::Cancelled]);
+
+            $this->notifier->notifyCustomerPlanStopped($plan);
+
+            return $plan->fresh(['service', 'preferredArtisan']);
+        });
+    }
+
+    public function unavailabilityCountThisMonth(RecurringPlan $plan, int $artisanUserId): int
+    {
+        $monthStart = Carbon::now()->startOfMonth();
+        $monthEnd = Carbon::now()->endOfMonth();
+
+        return RecurringArtisanUnavailabilityLog::query()
+            ->where('recurring_plan_id', $plan->id)
+            ->where('artisan_id', $artisanUserId)
+            ->whereBetween('marked_at', [$monthStart, $monthEnd])
+            ->count();
     }
 
     public function ensureUpcomingOccurrence(RecurringPlan $plan): void
@@ -219,6 +420,15 @@ class RecurringPlanService
     /**
      * @param  array<string, mixed>  $payload
      */
+    private function resolveBillingFrequency(mixed $value): RecurringBillingFrequency
+    {
+        if ($value instanceof RecurringBillingFrequency) {
+            return $value;
+        }
+
+        return RecurringBillingFrequency::tryFrom((string) $value) ?? RecurringBillingFrequency::PerOccurrence;
+    }
+
     /**
      * @param  array<string, mixed>  $payload
      * @return list<int>|null
@@ -256,6 +466,34 @@ class RecurringPlanService
         return array_values(array_unique($out));
     }
 
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return list<int>
+     */
+    private function resolveDaysOfMonth(array $payload): array
+    {
+        $raw = $payload['days_of_month'] ?? null;
+        if (is_array($raw) && $raw !== []) {
+            $out = [];
+            foreach ($raw as $d) {
+                $n = (int) $d;
+                if ($n >= 1 && $n <= 28) {
+                    $out[] = $n;
+                }
+            }
+            sort($out);
+
+            return array_values(array_unique($out));
+        }
+
+        $dom = (int) ($payload['day_of_month'] ?? 0);
+        if ($dom >= 1 && $dom <= 28) {
+            return [$dom];
+        }
+
+        return [];
+    }
+
     private function validateFrequencyPayload(array $payload): void
     {
         $frequency = RecurringFrequency::tryFrom((string) ($payload['frequency'] ?? ''));
@@ -281,9 +519,16 @@ class RecurringPlanService
         }
 
         if ($frequency === RecurringFrequency::Monthly) {
-            $dom = (int) ($payload['day_of_month'] ?? 0);
-            if ($dom < 1 || $dom > 28) {
-                throw ValidationException::withMessages(['day_of_month' => ['Pick a day between 1 and 28.']]);
+            $days = $this->resolveDaysOfMonth($payload);
+            if ($days === []) {
+                throw ValidationException::withMessages([
+                    'days_of_month' => ['Select at least one day between 1 and 28.'],
+                ]);
+            }
+            if (count($days) > 10) {
+                throw ValidationException::withMessages([
+                    'days_of_month' => ['Select at most 10 days per month.'],
+                ]);
             }
         }
 

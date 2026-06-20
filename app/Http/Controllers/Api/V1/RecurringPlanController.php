@@ -35,6 +35,8 @@ class RecurringPlanController extends Controller
             $q->where('status', RecurringPlanStatus::Active);
         } elseif ($status === 'paused') {
             $q->where('status', RecurringPlanStatus::Paused);
+        } elseif ($status === 'pending_artisan') {
+            $q->where('status', RecurringPlanStatus::PendingArtisan);
         } elseif ($status !== 'all') {
             $q->where('status', $status);
         }
@@ -64,7 +66,7 @@ class RecurringPlanController extends Controller
 
         return response()->success(
             ['plan' => (new RecurringPlanResource($plan->load(['service', 'preferredArtisan', 'originalJob', 'occurrences'])))->resolve($request)],
-            'Recurring booking saved',
+            'Recurring booking published',
             201
         );
     }
@@ -126,6 +128,16 @@ class RecurringPlanController extends Controller
         ]);
     }
 
+    public function continueWithReplacement(Request $request, string $uuid): JsonResponse
+    {
+        $plan = $this->findOwnedPlan($request, $uuid);
+        $plan = $this->plans->continueWithReplacement($plan, $request->user());
+
+        return response()->success([
+            'plan' => (new RecurringPlanResource($plan->load(['service', 'preferredArtisan', 'originalJob'])))->resolve($request),
+        ]);
+    }
+
     public function previewDates(Request $request): JsonResponse
     {
         $data = $this->validatePlanPayload($request, partial: true);
@@ -135,6 +147,7 @@ class RecurringPlanController extends Controller
             'biweekly_week1_days' => $data['biweekly_week1_days'] ?? null,
             'biweekly_week2_days' => $data['biweekly_week2_days'] ?? null,
             'day_of_month' => $data['day_of_month'] ?? null,
+            'days_of_month' => $data['days_of_month'] ?? null,
             'anchor_date' => $data['anchor_date'] ?? now()->toDateString(),
         ]);
 
@@ -204,6 +217,8 @@ class RecurringPlanController extends Controller
             'biweekly_week2_days' => ['nullable', 'array'],
             'biweekly_week2_days.*' => ['integer', 'min:1', 'max:7'],
             'day_of_month' => ['nullable', 'integer', 'min:1', 'max:28'],
+            'days_of_month' => ['nullable', 'array', 'min:1', 'max:10'],
+            'days_of_month.*' => ['integer', 'min:1', 'max:28'],
             'preferred_time' => ['nullable', 'date_format:H:i'],
             'agreed_price' => ['nullable', 'numeric', 'min:0'],
             'remind_before_days' => ['nullable', 'integer', 'min:1', 'max:3'],
