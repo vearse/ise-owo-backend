@@ -36,7 +36,7 @@ type BundlePayload = {
 };
 
 export default function Show({ bundle }: { bundle: BundlePayload }) {
-    const canUpdate = useAdminCan('jobs.override');
+    const canUpdate = useAdminCan('collections.manage') || useAdminCan('jobs.override');
     const notesForm = useForm({ internal_notes: bundle.internal_notes ?? '' });
 
     const submitNotes = (e: FormEvent) => {

@@ -54,7 +54,7 @@ export default function Index({ collections }: { collections: CollectionRow[] })
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-3 text-right">
                                     <Link
-                                        href={`/admin/reports/ise-owo-bundles/${row.id}`}
+                                        href={`/admin/catalog/ise-owo-bundles/${row.id}`}
                                         className="text-xs font-semibold text-brand hover:underline"
                                     >
                                         Manage

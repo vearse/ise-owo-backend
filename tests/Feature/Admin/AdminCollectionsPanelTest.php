@@ -51,7 +51,7 @@ final class AdminCollectionsPanelTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Admin/Collections/ManagedCollections/Index'));
 
-        $this->get(route('admin.reports.ise-owo-bundles.index'))
+        $this->get(route('admin.catalog.ise-owo-bundles.index'))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Admin/Reports/IseOwoBundles/Index')

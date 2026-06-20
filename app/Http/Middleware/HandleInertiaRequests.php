@@ -43,6 +43,10 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'admin' => $adminShare,
             ],
+            'adminSession' => [
+                'idle_minutes' => (int) config('admin.idle_minutes', 30),
+                'idle_warning_minutes' => (int) config('admin.idle_warning_minutes', 2),
+            ],
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),

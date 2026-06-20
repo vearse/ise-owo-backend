@@ -79,19 +79,19 @@ export default function Show({
 
     const submitMeta = (e: FormEvent) => {
         e.preventDefault();
-        metaForm.patch(`/admin/reports/ise-owo-bundles/${collection.id}`, { preserveScroll: true });
+        metaForm.patch(`/admin/catalog/ise-owo-bundles/${collection.id}`, { preserveScroll: true });
     };
 
     const saveItems = (items: ServiceCollectionItemFormRow[]) => {
         itemsForm.setData('items', items);
-        itemsForm.patch(`/admin/reports/ise-owo-bundles/${collection.id}/items`, {
+        itemsForm.patch(`/admin/catalog/ise-owo-bundles/${collection.id}/items`, {
             preserveScroll: true,
             onSuccess: () => setItemsModalOpen(false),
         });
     };
 
     const toggleActive = () => {
-        activeForm.patch(`/admin/reports/ise-owo-bundles/${collection.id}/active`, {
+        activeForm.patch(`/admin/catalog/ise-owo-bundles/${collection.id}/active`, {
             preserveScroll: true,
             onSuccess: () => setToggleActiveOpen(false),
         });
@@ -111,7 +111,7 @@ export default function Show({
                     <p className="mt-1 font-mono text-xs text-neutral-500">{collection.slug}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <a href="/admin/reports/ise-owo-bundles" className="text-xs font-semibold text-brand underline">
+                    <a href="/admin/catalog/ise-owo-bundles" className="text-xs font-semibold text-brand underline">
                         ← All bundles
                     </a>
                     {canUpdate ? (

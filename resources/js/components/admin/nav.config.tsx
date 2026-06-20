@@ -30,6 +30,7 @@ import {
     Users,
     Wrench,
     XCircle,
+    Award,
 } from 'lucide-react';
 
 export const adminIconProps = {
@@ -145,6 +146,12 @@ export function adminNavigationSections(admin: {
                             permission: 'artisans.verify',
                         },
                         {
+                            label: 'Certifications',
+                            href: '/admin/verification/certifications',
+                            Icon: Award,
+                            permissionsAny: ['artisans.verify', 'artisans.certificates'],
+                        },
+                        {
                             label: 'Address verification',
                             href: '/admin/verification/addresses',
                             Icon: MapPin,
@@ -208,30 +215,36 @@ export function adminNavigationSections(admin: {
                     label: 'Recurring bookings',
                     href: '/admin/collections/recurring-bookings',
                     Icon: Repeat,
-                    permission: 'jobs.view',
+                    permissionsAny: ['collections.view', 'jobs.view'],
                 },
                 {
                     label: 'User bundles',
                     href: '/admin/collections/user-bundles',
                     Icon: Package,
-                    permission: 'jobs.view',
+                    permissionsAny: ['collections.view', 'jobs.view'],
                 },
                 {
                     label: 'Ise Owo managed',
                     href: '/admin/collections/managed',
                     Icon: Layers3,
-                    permission: 'jobs.view',
+                    permissionsAny: ['collections.view', 'jobs.view'],
                 },
             ],
         },
         {
-            title: 'Catalog & coverage',
+            title: 'Catalog',
             items: [
                 {
                     label: 'Catalog',
                     href: '/admin/catalog',
                     Icon: FolderTree,
                     permissionsAny: ['services.view', 'services.categories.view'],
+                },
+                {
+                    label: 'Ise Owo bundles',
+                    href: '/admin/catalog/ise-owo-bundles',
+                    Icon: Package,
+                    permission: 'services.view',
                 },
                 {
                     label: 'Tools',
@@ -254,12 +267,6 @@ export function adminNavigationSections(admin: {
                     label: 'Marketplace coverage',
                     href: '/admin/marketplace-coverage',
                     Icon: Globe2,
-                    permission: 'services.view',
-                },
-                {
-                    label: 'Ise Owo bundles',
-                    href: '/admin/reports/ise-owo-bundles',
-                    Icon: Package,
                     permission: 'services.view',
                 },
             ],

@@ -17,6 +17,10 @@ export interface AuthAdmin {
 
 export type AppSharedProps = PageProps & {
     auth: { admin: AuthAdmin | null };
+    adminSession?: {
+        idle_minutes: number;
+        idle_warning_minutes: number;
+    };
     flash: {
         success?: string | null;
         error?: string | null;
