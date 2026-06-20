@@ -295,7 +295,8 @@ class ProcessRecurringSchedulesCommandTest extends TestCase
         app(RecurringScheduleProcessor::class)->run(Carbon::parse('2026-06-08'));
 
         $occurrence->refresh();
-        $this->assertSame(RecurringOccurrenceStatus::Skipped, $occurrence->status);
+        $this->assertSame(RecurringOccurrenceStatus::PendingConfirmation, $occurrence->status);
+        $this->assertNull($occurrence->job_id);
 
         Carbon::setTestNow();
     }

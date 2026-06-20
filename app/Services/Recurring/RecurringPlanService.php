@@ -139,6 +139,7 @@ class RecurringPlanService
         }
         $plan->update(['status' => RecurringPlanStatus::Active]);
         $this->ensureUpcomingOccurrence($plan);
+        $this->autoBookPendingOccurrencesForPlan($plan->fresh());
 
         return $plan->fresh();
     }
@@ -148,6 +149,7 @@ class RecurringPlanService
         $this->assertOwner($plan, $customer);
         $plan->update(['status' => RecurringPlanStatus::Active]);
         $this->ensureUpcomingOccurrence($plan);
+        $this->autoBookPendingOccurrencesForPlan($plan->fresh());
 
         return $plan->fresh();
     }
@@ -239,6 +241,7 @@ class RecurringPlanService
             }
 
             $this->ensureUpcomingOccurrence($plan->fresh());
+            $this->autoBookPendingOccurrencesForPlan($plan->fresh());
             $this->notifier->notifyCustomerPlanAccepted($plan);
 
             return $plan->fresh(['service', 'preferredArtisan', 'occurrences']);
@@ -368,6 +371,69 @@ class RecurringPlanService
         );
     }
 
+    public function tryAutoBookOccurrence(RecurringOccurrence $occurrence, bool $notifyCustomer = false): bool
+    {
+        $occurrence->loadMissing(['plan', 'plan.customer']);
+        $plan = $occurrence->plan;
+
+        if ($occurrence->status !== RecurringOccurrenceStatus::PendingConfirmation) {
+            return true;
+        }
+
+        if (! $plan->isActive() || ! $plan->preferred_artisan_id) {
+            return false;
+        }
+
+        $customer = $plan->customer;
+        if (! $customer instanceof User) {
+            return false;
+        }
+
+        if ($plan->billing_frequency !== RecurringBillingFrequency::PerOccurrence) {
+            $occurrence->loadMissing('billingPeriod');
+            if (! $this->billing->canAutoConfirmForPrepaid($occurrence->billingPeriod)) {
+                return false;
+            }
+        }
+
+        try {
+            $this->jobFactory->confirmAndSpawnJob($occurrence, $customer, true);
+            if ($notifyCustomer) {
+                $this->notifier->notifyCustomerOccurrenceAutoBooked($occurrence->fresh(['plan']));
+            }
+
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    public function autoBookPendingOccurrencesForPlan(RecurringPlan $plan): void
+    {
+        if (! $plan->isActive()) {
+            return;
+        }
+
+        RecurringOccurrence::query()
+            ->where('recurring_plan_id', $plan->id)
+            ->where('status', RecurringOccurrenceStatus::PendingConfirmation)
+            ->orderBy('scheduled_for')
+            ->each(fn (RecurringOccurrence $occurrence) => $this->tryAutoBookOccurrence($occurrence));
+    }
+
+    public function ensureOccurrenceReadyForOutcome(RecurringOccurrence $occurrence): RecurringOccurrence
+    {
+        if ($occurrence->status === RecurringOccurrenceStatus::PendingConfirmation) {
+            if (! $this->tryAutoBookOccurrence($occurrence)) {
+                abort(422, 'This visit could not be booked yet.');
+            }
+
+            return $occurrence->fresh(['job', 'plan']);
+        }
+
+        return $occurrence;
+    }
+
     public function markOccurrenceCompleteByArtisan(
         RecurringOccurrence $occurrence,
         User $artisan,
@@ -378,6 +444,9 @@ class RecurringPlanService
         if ((int) $plan->preferred_artisan_id !== (int) $artisan->id) {
             abort(403);
         }
+
+        $occurrence = $this->ensureOccurrenceReadyForOutcome($occurrence);
+        $plan = $occurrence->plan ?? $plan;
 
         $windowFlags = $this->windows->actionFlags($occurrence, $plan);
         if (! $windowFlags['can_artisan_mark_complete']) {
@@ -405,6 +474,9 @@ class RecurringPlanService
             abort(403);
         }
 
+        $occurrence = $this->ensureOccurrenceReadyForOutcome($occurrence);
+        $plan = $occurrence->plan ?? $plan;
+
         $windowFlags = $this->windows->actionFlags($occurrence, $plan);
         if (! $windowFlags['can_artisan_report_visit_missed']) {
             abort(422, 'Visit missed can only be reported from three hours before until twelve hours after the visit.');
@@ -431,6 +503,9 @@ class RecurringPlanService
         $plan = $occurrence->plan;
         $this->assertOwner($plan, $customer);
 
+        $occurrence = $this->ensureOccurrenceReadyForOutcome($occurrence);
+        $plan = $occurrence->plan ?? $plan;
+
         $windowFlags = $this->windows->actionFlags($occurrence, $plan);
         if (! $windowFlags['can_customer_confirm_complete']) {
             abort(422, 'This visit can only be confirmed from three hours before until twelve hours after the scheduled time.');
@@ -453,6 +528,9 @@ class RecurringPlanService
         $occurrence->loadMissing(['plan', 'job']);
         $plan = $occurrence->plan;
         $this->assertOwner($plan, $customer);
+
+        $occurrence = $this->ensureOccurrenceReadyForOutcome($occurrence);
+        $plan = $occurrence->plan ?? $plan;
 
         $windowFlags = $this->windows->actionFlags($occurrence, $plan);
         if (! $windowFlags['can_customer_report_not_satisfied']) {
@@ -696,11 +774,21 @@ class RecurringPlanService
             ->exists();
 
         if (! $exists) {
-            RecurringOccurrence::query()->create([
+            $occurrence = RecurringOccurrence::query()->create([
                 'recurring_plan_id' => $plan->id,
                 'scheduled_for' => $next->toDateString(),
                 'status' => RecurringOccurrenceStatus::PendingConfirmation,
             ]);
+            $this->tryAutoBookOccurrence($occurrence);
+        } else {
+            $occurrence = RecurringOccurrence::query()
+                ->where('recurring_plan_id', $plan->id)
+                ->whereDate('scheduled_for', $next->toDateString())
+                ->first();
+
+            if ($occurrence instanceof RecurringOccurrence) {
+                $this->tryAutoBookOccurrence($occurrence);
+            }
         }
 
         if (! $plan->next_occurrence_date) {

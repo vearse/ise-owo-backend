@@ -7,6 +7,7 @@ use App\Enums\RecurringPlanStatus;
 use App\Enums\UserType;
 use App\Models\RecurringPlan;
 use App\Services\Recurring\RecurringDateCalculator;
+use App\Services\Recurring\RecurringOccurrenceWindowService;
 use App\Services\Recurring\RecurringPlanService;
 use App\Support\ApiUserFormatter;
 use Carbon\Carbon;
@@ -89,6 +90,22 @@ class RecurringPlanResource extends JsonResource
 
         $monthlySpend = app(RecurringPlanService::class)->computeMonthlySummaryAmount($this->resource);
         $schedulePermissions = app(RecurringPlanService::class)->scheduleActionPermissions($this->resource);
+
+        $windowService = app(RecurringOccurrenceWindowService::class);
+        $activeVisitOccurrence = $hideOccurrences
+            ? null
+            : $occurrences
+                ->filter(fn ($o) => in_array($o->status, [
+                    RecurringOccurrenceStatus::PendingConfirmation,
+                    RecurringOccurrenceStatus::Confirmed,
+                    RecurringOccurrenceStatus::AwaitingCustomerCompletion,
+                ], true))
+                ->sortBy('scheduled_for')
+                ->first(function ($o) use ($windowService): bool {
+                    $o->setRelation('plan', $this->resource);
+
+                    return $windowService->visitOutcomeWindow($o, $this->resource)['in_outcome_window'];
+                });
 
         return [
             'uuid' => $this->uuid,
@@ -180,6 +197,10 @@ class RecurringPlanResource extends JsonResource
                 $upcomingOccurrences->each(fn ($o) => $o->setRelation('plan', $this->resource))
             ),
             'preview_occurrence_dates' => $previewOccurrenceDates,
+            'has_active_visit_window' => $activeVisitOccurrence !== null,
+            'active_visit_occurrence' => $activeVisitOccurrence
+                ? (new RecurringOccurrenceResource($activeVisitOccurrence))->resolve($request)
+                : null,
         ];
     }
 }

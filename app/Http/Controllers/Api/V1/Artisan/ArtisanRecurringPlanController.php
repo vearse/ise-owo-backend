@@ -100,6 +100,8 @@ class ArtisanRecurringPlanController extends Controller
     public function show(Request $request, string $uuid): JsonResponse
     {
         $plan = $this->findArtisanPlan($request, $uuid, withOccurrences: true);
+        $this->plans->autoBookPendingOccurrencesForPlan($plan);
+        $plan = $plan->fresh(['service', 'customer', 'preferredArtisan', 'occurrences.plan', 'occurrences.job', 'originalJob.media', 'originalJob.servicePackage', 'originalJob.serviceCategory']);
         $payload = (new RecurringPlanResource($plan))->resolve($request);
         $payload['has_open_dispatch'] = $this->dispatch->artisanHasOpenDispatch($plan, (int) $request->user()->id);
         if ($plan->relationLoaded('customer') && $plan->customer && isset($payload['customer']) && is_array($payload['customer'])) {

@@ -29,7 +29,7 @@ class RecurringPlanController extends Controller
         $status = $request->query('status', 'active');
         $search = trim((string) $request->query('q', ''));
 
-        $q = $request->user()->recurringPlans()->with(['service', 'preferredArtisan', 'occurrences']);
+        $q = $request->user()->recurringPlans()->with(['service', 'preferredArtisan', 'occurrences.plan', 'occurrences.job']);
 
         if ($status === 'active') {
             $q->where('status', RecurringPlanStatus::Active);
@@ -46,6 +46,13 @@ class RecurringPlanController extends Controller
         }
 
         $plans = $q->orderByDesc('created_at')->get();
+
+        foreach ($plans as $plan) {
+            if ($plan->status === RecurringPlanStatus::Active) {
+                $this->plans->autoBookPendingOccurrencesForPlan($plan);
+                $plan->load(['occurrences.plan', 'occurrences.job']);
+            }
+        }
 
         return response()->success([
             'plans' => RecurringPlanResource::collection($plans)->resolve($request),
@@ -74,6 +81,8 @@ class RecurringPlanController extends Controller
     public function show(Request $request, string $uuid): JsonResponse
     {
         $plan = $this->findOwnedPlan($request, $uuid, withOccurrences: true);
+        $this->plans->autoBookPendingOccurrencesForPlan($plan);
+        $plan = $plan->fresh(['service', 'preferredArtisan', 'occurrences.plan', 'occurrences.job', 'originalJob.media', 'originalJob.servicePackage', 'originalJob.serviceCategory']);
         $plan->loadMissing(['originalJob.media', 'originalJob.servicePackage', 'originalJob.serviceCategory', 'preferredArtisan']);
 
         $payload = (new RecurringPlanResource($plan))->resolve($request);

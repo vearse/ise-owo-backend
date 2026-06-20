@@ -2,7 +2,6 @@
 
 namespace App\Services\Recurring;
 
-use App\Enums\RecurringBillingFrequency;
 use App\Enums\RecurringOccurrenceStatus;
 use App\Enums\RecurringPlanStatus;
 use App\Jobs\SendRecurringOccurrenceNudgeJob;
@@ -10,15 +9,12 @@ use App\Models\RecurringOccurrence;
 use App\Models\RecurringPlan;
 use App\Models\User;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class RecurringScheduleProcessor
 {
     public function __construct(
         private RecurringDateCalculator $dates,
         private RecurringPlanService $plans,
-        private RecurringJobFactory $jobFactory,
-        private RecurringBillingPeriodService $billing,
     ) {}
 
     public function run(?Carbon $today = null): void
@@ -26,7 +22,7 @@ class RecurringScheduleProcessor
         $today = ($today ?? Carbon::today())->startOfDay();
         $this->createUpcomingOccurrences($today);
         $this->sendConfirmationNudges($today);
-        $this->processOverdueConfirmations($today);
+        $this->autoBookAllPendingOccurrences();
     }
 
     private function createUpcomingOccurrences(Carbon $today): void
@@ -39,18 +35,20 @@ class RecurringScheduleProcessor
 
                     $upcoming = $this->dates->upcomingDates($plan, $today, 3);
                     foreach ($upcoming as $date) {
-                        $exists = RecurringOccurrence::query()
+                        $occurrence = RecurringOccurrence::query()
                             ->where('recurring_plan_id', $plan->id)
                             ->whereDate('scheduled_for', $date->toDateString())
-                            ->exists();
+                            ->first();
 
-                        if (! $exists) {
-                            RecurringOccurrence::query()->create([
+                        if (! $occurrence) {
+                            $occurrence = RecurringOccurrence::query()->create([
                                 'recurring_plan_id' => $plan->id,
                                 'scheduled_for' => $date->toDateString(),
                                 'status' => RecurringOccurrenceStatus::PendingConfirmation,
                             ]);
                         }
+
+                        $this->plans->tryAutoBookOccurrence($occurrence, true);
                     }
                 }
             });
@@ -80,38 +78,17 @@ class RecurringScheduleProcessor
             });
     }
 
-    private function processOverdueConfirmations(Carbon $today): void
+    private function autoBookAllPendingOccurrences(): void
     {
-        $tomorrow = $today->copy()->addDay();
-
         RecurringOccurrence::query()
             ->where('status', RecurringOccurrenceStatus::PendingConfirmation)
-            ->whereDate('scheduled_for', $tomorrow->toDateString())
+            ->whereHas('plan', fn ($q) => $q
+                ->where('status', RecurringPlanStatus::Active)
+                ->whereNotNull('preferred_artisan_id'))
             ->with(['plan.customer'])
             ->chunkById(100, function ($occurrences): void {
                 foreach ($occurrences as $occurrence) {
-                    $plan = $occurrence->plan;
-                    $customer = $plan->customer;
-                    if (! $customer instanceof User || ! $plan->preferred_artisan_id) {
-                        continue;
-                    }
-
-                    if ($plan->billing_frequency !== RecurringBillingFrequency::PerOccurrence) {
-                        $occurrence->loadMissing('billingPeriod');
-                        if (! $this->billing->canAutoConfirmForPrepaid($occurrence->billingPeriod)) {
-                            $occurrence->update(['status' => RecurringOccurrenceStatus::Skipped]);
-
-                            continue;
-                        }
-                    }
-
-                    try {
-                        $this->jobFactory->confirmAndSpawnJob($occurrence, $customer, true);
-                        app(\App\Services\Notifications\RecurringPlanNotifier::class)
-                            ->notifyCustomerOccurrenceAutoBooked($occurrence->fresh(['plan']));
-                    } catch (\Throwable) {
-                        // Leave occurrence pending; customer may still break the day.
-                    }
+                    $this->plans->tryAutoBookOccurrence($occurrence, true);
                 }
             });
     }
