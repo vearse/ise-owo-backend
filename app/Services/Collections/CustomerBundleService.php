@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\UserLocation;
 use App\Services\Jobs\JobBookingService;
 use App\Services\Jobs\SuggestedPriceCalculator;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -206,5 +207,39 @@ class CustomerBundleService
         $each = ((float) $tier->price) / $enabledCount;
 
         return number_format($each, 2, '.', '');
+    }
+
+    public function markCompleteByCustomer(CustomerBundle $bundle, User $customer): CustomerBundle
+    {
+        if ((int) $bundle->customer_id !== (int) $customer->id) {
+            abort(403);
+        }
+
+        if ($bundle->status === CustomerBundleStatus::Completed || $bundle->customer_marked_complete_at) {
+            abort(422, 'This collection is already marked complete.');
+        }
+
+        if (! $bundle->event_scheduled_date) {
+            abort(422, 'This collection has no event date.');
+        }
+
+        $eventEnd = Carbon::parse($bundle->event_scheduled_date->format('Y-m-d'));
+        if ($bundle->event_scheduled_time) {
+            $time = is_string($bundle->event_scheduled_time)
+                ? substr($bundle->event_scheduled_time, 0, 5)
+                : Carbon::parse($bundle->event_scheduled_time)->format('H:i');
+            $eventEnd = Carbon::parse($bundle->event_scheduled_date->format('Y-m-d').' '.$time);
+        }
+
+        if (now()->lt($eventEnd)) {
+            abort(422, 'You can mark this collection complete after the event date.');
+        }
+
+        $bundle->update([
+            'status' => CustomerBundleStatus::Completed,
+            'customer_marked_complete_at' => now(),
+        ]);
+
+        return $bundle->fresh(['serviceCollection', 'items.service', 'items.job', 'jobs']);
     }
 }

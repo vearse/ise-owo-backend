@@ -15,9 +15,12 @@ import {
     Headphones,
     LayoutDashboard,
     Layers2,
+    Layers3,
     ListChecks,
     MapPin,
     MessageSquare,
+    Package,
+    Repeat,
     Route,
     ScrollText,
     Settings2,
@@ -199,6 +202,29 @@ export function adminNavigationSections(admin: {
             ],
         },
         {
+            title: 'Collection',
+            items: [
+                {
+                    label: 'Recurring bookings',
+                    href: '/admin/collections/recurring-bookings',
+                    Icon: Repeat,
+                    permission: 'jobs.view',
+                },
+                {
+                    label: 'User bundles',
+                    href: '/admin/collections/user-bundles',
+                    Icon: Package,
+                    permission: 'jobs.view',
+                },
+                {
+                    label: 'Ise Owo managed',
+                    href: '/admin/collections/managed',
+                    Icon: Layers3,
+                    permission: 'jobs.view',
+                },
+            ],
+        },
+        {
             title: 'Catalog & coverage',
             items: [
                 {
@@ -208,15 +234,32 @@ export function adminNavigationSections(admin: {
                     permissionsAny: ['services.view', 'services.categories.view'],
                 },
                 {
+                    label: 'Tools',
+                    href: '/admin/tools',
+                    Icon: Wrench,
+                    permission: 'services.view',
+                },
+            ],
+        },
+        {
+            title: 'Reports',
+            items: [
+                {
+                    label: 'CSV exports',
+                    href: '/admin/reports',
+                    Icon: BarChart3,
+                    permission: 'reports.view',
+                },
+                {
                     label: 'Marketplace coverage',
                     href: '/admin/marketplace-coverage',
                     Icon: Globe2,
                     permission: 'services.view',
                 },
                 {
-                    label: 'Tools',
-                    href: '/admin/tools',
-                    Icon: Wrench,
+                    label: 'Ise Owo bundles',
+                    href: '/admin/reports/ise-owo-bundles',
+                    Icon: Package,
                     permission: 'services.view',
                 },
             ],
@@ -277,7 +320,6 @@ export type AdminFooterNavLeaf = Omit<AdminNavLeaf, 'permission'> & {
 export function adminFooterNav(): AdminFooterNavLeaf[] {
     return [
         { label: 'Activity log', href: '/admin/activity', Icon: ScrollText, permission: 'activity_logs.view' },
-        { label: 'Reports', href: '/admin/reports', Icon: BarChart3, permission: 'reports.view' },
         {
             label: 'Settings',
             href: '/admin/settings',

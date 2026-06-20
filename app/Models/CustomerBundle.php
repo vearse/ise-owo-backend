@@ -24,6 +24,7 @@ class CustomerBundle extends Model
         'managed_by_platform',
         'enable_customer_tracking',
         'internal_notes',
+        'customer_marked_complete_at',
     ];
 
     protected function casts(): array
@@ -33,6 +34,7 @@ class CustomerBundle extends Model
             'event_scheduled_date' => 'date',
             'managed_by_platform' => 'boolean',
             'enable_customer_tracking' => 'boolean',
+            'customer_marked_complete_at' => 'datetime',
         ];
     }
 

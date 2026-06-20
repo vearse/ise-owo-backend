@@ -44,7 +44,9 @@ final class AdminJobIndexQuery
                 'state:id,name',
                 'lga:id,name',
                 'openSosAlert',
-            ]);
+                'sourceRecurringPlan:id,original_job_id,uuid,status',
+            ])
+            ->whereNull('recurring_plan_id');
 
         $this->applyFilters($base, $request);
 
@@ -157,6 +159,8 @@ final class AdminJobIndexQuery
             'updated_at' => optional($job->updated_at)->toIso8601String(),
             'has_open_sos' => $job->openSosAlert !== null,
             'open_sos_started_at' => optional($job->openSosAlert?->started_at)->toIso8601String(),
+            'has_recurring_booking' => $job->sourceRecurringPlan !== null,
+            'recurring_plan_uuid' => $job->sourceRecurringPlan?->uuid,
         ];
     }
 

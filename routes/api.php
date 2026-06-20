@@ -99,6 +99,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('customer-bundles', [CustomerBundleController::class, 'index']);
         Route::get('customer-bundles/{uuid}', [CustomerBundleController::class, 'show']);
         Route::post('customer-bundles', [CustomerBundleController::class, 'store']);
+        Route::post('customer-bundles/{uuid}/mark-complete', [CustomerBundleController::class, 'markComplete']);
 
         Route::get('recurring-plans/preview-dates', [RecurringPlanController::class, 'previewDates']);
         Route::get('recurring-plans', [RecurringPlanController::class, 'index']);

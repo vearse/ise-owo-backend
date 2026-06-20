@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\CustomerBundleStatus;
 use App\Models\CustomerBundle;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -28,6 +29,11 @@ class CustomerBundleResource extends JsonResource
             'enable_customer_tracking' => (bool) $this->enable_customer_tracking,
             'internal_notes' => $this->internal_notes,
             'created_at' => $this->created_at?->toIso8601String(),
+            'customer_marked_complete_at' => $this->customer_marked_complete_at?->toIso8601String(),
+            'can_mark_complete' => $this->when(
+                $request->user() && (int) $request->user()->id === (int) $this->customer_id,
+                fn () => $this->resolveCanMarkComplete(),
+            ),
             'template_icon' => $this->whenLoaded('serviceCollection', fn () => $this->serviceCollection?->icon),
             'template_slug' => $this->whenLoaded('serviceCollection', fn () => $this->serviceCollection?->slug),
             'services_count' => $this->when(
@@ -91,6 +97,10 @@ class CustomerBundleResource extends JsonResource
 
     private function resolveDisplayStatus(): string
     {
+        if ($this->status === CustomerBundleStatus::Completed || $this->customer_marked_complete_at) {
+            return 'completed';
+        }
+
         if (! $this->relationLoaded('jobs')) {
             return 'draft';
         }
@@ -104,5 +114,26 @@ class CustomerBundleResource extends JsonResource
         }
 
         return 'draft';
+    }
+
+    private function resolveCanMarkComplete(): bool
+    {
+        if ($this->status === CustomerBundleStatus::Completed || $this->customer_marked_complete_at) {
+            return false;
+        }
+
+        if (! $this->event_scheduled_date) {
+            return false;
+        }
+
+        $eventEnd = \Carbon\Carbon::parse($this->event_scheduled_date->format('Y-m-d'));
+        if ($this->event_scheduled_time) {
+            $time = is_string($this->event_scheduled_time)
+                ? substr($this->event_scheduled_time, 0, 5)
+                : \Carbon\Carbon::parse($this->event_scheduled_time)->format('H:i');
+            $eventEnd = \Carbon\Carbon::parse($this->event_scheduled_date->format('Y-m-d').' '.$time);
+        }
+
+        return now()->gte($eventEnd);
     }
 }

@@ -87,6 +87,12 @@ class Job extends Model
         return $this->belongsTo(RecurringPlan::class);
     }
 
+    /** Recurring plan created from this job (original booking). */
+    public function sourceRecurringPlan(): HasOne
+    {
+        return $this->hasOne(RecurringPlan::class, 'original_job_id');
+    }
+
     public function recurringOccurrence(): HasOne
     {
         return $this->hasOne(RecurringOccurrence::class, 'job_id');

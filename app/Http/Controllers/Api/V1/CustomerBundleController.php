@@ -82,4 +82,18 @@ class CustomerBundleController extends Controller
             201,
         );
     }
+
+    public function markComplete(Request $request, string $uuid): JsonResponse
+    {
+        $bundle = $request->user()
+            ->customerBundles()
+            ->where('uuid', $uuid)
+            ->firstOrFail();
+
+        $bundle = $this->bundles->markCompleteByCustomer($bundle, $request->user());
+
+        return response()->success([
+            'bundle' => (new CustomerBundleResource($bundle))->resolve($request),
+        ], 'Collection marked complete');
+    }
 }
