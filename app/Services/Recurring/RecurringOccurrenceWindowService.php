@@ -129,7 +129,7 @@ class RecurringOccurrenceWindowService
             'is_same_day' => $isSameDay,
             'can_book_now' => $status === RecurringOccurrenceStatus::PendingConfirmation
                 && ! $isBooked
-                && $isSameDay
+                && $inOutcomeWindow
                 && $hasAssignedArtisan,
             'can_contact' => $isBooked && $inOutcomeWindow && $hasAssignedArtisan,
         ];

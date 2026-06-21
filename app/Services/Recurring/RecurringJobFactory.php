@@ -47,6 +47,13 @@ class RecurringJobFactory
                 ? substr($plan->preferred_time, 0, 5)
                 : Carbon::parse($plan->preferred_time)->format('H:i');
 
+            $scheduledDate = $occurrence->scheduled_for->format('Y-m-d');
+            $scheduledAt = Carbon::parse($scheduledDate.' '.$time);
+            $windowService = app(RecurringOccurrenceWindowService::class);
+            if ($scheduledAt->isPast() && $windowService->visitOutcomeWindow($occurrence, $plan)['in_outcome_window']) {
+                $time = now()->addMinutes(15)->format('H:i');
+            }
+
             $assignmentMode = JobAssignmentMode::Broadcast;
             $targetArtisanId = null;
             if ($plan->preferred_artisan_id && ! $plan->allow_artisan_replacement) {

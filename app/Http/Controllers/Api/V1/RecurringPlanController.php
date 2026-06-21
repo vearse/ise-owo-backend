@@ -11,6 +11,7 @@ use App\Models\RecurringOccurrence;
 use App\Models\RecurringPlan;
 use App\Services\Recurring\RecurringDateCalculator;
 use App\Services\Recurring\RecurringJobFactory;
+use App\Services\Recurring\RecurringOccurrenceWindowService;
 use App\Services\Recurring\RecurringPlanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -189,6 +190,11 @@ class RecurringPlanController extends Controller
         $permissions = $this->plans->scheduleActionPermissions($occurrence->plan);
         if (! $permissions['can_confirm_occurrence']) {
             abort(422, 'Confirm is not allowed for this month.');
+        }
+
+        $bookFlags = app(RecurringOccurrenceWindowService::class)->actionFlags($occurrence, $occurrence->plan);
+        if (! ($bookFlags['can_book_now'] ?? false)) {
+            abort(422, 'This visit can only be booked during the active visit window.');
         }
 
         $job = $this->jobFactory->confirmAndSpawnJob($occurrence, $request->user());

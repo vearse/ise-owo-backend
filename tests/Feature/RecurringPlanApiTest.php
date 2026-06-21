@@ -209,6 +209,7 @@ class RecurringPlanApiTest extends TestCase
     #[Test]
     public function confirm_occurrence_spawns_job(): void
     {
+        Carbon::setTestNow('2026-06-20 06:00:00');
         ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
 
         $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
@@ -243,13 +244,14 @@ class RecurringPlanApiTest extends TestCase
             'remind_before_days' => 2,
             'billing_frequency' => 'per_occurrence',
             'status' => RecurringPlanStatus::Active,
-            'anchor_date' => now()->toDateString(),
-            'next_occurrence_date' => now()->addWeek()->toDateString(),
+            'preferred_artisan_id' => $artisan->id,
+            'anchor_date' => '2026-06-20',
+            'next_occurrence_date' => '2026-06-20',
         ]);
 
         $occurrence = RecurringOccurrence::query()->create([
             'recurring_plan_id' => $plan->id,
-            'scheduled_for' => now()->addWeek()->toDateString(),
+            'scheduled_for' => '2026-06-20',
             'status' => RecurringOccurrenceStatus::PendingConfirmation,
             'notification_sent_at' => now(),
         ]);
@@ -262,6 +264,30 @@ class RecurringPlanApiTest extends TestCase
         $occurrence->refresh();
         $this->assertSame(RecurringOccurrenceStatus::Confirmed, $occurrence->status);
         $this->assertNotNull($occurrence->job_id);
+
+        Carbon::setTestNow();
+    }
+
+    #[Test]
+    public function confirm_occurrence_rejected_outside_visit_window(): void
+    {
+        Carbon::setTestNow('2026-06-19 10:00:00');
+        ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
+        $plan = $this->createActivePlan($customer, $job, $artisan, [
+            'next_occurrence_date' => '2026-06-20',
+            'anchor_date' => '2026-06-20',
+        ]);
+
+        $occurrence = RecurringOccurrence::query()->create([
+            'recurring_plan_id' => $plan->id,
+            'scheduled_for' => '2026-06-20',
+            'status' => RecurringOccurrenceStatus::PendingConfirmation,
+        ]);
+
+        $response = $this->actingAs($customer)->postJson("/api/v1/recurring-occurrences/{$occurrence->id}/confirm");
+        $response->assertStatus(422);
+
+        Carbon::setTestNow();
     }
 
     #[Test]
