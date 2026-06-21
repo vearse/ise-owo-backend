@@ -107,6 +107,14 @@ class RecurringPlanResource extends JsonResource
                     return $windowService->visitOutcomeWindow($o, $this->resource)['in_outcome_window'];
                 });
 
+        if ($activeVisitOccurrence) {
+            $activeVisitOccurrence->loadMissing('job');
+        }
+
+        $activeVisitFlags = $activeVisitOccurrence instanceof \App\Models\RecurringOccurrence
+            ? $windowService->actionFlags($activeVisitOccurrence, $this->resource)
+            : [];
+
         return [
             'uuid' => $this->uuid,
             'status' => $this->status?->value,
@@ -170,11 +178,13 @@ class RecurringPlanResource extends JsonResource
                 'id' => $artisan->id,
                 'name' => $artisan->name,
                 'avatar' => ApiUserFormatter::publicAvatarUrl($artisan->avatar),
+                'phone' => $artisan->phone,
             ] : null,
             'customer' => $this->whenLoaded('customer', fn () => $this->customer ? [
                 'id' => $this->customer->id,
                 'name' => $this->customer->name,
                 'avatar' => ApiUserFormatter::publicAvatarUrl($this->customer->avatar),
+                'phone' => $this->customer->phone,
             ] : null),
             'monthly_spend' => $monthlySpend,
             'completed_occurrences_this_month' => $completedThisMonth,
@@ -201,6 +211,8 @@ class RecurringPlanResource extends JsonResource
             'active_visit_occurrence' => $activeVisitOccurrence
                 ? (new RecurringOccurrenceResource($activeVisitOccurrence))->resolve($request)
                 : null,
+            'active_visit_job_uuid' => $activeVisitOccurrence?->job?->uuid,
+            'can_contact_counterparty' => (bool) ($activeVisitFlags['can_contact'] ?? false),
         ];
     }
 }

@@ -11,6 +11,7 @@ use App\Models\Conversation;
 use App\Models\ConversationKey;
 use App\Models\Job;
 use App\Models\Message;
+use App\Models\RecurringOccurrence;
 use App\Support\Chat\ChatAvailability;
 use Illuminate\Support\Facades\DB;
 
@@ -38,8 +39,16 @@ final class ConversationService
         }
 
         return DB::transaction(function () use ($job): Conversation {
+            $recurringOccurrenceId = null;
+            if ($job->recurring_plan_id) {
+                $recurringOccurrenceId = RecurringOccurrence::query()
+                    ->where('job_id', $job->id)
+                    ->value('id');
+            }
+
             $conversation = Conversation::query()->create([
                 'job_id' => $job->id,
+                'recurring_occurrence_id' => $recurringOccurrenceId,
                 'customer_id' => $job->customer_id,
                 'artisan_id' => $job->artisan_id,
                 'status' => ConversationStatus::Active,

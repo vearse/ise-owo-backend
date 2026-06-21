@@ -9,6 +9,10 @@ use Carbon\Carbon;
 
 class RecurringOccurrenceWindowService
 {
+    public const OUTCOME_WINDOW_HOURS_AFTER = 6;
+
+    public const OUTCOME_WINDOW_HOURS_BEFORE = 3;
+
     public function scheduledAt(RecurringOccurrence $occurrence, RecurringPlan $plan): Carbon
     {
         $time = is_string($plan->preferred_time)
@@ -31,8 +35,8 @@ class RecurringOccurrenceWindowService
     {
         $scheduledAt = $this->scheduledAt($occurrence, $plan);
         $now = now();
-        $opensAt = $scheduledAt->copy()->subHours(3);
-        $closesAt = $scheduledAt->copy()->addHours(12);
+        $opensAt = $scheduledAt->copy()->subHours(self::OUTCOME_WINDOW_HOURS_BEFORE);
+        $closesAt = $scheduledAt->copy()->addHours(self::OUTCOME_WINDOW_HOURS_AFTER);
 
         return [
             'opens_at' => $opensAt,
@@ -55,7 +59,11 @@ class RecurringOccurrenceWindowService
      *   in_unavailable_window: bool,
      *   is_past: bool,
      *   visit_outcome_window_open: bool,
-     *   visit_outcome_window_closed: bool
+     *   visit_outcome_window_closed: bool,
+     *   is_booked: bool,
+     *   is_same_day: bool,
+     *   can_book_now: bool,
+     *   can_contact: bool
      * }
      */
     public function actionFlags(RecurringOccurrence $occurrence, RecurringPlan $plan): array
@@ -67,6 +75,8 @@ class RecurringOccurrenceWindowService
         $inOutcomeWindow = $outcome['in_outcome_window'];
         $unavailableOpensAt = $scheduledAt->copy()->subDay();
         $hasAssignedArtisan = (bool) $plan->preferred_artisan_id;
+        $isBooked = (bool) $occurrence->job_id;
+        $isSameDay = $now->toDateString() === $occurrence->scheduled_for->format('Y-m-d');
 
         $inUnavailableWindow = $now->gte($unavailableOpensAt) && $now->lt($confirmOpensAt);
 
@@ -94,23 +104,34 @@ class RecurringOccurrenceWindowService
                 && $now->lt($confirmOpensAt),
             'can_customer_confirm_complete' => in_array($status, $customerOutcomeStatuses, true)
                 && $inOutcomeWindow
-                && $hasAssignedArtisan,
+                && $hasAssignedArtisan
+                && $isBooked,
             'can_customer_report_not_satisfied' => in_array($status, $customerOutcomeStatuses, true)
                 && $inOutcomeWindow
-                && $hasAssignedArtisan,
+                && $hasAssignedArtisan
+                && $isBooked,
             'can_artisan_mark_unavailable' => in_array($status, $unavailableStatuses, true)
                 && $inUnavailableWindow,
             'can_artisan_mark_complete' => in_array($status, $artisanOutcomeStatuses, true)
                 && $inOutcomeWindow
-                && $hasAssignedArtisan,
+                && $hasAssignedArtisan
+                && $isBooked,
             'can_artisan_report_visit_missed' => in_array($status, $artisanOutcomeStatuses, true)
                 && $inOutcomeWindow
-                && $hasAssignedArtisan,
+                && $hasAssignedArtisan
+                && $isBooked,
             'in_confirm_window' => $inOutcomeWindow,
             'in_unavailable_window' => $inUnavailableWindow,
             'is_past' => $outcome['after_outcome_window'],
             'visit_outcome_window_open' => $inOutcomeWindow,
             'visit_outcome_window_closed' => $outcome['after_outcome_window'],
+            'is_booked' => $isBooked,
+            'is_same_day' => $isSameDay,
+            'can_book_now' => $status === RecurringOccurrenceStatus::PendingConfirmation
+                && ! $isBooked
+                && $isSameDay
+                && $hasAssignedArtisan,
+            'can_contact' => $isBooked && $inOutcomeWindow && $hasAssignedArtisan,
         ];
     }
 }

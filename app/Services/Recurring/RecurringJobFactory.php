@@ -5,6 +5,7 @@ namespace App\Services\Recurring;
 use App\Enums\JobAssignmentMode;
 use App\Enums\JobStatus;
 use App\Enums\RecurringOccurrenceStatus;
+use App\Models\ArtisanProfile;
 use App\Models\Job;
 use App\Models\RecurringOccurrence;
 use App\Models\User;
@@ -30,6 +31,16 @@ class RecurringJobFactory
 
             if ($occurrence->status !== RecurringOccurrenceStatus::PendingConfirmation) {
                 abort(422, 'Occurrence is not pending confirmation.');
+            }
+
+            if ($plan->preferred_artisan_id) {
+                $artisanProfile = ArtisanProfile::query()
+                    ->where('user_id', $plan->preferred_artisan_id)
+                    ->first();
+
+                if (! $artisanProfile || ! $artisanProfile->is_available) {
+                    abort(422, 'Your artisan is currently unavailable. This visit cannot be booked right now.');
+                }
             }
 
             $time = is_string($plan->preferred_time)

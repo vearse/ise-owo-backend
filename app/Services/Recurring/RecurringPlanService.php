@@ -450,7 +450,7 @@ class RecurringPlanService
 
         $windowFlags = $this->windows->actionFlags($occurrence, $plan);
         if (! $windowFlags['can_artisan_mark_complete']) {
-            abort(422, 'Visit completion can only be reported from three hours before until twelve hours after the visit.');
+            abort(422, 'Visit completion can only be reported from three hours before until six hours after the visit.');
         }
 
         $occurrence->update([
@@ -479,7 +479,7 @@ class RecurringPlanService
 
         $windowFlags = $this->windows->actionFlags($occurrence, $plan);
         if (! $windowFlags['can_artisan_report_visit_missed']) {
-            abort(422, 'Visit missed can only be reported from three hours before until twelve hours after the visit.');
+            abort(422, 'Visit missed can only be reported from three hours before until six hours after the visit.');
         }
 
         $fresh = $this->failOccurrence(
@@ -508,7 +508,7 @@ class RecurringPlanService
 
         $windowFlags = $this->windows->actionFlags($occurrence, $plan);
         if (! $windowFlags['can_customer_confirm_complete']) {
-            abort(422, 'This visit can only be confirmed from three hours before until twelve hours after the scheduled time.');
+            abort(422, 'This visit can only be confirmed from three hours before until six hours after the scheduled time.');
         }
 
         $fresh = $this->jobFactory->completeOccurrenceByCustomer($occurrence, $customer);
@@ -534,7 +534,7 @@ class RecurringPlanService
 
         $windowFlags = $this->windows->actionFlags($occurrence, $plan);
         if (! $windowFlags['can_customer_report_not_satisfied']) {
-            abort(422, 'Visit feedback can only be submitted from three hours before until twelve hours after the scheduled time.');
+            abort(422, 'Visit feedback can only be submitted from three hours before until six hours after the scheduled time.');
         }
 
         $fresh = $this->failOccurrence(

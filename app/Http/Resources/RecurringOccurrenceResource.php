@@ -70,6 +70,10 @@ class RecurringOccurrenceResource extends JsonResource
             'visit_outcome_window_open' => $windowFlags['visit_outcome_window_open'] ?? false,
             'visit_outcome_window_closed' => $windowFlags['visit_outcome_window_closed'] ?? false,
             'is_past' => $windowFlags['is_past'] ?? false,
+            'is_booked' => $windowFlags['is_booked'] ?? false,
+            'is_same_day' => $windowFlags['is_same_day'] ?? false,
+            'can_book_now' => $windowFlags['can_book_now'] ?? false,
+            'can_contact' => $windowFlags['can_contact'] ?? false,
         ];
     }
 

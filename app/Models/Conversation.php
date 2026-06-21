@@ -17,6 +17,7 @@ class Conversation extends Model
     protected $fillable = [
         'uuid',
         'job_id',
+        'recurring_occurrence_id',
         'customer_id',
         'artisan_id',
         'status',
@@ -51,6 +52,11 @@ class Conversation extends Model
     public function job(): BelongsTo
     {
         return $this->belongsTo(Job::class);
+    }
+
+    public function recurringOccurrence(): BelongsTo
+    {
+        return $this->belongsTo(RecurringOccurrence::class, 'recurring_occurrence_id');
     }
 
     public function customer(): BelongsTo
