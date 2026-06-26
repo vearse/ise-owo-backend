@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Models\Admin;
-use App\Models\ServiceCollection;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -24,10 +23,8 @@ final class AdminCollectionsPanelTest extends TestCase
     }
 
     #[Test]
-    public function operations_admin_can_view_collection_and_report_pages(): void
+    public function operations_admin_can_view_recurring_bookings_panel(): void
     {
-        ServiceCollection::factory()->create(['name' => 'Test Bundle', 'slug' => 'test-bundle']);
-
         $admin = Admin::query()->create([
             'name' => 'Ops',
             'email' => 'ops-collections@example.test',
@@ -42,19 +39,5 @@ final class AdminCollectionsPanelTest extends TestCase
         $this->get(route('admin.collections.recurring.index'))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Admin/Collections/RecurringPlans/Index'));
-
-        $this->get(route('admin.collections.user-bundles.index'))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('Admin/Collections/UserBundles/Index'));
-
-        $this->get(route('admin.collections.managed.index'))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('Admin/Collections/ManagedCollections/Index'));
-
-        $this->get(route('admin.catalog.ise-owo-bundles.index'))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('Admin/Reports/IseOwoBundles/Index')
-                ->has('collections', 1));
     }
 }

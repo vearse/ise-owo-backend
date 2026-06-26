@@ -15,11 +15,9 @@ import {
     Headphones,
     LayoutDashboard,
     Layers2,
-    Layers3,
     ListChecks,
     MapPin,
     MessageSquare,
-    Package,
     Repeat,
     Route,
     ScrollText,
@@ -217,18 +215,6 @@ export function adminNavigationSections(admin: {
                     Icon: Repeat,
                     permissionsAny: ['collections.view', 'jobs.view'],
                 },
-                {
-                    label: 'User bundles',
-                    href: '/admin/collections/user-bundles',
-                    Icon: Package,
-                    permissionsAny: ['collections.view', 'jobs.view'],
-                },
-                {
-                    label: 'Ise Owo managed',
-                    href: '/admin/collections/managed',
-                    Icon: Layers3,
-                    permissionsAny: ['collections.view', 'jobs.view'],
-                },
             ],
         },
         {
@@ -239,12 +225,6 @@ export function adminNavigationSections(admin: {
                     href: '/admin/catalog',
                     Icon: FolderTree,
                     permissionsAny: ['services.view', 'services.categories.view'],
-                },
-                {
-                    label: 'Ise Owo bundles',
-                    href: '/admin/catalog/ise-owo-bundles',
-                    Icon: Package,
-                    permission: 'services.view',
                 },
                 {
                     label: 'Tools',

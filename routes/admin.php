@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\ActivityLogController;
-use App\Http\Controllers\Admin\Collections\CustomerBundleController;
 use App\Http\Controllers\Admin\Collections\RecurringPlanController;
 use App\Http\Controllers\Admin\Admins\AdminAccountController;
 use App\Http\Controllers\Admin\Artisans\ArtisanController;
@@ -21,7 +20,6 @@ use App\Http\Controllers\Admin\JobSosDeskController;
 use App\Http\Controllers\Admin\MarketplaceCoverageController;
 use App\Http\Controllers\Admin\Payments\PaymentController;
 use App\Http\Controllers\Admin\ReportedIssuesController;
-use App\Http\Controllers\Admin\Reports\IseOwoBundleController;
 use App\Http\Controllers\Admin\Reports\ReportController;
 use App\Http\Controllers\Admin\Services\AdminCatalogServiceController;
 use App\Http\Controllers\Admin\Services\CatalogController;
@@ -142,18 +140,6 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('recurring-bookings/{uuid}', [RecurringPlanController::class, 'show'])
                 ->whereUuid('uuid')
                 ->name('recurring.show');
-            Route::get('user-bundles', [CustomerBundleController::class, 'userIndex'])->name('user-bundles.index');
-            Route::get('user-bundles/{uuid}', [CustomerBundleController::class, 'userShow'])
-                ->whereUuid('uuid')
-                ->name('user-bundles.show');
-            Route::get('managed', [CustomerBundleController::class, 'managedIndex'])->name('managed.index');
-            Route::get('managed/{uuid}', [CustomerBundleController::class, 'managedShow'])
-                ->whereUuid('uuid')
-                ->name('managed.show');
-            Route::patch('managed/{uuid}/notes', [CustomerBundleController::class, 'updateNotes'])
-                ->whereUuid('uuid')
-                ->middleware('permission:collections.manage|jobs.override,admin')
-                ->name('managed.notes');
         });
 
         Route::middleware('permission:jobs.dispatch,admin')->group(function (): void {
@@ -216,25 +202,6 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('reports/export/{type}', [ReportController::class, 'export'])
                 ->middleware('permission:reports.export,admin')
                 ->name('reports.export');
-        });
-
-        Route::middleware('permission:services.view,admin')->group(function (): void {
-            Route::get('catalog/ise-owo-bundles', [IseOwoBundleController::class, 'index'])->name('catalog.ise-owo-bundles.index');
-            Route::get('catalog/ise-owo-bundles/{serviceCollection}', [IseOwoBundleController::class, 'show'])
-                ->whereNumber('serviceCollection')
-                ->name('catalog.ise-owo-bundles.show');
-        });
-
-        Route::middleware('permission:services.update,admin')->group(function (): void {
-            Route::patch('catalog/ise-owo-bundles/{serviceCollection}', [IseOwoBundleController::class, 'update'])
-                ->whereNumber('serviceCollection')
-                ->name('catalog.ise-owo-bundles.update');
-            Route::patch('catalog/ise-owo-bundles/{serviceCollection}/items', [IseOwoBundleController::class, 'syncItems'])
-                ->whereNumber('serviceCollection')
-                ->name('catalog.ise-owo-bundles.items');
-            Route::patch('catalog/ise-owo-bundles/{serviceCollection}/active', [IseOwoBundleController::class, 'setActive'])
-                ->whereNumber('serviceCollection')
-                ->name('catalog.ise-owo-bundles.active');
         });
 
         Route::middleware(['role:super_admin,admin'])->prefix('admins')->name('admins.')->group(function (): void {

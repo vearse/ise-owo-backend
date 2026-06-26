@@ -25,10 +25,8 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PushTokenController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\ConversationMessageController;
-use App\Http\Controllers\Api\V1\CustomerBundleController;
 use App\Http\Controllers\Api\V1\RecurringPlanController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
-use App\Http\Controllers\Api\V1\ServiceCollectionController;
 use App\Http\Controllers\Api\V1\SupportSuggestionController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
 use App\Http\Controllers\Api\V1\UploadController;
@@ -67,9 +65,6 @@ Route::prefix('v1')->group(function (): void {
 
         Route::get('services', [ServiceCategoryController::class, 'index']);
         Route::get('service-categories', [ServiceCategoryController::class, 'index']);
-
-        Route::get('service-collections', [ServiceCollectionController::class, 'index']);
-        Route::get('service-collections/{slug}', [ServiceCollectionController::class, 'show']);
     });
 
     // Authenticated API
@@ -95,11 +90,6 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('plans/{id}', [PlanController::class, 'update']);
         Route::delete('plans/{id}', [PlanController::class, 'destroy']);
         Route::post('plans/{id}/complete', [PlanController::class, 'complete']);
-
-        Route::get('customer-bundles', [CustomerBundleController::class, 'index']);
-        Route::get('customer-bundles/{uuid}', [CustomerBundleController::class, 'show']);
-        Route::post('customer-bundles', [CustomerBundleController::class, 'store']);
-        Route::post('customer-bundles/{uuid}/mark-complete', [CustomerBundleController::class, 'markComplete']);
 
         Route::get('recurring-plans/preview-dates', [RecurringPlanController::class, 'previewDates']);
         Route::get('recurring-plans', [RecurringPlanController::class, 'index']);

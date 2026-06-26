@@ -77,11 +77,6 @@ class Job extends Model
         return $this->belongsTo(User::class, 'customer_id');
     }
 
-    public function customerBundle(): BelongsTo
-    {
-        return $this->belongsTo(CustomerBundle::class);
-    }
-
     public function recurringPlan(): BelongsTo
     {
         return $this->belongsTo(RecurringPlan::class);
