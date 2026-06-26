@@ -397,6 +397,8 @@ class JobBookingService
                 throw ValidationException::withMessages(['job' => 'No open offer for you on this job.']);
             }
 
+            $this->assertDispatchCanAccept($locked, $dispatch);
+
             return $this->finalizeDispatchAcceptance($locked, $dispatch, $artisan);
         });
     }
@@ -434,6 +436,9 @@ class JobBookingService
                 throw ValidationException::withMessages(['job' => 'That artisan does not have an open offer on this job.']);
             }
 
+            $this->assertDispatchPriceAgreed($dispatch, $locked);
+            $this->assertNoPendingDispatchHandshake($dispatch);
+
             return $this->finalizeCustomerArtisanSelection($locked, $dispatch, $customer);
         });
     }
@@ -443,6 +448,17 @@ class JobBookingService
      */
     private function finalizeCustomerArtisanSelection(Job $locked, JobDispatch $dispatch, User $eventActor): Job
     {
+        if ($locked->artisan_id !== null && (int) $locked->artisan_id !== (int) $dispatch->artisan_id) {
+            JobDispatch::query()
+                ->where('job_id', $locked->id)
+                ->where('status', JobDispatchStatus::Cancelled)
+                ->where('id', '!=', $dispatch->id)
+                ->update([
+                    'status' => JobDispatchStatus::Sent,
+                    'responded_at' => null,
+                ]);
+        }
+
         JobDispatch::query()
             ->where('job_id', $locked->id)
             ->where('id', '!=', $dispatch->id)
@@ -453,9 +469,7 @@ class JobBookingService
             ]);
 
         $locked->artisan_id = $dispatch->artisan_id;
-        if ($dispatch->offered_price !== null) {
-            $locked->agreed_price = $dispatch->offered_price;
-        }
+        $locked->agreed_price = $this->dispatchAgreedPrice($dispatch, $locked);
         if ($dispatch->offer_duration_hours !== null) {
             $locked->duration_hours = $dispatch->offer_duration_hours;
         }
@@ -496,7 +510,7 @@ class JobBookingService
 
         $from = $locked->status;
         $locked->artisan_id = $dispatch->artisan_id;
-        $locked->agreed_price = $dispatch->offered_price ?? $locked->offered_price;
+        $locked->agreed_price = $this->dispatchAgreedPrice($dispatch, $locked);
         if ($dispatch->offer_duration_hours !== null) {
             $locked->duration_hours = $dispatch->offer_duration_hours;
         }
@@ -569,6 +583,12 @@ class JobBookingService
                 throw ValidationException::withMessages(['job' => 'No open offer for you on this job.']);
             }
 
+            if ($dispatch->handshake_status === HandshakeStatus::AwaitingArtisan) {
+                throw ValidationException::withMessages([
+                    'job' => 'Wait for the customer to respond to your counter offer before submitting a new one.',
+                ]);
+            }
+
             $prevPrice = $dispatch->offered_price;
             $prevDuration = $dispatch->offer_duration_hours;
 
@@ -576,6 +596,10 @@ class JobBookingService
             $dispatch->offer_note = $negotiationNote;
             $dispatch->offer_duration_hours = $durationHours;
             $dispatch->offered_at = now();
+            $dispatch->handshake_pending_price = null;
+            $dispatch->handshake_status = null;
+            $dispatch->handshake_updated_at = now();
+            $dispatch->price_agreed_at = null;
             $dispatch->save();
 
             $fromStatus = $job->status instanceof JobStatus ? $job->status : JobStatus::Dispatching;
@@ -683,9 +707,20 @@ class JobBookingService
         return $fresh;
     }
 
-    public function proposeHandshake(Job $job, User $customer, string $amount): Job
+    public function proposeHandshake(Job $job, User $customer, string $amount, ?int $artisanUserId = null): Job
     {
         $this->assertCustomer($job, $customer);
+
+        if ($job->status === JobStatus::Dispatching) {
+            if ($artisanUserId === null) {
+                throw ValidationException::withMessages([
+                    'artisan_user_id' => 'Specify which artisan you are negotiating with.',
+                ]);
+            }
+
+            return $this->proposeDispatchHandshake($job, $customer, $amount, $artisanUserId);
+        }
+
         if ($job->agreed_price === null) {
             throw ValidationException::withMessages(['job' => 'Agreed price is not set for this job.']);
         }
@@ -721,8 +756,132 @@ class JobBookingService
         return $fresh;
     }
 
+    public function acceptDispatchOffer(Job $job, User $customer, int $artisanUserId): Job
+    {
+        $this->assertCustomer($job, $customer);
+
+        if ($job->status !== JobStatus::Dispatching) {
+            throw ValidationException::withMessages(['job' => 'Offers can only be accepted while the job is dispatching.']);
+        }
+
+        $dispatch = JobDispatch::query()
+            ->where('job_id', $job->id)
+            ->where('artisan_id', $artisanUserId)
+            ->where('status', JobDispatchStatus::Sent)
+            ->first();
+
+        if (! $dispatch) {
+            throw ValidationException::withMessages(['job' => 'That artisan does not have an open offer on this job.']);
+        }
+
+        if (! $this->dispatchHasCounterOffer($dispatch, $job)) {
+            throw ValidationException::withMessages(['job' => 'There is no counter offer to accept for this artisan.']);
+        }
+
+        return $this->proposeDispatchHandshake($job, $customer, (string) $dispatch->offered_price, $artisanUserId);
+    }
+
+    public function dismissDispatchHandshake(Job $job, User $customer, int $artisanUserId): Job
+    {
+        $this->assertCustomer($job, $customer);
+
+        if ($job->status !== JobStatus::Dispatching) {
+            throw ValidationException::withMessages(['job' => 'Negotiation can only be dismissed while the job is dispatching.']);
+        }
+
+        return DB::transaction(function () use ($job, $customer, $artisanUserId): Job {
+            /** @var Job $locked */
+            $locked = Job::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+
+            $dispatch = JobDispatch::query()
+                ->where('job_id', $locked->id)
+                ->where('artisan_id', $artisanUserId)
+                ->where('status', JobDispatchStatus::Sent)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $dispatch) {
+                throw ValidationException::withMessages(['job' => 'That artisan does not have an open offer on this job.']);
+            }
+
+            if ($dispatch->handshake_status !== HandshakeStatus::AwaitingArtisan) {
+                throw ValidationException::withMessages(['job' => 'There is no pending negotiation to dismiss.']);
+            }
+
+            $dispatch->update([
+                'handshake_pending_price' => null,
+                'handshake_status' => null,
+                'handshake_updated_at' => now(),
+            ]);
+
+            if (! $locked->customer_selects_artisan
+                && (int) $locked->artisan_id === (int) $artisanUserId) {
+                $locked->artisan_id = null;
+                $locked->agreed_price = $locked->offered_price;
+                $locked->save();
+            }
+
+            return $locked->fresh();
+        });
+    }
+
+    private function proposeDispatchHandshake(Job $job, User $customer, string $amount, int $artisanUserId): Job
+    {
+        return DB::transaction(function () use ($job, $customer, $amount, $artisanUserId): Job {
+            /** @var Job $locked */
+            $locked = Job::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== JobStatus::Dispatching) {
+                throw ValidationException::withMessages(['job' => 'Handshake is only available while the job is dispatching.']);
+            }
+
+            $dispatch = JobDispatch::query()
+                ->where('job_id', $locked->id)
+                ->where('artisan_id', $artisanUserId)
+                ->where('status', JobDispatchStatus::Sent)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $dispatch) {
+                throw ValidationException::withMessages(['job' => 'That artisan does not have an open offer on this job.']);
+            }
+
+            $baseline = $this->dispatchNegotiationBaseline($dispatch, $locked);
+
+            if ($this->moneyEquals($baseline, $amount)) {
+                $this->markDispatchPriceAgreed($locked, $dispatch, $amount);
+
+                return $locked->fresh(['dispatches.artisan.artisanProfile']);
+            }
+
+            $from = $locked->status;
+            $dispatch->update([
+                'handshake_pending_price' => $amount,
+                'handshake_status' => HandshakeStatus::AwaitingArtisan,
+                'handshake_updated_at' => now(),
+                'price_agreed_at' => null,
+            ]);
+
+            $this->events->log($locked, JobEventName::HandshakeProposed, $customer, $from, $from, [
+                'proposed_price' => $amount,
+                'previous_agreed_price' => $baseline,
+                'dispatch_id' => $dispatch->id,
+                'artisan_id' => $artisanUserId,
+            ]);
+
+            $fresh = $locked->fresh(['dispatches.artisan.artisanProfile']);
+            $this->jobNotifications->notifyArtisanHandshakeProposed($fresh, $this->formatNgnAmountDisplay($amount));
+
+            return $fresh;
+        });
+    }
+
     public function respondHandshake(Job $job, User $artisan, bool $accept): Job
     {
+        if ($job->status === JobStatus::Dispatching) {
+            return $this->respondDispatchHandshake($job, $artisan, $accept);
+        }
+
         if (! $job->artisan_id || (int) $job->artisan_id !== (int) $artisan->id) {
             abort(403);
         }
@@ -777,6 +936,182 @@ class JobBookingService
 
             return $out;
         });
+    }
+
+    private function respondDispatchHandshake(Job $job, User $artisan, bool $accept): Job
+    {
+        $dispatch = JobDispatch::query()
+            ->where('job_id', $job->id)
+            ->where('artisan_id', $artisan->id)
+            ->where('status', JobDispatchStatus::Sent)
+            ->first();
+
+        if (! $dispatch) {
+            throw ValidationException::withMessages(['job' => 'No open offer for you on this job.']);
+        }
+
+        if ($dispatch->handshake_status !== HandshakeStatus::AwaitingArtisan || $dispatch->handshake_pending_price === null) {
+            throw ValidationException::withMessages(['job' => 'There is no pending handshake for you to respond to.']);
+        }
+
+        $pending = (string) $dispatch->handshake_pending_price;
+        $from = $job->status instanceof JobStatus ? $job->status : JobStatus::Dispatching;
+
+        if (! $accept) {
+            return DB::transaction(function () use ($job, $artisan, $dispatch, $from): Job {
+                /** @var Job $locked */
+                $locked = Job::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+
+                $dispatch->update([
+                    'handshake_pending_price' => null,
+                    'handshake_status' => null,
+                    'handshake_updated_at' => now(),
+                ]);
+
+                if (! $locked->customer_selects_artisan
+                    && (int) $locked->artisan_id === (int) $artisan->id) {
+                    $locked->artisan_id = null;
+                    $locked->agreed_price = $locked->offered_price;
+                    $locked->save();
+                }
+
+                $this->events->log($locked, JobEventName::HandshakeResponded, $artisan, $from, $from, [
+                    'accept' => false,
+                    'dispatch_id' => $dispatch->id,
+                ]);
+
+                $fresh = $locked->fresh(['dispatches.artisan.artisanProfile']);
+                $this->jobNotifications->notifyCustomerHandshakeRejected($fresh);
+
+                return $fresh;
+            });
+        }
+
+        return DB::transaction(function () use ($job, $artisan, $dispatch, $pending, $from): Job {
+            /** @var Job $locked */
+            $locked = Job::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+
+            $this->markDispatchPriceAgreed($locked, $dispatch, $pending);
+
+            $this->events->log($locked, JobEventName::HandshakeResponded, $artisan, $from, $from, [
+                'accept' => true,
+                'agreed_price' => $pending,
+                'dispatch_id' => $dispatch->id,
+            ]);
+
+            $fresh = $locked->fresh(['dispatches.artisan.artisanProfile']);
+            $this->jobNotifications->notifyCustomerHandshakeAccepted($fresh, $this->formatNgnAmountDisplay($pending));
+
+            return $fresh;
+        });
+    }
+
+    private function markDispatchPriceAgreed(Job $job, JobDispatch $dispatch, string $amount): void
+    {
+        $dispatch->update([
+            'price_agreed_at' => now(),
+            'handshake_pending_price' => null,
+            'handshake_status' => null,
+            'handshake_updated_at' => now(),
+        ]);
+
+        if (! $job->customer_selects_artisan) {
+            $job->artisan_id = $dispatch->artisan_id;
+            $job->agreed_price = $amount;
+            if ($dispatch->offer_duration_hours !== null) {
+                $job->duration_hours = $dispatch->offer_duration_hours;
+            }
+            $job->save();
+        }
+    }
+
+    private function dispatchNegotiationBaseline(JobDispatch $dispatch, Job $job): string
+    {
+        if ($this->dispatchHasCounterOffer($dispatch, $job)) {
+            return (string) $dispatch->offered_price;
+        }
+
+        return (string) $job->offered_price;
+    }
+
+    private function dispatchAgreedPrice(JobDispatch $dispatch, Job $job): string
+    {
+        if ($job->agreed_price !== null
+            && ! $job->customer_selects_artisan
+            && (int) $job->artisan_id === (int) $dispatch->artisan_id) {
+            return (string) $job->agreed_price;
+        }
+
+        if ($this->dispatchHasCounterOffer($dispatch, $job)) {
+            return (string) $dispatch->offered_price;
+        }
+
+        return (string) $job->offered_price;
+    }
+
+    private function dispatchHasCounterOffer(JobDispatch $dispatch, Job $job): bool
+    {
+        if ($dispatch->offered_price === null) {
+            return false;
+        }
+
+        return ! $this->moneyEquals((string) $dispatch->offered_price, (string) $job->offered_price);
+    }
+
+    private function dispatchPriceIsAgreed(JobDispatch $dispatch, Job $job): bool
+    {
+        if ($this->dispatchHasPendingHandshake($dispatch)) {
+            return false;
+        }
+
+        if (! $this->dispatchHasCounterOffer($dispatch, $job)) {
+            return true;
+        }
+
+        return $dispatch->price_agreed_at !== null;
+    }
+
+    private function dispatchHasPendingHandshake(JobDispatch $dispatch): bool
+    {
+        return $dispatch->handshake_status === HandshakeStatus::AwaitingArtisan
+            && $dispatch->handshake_pending_price !== null;
+    }
+
+    private function assertDispatchPriceAgreed(JobDispatch $dispatch, Job $job): void
+    {
+        if (! $this->dispatchPriceIsAgreed($dispatch, $job)) {
+            throw ValidationException::withMessages([
+                'job' => 'Agree on the price with this artisan before continuing.',
+            ]);
+        }
+    }
+
+    private function assertNoPendingDispatchHandshake(JobDispatch $dispatch): void
+    {
+        if ($this->dispatchHasPendingHandshake($dispatch)) {
+            throw ValidationException::withMessages([
+                'job' => 'Wait for the artisan to respond to your price proposal before selecting them.',
+            ]);
+        }
+    }
+
+    private function assertDispatchCanAccept(Job $job, JobDispatch $dispatch): void
+    {
+        if ($job->customer_selects_artisan) {
+            if ($job->artisan_id === null || (int) $job->artisan_id !== (int) $dispatch->artisan_id) {
+                throw ValidationException::withMessages(['job' => 'The customer must select you before you can accept.']);
+            }
+        } elseif ($job->artisan_id !== null && (int) $job->artisan_id !== (int) $dispatch->artisan_id) {
+            throw ValidationException::withMessages(['job' => 'This job is reserved for another artisan.']);
+        }
+
+        if ($this->dispatchHasPendingHandshake($dispatch)) {
+            throw ValidationException::withMessages([
+                'job' => 'Respond to the customer price proposal before accepting this job.',
+            ]);
+        }
+
+        $this->assertDispatchPriceAgreed($dispatch, $job);
     }
 
     private function formatNgnAmountDisplay(string $amount): string

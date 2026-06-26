@@ -218,6 +218,7 @@ class ArtisanJobController extends Controller
             'userLocation',
             'artisan.artisanProfile',
             'cancellation',
+            'dispatches.artisan.artisanProfile',
         ]);
 
         $this->activityLog->log($request->user(), 'artisan_job.handshake_responded', $job, [

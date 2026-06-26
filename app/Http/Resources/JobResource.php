@@ -142,6 +142,10 @@ class JobResource extends JsonResource
                         'offer_duration_hours' => $d->offer_duration_hours,
                         'offered_at' => $d->offered_at?->toIso8601String(),
                         'updated_at' => $d->updated_at?->toIso8601String(),
+                        'handshake_pending_price' => $d->handshake_pending_price,
+                        'handshake_status' => $d->handshake_status?->value,
+                        'handshake_updated_at' => $d->handshake_updated_at?->toIso8601String(),
+                        'price_agreed_at' => $d->price_agreed_at?->toIso8601String(),
                     ];
                     if ($d->relationLoaded('artisan') && $d->artisan) {
                         $profile = $d->artisan->relationLoaded('artisanProfile') ? $d->artisan->artisanProfile : null;

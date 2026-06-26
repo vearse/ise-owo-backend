@@ -143,6 +143,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('{uuid}/publish', [JobController::class, 'publish'])->middleware('throttle:publish_job');
             Route::post('{uuid}/select-artisan', [JobController::class, 'selectArtisan']);
             Route::post('{uuid}/handshake/propose', [JobController::class, 'proposeHandshake']);
+            Route::post('{uuid}/handshake/accept-offer', [JobController::class, 'acceptDispatchOffer']);
+            Route::post('{uuid}/handshake/dismiss', [JobController::class, 'dismissDispatchHandshake']);
             Route::post('{uuid}/find-another-artisan', [JobController::class, 'findAnotherArtisan']);
             Route::post('{uuid}/cancel', [JobController::class, 'cancel']);
             Route::post('{uuid}/reschedule', [JobController::class, 'reschedule']);

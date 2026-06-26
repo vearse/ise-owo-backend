@@ -177,9 +177,15 @@ class JobController extends Controller
 
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0'],
+            'artisan_user_id' => ['nullable', 'integer', 'exists:users,id'],
         ]);
 
-        $job = $this->bookings->proposeHandshake($job, $request->user(), (string) $data['amount']);
+        $job = $this->bookings->proposeHandshake(
+            $job,
+            $request->user(),
+            (string) $data['amount'],
+            isset($data['artisan_user_id']) ? (int) $data['artisan_user_id'] : null,
+        );
 
         $with = [
             'serviceCategory',
@@ -195,11 +201,72 @@ class JobController extends Controller
         if ($job->artisan_id) {
             $with[] = 'artisan.artisanProfile';
         }
+        $with[] = 'dispatches.artisan.artisanProfile.baseLga';
+        $with[] = 'dispatches.artisan.artisanProfile.baseState';
         $job->load($with);
 
         $this->activityLog->log($request->user(), 'job.handshake_proposed', $job, [
             'amount' => (string) $data['amount'],
+            'artisan_user_id' => $data['artisan_user_id'] ?? null,
         ], $request);
+
+        return response()->success(new JobResource($job));
+    }
+
+    public function acceptDispatchOffer(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('acceptDispatchOffer', $job);
+
+        $data = $request->validate([
+            'artisan_user_id' => ['required', 'integer', 'exists:users,id'],
+        ]);
+
+        $job = $this->bookings->acceptDispatchOffer($job, $request->user(), (int) $data['artisan_user_id']);
+
+        $job->load([
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'events',
+            'review',
+            'customer',
+            'artisan.artisanProfile',
+            'cancellation',
+            'dispatches.artisan.artisanProfile.baseLga',
+            'dispatches.artisan.artisanProfile.baseState',
+        ]);
+
+        return response()->success(new JobResource($job));
+    }
+
+    public function dismissDispatchHandshake(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('dismissDispatchHandshake', $job);
+
+        $data = $request->validate([
+            'artisan_user_id' => ['required', 'integer', 'exists:users,id'],
+        ]);
+
+        $job = $this->bookings->dismissDispatchHandshake($job, $request->user(), (int) $data['artisan_user_id']);
+
+        $job->load([
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'events',
+            'review',
+            'customer',
+            'artisan.artisanProfile',
+            'cancellation',
+            'dispatches.artisan.artisanProfile.baseLga',
+            'dispatches.artisan.artisanProfile.baseState',
+        ]);
 
         return response()->success(new JobResource($job));
     }
