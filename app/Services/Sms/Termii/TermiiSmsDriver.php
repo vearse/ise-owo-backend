@@ -23,6 +23,8 @@ class TermiiSmsDriver implements SmsDriverInterface
         $to = $this->formatDestinationForTermii($context->to);
 
         $from = $context->from ?? config('services.termii.sender_id');
+        $channel = config('services.termii.channel', 'dnd');
+
         if (! is_string($from) || trim($from) === '') {
             throw new RuntimeException(
                 'TERMII_SENDER_ID is not configured. Register an alphanumeric sender ID for your Termii application.'
@@ -33,9 +35,9 @@ class TermiiSmsDriver implements SmsDriverInterface
             'api_key' => $apiKey,
             'to' => $to,
             'from' => trim($from),
-            'sms' => $context->message,
             'type' => 'plain',
-            'channel' => 'generic',
+            'sms' => $context->message,
+            'channel' => $channel,
         ]);
 
         if (! $response->successful()) {

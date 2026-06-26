@@ -44,6 +44,7 @@ return [
         'api_key' => env('TERMII_API_KEY'),
         /** Registered alphanumeric sender on your Termii application (required for /api/sms/send). */
         'sender_id' => env('TERMII_SENDER_ID'),
+        'channel' => env('TERMII_CHANNEL', 'dnd'),
         'base_url' => env('TERMII_BASE_URL', 'https://api.ng.termii.com/api'),
         'timeout_ms' => (int) env('TERMII_TIMEOUT_MS', 30000),
     ],
