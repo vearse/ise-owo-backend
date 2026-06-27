@@ -102,7 +102,6 @@ type DetailUser = {
     is_phone_verified?: boolean;
     created_at: string;
     last_seen_at: string | null;
-    avatar: string | null;
     whatsapp_number?: string | null;
     whatsapp_optin?: boolean;
     whatsapp_linked_at?: string | null;
@@ -169,28 +168,19 @@ export default function Show({
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_1fr]">
                     <aside className="space-y-4">
                         <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                            <div className="flex items-start gap-4">
-                                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 text-xs font-semibold uppercase text-neutral-700">
-                                    {user.avatar ? (
-                                        <img alt="" src={user.avatar} className="h-full w-full object-cover" />
-                                    ) : (
-                                        user.name.slice(0, 2)
-                                    )}
-                                </div>
-                                <div className="min-w-0">
-                                    <p className="truncate text-lg font-semibold text-neutral-900">{user.name}</p>
-                                    <div className="mt-2 flex flex-wrap gap-2">
-                                        <span className="inline-flex rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-neutral-800">
-                                            {user.user_type.replace('_', ' ')}
-                                        </span>
-                                        <span
-                                            className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                                                user.is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'
-                                            }`}
-                                        >
-                                            {user.is_active ? 'Active' : 'Suspended'}
-                                        </span>
-                                    </div>
+                            <div className="min-w-0">
+                                <p className="truncate text-lg font-semibold text-neutral-900">{user.name}</p>
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    <span className="inline-flex rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-neutral-800">
+                                        {user.user_type.replace('_', ' ')}
+                                    </span>
+                                    <span
+                                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                                            user.is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'
+                                        }`}
+                                    >
+                                        {user.is_active ? 'Active' : 'Suspended'}
+                                    </span>
                                 </div>
                             </div>
                             <dl className="mt-6 space-y-3 text-xs text-neutral-700">

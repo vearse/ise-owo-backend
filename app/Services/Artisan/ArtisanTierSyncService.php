@@ -111,6 +111,7 @@ final class ArtisanTierSyncService
     {
         $profile->refresh();
         $previous = $profile->tier !== null ? (string) $profile->tier : null;
+        $previousNormalized = strtolower($previous ?? 'starter');
 
         $payload = $this->growthProgress->buildPayload($profile);
         $currentGrowthTier = (string) ($payload['progress']['current_tier'] ?? 'Starter');
@@ -120,7 +121,17 @@ final class ArtisanTierSyncService
             $dbTier = 'starter';
         }
 
-        $changed = $previous !== $dbTier;
+        // Experience is only reachable from Starter — never demote Trusted+ artisans to Experience.
+        if ($dbTier === 'experience' && $this->tierRank($previousNormalized) > $this->tierRank('experience')) {
+            $dbTier = $previousNormalized;
+        }
+
+        // Automatic sync only upgrades tier; metrics dips must not downgrade artisans.
+        if ($this->tierRank($dbTier) < $this->tierRank($previousNormalized)) {
+            $dbTier = $previousNormalized;
+        }
+
+        $changed = $previousNormalized !== $dbTier;
         if ($changed) {
             $profile->forceFill(['tier' => $dbTier])->save();
             $profile->refresh();
@@ -132,5 +143,16 @@ final class ArtisanTierSyncService
             'new_tier' => $dbTier,
             'changed' => $changed,
         ];
+    }
+
+    private function tierRank(string $tier): int
+    {
+        return match (strtolower($tier)) {
+            'elite' => 5,
+            'pro' => 4,
+            'trusted' => 3,
+            'experience' => 2,
+            default => 1,
+        };
     }
 }

@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 final class RenderJsonExceptions
-{ 
+{
     public static function register(Exceptions $exceptions): void
     {
         $exceptions->shouldRenderJsonWhen(fn (Request $request, Throwable $e): bool => self::wantsJson($request));

@@ -94,7 +94,7 @@ class JobResource extends JsonResource
                     && (int) $viewer->id === (int) $this->artisan_id
                     && (int) $viewer->id !== (int) $this->customer->id) {
                     $prefs = UserSetting::mergedPreferencesForUser((int) $this->customer->id);
-                    if (($prefs['reveal_phone_to_assigned_artisan'] ?? true) === false) {
+                    if (($prefs['reveal_phone_to_assigned_artisan'] ?? false) === false) {
                         $phone = null;
                     }
                 }

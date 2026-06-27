@@ -5,7 +5,9 @@ namespace App\Services\Jobs;
 use App\Enums\ArtisanProfileStatus;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
+use App\Models\User;
 use App\Models\UserSetting;
+use App\Support\CustomerArtisanTierFilter;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -52,6 +54,24 @@ class ArtisanPoolBuilder
             //     $q->where('base_lga_id', $lgaId)
             //         ->orWhereJsonContains('coverage_lga_ids', $lgaId);
             // })
-            ->get();
+            ->get()
+            ->filter(function (ArtisanProfile $profile) use ($job): bool {
+                if (! $job->customer_id) {
+                    return true;
+                }
+
+                $customer = $job->relationLoaded('customer')
+                    ? $job->customer
+                    : User::query()->find($job->customer_id);
+
+                if (! $customer instanceof User) {
+                    return true;
+                }
+
+                $minTier = CustomerArtisanTierFilter::effectiveMinTierForUser($customer);
+
+                return CustomerArtisanTierFilter::meetsMinimum($profile->tier, $minTier);
+            })
+            ->values();
     }
 }

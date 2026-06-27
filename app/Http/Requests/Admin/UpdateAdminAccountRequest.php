@@ -6,6 +6,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Enums\AdminAssignableRole;
 use App\Models\Admin;
+use App\Rules\AdminEmailDomain;
 use App\Rules\StrongPassword;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -33,7 +34,7 @@ final class UpdateAdminAccountRequest extends FormRequest
         $subject = $this->route('admin');
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('admins', 'email')->ignore($subject->id)],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('admins', 'email')->ignore($subject->id), new AdminEmailDomain],
             'password' => ['nullable', 'string', 'confirmed', new StrongPassword],
             'is_active' => ['sometimes', 'boolean'],
         ];

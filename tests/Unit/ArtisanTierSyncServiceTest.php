@@ -32,4 +32,23 @@ class ArtisanTierSyncServiceTest extends TestCase
         $this->assertSame('experience', $result['new_tier']);
         $this->assertSame('experience', $profile->fresh()->tier);
     }
+
+    public function test_sync_does_not_downgrade_pro_artisan_to_experience(): void
+    {
+        $user = User::factory()->create();
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $user->id,
+            'profile_status' => 'approved',
+            'tier' => 'pro',
+            'total_jobs' => 12,
+            'average_rating' => 4.2,
+            'years_experience' => 6,
+        ]);
+
+        $result = app(ArtisanTierSyncService::class)->syncTierFromGrowthRules($profile);
+
+        $this->assertFalse($result['changed']);
+        $this->assertSame('pro', $result['new_tier']);
+        $this->assertSame('pro', $profile->fresh()->tier);
+    }
 }

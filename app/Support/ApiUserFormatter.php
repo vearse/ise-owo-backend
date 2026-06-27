@@ -7,6 +7,7 @@ use App\Models\AppSetting;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\UserSetting;
+use App\Support\CustomerArtisanTierFilter;
 use Illuminate\Support\Facades\Storage;
 
 final class ApiUserFormatter
@@ -99,6 +100,7 @@ final class ApiUserFormatter
                 AppSetting::KEY_CUSTOMER_BOOKING_KYC_JOB_THRESHOLD,
                 1
             ),
+            'can_configure_min_artisan_tier' => CustomerArtisanTierFilter::canConfigure($user),
             'code_of_conduct_publish_accept_count' => (int) ($user->code_of_conduct_publish_accept_count ?? 0),
             'code_of_conduct_artisan_accept_count' => (int) ($user->code_of_conduct_artisan_accept_count ?? 0),
             'code_of_conduct_customer_contact_accept_count' => (int) ($user->code_of_conduct_customer_contact_accept_count ?? 0),

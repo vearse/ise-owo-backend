@@ -576,6 +576,7 @@ class RecurringPlanApiTest extends TestCase
         $this->assertNull($clone->preferred_artisan_id);
         $this->assertTrue($clone->allow_artisan_replacement);
         $this->assertSame(RecurringPlanStatus::PendingArtisan, $clone->status);
+        $this->assertSame(RecurringPlanStatus::Cancelled, $plan->fresh()->status);
 
         $this->assertDatabaseMissing('recurring_plan_dispatches', [
             'recurring_plan_id' => $clone->id,

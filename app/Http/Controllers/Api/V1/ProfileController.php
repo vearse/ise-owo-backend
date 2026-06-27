@@ -14,6 +14,7 @@ use App\Services\Audit\UserActivityLogger;
 use App\Services\Auth\AuthService;
 use App\Services\Media\DirectUploadConfirmationService;
 use App\Support\ApiUserFormatter;
+use App\Support\CustomerArtisanTierFilter;
 use App\Support\PhoneValidation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,6 +59,7 @@ class ProfileController extends Controller
             'preferences.choose_artisan' => ['sometimes', 'boolean'],
             'preferences.reveal_phone_to_assigned_artisan' => ['sometimes', 'boolean'],
             'preferences.chat_only_contact' => ['sometimes', 'boolean'],
+            'preferences.min_artisan_tier' => ['sometimes', 'string', 'in:starter,experience,trusted'],
             'notifications' => ['sometimes', 'array'],
             'notifications.job_lifecycle' => ['sometimes', 'boolean'],
             'notifications.quotes_offers' => ['sometimes', 'boolean'],
@@ -114,6 +116,16 @@ class ProfileController extends Controller
                 if (array_key_exists($k, $data['preferences'])) {
                     $patch[$k] = (bool) $data['preferences'][$k];
                 }
+            }
+            if (array_key_exists('min_artisan_tier', $data['preferences'])) {
+                if (! CustomerArtisanTierFilter::canConfigure($user)) {
+                    throw ValidationException::withMessages([
+                        'preferences.min_artisan_tier' => [
+                            'Verify your NIN and complete more than 5 jobs before choosing a minimum artisan tier.',
+                        ],
+                    ]);
+                }
+                $patch['min_artisan_tier'] = strtolower((string) $data['preferences']['min_artisan_tier']);
             }
             if ($patch !== []) {
                 if (isset($patch['browse_as_customer']) && $user->user_type !== UserType::Artisan) {

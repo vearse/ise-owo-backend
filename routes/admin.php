@@ -140,6 +140,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('recurring-bookings/{uuid}', [RecurringPlanController::class, 'show'])
                 ->whereUuid('uuid')
                 ->name('recurring.show');
+            Route::post('recurring-bookings/{uuid}/cancel', [RecurringPlanController::class, 'cancel'])
+                ->whereUuid('uuid')
+                ->middleware('permission:jobs.override,admin')
+                ->name('recurring.cancel');
         });
 
         Route::middleware('permission:jobs.dispatch,admin')->group(function (): void {

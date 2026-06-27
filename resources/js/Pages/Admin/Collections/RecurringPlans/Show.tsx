@@ -1,4 +1,5 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 
 import StatusBadge from '@/components/admin/StatusBadge';
 import AdminLayout from '@/Layouts/AdminLayout';
@@ -37,7 +38,13 @@ type PlanPayload = {
         id: number;
         scheduled_for: string | null;
         status: string;
-        job?: { id: number; uuid: string; title: string | null; status: string } | null;
+        job?: {
+            id: number;
+            uuid: string;
+            title: string | null;
+            status: string;
+            can_admin_cancel?: boolean;
+        } | null;
     }>;
     dispatches: Array<{
         id: number;
@@ -47,7 +54,121 @@ type PlanPayload = {
     }>;
 };
 
-export default function Show({ plan }: { plan: PlanPayload }) {
+function CancelRecurringJobButton({ jobId }: { jobId: number }) {
+    const form = useForm({ note: '' });
+    const [open, setOpen] = useState(false);
+
+    const submit = () => {
+        form.post(`/admin/jobs/${jobId}/cancel`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setOpen(false);
+                form.reset();
+            },
+        });
+    };
+
+    if (!open) {
+        return (
+            <button
+                type="button"
+                className="ml-2 text-xs font-semibold text-red-700 hover:underline"
+                onClick={() => setOpen(true)}
+            >
+                Cancel job
+            </button>
+        );
+    }
+
+    return (
+        <span className="ml-2 inline-flex flex-col gap-1">
+            <textarea
+                className="w-48 rounded border border-neutral-300 px-2 py-1 text-xs"
+                rows={2}
+                placeholder="Note (optional)"
+                value={form.data.note}
+                onChange={(e) => form.setData('note', e.target.value)}
+            />
+            <span className="flex gap-2">
+                <button
+                    type="button"
+                    disabled={form.processing}
+                    className="text-xs font-semibold text-red-700 hover:underline disabled:opacity-60"
+                    onClick={() => submit()}
+                >
+                    {form.processing ? 'Cancelling…' : 'Confirm'}
+                </button>
+                <button type="button" className="text-xs text-neutral-600 hover:underline" onClick={() => setOpen(false)}>
+                    Dismiss
+                </button>
+            </span>
+        </span>
+    );
+}
+
+function CancelRecurringPlanSection({ planUuid }: { planUuid: string }) {
+    const form = useForm({ note: '' });
+    const [open, setOpen] = useState(false);
+
+    const submit = () => {
+        form.post(`/admin/collections/recurring-bookings/${planUuid}/cancel`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setOpen(false);
+                form.reset();
+            },
+        });
+    };
+
+    return (
+        <section className="mt-6 rounded-xl border border-red-200 bg-red-50/40 p-5 shadow-sm">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-red-900">Cancel recurring booking</h2>
+            <p className="mt-2 text-sm text-neutral-700">
+                Stops the schedule and cancels open occurrences and their spawned jobs where applicable.
+            </p>
+            {!open ? (
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    className="mt-4 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
+                >
+                    Cancel recurring booking…
+                </button>
+            ) : (
+                <div className="mt-4 space-y-3">
+                    <label className="block text-xs font-semibold uppercase text-neutral-500">
+                        Internal note (optional)
+                        <textarea
+                            className="mt-1 w-full max-w-md rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                            rows={3}
+                            value={form.data.note}
+                            onChange={(e) => form.setData('note', e.target.value)}
+                        />
+                    </label>
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            disabled={form.processing}
+                            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                            onClick={() => submit()}
+                        >
+                            {form.processing ? 'Cancelling…' : 'Confirm cancellation'}
+                        </button>
+                        <button
+                            type="button"
+                            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50"
+                            onClick={() => setOpen(false)}
+                        >
+                            Keep active
+                        </button>
+                    </div>
+                </div>
+            )}
+        </section>
+    );
+}
+
+export default function Show({ plan, canAdminCancelPlan = false }: { plan: PlanPayload; canAdminCancelPlan?: boolean }) {
     return (
         <AdminLayout title="Recurring booking">
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
@@ -130,9 +251,12 @@ export default function Show({ plan }: { plan: PlanPayload }) {
                                     </td>
                                     <td className="px-3 py-2">
                                         {row.job ? (
-                                            <Link href={`/admin/jobs/${row.job.id}`} className="text-brand hover:underline">
-                                                {row.job.title ?? `#${row.job.id}`}
-                                            </Link>
+                                            <>
+                                                <Link href={`/admin/jobs/${row.job.id}`} className="text-brand hover:underline">
+                                                    {row.job.title ?? `#${row.job.id}`}
+                                                </Link>
+                                                {row.job.can_admin_cancel ? <CancelRecurringJobButton jobId={row.job.id} /> : null}
+                                            </>
                                         ) : (
                                             '—'
                                         )}
@@ -143,6 +267,8 @@ export default function Show({ plan }: { plan: PlanPayload }) {
                     </table>
                 </div>
             </section>
+
+            {canAdminCancelPlan ? <CancelRecurringPlanSection planUuid={plan.uuid} /> : null}
         </AdminLayout>
     );
 }

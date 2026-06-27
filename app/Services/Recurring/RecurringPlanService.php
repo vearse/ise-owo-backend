@@ -298,6 +298,8 @@ class RecurringPlanService
                 ]);
             }
 
+            $plan->update(['status' => RecurringPlanStatus::Cancelled]);
+
             return $clone->fresh(['service', 'preferredArtisan', 'originalJob']);
         });
     }
@@ -572,10 +574,34 @@ class RecurringPlanService
                 'stopped_reason' => $reason,
             ]);
 
-            RecurringOccurrence::query()
+            $occurrences = RecurringOccurrence::query()
                 ->where('recurring_plan_id', $plan->id)
-                ->where('status', RecurringOccurrenceStatus::PendingConfirmation)
-                ->update(['status' => RecurringOccurrenceStatus::Cancelled]);
+                ->whereIn('status', [
+                    RecurringOccurrenceStatus::PendingConfirmation,
+                    RecurringOccurrenceStatus::Confirmed,
+                    RecurringOccurrenceStatus::AwaitingCustomerCompletion,
+                ])
+                ->with(['job', 'plan.customer'])
+                ->get();
+
+            foreach ($occurrences as $occurrence) {
+                if ($occurrence->job_id) {
+                    $job = $occurrence->job;
+                    $customer = $occurrence->plan?->customer;
+                    if ($job instanceof Job && $customer instanceof User
+                        && ! in_array($job->status, [JobStatus::Cancelled, JobStatus::Completed, JobStatus::Disputed], true)) {
+                        $this->jobBookings->cancel(
+                            $job,
+                            $customer,
+                            CancellationReasonCode::ArtisanUnavailable,
+                            $reason,
+                            CancellationParty::Artisan,
+                        );
+                    }
+                }
+
+                $occurrence->update(['status' => RecurringOccurrenceStatus::Cancelled]);
+            }
 
             $this->notifier->notifyCustomerPlanStopped($plan);
 

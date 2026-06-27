@@ -5,13 +5,20 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\Enums\RecurringPlanStatus;
+use App\Models\Admin;
+use App\Models\Job;
 use App\Models\RecurringPlan;
+use App\Services\Admin\AdminJobCancellationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 final class AdminRecurringPlanQuery
 {
+    public function __construct(
+        private AdminJobCancellationService $jobCancellations,
+    ) {}
+
     /**
      * @return LengthAwarePaginator<int, array<string, mixed>>
      */
@@ -39,8 +46,9 @@ final class AdminRecurringPlanQuery
     /**
      * @return array<string, mixed>
      */
-    public function showPayload(RecurringPlan $plan): array
+    public function showPayload(RecurringPlan $plan, ?Admin $admin = null): array
     {
+        $canCancelJobs = $admin !== null && $admin->can('jobs.override');
         $plan->load([
             'customer:id,name,phone,avatar',
             'service:id,name',
@@ -95,14 +103,28 @@ final class AdminRecurringPlanQuery
                 'lga' => $plan->lga?->name,
                 'area' => $plan->area,
             ],
-            'occurrences' => $plan->occurrences->map(fn ($o): array => [
-                'id' => $o->id,
-                'scheduled_for' => optional($o->scheduled_for)->format('Y-m-d'),
-                'status' => $o->status?->value ?? (string) $o->status,
-                'job' => $o->job
-                    ? ['id' => $o->job->id, 'uuid' => $o->job->uuid, 'title' => $o->job->title, 'status' => $o->job->status?->value ?? (string) $o->job->status]
-                    : null,
-            ])->values()->all(),
+            'occurrences' => $plan->occurrences->map(function ($o) use ($canCancelJobs): array {
+                $jobPayload = null;
+                if ($o->job) {
+                    $job = $o->job;
+                    $jobPayload = [
+                        'id' => $job->id,
+                        'uuid' => $job->uuid,
+                        'title' => $job->title,
+                        'status' => $job->status?->value ?? (string) $job->status,
+                        'can_admin_cancel' => $canCancelJobs
+                            && $job instanceof Job
+                            && $this->jobCancellations->canAdminCancel($job),
+                    ];
+                }
+
+                return [
+                    'id' => $o->id,
+                    'scheduled_for' => optional($o->scheduled_for)->format('Y-m-d'),
+                    'status' => $o->status?->value ?? (string) $o->status,
+                    'job' => $jobPayload,
+                ];
+            })->values()->all(),
             'dispatches' => $plan->dispatches->map(fn ($d): array => [
                 'id' => $d->id,
                 'status' => $d->status?->value ?? (string) $d->status,
