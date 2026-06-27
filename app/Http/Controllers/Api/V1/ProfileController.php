@@ -131,6 +131,9 @@ class ProfileController extends Controller
                 if (isset($patch['browse_as_customer']) && $user->user_type !== UserType::Artisan) {
                     unset($patch['browse_as_customer']);
                 }
+                if (isset($patch['chat_only_contact']) && $patch['chat_only_contact'] === false) {
+                    unset($patch['chat_only_contact']);
+                }
                 if ($patch !== []) {
                     UserSetting::mergePreferences((int) $user->id, $patch);
                 }

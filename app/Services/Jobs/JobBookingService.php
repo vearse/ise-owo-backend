@@ -1157,6 +1157,7 @@ class JobBookingService
         $this->jobNotifications->notifyArtisanJobCompletedByCustomer($fresh);
         app(\App\Services\Recurring\RecurringJobFactory::class)->markOccurrenceCompletedForJob($fresh);
         $this->conversations->recordStatusMessage($fresh, ChatSystemMessageKey::JobCompleted);
+        $this->conversations->beginWindDownForCompletedJob($fresh);
 
         return $fresh;
     }
@@ -1189,6 +1190,7 @@ class JobBookingService
         $this->jobNotifications->notifyCustomerJobCompletedByArtisan($fresh);
         app(\App\Services\Recurring\RecurringJobFactory::class)->markOccurrenceCompletedForJob($fresh);
         $this->conversations->recordStatusMessage($fresh, ChatSystemMessageKey::JobCompleted);
+        $this->conversations->beginWindDownForCompletedJob($fresh);
 
         return $fresh;
     }

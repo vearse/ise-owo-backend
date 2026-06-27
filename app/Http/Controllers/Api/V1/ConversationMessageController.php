@@ -8,7 +8,9 @@ use App\Enums\MessageType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MessageResource;
 use App\Models\Conversation;
+use App\Models\Job;
 use App\Models\User;
+use App\Services\Chat\ConversationService;
 use App\Services\Chat\MessageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,6 +21,7 @@ class ConversationMessageController extends Controller
 {
     public function __construct(
         private MessageService $messages,
+        private ConversationService $conversations,
     ) {}
 
     public function index(Request $request, string $uuid): JsonResponse
@@ -94,6 +97,12 @@ class ConversationMessageController extends Controller
 
         if (! $conversation instanceof Conversation) {
             abort(404, 'Conversation not found.');
+        }
+
+        $conversation->loadMissing('job');
+        if ($conversation->job instanceof Job) {
+            $this->conversations->closeExpiredWindDowns($conversation->job);
+            $conversation->refresh();
         }
 
         return $conversation;

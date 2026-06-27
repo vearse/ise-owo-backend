@@ -60,6 +60,8 @@ class ConversationController extends Controller
         $job = Job::query()->where('uuid', $jobUuid)->firstOrFail();
         $this->authorize('view', $job);
 
+        $this->conversations->closeExpiredWindDowns($job);
+
         if (! ChatAvailability::jobAllowsChat($job)) {
             return response()->json([
                 'success' => false,

@@ -11,6 +11,7 @@ enum ChatSystemMessageKey: string
     case ArtisanArrived = 'artisan.arrived';
     case JobStarted = 'job.started';
     case JobCompleted = 'job.completed';
+    case ChatWindDown = 'conversation.wind_down';
     case DisputeOpened = 'dispute.opened';
     case DisputeResolved = 'dispute.resolved';
     case ConversationClosed = 'conversation.closed';

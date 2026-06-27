@@ -259,5 +259,25 @@ class ChatApiTest extends TestCase
             'type' => MessageType::System->value,
             'body' => 'job.completed',
         ]);
+
+        $this->assertDatabaseHas('messages', [
+            'conversation_id' => $data['conversation']->id,
+            'type' => MessageType::System->value,
+            'body' => 'conversation.wind_down',
+        ]);
+
+        $data['conversation']->refresh();
+        $this->assertNotNull($data['conversation']->wind_down_until);
+
+        Sanctum::actingAs($data['customer']);
+        $this->getJson("/api/v1/jobs/{$jobUuid}")
+            ->assertOk()
+            ->assertJsonPath('data.chat_available', true);
+
+        $this->travel(4)->hours();
+
+        $this->getJson("/api/v1/jobs/{$jobUuid}")
+            ->assertOk()
+            ->assertJsonPath('data.chat_available', false);
     }
 }

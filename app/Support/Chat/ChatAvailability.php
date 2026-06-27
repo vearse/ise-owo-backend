@@ -10,6 +10,8 @@ use App\Models\Job;
 
 final class ChatAvailability
 {
+    public const COMPLETED_CHAT_HOURS = 3;
+
     /** @var list<JobStatus> */
     private const STATUS_ORDER = [
         JobStatus::Pending,
@@ -51,7 +53,20 @@ final class ChatAvailability
             return false;
         }
 
+        if ($status === JobStatus::Completed) {
+            return self::completedChatWindowOpen($job);
+        }
+
         return self::rank($status) >= self::rank(self::openAtStatus());
+    }
+
+    public static function completedChatWindowOpen(Job $job): bool
+    {
+        if ($job->completed_at === null) {
+            return false;
+        }
+
+        return $job->completed_at->copy()->addHours(self::COMPLETED_CHAT_HOURS)->isFuture();
     }
 
     private static function rank(JobStatus $status): int

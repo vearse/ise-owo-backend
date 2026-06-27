@@ -133,6 +133,8 @@ final class ConversationService
 
     public function ensureForJob(Job $job): ?Conversation
     {
+        $this->closeExpiredWindDowns($job);
+
         $conversation = Conversation::query()->where('job_id', $job->id)->first();
 
         if ($conversation instanceof Conversation) {
@@ -168,5 +170,58 @@ final class ConversationService
         }
 
         $this->messages->insertSystemMessage($conversation, $key);
+    }
+
+    /**
+     * After completion, chat stays open for a short wind-down window then closes.
+     */
+    public function beginWindDownForCompletedJob(Job $job): void
+    {
+        $conversation = Conversation::query()->where('job_id', $job->id)->first();
+
+        if (! $conversation instanceof Conversation) {
+            return;
+        }
+
+        $completedAt = $job->completed_at ?? now();
+        $windDownUntil = $completedAt->copy()->addHours(ChatAvailability::COMPLETED_CHAT_HOURS);
+
+        DB::transaction(function () use ($conversation, $windDownUntil): void {
+            $conversation->update(['wind_down_until' => $windDownUntil]);
+
+            $alreadyLogged = Message::query()
+                ->where('conversation_id', $conversation->id)
+                ->where('type', MessageType::System->value)
+                ->where('body', ChatSystemMessageKey::ChatWindDown->value)
+                ->exists();
+
+            if (! $alreadyLogged) {
+                $this->messages->insertSystemMessage($conversation, ChatSystemMessageKey::ChatWindDown);
+            }
+        });
+    }
+
+    /**
+     * Close conversations whose post-completion chat window has elapsed.
+     */
+    public function closeExpiredWindDowns(?Job $job = null): void
+    {
+        $query = Conversation::query()
+            ->where('status', ConversationStatus::Active->value)
+            ->whereNotNull('wind_down_until')
+            ->where('wind_down_until', '<=', now());
+
+        if ($job instanceof Job) {
+            $query->where('job_id', $job->id);
+        }
+
+        $query->with('job')->get()->each(function (Conversation $conversation): void {
+            $linkedJob = $conversation->job;
+            if ($linkedJob instanceof Job && ChatAvailability::completedChatWindowOpen($linkedJob)) {
+                return;
+            }
+
+            $this->close($conversation, ChatSystemMessageKey::ConversationClosed);
+        });
     }
 }

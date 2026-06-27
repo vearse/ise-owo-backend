@@ -103,7 +103,7 @@ class UserSetting extends Model
      *
      * - choose_artisan: customer picks artisan vs auto
      * - reveal_phone_to_assigned_artisan: when false, assigned artisan sees masked customer phone in job API
-     * - chat_only_contact: reserved for future in-app chat–only mode
+     * - chat_only_contact: in-app chat enabled for active bookings (customer cannot disable yet)
      *
      * @return array{choose_artisan: bool, reveal_phone_to_assigned_artisan: bool, chat_only_contact: bool, browse_as_customer: bool, min_artisan_tier: string}
      */
@@ -112,7 +112,7 @@ class UserSetting extends Model
         return [
             'choose_artisan' => true,
             'reveal_phone_to_assigned_artisan' => false,
-            'chat_only_contact' => false,
+            'chat_only_contact' => true,
             /** Mobile-only: artisans stay {@see UserType::Artisan}; this toggles customer tab shell. */
             'browse_as_customer' => false,
             /** Minimum artisan tier for dispatch (selected tier and above). */
