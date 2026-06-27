@@ -1,7 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { type ReactNode, useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminLayout from '@/Layouts/AdminLayout';
+import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
 type UserSlice = {
@@ -109,6 +111,34 @@ export default function Show({
     const flashSuccess = (usePage().props.flash as { success?: string } | undefined)?.success;
     const flashError = (usePage().props.flash as { error?: string } | undefined)?.error;
     const isStarter = (profile.tier ?? 'starter').toLowerCase() === 'starter';
+
+    const kycMediaItems = useMemo(
+        (): AdminMediaItem[] => [{ url: profile.user?.kyc?.nin_photo_url ?? '', label: 'NIN photo' }],
+        [profile.user?.kyc?.nin_photo_url],
+    );
+
+    const portfolioMediaItems = useMemo((): AdminMediaItem[] => {
+        return (profile.portfolio_photos ?? [])
+            .map((photo) => {
+                const url = portfolioPhotoSrc(photo);
+                if (!url) {
+                    return null;
+                }
+
+                return {
+                    url,
+                    label: photo.caption ?? 'Portfolio photo',
+                    details: [
+                        { label: 'Category', value: photo.service_category?.name ?? '—' },
+                        {
+                            label: 'Visibility',
+                            value: photo.is_visible === false ? 'Hidden from customers' : 'Visible to customers',
+                        },
+                    ],
+                } satisfies AdminMediaItem;
+            })
+            .filter((item): item is AdminMediaItem => item !== null);
+    }, [profile.portfolio_photos]);
 
     const coverage = formatCoverage(profile.coverage_lga_ids);
 
@@ -248,16 +278,9 @@ export default function Show({
                                     </div>
                                 ) : null}
                             </dl>
-                            {profile.user.kyc.nin_photo_url ? (
-                                <div className="mt-4">
-                                    <p className="text-[11px] font-semibold uppercase text-neutral-500">NIN photo</p>
-                                    <img
-                                        src={profile.user.kyc.nin_photo_url}
-                                        alt=""
-                                        className="mt-2 max-h-40 rounded-lg border border-neutral-200 object-contain"
-                                    />
-                                </div>
-                            ) : null}
+                            <div className="mt-4 max-w-sm">
+                                <AdminMediaPreview items={kycMediaItems} index={0} variant="figure" emptyLabel="NIN photo: not uploaded" />
+                            </div>
                         </div>
                     ) : null}
 
@@ -270,19 +293,30 @@ export default function Show({
                                 if (!src) {
                                     return null;
                                 }
+                                const mediaIndex = portfolioMediaItems.findIndex((item) => item.url === src);
+                                if (mediaIndex < 0) {
+                                    return null;
+                                }
+
                                 return (
-                                    <a key={photo.id} href={src} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-100">
-                                        <img src={src} alt={photo.caption ?? ''} className="aspect-square w-full object-cover" />
-                                        <span className="block px-2 py-1 text-[10px] text-neutral-700">
-                                            {photo.caption ?? 'Photo'}
-                                            {photo.service_category?.name ? ` · ${photo.service_category.name}` : ''}
-                                            {photo.is_visible === false ? ' · hidden from customers' : ''}
-                                        </span>
-                                    </a>
+                                    <div key={photo.id} className="overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-100">
+                                        <AdminMediaPreview
+                                            items={portfolioMediaItems}
+                                            index={mediaIndex}
+                                            variant="tile"
+                                            caption={
+                                                <span className="block px-2 py-1 text-[10px] text-neutral-700">
+                                                    {photo.caption ?? 'Photo'}
+                                                    {photo.service_category?.name ? ` · ${photo.service_category.name}` : ''}
+                                                    {photo.is_visible === false ? ' · hidden from customers' : ''}
+                                                </span>
+                                            }
+                                        />
+                                    </div>
                                 );
-                            }) ?? null}
+                            })}
                         </div>
-                        {!profile.portfolio_photos?.some((p) => portfolioPhotoSrc(p)) ? (
+                        {!portfolioMediaItems.length ? (
                             <p className="mt-3 text-sm text-neutral-500">No portfolio photos uploaded.</p>
                         ) : null}
                     </div>
@@ -309,15 +343,26 @@ export default function Show({
                                         </td>
                                     </tr>
                                 ) : (
-                                    profile.certifications.map((c) => (
+                                    profile.certifications.map((c) => {
+                                        const certItem = certificationMediaItem(c);
+                                        const certItems = certItem ? [certItem] : [];
+
+                                        return (
                                         <tr key={c.id}>
-                                            <td className="max-w-[100px] px-4 py-2 align-top">{certPreviewCell(c)}</td>
+                                            <td className="max-w-[100px] px-4 py-2 align-top">
+                                                {certItem ? (
+                                                    <AdminMediaPreview items={certItems} index={0} variant="inline" />
+                                                ) : (
+                                                    <span className="text-xs text-neutral-400">—</span>
+                                                )}
+                                            </td>
                                             <td className="px-4 py-2 align-top">{c.title ?? '—'}</td>
                                             <td className="px-4 py-2 align-top">{c.issuing_body ?? '—'}</td>
                                             <td className="px-4 py-2 align-top">{c.service_category?.name ?? '—'}</td>
                                             <td className="px-4 py-2 align-top">{c.is_visible ? 'Yes' : 'No'}</td>
                                         </tr>
-                                    ))
+                                        );
+                                    })
                                 )}
                             </tbody>
                         </table>
@@ -406,27 +451,21 @@ function certHref(c: CertRow): string | null {
     return c.file_public_url || c.file_url || null;
 }
 
-function certPreviewCell(c: CertRow): ReactNode {
-    const href = certHref(c);
-    const mime = (c.file_type ?? '').toLowerCase();
-    const isImage = mime.startsWith('image') && href;
-    const openLabel = mime.includes('pdf') ? 'Open PDF' : 'Open doc';
-
-    if (isImage) {
-        return (
-            <a href={href!} target="_blank" rel="noreferrer">
-                <img src={href!} alt="" className="h-14 w-14 rounded-md object-cover ring-1 ring-neutral-100" />
-            </a>
-        );
+function certificationMediaItem(c: CertRow): AdminMediaItem | null {
+    const url = certHref(c);
+    if (!url) {
+        return null;
     }
 
-    return href ? (
-        <a href={href} target="_blank" rel="noreferrer" className="break-all text-[11px] font-semibold text-brand underline underline-offset-2">
-            {openLabel}
-        </a>
-    ) : (
-        <span className="text-xs text-neutral-400">—</span>
-    );
+    return {
+        url,
+        label: c.title ?? 'Certification',
+        mimeType: c.file_type,
+        details: [
+            { label: 'Issuer', value: c.issuing_body ?? '—' },
+            { label: 'Category', value: c.service_category?.name ?? '—' },
+        ],
+    };
 }
 
 function MarketplaceToggle({

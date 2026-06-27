@@ -1,7 +1,9 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminLayout from '@/Layouts/AdminLayout';
+import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan } from '@/hooks/useAdminCan';
 
 type LaravelPaginator<T> = {
@@ -97,17 +99,34 @@ export default function CertificationVerification({
                                     tier {cert.artisan.tier ?? 'starter'}
                                 </p>
                                 <div className="mt-3 flex flex-wrap gap-2">
-                                    {cert.files.map((file) => (
-                                        <a
-                                            key={file.id}
-                                            href={file.file_url ?? '#'}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-neutral-50"
-                                        >
-                                            View {file.file_type === 'pdf' ? 'PDF' : 'file'}
-                                        </a>
-                                    ))}
+                                    {cert.files.map((file, fileIndex) => {
+                                        const fileItems: AdminMediaItem[] = cert.files
+                                            .filter((entry) => Boolean(entry.file_url))
+                                            .map((entry) => ({
+                                                url: entry.file_url!,
+                                                label: cert.title,
+                                                mimeType: entry.file_type,
+                                                details: [
+                                                    { label: 'Artisan', value: cert.artisan.name ?? '—' },
+                                                    { label: 'Service', value: cert.service_name ?? '—' },
+                                                    { label: 'Issued', value: cert.issued_date ?? '—' },
+                                                ],
+                                            }));
+
+                                        const item = fileItems[fileIndex];
+                                        if (!item) {
+                                            return null;
+                                        }
+
+                                        return (
+                                            <AdminMediaPreview
+                                                key={file.id}
+                                                items={fileItems}
+                                                index={fileIndex}
+                                                variant="chip"
+                                            />
+                                        );
+                                    })}
                                 </div>
                             </div>
                             {canVerify ? (

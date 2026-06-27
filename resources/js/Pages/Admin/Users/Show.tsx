@@ -1,7 +1,9 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminLayout from '@/Layouts/AdminLayout';
+import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan, useAdminCanAny, useIsSuperRole } from '@/hooks/useAdminCan';
 
 function normalizeKycToken(value: string | null | undefined): string {
@@ -151,6 +153,10 @@ export default function Show({
     const [kycModalOpen, setKycModalOpen] = useState(false);
     const approveKycForm = useForm({ note: '' });
     const kycAwaitingApproval = Boolean(user.kyc && user.kyc_awaits_admin_approval);
+    const kycMediaItems = useMemo(
+        (): AdminMediaItem[] => [{ url: user.kyc?.nin_photo_url ?? '', label: 'NIN photo' }],
+        [user.kyc?.nin_photo_url],
+    );
 
     const submitApproveKyc = () => {
         approveKycForm.patch(`/admin/users/${user.id}/kyc/approve`, {
@@ -389,16 +395,14 @@ export default function Show({
                                         </div>
                                     ) : null}
                                 </dl>
-                                {user.kyc.nin_photo_url ? (
-                                    <div className="mt-4">
-                                        <p className="text-xs font-semibold uppercase text-neutral-500">NIN photo</p>
-                                        <img
-                                            src={user.kyc.nin_photo_url}
-                                            alt=""
-                                            className="mt-2 max-h-48 rounded-lg border border-neutral-200 object-contain"
-                                        />
-                                    </div>
-                                ) : null}
+                                <div className="mt-4 max-w-sm">
+                                    <AdminMediaPreview
+                                        items={kycMediaItems}
+                                        index={0}
+                                        variant="figure"
+                                        emptyLabel="NIN photo: not uploaded"
+                                    />
+                                </div>
                                 {user.kyc.nin_admin_verification_detail ? (
                                     <div className="mt-4 rounded-lg bg-neutral-50 p-3 text-xs">
                                         <div className="font-semibold text-neutral-800">Admin verification detail (NIN override)</div>
