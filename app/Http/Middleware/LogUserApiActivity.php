@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Services\Audit\UserActivityLogger;
+use App\Services\Audit\AuditService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class LogUserApiActivity
 {
     public function __construct(
-        private UserActivityLogger $activityLog,
+        private AuditService $audit,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -36,7 +36,13 @@ final class LogUserApiActivity
             return $response;
         }
 
-        if ($response->getStatusCode() >= 500) {
+        $status = $response->getStatusCode();
+
+        if ($status >= 500) {
+            return $response;
+        }
+
+        if ($status >= 400 && ! in_array($status, [401, 403], true)) {
             return $response;
         }
 
@@ -47,17 +53,22 @@ final class LogUserApiActivity
 
         $action = $this->resolveActionKey($path);
 
-        $this->activityLog->log($user, $action, null, [
-            'method' => $request->method(),
-            'path' => '/'.$path,
-            'status' => $response->getStatusCode(),
-        ]);
+        $this->audit->log(
+            action: $action,
+            auditable: null,
+            actor: $user,
+            metadata: [
+                'method' => $request->method(),
+                'path' => '/'.$path,
+                'status' => $status,
+            ],
+        );
 
         return $response;
     }
 
     /**
-     * Stable, length-safe action key for activity logs (UUIDs → `{id}`).
+     * Stable action key for activity logs (UUIDs → `{id}`).
      */
     private function resolveActionKey(string $path): string
     {
@@ -67,8 +78,6 @@ final class LogUserApiActivity
             $path
         ) ?? $path;
 
-        $action = 'api.'.str_replace(['/', '-'], ['.', '_'], $normalized);
-
-        return strlen($action) > 64 ? substr($action, 0, 64) : $action;
+        return 'api.'.str_replace(['/', '-'], ['.', '_'], $normalized);
     }
 }

@@ -12,6 +12,7 @@ use App\Enums\RecurringPlanStatus;
 use App\Models\Admin;
 use App\Models\Job;
 use App\Models\RecurringPlan;
+use App\Services\Audit\AuditService;
 use App\Services\Jobs\JobBookingService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,6 +21,7 @@ final class AdminRecurringPlanCancellationService
 {
     public function __construct(
         private JobBookingService $jobBookings,
+        private AuditService $audit,
     ) {}
 
     /**
@@ -88,14 +90,15 @@ final class AdminRecurringPlanCancellationService
             return $plan->fresh();
         });
 
-        activity()
-            ->causedBy($admin)
-            ->performedOn($cancelled)
-            ->withProperties([
+        $this->audit->log(
+            action: 'recurring_plan.admin_cancelled',
+            auditable: $cancelled,
+            actor: $admin,
+            metadata: [
                 'admin_id' => $admin->id,
                 'note' => $trimmedNote !== '' ? $trimmedNote : null,
-            ])
-            ->log('recurring_plan.admin_cancelled');
+            ],
+        );
 
         return $cancelled;
     }

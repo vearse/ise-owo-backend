@@ -5,6 +5,7 @@ namespace App\Services\Auth;
 use App\Enums\UserType;
 use App\Models\User;
 use App\Services\Artisan\ArtisanProfileService;
+use App\Services\Audit\AuditService;
 use App\Services\Notifications\PushTokenService;
 use App\Services\Referral\ReferralService;
 use App\Services\Sms\SmsMessageContext;
@@ -29,6 +30,7 @@ class AuthService
         private ReferralService $referrals,
         private PushTokenService $pushTokens,
         private ArtisanProfileService $artisanProfiles,
+        private AuditService $audit,
     ) {}
 
     public function requestOtp(string $phone): string
@@ -45,6 +47,11 @@ class AuthService
                 )
             );
         }
+
+        $this->audit->log(
+            action: 'auth.otp_requested',
+            metadata: ['phone' => $this->maskPhone($normalized), 'purpose' => 'registration'],
+        );
 
         return $this->otp->sendLoginOtp($phone);
     }
@@ -74,6 +81,12 @@ class AuthService
         $this->otp->clearLoginRateLimit($phone);
 
         $user->forceFill(['is_phone_verified' => true])->save();
+
+        $this->audit->logAuth(
+            action: 'auth.login',
+            actor: $user,
+            metadata: ['method' => 'otp'],
+        );
 
         return array_merge($this->issueToken($user), ['registration_required' => false]);
     }
@@ -141,6 +154,12 @@ class AuthService
 
             $this->referrals->applyReferralToNewUser($user, $data['referral_code'] ?? null);
 
+            $this->audit->logAuth(
+                action: 'auth.register',
+                actor: $user,
+                metadata: ['user_type' => $type->value],
+            );
+
             return $this->issueToken($user->fresh());
         });
     }
@@ -152,6 +171,12 @@ class AuthService
         if (! $user || ! $user->password || ! Hash::check($password, $user->password)) {
             throw ValidationException::withMessages(['phone' => ['Invalid phone or password.']]);
         }
+
+        $this->audit->logAuth(
+            action: 'auth.login',
+            actor: $user,
+            metadata: ['method' => 'password'],
+        );
 
         return $this->issueToken($user);
     }
@@ -165,6 +190,8 @@ class AuthService
         }
 
         $this->pushTokens->revokeOptionalTokenOnLogout($user, $expoPushToken);
+
+        $this->audit->logAuth(action: 'auth.logout', actor: $user);
     }
 
     public function forgotPassword(string $phone): string
@@ -216,6 +243,11 @@ class AuthService
             $this->otpSendRateLimiter->recordSuccessfulSend($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
         }
 
+        $this->audit->log(
+            action: 'auth.password_reset_requested',
+            metadata: ['phone' => $this->maskPhone($normalized)],
+        );
+
         return $normalized;
     }
 
@@ -242,6 +274,8 @@ class AuthService
         $user->tokens()->delete();
 
         $this->otpSendRateLimiter->clear($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
+
+        $this->audit->logAuth(action: 'auth.password_reset', actor: $user);
     }
 
     public function setPinFirstTime(User $user, string $pin, string $pinConfirmation): void
@@ -258,6 +292,8 @@ class AuthService
             'pin_hash' => $pin,
             'pin_set_at' => now(),
         ])->save();
+
+        $this->audit->logAuth(action: 'auth.pin_set', actor: $user);
     }
 
     public function changePin(User $user, ?string $currentPin, ?string $currentPassword, string $newPin, string $newPinConfirmation): void
@@ -290,6 +326,8 @@ class AuthService
             'pin_hash' => $newPin,
             'pin_set_at' => now(),
         ])->save();
+
+        $this->audit->logAuth(action: 'auth.pin_changed', actor: $user);
     }
 
     /**
@@ -312,10 +350,14 @@ class AuthService
         $passwordNorm = $password !== null && $password !== '' ? $password : '';
 
         if ($hasPin && $pinNorm !== '' && Hash::check($pinNorm, $user->pin_hash)) {
+            $this->audit->logAuth(action: 'auth.unlock', actor: $user);
+
             return;
         }
 
         if ($hasPassword && $passwordNorm !== '' && Hash::check($passwordNorm, $user->password)) {
+            $this->audit->logAuth(action: 'auth.unlock', actor: $user);
+
             return;
         }
 
@@ -329,6 +371,12 @@ class AuthService
         $user->forceFill([
             'require_pin_for_sensitive_actions' => $requireForSensitiveActions,
         ])->save();
+
+        $this->audit->logAuth(
+            action: 'auth.pin_preferences_updated',
+            actor: $user,
+            metadata: ['require_pin_for_sensitive_actions' => $requireForSensitiveActions],
+        );
     }
 
     /**

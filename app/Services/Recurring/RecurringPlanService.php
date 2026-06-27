@@ -15,6 +15,7 @@ use App\Models\RecurringArtisanUnavailabilityLog;
 use App\Models\RecurringOccurrence;
 use App\Models\RecurringPlan;
 use App\Models\User;
+use App\Services\Audit\AuditService;
 use App\Services\Jobs\JobBookingService;
 use App\Services\Notifications\RecurringPlanNotifier;
 use Carbon\Carbon;
@@ -31,6 +32,7 @@ class RecurringPlanService
         private RecurringOccurrenceWindowService $windows,
         private RecurringJobFactory $jobFactory,
         private JobBookingService $jobBookings,
+        private AuditService $audit,
     ) {}
 
     /**
@@ -101,6 +103,13 @@ class RecurringPlanService
                 ]);
             }
 
+            $this->audit->log(
+                action: 'recurring_plan.created',
+                auditable: $plan,
+                actor: $customer,
+                metadata: ['original_job_id' => $job->id],
+            );
+
             return $plan->fresh(['service', 'preferredArtisan', 'originalJob']);
         });
     }
@@ -112,6 +121,8 @@ class RecurringPlanService
             abort(422, 'Only active plans can be paused.');
         }
         $plan->update(['status' => RecurringPlanStatus::Paused]);
+
+        $this->audit->log(action: 'recurring_plan.paused', auditable: $plan, actor: $customer);
 
         return $plan->fresh();
     }
@@ -125,6 +136,8 @@ class RecurringPlanService
             abort(422, 'Only active plans can be paused.');
         }
         $plan->update(['status' => RecurringPlanStatus::Paused]);
+
+        $this->audit->log(action: 'recurring_plan.paused', auditable: $plan, actor: $artisan);
 
         return $plan->fresh();
     }
@@ -141,6 +154,8 @@ class RecurringPlanService
         $this->ensureUpcomingOccurrence($plan);
         $this->autoBookPendingOccurrencesForPlan($plan->fresh());
 
+        $this->audit->log(action: 'recurring_plan.resumed', auditable: $plan, actor: $artisan);
+
         return $plan->fresh();
     }
 
@@ -151,6 +166,8 @@ class RecurringPlanService
         $this->ensureUpcomingOccurrence($plan);
         $this->autoBookPendingOccurrencesForPlan($plan->fresh());
 
+        $this->audit->log(action: 'recurring_plan.resumed', auditable: $plan, actor: $customer);
+
         return $plan->fresh();
     }
 
@@ -158,6 +175,8 @@ class RecurringPlanService
     {
         $this->assertOwner($plan, $customer);
         $plan->update(['status' => RecurringPlanStatus::Cancelled]);
+
+        $this->audit->log(action: 'recurring_plan.cancelled', auditable: $plan, actor: $customer);
 
         return $plan->fresh();
     }

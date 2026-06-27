@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
+use App\Services\Audit\AuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -14,6 +15,10 @@ use Inertia\Response;
 
 final class SettingsController extends Controller
 {
+    public function __construct(
+        private AuditService $audit,
+    ) {}
+
     public function index(Request $request): Response
     {
         $admin = $request->user();
@@ -67,6 +72,15 @@ final class SettingsController extends Controller
             AppSetting::KEY_CHAT_OPEN_AT_JOB_STATUS,
             (string) $data['chat_open_at_job_status'],
         );
+
+        $admin = $request->user('admin');
+        if ($admin !== null) {
+            $this->audit->log(
+                action: 'admin.settings.updated',
+                actor: $admin,
+                metadata: $data,
+            );
+        }
 
         return redirect()->back()->with('success', 'Platform settings updated.');
     }

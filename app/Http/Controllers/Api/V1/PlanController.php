@@ -45,6 +45,8 @@ class PlanController extends Controller
         $plan = $this->resolvePlan($request, $id);
         $updated = $this->plans->update($plan, $request->validated());
 
+        $this->activityLog->log($request->user(), 'plan.updated', $updated, null, $request);
+
         return response()->success($updated, 'Updated.');
     }
 

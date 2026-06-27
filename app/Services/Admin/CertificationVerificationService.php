@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
-use App\Models\ArtisanCertification;
 use App\Models\Admin;
+use App\Models\ArtisanCertification;
 use App\Services\Artisan\ArtisanTierSyncService;
+use App\Services\Audit\AuditService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 
@@ -14,6 +15,7 @@ final class CertificationVerificationService
 {
     public function __construct(
         private ArtisanTierSyncService $tierSync,
+        private AuditService $audit,
     ) {}
 
     public function pendingQueue(int $perPage): LengthAwarePaginator
@@ -48,6 +50,12 @@ final class CertificationVerificationService
             $this->tierSync->syncTierFromGrowthRules($profile);
         }
 
+        $this->audit->log(
+            action: 'certification.approved',
+            auditable: $cert,
+            actor: $admin,
+        );
+
         return $cert->fresh([
             'artisanProfile.user',
             'artisanService.service',
@@ -70,6 +78,13 @@ final class CertificationVerificationService
             'rejection_reason' => $reason,
             'is_visible' => false,
         ])->save();
+
+        $this->audit->log(
+            action: 'certification.rejected',
+            auditable: $cert,
+            actor: $admin,
+            metadata: ['reason' => $reason],
+        );
 
         return $cert->fresh([
             'artisanProfile.user',

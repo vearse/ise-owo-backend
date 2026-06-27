@@ -11,6 +11,8 @@ use App\Notifications\Channels\ExpoPushChannel;
 use App\Observers\JobReviewObserver;
 use App\Services\Artisan\ArtisanGrowthConfigRepository;
 use App\Services\Artisan\ArtisanGrowthProgressService;
+use App\Services\Audit\AuditLogQueryService;
+use App\Services\Audit\AuditService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -29,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(ArtisanGrowthConfigRepository::class);
         $this->app->singleton(ArtisanGrowthProgressService::class);
+        $this->app->singleton(AuditService::class);
+        $this->app->singleton(AuditLogQueryService::class);
     }
 
     public function boot(): void

@@ -10,6 +10,7 @@ use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
 use App\Models\Admin;
 use App\Models\Job;
+use App\Services\Audit\AuditService;
 use App\Services\Jobs\JobBookingService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -19,6 +20,7 @@ final class AdminJobCancellationService
 {
     public function __construct(
         private JobBookingService $bookings,
+        private AuditService $audit,
     ) {}
 
     /**
@@ -64,14 +66,15 @@ final class AdminJobCancellationService
             asAdmin: true,
         );
 
-        activity()
-            ->causedBy($admin)
-            ->performedOn($cancelled)
-            ->withProperties([
+        $this->audit->log(
+            action: 'job.admin_cancelled',
+            auditable: $cancelled,
+            actor: $admin,
+            metadata: [
                 'admin_id' => $admin->id,
                 'note' => $trimmedNote !== '' ? $trimmedNote : null,
-            ])
-            ->log('job.admin_cancelled');
+            ],
+        );
 
         return $cancelled;
     }

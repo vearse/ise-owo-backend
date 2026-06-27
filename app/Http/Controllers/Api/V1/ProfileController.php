@@ -193,6 +193,8 @@ class ProfileController extends Controller
 
         $user->save();
 
+        $this->activityLog->log($user, 'profile.become_artisan', $profile, null, $request);
+
         return response()->success(
             ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])),
             'You are now set up as an artisan.'
@@ -219,6 +221,8 @@ class ProfileController extends Controller
         $result = $this->directUploads->confirm($user, array_merge($payload, [
             'context' => DirectUploadContext::ProfileAvatar->value,
         ]), $request->header('Idempotency-Key'));
+
+        $this->activityLog->log($user, 'profile.avatar_updated', $user, null, $request);
 
         /** @phpstan-ignore offsetAccess.nonOffsetAccessible */
         return response()->success(
@@ -380,6 +384,10 @@ class ProfileController extends Controller
                 return response()->forbidden('Customer or artisan account required.');
             }
         }
+
+        $this->activityLog->log($user, 'profile.code_of_conduct_acknowledged', $user, [
+            'context' => $data['context'],
+        ], $request);
 
         return response()->success(
             ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc']))

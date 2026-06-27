@@ -2,6 +2,7 @@ import { Link, useForm } from '@inertiajs/react';
 import { useMemo, useState, type ReactNode } from 'react';
 
 import StatusBadge from '@/components/admin/StatusBadge';
+import AuditLogTimeline, { type AuditLogRow } from '@/components/admin/AuditLogTimeline';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { useAdminCan } from '@/hooks/useAdminCan';
 
@@ -73,14 +74,6 @@ type DispatchOfferBrief = {
     expires_at: string | null;
     rejection_reason: string | null;
     artisan: { id?: number | null; name?: string | null; phone?: string | null };
-};
-
-type AdminActivityItem = {
-    id: number;
-    description: string | null;
-    created_at: string | null;
-    causer_label: string | null;
-    properties: Record<string, unknown>;
 };
 
 type ReviewSummary = {
@@ -363,40 +356,6 @@ function StringifyMaybeEnum(v: unknown): string {
     return String(v);
 }
 
-function JobAdminAuditSection({ rows }: { rows: AdminActivityItem[] }) {
-    return (
-        <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-            <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-neutral-800">Platform activity (admin audit)</h2>
-                <span className="rounded bg-neutral-100 px-2 py-0.5 text-[10px] uppercase text-neutral-600">Latest {Math.min(rows.length, 80)}</span>
-            </div>
-            {rows.length === 0 ? (
-                <p className="text-sm text-neutral-600">No Spatie audit rows logged on this booking.</p>
-            ) : (
-                <ul className="max-h-[28rem] space-y-2 overflow-auto pr-2 text-xs">
-                    {rows.map((r) => (
-                        <li key={r.id} className="rounded border border-neutral-100 bg-neutral-50/70 p-2">
-                            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                <span className="font-semibold text-neutral-900">{r.description ?? '(no description)'}</span>
-                                <time dateTime={r.created_at ?? undefined} className="text-[11px] text-neutral-500">
-                                    {r.created_at ? new Date(r.created_at).toLocaleString() : '—'}
-                                </time>
-                            </div>
-                            {r.causer_label ? <p className="mt-1 text-[11px] text-neutral-600">By {r.causer_label}</p> : null}
-                            {r.properties && Object.keys(r.properties).length > 0 ? (
-                                <details className="mt-2">
-                                    <summary className="cursor-pointer font-semibold text-neutral-700">Payload</summary>
-                                    <pre className="mt-1 max-h-32 overflow-auto font-mono text-[10px] text-neutral-800">{JSON.stringify(r.properties)}</pre>
-                                </details>
-                            ) : null}
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </section>
-    );
-}
-
 export default function Show({
     job,
     sosAlerts = [],
@@ -405,7 +364,7 @@ export default function Show({
     disputesSummary = [],
     reviewSummary = null,
     dispatchOffers = [],
-    adminActivities,
+    auditLogs,
     canAdminCancel = false,
 }: {
     job: Record<string, unknown>;
@@ -415,7 +374,7 @@ export default function Show({
     disputesSummary?: DisputeBrief[];
     reviewSummary?: ReviewSummary | null;
     dispatchOffers?: DispatchOfferBrief[];
-    adminActivities?: AdminActivityItem[];
+    auditLogs?: AuditLogRow[];
     canAdminCancel?: boolean;
 }) {
     const jobId = job.id as number;
@@ -569,9 +528,13 @@ export default function Show({
                 </div>
             </div>
 
-            {adminActivities !== undefined ? (
+            {auditLogs !== undefined ? (
                 <div className="mt-8">
-                    <JobAdminAuditSection rows={adminActivities} />
+                    <AuditLogTimeline
+                        rows={auditLogs}
+                        title="Booking audit log"
+                        description="User and admin actions recorded for this booking."
+                    />
                 </div>
             ) : null}
 

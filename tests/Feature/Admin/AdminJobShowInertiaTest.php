@@ -60,7 +60,7 @@ final class AdminJobShowInertiaTest extends TestCase
     }
 
     #[Test]
-    public function omits_admin_activities_when_admin_lacks_activity_logs_permission(): void
+    public function omits_audit_logs_when_admin_lacks_activity_logs_permission(): void
     {
         $customer = User::factory()->create();
         $job = $this->makeOperationalJob($customer);
@@ -81,11 +81,11 @@ final class AdminJobShowInertiaTest extends TestCase
 
         $response->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Admin/Jobs/Show')
-            ->missing('adminActivities'));
+            ->missing('auditLogs'));
     }
 
     #[Test]
-    public function exposes_admin_activities_when_admin_can_view_activity_logs(): void
+    public function exposes_audit_logs_when_admin_can_view_activity_logs(): void
     {
         $customer = User::factory()->create();
         $job = $this->makeOperationalJob($customer);
@@ -106,6 +106,6 @@ final class AdminJobShowInertiaTest extends TestCase
 
         $response->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Admin/Jobs/Show')
-            ->has('adminActivities'));
+            ->has('auditLogs'));
     }
 }

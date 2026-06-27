@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Artisan;
 
 use App\Http\Controllers\Controller;
 use App\Services\Artisan\ArtisanBankAccountService;
+use App\Services\Audit\UserActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -11,6 +12,7 @@ class ArtisanBankAccountController extends Controller
 {
     public function __construct(
         private ArtisanBankAccountService $bank,
+        private UserActivityLogger $activityLog,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -42,6 +44,9 @@ class ArtisanBankAccountController extends Controller
         ]);
 
         $account = $this->bank->save($profile, $data, $verify);
+
+        $action = $request->isMethod('POST') ? 'bank_account.created' : 'bank_account.updated';
+        $this->activityLog->log($request->user(), $action, $account, null, $request);
 
         return response()->success($account);
     }

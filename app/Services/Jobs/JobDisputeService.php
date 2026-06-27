@@ -13,6 +13,7 @@ use App\Models\Job;
 use App\Models\JobDispute;
 use App\Models\JobDisputeNote;
 use App\Models\User;
+use App\Services\Audit\AuditService;
 use App\Services\Chat\ConversationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,7 @@ final class JobDisputeService
     public function __construct(
         private JobStatusTransitionService $statusTransitions,
         private ConversationService $conversations,
+        private AuditService $audit,
     ) {}
 
     /**
@@ -65,6 +67,13 @@ final class JobDisputeService
             $this->conversations->reopenForDispute($fresh);
             $this->conversations->recordStatusMessage($fresh, ChatSystemMessageKey::DisputeOpened);
 
+            $this->audit->log(
+                action: 'job.dispute_raised',
+                auditable: $dispute,
+                actor: $raisedBy,
+                metadata: ['job_id' => $job->id],
+            );
+
             return $dispute;
         });
     }
@@ -99,11 +108,12 @@ final class JobDisputeService
             $dispute->save();
 
             if ($adminActor instanceof Admin) {
-                activity()
-                    ->causedBy($adminActor)
-                    ->performedOn($dispute)
-                    ->withProperties(['job_id' => $job->id])
-                    ->log('job.dispute_resolved');
+                $this->audit->log(
+                    action: 'job.dispute_resolved',
+                    auditable: $dispute,
+                    actor: $adminActor,
+                    metadata: ['job_id' => $job->id],
+                );
             }
 
             unset($userActor);
@@ -132,9 +142,20 @@ final class JobDisputeService
             ]);
         }
 
-        return DB::transaction(function () use ($dispute, $to): JobDispute {
+        return DB::transaction(function () use ($dispute, $to, $from): JobDispute {
             $dispute->status = $to;
             $dispute->save();
+
+            $actor = request()->user('admin');
+            if ($actor instanceof Admin) {
+                $this->audit->log(
+                    action: 'job.dispute_updated',
+                    auditable: $dispute,
+                    actor: $actor,
+                    oldValues: ['status' => $from->value],
+                    newValues: ['status' => $to->value],
+                );
+            }
 
             return $dispute->fresh() ?? $dispute;
         });
@@ -156,12 +177,24 @@ final class JobDisputeService
         ?Admin $adminAuthor = null,
         ?User $userAuthor = null,
     ): JobDisputeNote {
-        return JobDisputeNote::query()->create([
+        $note = JobDisputeNote::query()->create([
             'job_dispute_id' => $dispute->id,
             'author_admin_id' => $adminAuthor?->id,
             'author_user_id' => $userAuthor?->id,
             'body' => $body,
             'visibility' => $visibility->value,
         ]);
+
+        $actor = $adminAuthor ?? $userAuthor;
+        if ($actor !== null) {
+            $this->audit->log(
+                action: 'job.dispute_note_added',
+                auditable: $dispute,
+                actor: $actor,
+                metadata: ['visibility' => $visibility->value],
+            );
+        }
+
+        return $note;
     }
 }

@@ -8,24 +8,25 @@ use App\Enums\CancellationParty;
 use App\Enums\JobEventName;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
+use App\Models\AuditLog;
 use App\Models\Job;
 use App\Models\JobSosAlert;
 use App\Models\ServiceCategory;
 use App\Services\Admin\AdminJobCancellationService;
 use App\Services\Admin\AdminJobIndexQuery;
-use Illuminate\Database\Eloquent\Model;
+use App\Services\Audit\AuditLogQueryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\Activitylog\Models\Activity;
 
 final class JobController extends Controller
 {
     public function __construct(
         private AdminJobCancellationService $cancellations,
+        private AuditLogQueryService $auditQuery,
     ) {}
 
     public function index(Request $request, AdminJobIndexQuery $queries): Response
@@ -126,31 +127,14 @@ final class JobController extends Controller
         ];
 
         if ($admin !== null && $admin->can('activity_logs.view')) {
-            $payload['adminActivities'] = Activity::query()
-                ->forSubject($job)
-                ->latest()
+            $logs = $this->auditQuery
+                ->forAuditable($job)
+                ->with(['actor', 'auditable'])
+                ->latest('created_at')
                 ->limit(80)
-                ->with(['causer'])
-                ->get()
-                ->map(function (Activity $a): array {
-                    /** @phpstan-ignore-next-line Spatie casts to collection */
-                    $props = $a->properties?->toArray() ?? [];
+                ->get();
 
-                    $causerLabel = null;
-                    if ($a->causer instanceof Admin) {
-                        $causerLabel = '[Admin] '.($a->causer->name ?? 'unknown');
-                    } elseif ($a->causer instanceof Model && isset($a->causer->name)) {
-                        $causerLabel = (string) $a->causer->name;
-                    }
-
-                    return [
-                        'id' => $a->id,
-                        'description' => $a->description,
-                        'created_at' => $a->created_at?->toIso8601String(),
-                        'causer_label' => $causerLabel,
-                        'properties' => $props,
-                    ];
-                })->values()->all();
+            $payload['auditLogs'] = $this->auditQuery->formatForAdminUi($logs);
         }
 
         return Inertia::render('Admin/Jobs/Show', $payload);
@@ -279,16 +263,17 @@ final class JobController extends Controller
             return null;
         }
 
-        $activity = Activity::query()
-            ->forSubject($job)
-            ->where('description', 'job.admin_cancelled')
-            ->where('causer_type', (new Admin)->getMorphClass())
+        $auditLog = AuditLog::query()
+            ->where('auditable_type', Job::class)
+            ->where('auditable_id', $job->id)
+            ->where('action', 'job.admin_cancelled')
+            ->where('actor_type', Admin::class)
             ->latest('id')
-            ->with('causer')
+            ->with('actor')
             ->first();
 
-        if ($activity?->causer instanceof Admin) {
-            return $activity->causer->name;
+        if ($auditLog?->actor instanceof Admin) {
+            return $auditLog->actor->name;
         }
 
         return null;

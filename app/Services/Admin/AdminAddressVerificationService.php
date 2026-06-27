@@ -6,12 +6,17 @@ namespace App\Services\Admin;
 
 use App\Models\Admin;
 use App\Models\UserLocation;
+use App\Services\Audit\AuditService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 final class AdminAddressVerificationService
 {
+    public function __construct(
+        private AuditService $audit,
+    ) {}
+
     /** All saved user locations where address is not verified yet. */
     private function unverifiedAddressesQuery(): Builder
     {
@@ -100,16 +105,17 @@ final class AdminAddressVerificationService
                 ])->save();
             }
 
-            activity()
-                ->causedBy($admin)
-                ->performedOn($location)
-                ->withProperties([
+            $this->audit->log(
+                action: $decision ? 'user_location.address_verified_manual' : 'user_location.address_rejected_manual',
+                auditable: $location,
+                actor: $admin,
+                metadata: [
                     'user_id' => $location->user_id,
                     'user_location_id' => $location->id,
                     'decision' => $decision ? 'yes' : 'no',
                     'note' => $finalNote,
-                ])
-                ->log($decision ? 'user_location.address_verified_manual' : 'user_location.address_rejected_manual');
+                ],
+            );
 
             return $location->fresh() ?? $location;
         });

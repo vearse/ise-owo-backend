@@ -14,6 +14,7 @@ use App\Models\ArtisanProfile;
 use App\Models\Job;
 use App\Models\JobDispatchEvent;
 use App\Models\User;
+use App\Services\Audit\AuditService;
 use App\Services\Jobs\ArtisanPoolBuilder;
 use App\Services\Jobs\JobStatusTransitionService;
 use App\Support\ApiUserFormatter;
@@ -27,6 +28,7 @@ final class JobManualDispatchService
         private ArtisanPoolBuilder $pool,
         private ArtisanDispatchScorer $scorer,
         private JobStatusTransitionService $transitions,
+        private AuditService $audit,
     ) {}
 
     /**
@@ -140,11 +142,12 @@ final class JobManualDispatchService
                 ],
             ]);
 
-            activity()
-                ->causedBy($actor)
-                ->performedOn($job)
-                ->withProperties(['artisan_user_id' => $artisanUser->id])
-                ->log('job.manual_assigned');
+            $this->audit->log(
+                action: 'job.manual_assigned',
+                auditable: $job,
+                actor: $actor,
+                metadata: ['artisan_user_id' => $artisanUser->id],
+            );
         });
 
         return $job->fresh(['customer:id,name', 'service:id,name', 'serviceCategory:id,name']);

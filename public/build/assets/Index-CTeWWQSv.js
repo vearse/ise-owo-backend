@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-DFXZTnBm.js";import{t}from"./AdminLayout-CPg53lmO.js";import{t as n}from"./PlaceholderSection-bLMt1o3w.js";var r=e();function i(){return(0,r.jsx)(t,{title:`Payments`,children:(0,r.jsx)(n,{title:`Payment ledger`,description:`Paystack sync, refunds, and dispute holds appear here for finance roles.`})})}export{i as default};

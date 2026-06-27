@@ -16,7 +16,6 @@
         "predis/predis": "^3.4",
         "propaganistas/laravel-phone": "^6.0",
         "pusher/pusher-php-server": "^7.2",
-        "spatie/laravel-activitylog": "^5.0",
         "spatie/laravel-permission": "^7.3"
     },
     "require-dev": {

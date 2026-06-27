@@ -11,6 +11,7 @@ use App\Events\ArtisanRejected;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\User;
+use App\Services\Audit\AuditService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,10 @@ use Illuminate\Validation\ValidationException;
 
 final class VerificationService
 {
+    public function __construct(
+        private AuditService $audit,
+    ) {}
+
     /** @param array<int|string, mixed> $validated */
     public function approveArtisan(ArtisanProfile $profile, Admin|User $admin, array $validated = []): ArtisanProfile
     {
@@ -124,10 +129,11 @@ final class VerificationService
 
         ArtisanApproved::dispatch($profile);
 
-        activity()
-            ->causedBy($admin)
-            ->performedOn($profile)
-            ->withProperties([
+        $this->audit->log(
+            action: 'artisan.approved',
+            auditable: $profile,
+            actor: $admin,
+            metadata: [
                 'event' => 'artisan.approved',
                 'artisan_profile_id' => $profile->id,
                 'artisan_user_id' => $profile->user_id,
@@ -135,8 +141,8 @@ final class VerificationService
                 'reviewer' => $admin instanceof Admin
                     ? ['type' => 'admin', 'id' => $admin->id, 'email' => $admin->email]
                     : ['type' => 'user', 'id' => $admin->id],
-            ])
-            ->log('artisan.approved');
+            ],
+        );
     }
 
     private function applyReject(ArtisanProfile $profile, Admin|User $admin, string $reason): void
@@ -156,11 +162,12 @@ final class VerificationService
 
         ArtisanRejected::dispatch($profile);
 
-        activity()
-            ->causedBy($admin)
-            ->performedOn($profile)
-            ->withProperties(['reason' => $reason])
-            ->log('artisan.rejected');
+        $this->audit->log(
+            action: 'artisan.rejected',
+            auditable: $profile,
+            actor: $admin,
+            metadata: ['reason' => $reason],
+        );
     }
 
     private function applyRequestChanges(ArtisanProfile $profile, Admin|User $admin, string $instructions): void
@@ -180,11 +187,12 @@ final class VerificationService
 
         ArtisanRejected::dispatch($profile);
 
-        activity()
-            ->causedBy($admin)
-            ->performedOn($profile)
-            ->withProperties(['instructions' => $instructions])
-            ->log('artisan.verification_requested_changes');
+        $this->audit->log(
+            action: 'artisan.verification_requested_changes',
+            auditable: $profile,
+            actor: $admin,
+            metadata: ['instructions' => $instructions],
+        );
     }
 
     /** @param array{nin_verified?:bool|string, nin_status?:string|null, reason?:string|null, admin_details?:string|null} $validated */
@@ -220,20 +228,21 @@ final class VerificationService
             }
             $kyc->save();
 
-            activity()
-                ->causedBy($admin)
-                ->performedOn($profile)
-                ->withProperties([
+            $this->audit->log(
+                action: 'artisan.nin_override',
+                auditable: $profile,
+                actor: $admin,
+                oldValues: $old,
+                newValues: [
+                    'nin_verified' => $kyc->nin_verified,
+                    'nin_status' => $kyc->nin_status,
+                    'nin_admin_verification_detail' => $kyc->nin_admin_verification_detail,
+                ],
+                metadata: [
                     'reason' => $validated['reason'] ?? null,
                     'admin_details' => $validated['admin_details'] ?? null,
-                    'old' => $old,
-                    'new' => [
-                        'nin_verified' => $kyc->nin_verified,
-                        'nin_status' => $kyc->nin_status,
-                        'nin_admin_verification_detail' => $kyc->nin_admin_verification_detail,
-                    ],
-                ])
-                ->log('artisan.nin_override');
+                ],
+            );
         });
     }
 

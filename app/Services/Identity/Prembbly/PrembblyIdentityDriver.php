@@ -7,6 +7,7 @@ use App\DTOs\Artisan\NinVerificationDTO;
 use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Models\UserKyc;
+use App\Services\Audit\AuditService;
 use App\Support\Identity\NinNameMatch;
 use App\Support\Identity\NinVerificationUserMessage;
 use Carbon\Carbon;
@@ -17,6 +18,7 @@ class PrembblyIdentityDriver implements IdentityVerificationDriverInterface
 {
     public function __construct(
         private PrembblyHttp $http,
+        private AuditService $audit,
     ) {}
 
     public function verifyNin(User $user, ArtisanProfile $profile, string $nin): NinVerificationDTO
@@ -148,11 +150,12 @@ class PrembblyIdentityDriver implements IdentityVerificationDriverInterface
             'identity_provider_response' => $json !== [] ? $json : null,
         ])->save();
 
-        activity()
-            ->performedOn($profile)
-            ->causedBy($user)
-            ->withProperties(['nin' => $nin, 'match_percent' => $match['percent'], 'driver' => 'prembbly'])
-            ->log('nin_verification_attempt');
+        $this->audit->log(
+            action: 'nin_verification_attempt',
+            auditable: $profile,
+            actor: $user,
+            metadata: ['nin' => $nin, 'match_percent' => $match['percent'], 'driver' => 'prembbly'],
+        );
 
         return new NinVerificationDTO(
             success: $verified,

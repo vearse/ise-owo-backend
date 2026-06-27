@@ -6,13 +6,13 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\UserType;
 use App\Models\Admin;
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\UserKyc;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
-use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 final class AdminUserKycApproveTest extends TestCase
@@ -61,10 +61,9 @@ final class AdminUserKycApproveTest extends TestCase
         $this->assertNotNull($kyc->kyc_approved_at);
         $this->assertNull($kyc->kyc_rejection_reason);
 
-        $act = Activity::query()->where('description', 'user.kyc_approved')->first();
+        $act = AuditLog::query()->where('action', 'user.kyc_approved')->first();
         $this->assertNotNull($act);
-        $props = $act->properties->toArray();
-        $this->assertSame($note, $props['note'] ?? null);
+        $this->assertSame($note, $act->metadata['note'] ?? null);
     }
 
     #[Test]

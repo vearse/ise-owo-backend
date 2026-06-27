@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
+import AuditLogTimeline, { type AuditLogRow } from '@/components/admin/AuditLogTimeline';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan, useAdminCanAny, useIsSuperRole } from '@/hooks/useAdminCan';
@@ -82,14 +83,6 @@ type BookingRow = {
     created_at?: string | null;
 };
 
-type AdminActivityRow = {
-    id: number;
-    description: string | null;
-    created_at: string | null;
-    causer_label: string | null;
-    properties: Record<string, unknown>;
-};
-
 type DetailUser = {
     id: number;
     name: string;
@@ -139,11 +132,11 @@ function kycStatusLabel(status: string | null | undefined, awaitsAdminApproval: 
 export default function Show({
     user,
     bookings,
-    adminActivities,
+    auditLogs,
 }: {
     user: DetailUser;
     bookings: BookingRow[];
-    adminActivities?: AdminActivityRow[];
+    auditLogs?: AuditLogRow[];
 }) {
     const canSuspend = useAdminCan('users.suspend');
     const canAddressVerify = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
@@ -572,31 +565,12 @@ export default function Show({
                             </ul>
                         </div>
 
-                        {adminActivities?.length ? (
-                            <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                                <h2 className="text-lg font-semibold tracking-tight text-neutral-900">Activity</h2>
-                                <p className="mt-1 text-xs text-neutral-500">Recent events logged for this user (requires activity log permission).</p>
-                                <ul className="mt-4 space-y-3 border-t border-neutral-100 pt-4">
-                                    {adminActivities.map((row) => (
-                                        <li key={row.id} className="text-sm">
-                                            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                                <span className="font-mono text-xs font-semibold text-neutral-800">{row.description}</span>
-                                                <span className="text-[10px] text-neutral-500">
-                                                    {row.created_at ? new Date(row.created_at).toLocaleString() : ''}
-                                                </span>
-                                            </div>
-                                            {row.causer_label ? (
-                                                <p className="mt-0.5 text-xs text-neutral-600">by {row.causer_label}</p>
-                                            ) : null}
-                                            {Object.keys(row.properties).length > 0 ? (
-                                                <pre className="mt-2 max-h-32 overflow-auto rounded bg-neutral-50 p-2 text-[10px] text-neutral-600">
-                                                    {JSON.stringify(row.properties, null, 2)}
-                                                </pre>
-                                            ) : null}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
+                        {auditLogs !== undefined ? (
+                            <AuditLogTimeline
+                                rows={auditLogs}
+                                title="Audit log"
+                                description="Actions performed by this user and admin events affecting this account."
+                            />
                         ) : null}
                     </div>
                 </div>

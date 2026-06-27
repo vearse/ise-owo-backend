@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\UserLocation;
+use App\Services\Audit\UserActivityLogger;
 use App\Services\User\UserLocationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,7 @@ class UserLocationController extends Controller
 {
     public function __construct(
         private UserLocationService $locations,
+        private UserActivityLogger $activityLog,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -45,6 +47,8 @@ class UserLocationController extends Controller
 
         $location = $this->locations->create($request->user(), $data);
 
+        $this->activityLog->log($request->user(), 'location.created', $location, null, $request);
+
         return response()->success($location, 'Location saved', 201);
     }
 
@@ -69,6 +73,8 @@ class UserLocationController extends Controller
 
         $location = $this->locations->update($location, $data);
 
+        $this->activityLog->log($request->user(), 'location.updated', $location, null, $request);
+
         return response()->success($location, 'Location updated');
     }
 
@@ -77,6 +83,8 @@ class UserLocationController extends Controller
         $location = UserLocation::query()->where('user_id', $request->user()->id)->findOrFail($id);
         $this->locations->delete($request->user(), $location);
 
+        $this->activityLog->log($request->user(), 'location.deleted', $location, ['location_id' => $location->id], $request);
+
         return response()->success(null, 'Location deleted');
     }
 
@@ -84,6 +92,8 @@ class UserLocationController extends Controller
     {
         $location = UserLocation::query()->where('user_id', $request->user()->id)->findOrFail($id);
         $this->locations->setDefault($request->user(), $location);
+
+        $this->activityLog->log($request->user(), 'location.set_default', $location, null, $request);
 
         return response()->success(
             $location->fresh(['state', 'lga', 'country']),
