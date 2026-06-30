@@ -38,6 +38,7 @@ class ArtisanJobController extends Controller
 
         $jobs = Job::query()
             ->whereIn('id', $jobIds)
+            ->whereNull('recurring_plan_id')
             ->where('publication_status', JobPublicationStatus::Published)
             ->where(function ($query) use ($user): void {
                 $query->whereNull('artisan_id')

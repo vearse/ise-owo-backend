@@ -104,6 +104,11 @@ class AuthApiTest extends TestCase
             ->assertJsonPath('data.user.last_name', 'User')
             ->assertJsonPath('data.user.name', 'Test User');
 
+        $username = User::query()->where('phone', $phone)->value('username');
+        $this->assertNotNull($username);
+        $this->assertStringStartsWith('test-user', $username);
+        $this->assertDoesNotMatchRegularExpression('/\d{4}$/', $username);
+
         $this->postJson('/api/v1/auth/login', [
             'phone' => $phone,
             'password' => 'Password123',

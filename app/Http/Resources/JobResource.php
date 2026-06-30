@@ -114,6 +114,7 @@ class JobResource extends JsonResource
 
                 return [
                     'id' => $this->artisan->id,
+                    'username' => $this->artisan->username,
                     'name' => $this->artisan->name,
                     'avatar' => ApiUserFormatter::publicAvatarUrl($this->artisan->avatar),
                     'phone' => $this->artisan->phone,
@@ -155,6 +156,7 @@ class JobResource extends JsonResource
                         }
                         $row['artisan'] = [
                             'id' => $d->artisan->id,
+                            'username' => $d->artisan->username,
                             'artisan_profile_id' => $profile?->id,
                             'name' => $d->artisan->name,
                             'avatar' => ApiUserFormatter::publicAvatarUrl($d->artisan->avatar),

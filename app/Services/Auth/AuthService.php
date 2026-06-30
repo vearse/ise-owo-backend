@@ -118,7 +118,7 @@ class AuthService
             : null;
         $publicDisplayName = self::composeDisplayName($data['first_name'], $data['last_name']);
 
-        $username = $this->makeUniqueUsername($publicDisplayName, $phone);
+        $username = $this->makeUniqueUsername($publicDisplayName);
 
         return DB::transaction(function () use ($data, $phone, $type, $username, $middleNorm, $publicDisplayName): array {
             $user = User::query()->create([
@@ -486,19 +486,17 @@ class AuthService
         return substr($e164, 0, 4).'…'.substr($e164, -2);
     }
 
-    private function makeUniqueUsername(string $name, string $phone): string
+    private function makeUniqueUsername(string $name): string
     {
         $base = Str::slug(Str::limit(trim($name), 24, ''));
         if ($base === '') {
             $base = 'user';
         }
-        $digits = preg_replace('/\D/', '', $phone) ?? '';
-        $suffix = strlen($digits) >= 4 ? substr($digits, -4) : (string) random_int(1000, 9999);
-        $candidate = $base.'_'.$suffix;
+        $candidate = $base;
         $n = 0;
         while (User::query()->where('username', $candidate)->exists()) {
             $n++;
-            $candidate = $base.'_'.$suffix.'_'.$n;
+            $candidate = $base.'_'.$n;
         }
 
         return substr($candidate, 0, 64);

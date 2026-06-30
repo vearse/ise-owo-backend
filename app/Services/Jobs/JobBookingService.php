@@ -1022,6 +1022,15 @@ class JobBookingService
                 $job->duration_hours = $dispatch->offer_duration_hours;
             }
             $job->save();
+
+            JobDispatch::query()
+                ->where('job_id', $job->id)
+                ->where('id', '!=', $dispatch->id)
+                ->where('status', JobDispatchStatus::Sent)
+                ->update([
+                    'status' => JobDispatchStatus::Cancelled,
+                    'responded_at' => now(),
+                ]);
         }
     }
 
