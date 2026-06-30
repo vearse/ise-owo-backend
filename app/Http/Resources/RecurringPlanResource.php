@@ -195,10 +195,15 @@ class RecurringPlanResource extends JsonResource
                 ? (int) round(($completedThisMonth / $targetThisMonth) * 100)
                 : 0,
             'total_occurrences' => (int) $this->total_occurrences,
+            'occurrences_count' => $hideOccurrences ? 0 : $occurrences->count(),
             'anchor_date' => $this->anchor_date?->format('Y-m-d'),
             'start_date_label' => $this->anchor_date?->format('M Y'),
             'created_at' => $this->created_at?->toIso8601String(),
             'stopped_reason' => $this->stopped_reason,
+            'stop_requested_at' => $this->stop_requested_at?->toIso8601String(),
+            'stop_request_note' => $this->stop_request_note,
+            'has_pending_stop_request' => $this->stop_requested_at !== null
+                && $this->status === RecurringPlanStatus::Active,
             ...$schedulePermissions,
             'occurrences' => $hideOccurrences
                 ? []

@@ -252,6 +252,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('recurring-plans/{uuid}/accept', [ArtisanRecurringPlanController::class, 'accept']);
             Route::post('recurring-plans/{uuid}/decline', [ArtisanRecurringPlanController::class, 'decline']);
             Route::post('recurring-plans/{uuid}/stop', [ArtisanRecurringPlanController::class, 'stop']);
+            Route::get('recurring-plans/{uuid}/occurrences', [ArtisanRecurringPlanController::class, 'occurrences']);
             Route::post('recurring-plans/{uuid}/pause', [ArtisanRecurringPlanController::class, 'pause']);
             Route::post('recurring-plans/{uuid}/resume', [ArtisanRecurringPlanController::class, 'resume']);
             Route::post('recurring-occurrences/{id}/mark-unavailable', [ArtisanRecurringPlanController::class, 'markOccurrenceUnavailable'])->whereNumber('id');

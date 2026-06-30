@@ -43,6 +43,8 @@ class RecurringPlan extends Model
         'billing_amount',
         'status',
         'stopped_reason',
+        'stop_requested_at',
+        'stop_request_note',
         'total_occurrences',
         'anchor_date',
         'next_occurrence_date',
@@ -66,6 +68,7 @@ class RecurringPlan extends Model
             'auto_confirm' => 'boolean',
             'allow_artisan_replacement' => 'boolean',
             'auto_payment' => 'boolean',
+            'stop_requested_at' => 'datetime',
         ];
     }
 

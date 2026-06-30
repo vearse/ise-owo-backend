@@ -169,15 +169,35 @@ class ArtisanRecurringPlanController extends Controller
     public function stop(Request $request, string $uuid): JsonResponse
     {
         $data = $request->validate([
-            'reason' => ['required', 'string', 'min:10', 'max:1000'],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'reason' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $note = trim((string) ($data['note'] ?? $data['reason'] ?? ''));
 
         $plan = $this->findArtisanPlan($request, $uuid);
-        $plan = $this->plans->stopByArtisan($plan, $request->user(), $data['reason']);
+        $plan = $this->plans->requestStopByArtisan($plan, $request->user(), $note !== '' ? $note : null);
 
         return response()->success([
-            'plan' => (new RecurringPlanResource($plan->load(['service', 'customer'])))->resolve($request),
+            'plan' => (new RecurringPlanResource($plan->load(['service', 'customer', 'occurrences'])))->resolve($request),
         ]);
+    }
+
+    public function occurrences(Request $request, string $uuid): JsonResponse
+    {
+        $plan = $this->findArtisanPlan($request, $uuid);
+        $perPage = max(1, min(50, (int) $request->query('per_page', 25)));
+
+        $paginator = $plan->occurrences()
+            ->with(['job'])
+            ->orderByDesc('scheduled_for')
+            ->paginate($perPage);
+
+        return response()->success($paginator->through(
+            fn (RecurringOccurrence $occurrence) => (new RecurringOccurrenceResource(
+                $occurrence->setRelation('plan', $plan)
+            ))->resolve($request)
+        ));
     }
 
     public function pause(Request $request, string $uuid): JsonResponse

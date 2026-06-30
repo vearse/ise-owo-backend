@@ -15,6 +15,7 @@ use App\Notifications\Recurring\RecurringOccurrenceVisitMissedNotification;
 use App\Notifications\Recurring\RecurringPlanAcceptedByArtisanNotification;
 use App\Notifications\Recurring\RecurringPlanDeclinedNotification;
 use App\Notifications\Recurring\RecurringPlanOfferNotification;
+use App\Notifications\Recurring\RecurringPlanStopRequestedNotification;
 use App\Notifications\Recurring\RecurringPlanStoppedByArtisanNotification;
 use Illuminate\Support\Facades\Notification;
 
@@ -61,6 +62,16 @@ class RecurringPlanNotifier
         }
 
         $plan->customer->notify(new RecurringPlanStoppedByArtisanNotification($plan));
+    }
+
+    public function notifyCustomerStopRequested(RecurringPlan $plan): void
+    {
+        $plan->loadMissing('customer');
+        if (! $plan->customer) {
+            return;
+        }
+
+        $plan->customer->notify(new RecurringPlanStopRequestedNotification($plan));
     }
 
     public function notifyCustomerOccurrenceAwaitingConfirmation(RecurringOccurrence $occurrence): void

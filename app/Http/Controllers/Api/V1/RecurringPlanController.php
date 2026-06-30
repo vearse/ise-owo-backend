@@ -133,15 +133,18 @@ class RecurringPlanController extends Controller
     public function occurrences(Request $request, string $uuid): JsonResponse
     {
         $plan = $this->findOwnedPlan($request, $uuid);
-        $occurrences = $plan->occurrences()
+        $perPage = max(1, min(50, (int) $request->query('per_page', 25)));
+
+        $paginator = $plan->occurrences()
             ->with(['job'])
             ->orderByDesc('scheduled_for')
-            ->limit(50)
-            ->get();
+            ->paginate($perPage);
 
-        return response()->success([
-            'occurrences' => RecurringOccurrenceResource::collection($occurrences)->resolve($request),
-        ]);
+        return response()->success($paginator->through(
+            fn (RecurringOccurrence $occurrence) => (new RecurringOccurrenceResource(
+                $occurrence->setRelation('plan', $plan)
+            ))->resolve($request)
+        ));
     }
 
     public function continueWithReplacement(Request $request, string $uuid): JsonResponse

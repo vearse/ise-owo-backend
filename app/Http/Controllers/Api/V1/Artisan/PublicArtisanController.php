@@ -8,6 +8,7 @@ use App\Models\JobReview;
 use App\Models\User;
 use App\Models\UserSetting;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
+use App\Support\ApiUserFormatter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -88,9 +89,17 @@ class PublicArtisanController extends Controller
         $paginator = $q->paginate($perPage);
 
         $paginator->getCollection()->transform(function (ArtisanProfile $profile): array {
-            $profile->loadMissing('baseLga');
+            $profile->loadMissing(['baseLga', 'user']);
+
+            $user = $profile->user;
 
             return array_merge($profile->toArray(), [
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'avatar' => ApiUserFormatter::publicAvatarUrl($user->avatar),
+                    'username' => $user->username,
+                ] : null,
                 'base_lga' => $profile->baseLga ? [
                     'id' => $profile->baseLga->id,
                     'name' => $profile->baseLga->name,

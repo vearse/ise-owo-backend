@@ -174,7 +174,11 @@ class RecurringPlanService
     public function cancel(RecurringPlan $plan, User $customer): RecurringPlan
     {
         $this->assertOwner($plan, $customer);
-        $plan->update(['status' => RecurringPlanStatus::Cancelled]);
+        $plan->update([
+            'status' => RecurringPlanStatus::Cancelled,
+            'stop_requested_at' => null,
+            'stop_request_note' => null,
+        ]);
 
         $this->audit->log(action: 'recurring_plan.cancelled', auditable: $plan, actor: $customer);
 
@@ -571,7 +575,7 @@ class RecurringPlanService
         return $fresh;
     }
 
-    public function stopByArtisan(RecurringPlan $plan, User $artisan, ?string $reason = null): RecurringPlan
+    public function requestStopByArtisan(RecurringPlan $plan, User $artisan, ?string $note = null): RecurringPlan
     {
         if ((int) $plan->preferred_artisan_id !== (int) $artisan->id) {
             abort(403);
@@ -582,49 +586,22 @@ class RecurringPlanService
             abort(422, 'Stop is available after schedule limits are reached this month.');
         }
 
-        $reason = trim((string) $reason);
-        if ($reason === '') {
-            abort(422, 'A reason is required to stop this recurring schedule.');
+        if ($plan->stop_requested_at !== null) {
+            abort(422, 'A stop request is already pending customer review.');
         }
 
-        return DB::transaction(function () use ($plan, $reason): RecurringPlan {
+        $note = trim((string) $note);
+        $note = $note !== '' ? $note : null;
+
+        return DB::transaction(function () use ($plan, $note): RecurringPlan {
             $plan->update([
-                'status' => RecurringPlanStatus::StoppedByArtisan,
-                'stopped_reason' => $reason,
+                'stop_requested_at' => now(),
+                'stop_request_note' => $note,
             ]);
 
-            $occurrences = RecurringOccurrence::query()
-                ->where('recurring_plan_id', $plan->id)
-                ->whereIn('status', [
-                    RecurringOccurrenceStatus::PendingConfirmation,
-                    RecurringOccurrenceStatus::Confirmed,
-                    RecurringOccurrenceStatus::AwaitingCustomerCompletion,
-                ])
-                ->with(['job', 'plan.customer'])
-                ->get();
+            $this->notifier->notifyCustomerStopRequested($plan->fresh());
 
-            foreach ($occurrences as $occurrence) {
-                if ($occurrence->job_id) {
-                    $job = $occurrence->job;
-                    $customer = $occurrence->plan?->customer;
-                    if ($job instanceof Job && $customer instanceof User
-                        && ! in_array($job->status, [JobStatus::Cancelled, JobStatus::Completed, JobStatus::Disputed], true)) {
-                        $this->jobBookings->cancel(
-                            $job,
-                            $customer,
-                            CancellationReasonCode::ArtisanUnavailable,
-                            $reason,
-                            CancellationParty::Artisan,
-                        );
-                    }
-                }
-
-                $occurrence->update(['status' => RecurringOccurrenceStatus::Cancelled]);
-            }
-
-            $this->notifier->notifyCustomerPlanStopped($plan);
-
-            return $plan->fresh(['service', 'preferredArtisan']);
+            return $plan->fresh(['service', 'preferredArtisan', 'customer']);
         });
     }
 

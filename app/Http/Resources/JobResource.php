@@ -86,6 +86,12 @@ class JobResource extends JsonResource
             'user_location_id' => $this->user_location_id,
             'target_artisan_id' => $this->target_artisan_id,
             'customer_id' => $this->customer_id,
+            'has_issue_report' => $this->when(
+                $request->user() instanceof User && (int) $request->user()->id === (int) $this->customer_id,
+                fn () => $this->issueReports()
+                    ->where('user_id', $request->user()->id)
+                    ->exists(),
+            ),
             'customer' => $this->whenLoaded('customer', function () use ($request) {
                 $phone = $this->customer->phone;
                 $viewer = $request->user();

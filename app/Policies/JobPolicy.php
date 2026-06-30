@@ -133,7 +133,7 @@ class JobPolicy
             ->where('status', JobDispatchStatus::Sent)
             ->first();
 
-        return $dispatch === null || $dispatch->handshake_status !== HandshakeStatus::AwaitingArtisan;
+        return $dispatch !== null;
     }
 
     public function workAsArtisan(User $user, Job $job): bool

@@ -326,6 +326,7 @@ class JobBookingService
             }
 
             $previousArtisanId = (int) $locked->artisan_id;
+            $previousArtisan = User::query()->find($previousArtisanId);
             $from = $locked->status instanceof JobStatus ? $locked->status : JobStatus::Pending;
 
             JobDispatch::query()->where('job_id', $locked->id)->delete();
@@ -360,6 +361,10 @@ class JobBookingService
 
             $fresh = $locked->fresh();
             $this->broadcaster->dispatchToPool($fresh, $slice, $customer);
+
+            if ($previousArtisan) {
+                $this->jobNotifications->notifyArtisanReleasedForRedispatch($fresh, $previousArtisan);
+            }
 
             return $fresh->fresh([
                 'serviceCategory',
@@ -581,12 +586,6 @@ class JobBookingService
 
             if (! $dispatch) {
                 throw ValidationException::withMessages(['job' => 'No open offer for you on this job.']);
-            }
-
-            if ($dispatch->handshake_status === HandshakeStatus::AwaitingArtisan) {
-                throw ValidationException::withMessages([
-                    'job' => 'Wait for the customer to respond to your counter offer before submitting a new one.',
-                ]);
             }
 
             $prevPrice = $dispatch->offered_price;

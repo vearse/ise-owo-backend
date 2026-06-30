@@ -886,4 +886,69 @@ class RecurringPlanApiTest extends TestCase
         $resume->assertOk();
         $this->assertSame('active', $resume->json('data.plan.status'));
     }
+
+    #[Test]
+    public function artisan_can_request_stop_and_customer_sees_pending_request(): void
+    {
+        ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
+        $plan = $this->createActivePlan($customer, $job, $artisan);
+
+        $occurrenceIds = collect([1, 2])->map(function (int $offset) use ($plan, $customer, $job) {
+            return RecurringOccurrence::query()->create([
+                'recurring_plan_id' => $plan->id,
+                'scheduled_for' => now()->addDays($offset)->toDateString(),
+                'status' => RecurringOccurrenceStatus::PendingConfirmation,
+                'job_id' => Job::query()->create([
+                    'title' => 'Recurring visit',
+                    'customer_id' => $customer->id,
+                    'service_id' => $job->service_id,
+                    'service_category_id' => $job->service_category_id,
+                    'country_id' => $job->country_id,
+                    'state_id' => $job->state_id,
+                    'lga_id' => $job->lga_id,
+                    'user_location_id' => $job->user_location_id,
+                    'street_address' => $job->street_address,
+                    'publication_status' => JobPublicationStatus::Published,
+                    'status' => JobStatus::Accepted,
+                    'agreed_price' => 5000,
+                    'offered_price' => 5000,
+                    'scheduled_date' => now()->addDays($offset)->toDateString(),
+                    'scheduled_time' => '09:00',
+                    'price_type' => 'fixed',
+                    'recurring_plan_id' => $plan->id,
+                ])->id,
+            ])->id;
+        });
+
+        foreach ($occurrenceIds as $occurrenceId) {
+            \App\Models\RecurringArtisanUnavailabilityLog::query()->create([
+                'recurring_plan_id' => $plan->id,
+                'recurring_occurrence_id' => $occurrenceId,
+                'artisan_id' => $artisan->id,
+                'action_type' => 'unavailable',
+                'actor_user_id' => $artisan->id,
+                'marked_at' => now(),
+            ]);
+        }
+
+        $response = $this->actingAs($artisan)->postJson("/api/v1/artisan/recurring-plans/{$plan->uuid}/stop", [
+            'note' => 'Moving out of the area soon.',
+        ]);
+        $response->assertOk();
+        $this->assertSame('active', $response->json('data.plan.status'));
+        $this->assertTrue($response->json('data.plan.has_pending_stop_request'));
+
+        $plan->refresh();
+        $this->assertNotNull($plan->stop_requested_at);
+        $this->assertSame('Moving out of the area soon.', $plan->stop_request_note);
+
+        $show = $this->actingAs($customer)->getJson("/api/v1/recurring-plans/{$plan->uuid}");
+        $show->assertOk();
+        $this->assertTrue($show->json('data.plan.has_pending_stop_request'));
+        $this->assertSame('Moving out of the area soon.', $show->json('data.plan.stop_request_note'));
+
+        $this->actingAs($customer)->postJson("/api/v1/recurring-plans/{$plan->uuid}/cancel")->assertOk();
+        $this->assertSame(RecurringPlanStatus::Cancelled, $plan->fresh()->status);
+        $this->assertNull($plan->fresh()->stop_requested_at);
+    }
 }
