@@ -186,6 +186,8 @@ class JobResource extends JsonResource
             'review' => $this->whenLoaded('review', fn () => [
                 'rating' => $this->review->rating,
                 'comment' => $this->review->comment,
+                'created_at' => $this->review->created_at,
+                'can_edit' => $this->review->created_at->greaterThan(now()->subDays(3)),
             ]),
             ...$this->resolveChatPayload($request),
             'created_at' => $this->created_at,

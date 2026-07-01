@@ -159,8 +159,10 @@ Route::prefix('v1')->group(function (): void {
                 ->whereUuid('alertUuid');
             Route::post('{uuid}/report-issue', [JobController::class, 'reportIssue']);
             Route::post('{uuid}/media', [JobController::class, 'storeMedia']);
+            Route::post('{uuid}/copy-media-from/{sourceUuid}', [JobController::class, 'copyMediaFrom']);
             Route::delete('{uuid}/media/{mediaId}', [JobController::class, 'destroyMedia']);
             Route::post('{uuid}/review', [JobController::class, 'storeReview']);
+            Route::patch('{uuid}/review', [JobController::class, 'updateReview']);
             Route::get('{uuid}/conversation', [ConversationController::class, 'forJob']);
             Route::get('{uuid}/disputes', [JobDisputeController::class, 'index']);
             Route::post('{uuid}/disputes', [JobDisputeController::class, 'store']);

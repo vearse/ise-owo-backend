@@ -503,6 +503,46 @@ class JobController extends Controller
         return response()->success(null, 'Report received. We will follow up shortly.', 202);
     }
 
+    public function copyMediaFrom(Request $request, string $uuid, string $sourceUuid): JsonResponse
+    {
+        $target = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('manageMedia', $target);
+
+        $source = Job::query()
+            ->where('uuid', $sourceUuid)
+            ->where('customer_id', $request->user()->id)
+            ->with('media')
+            ->firstOrFail();
+
+        if ((int) $source->customer_id !== (int) $request->user()->id) {
+            abort(403);
+        }
+
+        $copied = [];
+        foreach ($source->media as $media) {
+            if ($target->media()->count() >= 4) {
+                break;
+            }
+
+            $sort = (int) $target->media()->max('sort_order') + 1;
+            $clone = JobMedia::query()->create([
+                'job_id' => $target->id,
+                'disk' => $media->disk,
+                'path' => $media->path,
+                'mime' => $media->mime,
+                'size' => $media->size,
+                'sort_order' => $sort,
+            ]);
+
+            $copied[] = [
+                'id' => $clone->id,
+                'url' => $clone->url(),
+            ];
+        }
+
+        return response()->success(['media' => $copied], 'Media copied', 201);
+    }
+
     public function storeMedia(Request $request, string $uuid): JsonResponse
     {
         $job = Job::query()->where('uuid', $uuid)->firstOrFail();
@@ -628,5 +668,45 @@ class JobController extends Controller
                 'comment' => $review->comment,
             ],
         ], 'Thank you for your feedback', 201);
+    }
+
+    public function updateReview(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('updateReview', $job);
+
+        $review = $job->review;
+        if (! $review) {
+            return response()->error('No review found.', 404);
+        }
+
+        if ($review->created_at->lte(now()->subDays(3))) {
+            return response()->error('Reviews can only be edited within 3 days of submission.', 422);
+        }
+
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $review->update([
+            'rating' => $data['rating'],
+            'comment' => $data['comment'] ?? null,
+        ]);
+
+        $this->activityLog->log($request->user(), 'job.review_updated', $job, [
+            'review_id' => $review->id,
+            'rating' => $review->rating,
+        ], $request);
+
+        return response()->success([
+            'review' => [
+                'id' => $review->id,
+                'rating' => $review->rating,
+                'comment' => $review->comment,
+                'created_at' => $review->created_at,
+                'can_edit' => $review->created_at->greaterThan(now()->subDays(3)),
+            ],
+        ], 'Review updated');
     }
 }

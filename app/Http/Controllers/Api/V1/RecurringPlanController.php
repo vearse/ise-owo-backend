@@ -171,12 +171,16 @@ class RecurringPlanController extends Controller
         ]);
 
         $dates = $this->dates->upcomingDates($stub, now(), (int) ($request->query('limit', 8)));
+        $monthStart = now()->startOfMonth();
+        $monthEnd = now()->endOfMonth();
+        $sessionsThisMonth = $this->dates->countOccurrencesBetween($stub, $monthStart, $monthEnd);
 
         return response()->success([
             'dates' => array_map(fn ($d) => [
                 'iso' => $d->toDateString(),
                 'label' => $d->format('D M j'),
             ], $dates),
+            'sessions_this_month' => $sessionsThisMonth,
         ]);
     }
 

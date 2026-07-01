@@ -108,6 +108,24 @@ class JobPolicy
         return ! $job->review()->exists();
     }
 
+    public function updateReview(User $user, Job $job): bool
+    {
+        if ((int) $job->customer_id !== (int) $user->id) {
+            return false;
+        }
+
+        if ($job->status !== JobStatus::Completed) {
+            return false;
+        }
+
+        $review = $job->review;
+        if (! $review) {
+            return false;
+        }
+
+        return $review->created_at->greaterThan(now()->subDays(3));
+    }
+
     public function respondOffer(User $user, Job $job): bool
     {
         if (! $job->isPublished()) {
