@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
+use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Services\Artisan\ArtisanTierSyncService;
 use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
@@ -22,6 +23,7 @@ final class ArtisanController extends Controller
 {
     public function __construct(
         private ArtisanTierSyncService $tierSync,
+        private ArtisanJobCompletionStatsService $jobCompletionStats,
     ) {}
 
     public function index(Request $request): Response
@@ -61,9 +63,13 @@ final class ArtisanController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
+        $completionStats = $this->jobCompletionStats;
+
         /** @phpstan-ignore-next-line */
-        $profiles->through(static function (ArtisanProfile $p): array {
+        $profiles->through(static function (ArtisanProfile $p) use ($completionStats): array {
             $bits = [$p->baseLga?->name, $p->baseState?->name];
+            $completed = (int) ($p->completed_jobs_count ?? 0);
+            $assigned = (int) ($p->jobs_as_assigned_artisan_count ?? 0);
 
             return [
                 'id' => $p->id,
@@ -71,10 +77,11 @@ final class ArtisanController extends Controller
                 'tier' => $p->tier,
                 'average_rating' => $p->average_rating !== null ? (string) $p->average_rating : null,
                 'total_jobs' => $p->total_jobs,
-                'completed_jobs_count' => (int) ($p->completed_jobs_count ?? 0),
+                'completed_jobs_count' => $completed,
+                'job_completion_rate_percent' => $completionStats->ratePercent($completed, $assigned),
                 'is_available' => (bool) $p->is_available,
                 'services_count' => $p->services_count,
-                'assigned_jobs_count' => $p->jobs_as_assigned_artisan_count,
+                'assigned_jobs_count' => $assigned,
                 'user' => $p->user
                     ? ['id' => $p->user->id, 'name' => $p->user->name, 'phone' => $p->user->phone]
                     : null,
@@ -115,10 +122,12 @@ final class ArtisanController extends Controller
                 ->orderBy('id'),
         ]);
         $artisan->loadCount([
+            'jobsAsAssignedArtisan as assigned_jobs_count',
             'jobsAsAssignedArtisan as completed_jobs_count' => static function ($query): void {
                 $query->where('status', JobStatus::Completed->value);
             },
         ]);
+        $this->jobCompletionStats->appendToProfile($artisan);
 
         /** @var Admin|null $admin */
         $admin = Auth::guard('admin')->user();

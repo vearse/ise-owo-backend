@@ -59,6 +59,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
                 ->middleware('permission:jobs.view,admin')
                 ->whereNumber('user')
                 ->name('users.jobs.index');
+            Route::get('users/{user}/audit', [PanelUserController::class, 'audit'])
+                ->middleware('permission:activity_logs.view,admin')
+                ->whereNumber('user')
+                ->name('users.audit');
             Route::patch('users/{user}/suspend', [PanelUserController::class, 'suspend'])
                 ->middleware('permission:users.suspend,admin')
                 ->name('users.suspend');

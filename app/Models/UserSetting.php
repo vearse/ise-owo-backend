@@ -110,7 +110,7 @@ class UserSetting extends Model
     public static function getDefaultPreferencesSettings(): array
     {
         return [
-            'choose_artisan' => true,
+            'choose_artisan' => false,
             'reveal_phone_to_assigned_artisan' => false,
             'chat_only_contact' => true,
             /** Mobile-only: artisans stay {@see UserType::Artisan}; this toggles customer tab shell. */

@@ -35,6 +35,7 @@ type ArtisanDetail =
           years_experience?: number | null;
           total_jobs?: number | null;
           completed_jobs_count?: number;
+          job_completion_rate_percent?: number;
           whatsapp_number?: string | null;
           whatsapp_verified?: boolean;
           verification_submitted_at?: string | null;
@@ -293,6 +294,14 @@ export default function Verification({
                                         <MiniRow
                                             label="Total completions"
                                             value={String(detail.completed_jobs_count ?? detail.total_jobs ?? 0)}
+                                        />
+                                        <MiniRow
+                                            label="Job completion rate"
+                                            value={
+                                                detail.job_completion_rate_percent != null
+                                                    ? `${detail.job_completion_rate_percent}%`
+                                                    : '—'
+                                            }
                                         />
                                         <MiniRow
                                             label="Experience (yrs)"

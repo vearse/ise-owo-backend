@@ -71,6 +71,8 @@ type ArtisanProfileShow = {
     average_rating?: string | number | null;
     total_jobs?: number | null;
     completed_jobs_count?: number;
+    assigned_jobs_count?: number;
+    job_completion_rate_percent?: number;
     total_reviews?: number | null;
     coverage_lga_ids?: unknown;
     user?: UserSlice;
@@ -223,6 +225,18 @@ export default function Show({
                             <Row
                                 label="Total completions"
                                 value={String(profile.completed_jobs_count ?? profile.total_jobs ?? 0)}
+                            />
+                            <Row
+                                label="Job completion rate"
+                                value={
+                                    profile.job_completion_rate_percent != null
+                                        ? `${profile.job_completion_rate_percent}%`
+                                        : '—'
+                                }
+                            />
+                            <Row
+                                label="Assigned jobs"
+                                value={String(profile.assigned_jobs_count ?? 0)}
                             />
                             <Row label="Platform job tally" value={String(profile.total_jobs ?? 0)} />
                             <Row label="Reviews" value={String(profile.total_reviews ?? 0)} />

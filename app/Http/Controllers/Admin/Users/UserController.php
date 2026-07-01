@@ -75,17 +75,37 @@ final class UserController extends Controller
         ];
 
         if ($admin !== null && $admin->can('activity_logs.view')) {
-            $logs = $this->auditQuery
-                ->forUserTimeline($resolved)
-                ->with(['actor', 'auditable'])
-                ->latest('created_at')
-                ->limit(50)
-                ->get();
-
-            $payload['auditLogs'] = $this->auditQuery->formatForAdminUi($logs);
+            $payload['canViewAudit'] = true;
         }
 
         return Inertia::render('Admin/Users/Show', $payload);
+    }
+
+    public function audit(User $user): Response
+    {
+        $resolved = $this->users->userForDetail($user);
+
+        /** @var Admin|null $admin */
+        $admin = Auth::guard('admin')->user();
+        abort_unless($admin !== null && $admin->can('activity_logs.view'), 403);
+
+        $logs = $this->auditQuery
+            ->forUserTimeline($resolved)
+            ->with(['actor', 'auditable'])
+            ->latest('created_at')
+            ->limit(100)
+            ->get();
+
+        return Inertia::render('Admin/Users/Audit', [
+            'user' => [
+                'id' => $resolved->id,
+                'name' => $resolved->name,
+                'phone' => $resolved->phone,
+                'email' => $resolved->email,
+                'user_type' => $resolved->user_type->value,
+            ],
+            'auditLogs' => $this->auditQuery->formatForAdminUi($logs),
+        ]);
     }
 
     public function approveKyc(ApproveUserKycRequest $request, User $user): RedirectResponse

@@ -54,7 +54,29 @@ return [
 
     'app_store_url' => env('MARKETING_APP_STORE_URL', '#'),
 
-    'play_store_url' => env('MARKETING_PLAY_STORE_URL', '#'),
+    'play_store_url' => env(
+        'MARKETING_PLAY_STORE_URL',
+        'https://play.google.com/store/apps/details?id=com.iseowoapp.mobile',
+    ),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Explainer video embed URLs (landing / marketing pages)
+    |--------------------------------------------------------------------------
+    |
+    | Full embed URLs (YouTube nocookie or Vimeo player). Leave empty to hide
+    | the player and show a “coming soon” placeholder instead.
+    |
+    */
+    'customer_explainer_video_url' => env(
+        'MARKETING_CUSTOMER_EXPLAINER_VIDEO_URL',
+        'https://www.youtube-nocookie.com/embed/q_mGJMULnzc?rel=0&modestbranding=1',
+    ),
+
+    'artisan_explainer_video_url' => env(
+        'MARKETING_ARTISAN_EXPLAINER_VIDEO_URL',
+        'https://www.youtube-nocookie.com/embed/2hRYxyO3RkY?rel=0&modestbranding=1',
+    ),
 
     'account_deletion_support_email' => env(
         'ACCOUNT_DELETION_SUPPORT_EMAIL',

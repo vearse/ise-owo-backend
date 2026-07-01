@@ -156,7 +156,19 @@ class PublicArtisanController extends Controller
             }
         }
 
-        return response()->success(['portfolio' => $profile]);
+        $profile->loadMissing(['baseLga', 'baseState']);
+        $portfolio = array_merge($profile->toArray(), [
+            'base_lga' => $profile->baseLga ? [
+                'id' => $profile->baseLga->id,
+                'name' => $profile->baseLga->name,
+            ] : null,
+            'base_state' => $profile->baseState ? [
+                'id' => $profile->baseState->id,
+                'name' => $profile->baseState->name,
+            ] : null,
+        ]);
+
+        return response()->success(['portfolio' => $portfolio]);
     }
 
     public function reviews(Request $request, string $identifier): JsonResponse

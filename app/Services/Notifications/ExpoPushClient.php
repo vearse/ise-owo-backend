@@ -63,6 +63,6 @@ class ExpoPushClient
 
     public static function isValidExpoPushToken(string $token): bool
     {
-        return (bool) preg_match('/^ExponentPushToken\[[^\]]+\]$/', $token);
+        return (bool) preg_match('/^(Exponent|Expo)PushToken\[[^\]]+\]$/', $token);
     }
 }

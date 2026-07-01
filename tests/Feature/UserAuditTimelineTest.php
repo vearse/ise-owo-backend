@@ -39,13 +39,21 @@ final class UserAuditTimelineTest extends TestCase
         $audit->log(action: 'job.published', auditable: $user, actor: $user);
         $audit->log(action: 'user.suspended', auditable: $user, actor: $admin);
 
-        $response = $this->actingAs($admin, 'admin')->get("/admin/users/{$user->id}");
+        $response = $this->actingAs($admin, 'admin')->get("/admin/users/{$user->id}/audit");
 
         $response->assertOk();
         $response->assertInertia(fn ($page) => $page
-            ->component('Admin/Users/Show')
+            ->component('Admin/Users/Audit')
             ->has('auditLogs', 2)
             ->where('auditLogs', fn ($logs) => collect($logs)->pluck('action')->sort()->values()->all() === ['job.published', 'user.suspended'])
+        );
+
+        $showResponse = $this->actingAs($admin, 'admin')->get("/admin/users/{$user->id}");
+        $showResponse->assertOk();
+        $showResponse->assertInertia(fn ($page) => $page
+            ->component('Admin/Users/Show')
+            ->where('canViewAudit', true)
+            ->missing('auditLogs')
         );
 
         $this->assertSame(2, AuditLog::query()->count());

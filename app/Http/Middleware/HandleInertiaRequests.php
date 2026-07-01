@@ -59,6 +59,8 @@ class HandleInertiaRequests extends Middleware
                 'whatsapp_group_url' => config('marketing.whatsapp_group_url'),
                 'app_store_url' => config('marketing.app_store_url'),
                 'play_store_url' => config('marketing.play_store_url'),
+                'customer_explainer_video_url' => config('marketing.customer_explainer_video_url'),
+                'artisan_explainer_video_url' => config('marketing.artisan_explainer_video_url'),
             ],
         ];
     }

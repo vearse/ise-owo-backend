@@ -20,13 +20,13 @@
       "_jsx-runtime-DFXZTnBm.js"
     ]
   },
-  "_AppStoreButtons-ZqidwHk1.js": {
-    "file": "assets/AppStoreButtons-ZqidwHk1.js",
+  "_AppStoreButtons-CraCDhKu.js": {
+    "file": "assets/AppStoreButtons-CraCDhKu.js",
     "name": "AppStoreButtons",
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
       "_createLucideIcon-BODFpAq7.js",
-      "_PublicLayout-DVDEezp0.js"
+      "_PublicLayout-D990BZZq.js"
     ]
   },
   "_AuditLogTimeline-1tB8Kj1Y.js": {
@@ -57,8 +57,8 @@
       "_jsx-runtime-DFXZTnBm.js"
     ]
   },
-  "_PublicLayout-DVDEezp0.js": {
-    "file": "assets/PublicLayout-DVDEezp0.js",
+  "_PublicLayout-D990BZZq.js": {
+    "file": "assets/PublicLayout-D990BZZq.js",
     "name": "PublicLayout",
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
@@ -112,8 +112,8 @@
     "file": "assets/jsx-runtime-DFXZTnBm.js",
     "name": "jsx-runtime"
   },
-  "_legal-ea1PWXqI.js": {
-    "file": "assets/legal-ea1PWXqI.js",
+  "_legal-C4SqAFfn.js": {
+    "file": "assets/legal-C4SqAFfn.js",
     "name": "legal",
     "imports": [
       "_jsx-runtime-DFXZTnBm.js"
@@ -169,7 +169,7 @@
     ]
   },
   "resources/js/Pages/About.tsx": {
-    "file": "assets/About-DK2jyLL1.js",
+    "file": "assets/About-Dvg9XMYJ.js",
     "name": "About",
     "src": "resources/js/Pages/About.tsx",
     "isDynamicEntry": true,
@@ -177,7 +177,7 @@
       "_jsx-runtime-DFXZTnBm.js",
       "_about-CbHxWPuP.js",
       "_circle-check-big-CqVGHepr.js",
-      "_PublicLayout-DVDEezp0.js"
+      "_PublicLayout-D990BZZq.js"
     ]
   },
   "resources/js/Pages/Admin/Activity/Index.tsx": {
@@ -225,7 +225,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Index.tsx": {
-    "file": "assets/Index-Ddub1XE_.js",
+    "file": "assets/Index-btdKC8Bj.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Artisans/Index.tsx",
     "isDynamicEntry": true,
@@ -238,7 +238,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Show.tsx": {
-    "file": "assets/Show-DsxdKVfe.js",
+    "file": "assets/Show-OYskRbEg.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Artisans/Show.tsx",
     "isDynamicEntry": true,
@@ -250,7 +250,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Verification.tsx": {
-    "file": "assets/Verification-BCBdiEz8.js",
+    "file": "assets/Verification-ByncnONI.js",
     "name": "Verification",
     "src": "resources/js/Pages/Admin/Artisans/Verification.tsx",
     "isDynamicEntry": true,
@@ -563,8 +563,19 @@
       "_useAdminCan-xr05XQrJ.js"
     ]
   },
+  "resources/js/Pages/Admin/Users/Audit.tsx": {
+    "file": "assets/Audit-CHakIuFE.js",
+    "name": "Audit",
+    "src": "resources/js/Pages/Admin/Users/Audit.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_jsx-runtime-DFXZTnBm.js",
+      "_AdminLayout-CPg53lmO.js",
+      "_AuditLogTimeline-1tB8Kj1Y.js"
+    ]
+  },
   "resources/js/Pages/Admin/Users/Index.tsx": {
-    "file": "assets/Index-95XplpzG2.js",
+    "file": "assets/Index-C9K25aW_.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Users/Index.tsx",
     "isDynamicEntry": true,
@@ -578,7 +589,7 @@
     ]
   },
   "resources/js/Pages/Admin/Users/Jobs.tsx": {
-    "file": "assets/Jobs-DtTmX3Ey.js",
+    "file": "assets/Jobs-piWYDmZy.js",
     "name": "Jobs",
     "src": "resources/js/Pages/Admin/Users/Jobs.tsx",
     "isDynamicEntry": true,
@@ -591,7 +602,7 @@
     ]
   },
   "resources/js/Pages/Admin/Users/Show.tsx": {
-    "file": "assets/Show-BMLvVsXT.js",
+    "file": "assets/Show-DfgG-j2Z.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Users/Show.tsx",
     "isDynamicEntry": true,
@@ -599,12 +610,11 @@
       "_jsx-runtime-DFXZTnBm.js",
       "_AdminLayout-CPg53lmO.js",
       "_AdminMediaLightbox-BpH5oBdf.js",
-      "_AuditLogTimeline-1tB8Kj1Y.js",
       "_useAdminCan-xr05XQrJ.js"
     ]
   },
   "resources/js/Pages/Admin/Verifications/AddressVerification.tsx": {
-    "file": "assets/AddressVerification-Dl5n1dOo.js",
+    "file": "assets/AddressVerification-C0yDksqG.js",
     "name": "AddressVerification",
     "src": "resources/js/Pages/Admin/Verifications/AddressVerification.tsx",
     "isDynamicEntry": true,
@@ -615,7 +625,7 @@
     ]
   },
   "resources/js/Pages/CodeOfConduct.tsx": {
-    "file": "assets/CodeOfConduct-DBikdh-_.js",
+    "file": "assets/CodeOfConduct-HoD3eY3y.js",
     "name": "CodeOfConduct",
     "src": "resources/js/Pages/CodeOfConduct.tsx",
     "isDynamicEntry": true,
@@ -623,43 +633,43 @@
       "_jsx-runtime-DFXZTnBm.js",
       "_about-CbHxWPuP.js",
       "_circle-check-big-CqVGHepr.js",
-      "_PublicLayout-DVDEezp0.js"
+      "_PublicLayout-D990BZZq.js"
     ]
   },
   "resources/js/Pages/DeleteAccount.tsx": {
-    "file": "assets/DeleteAccount-DegIjHOM.js",
+    "file": "assets/DeleteAccount-C4BrjfWl.js",
     "name": "DeleteAccount",
     "src": "resources/js/Pages/DeleteAccount.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_PublicLayout-DVDEezp0.js"
+      "_PublicLayout-D990BZZq.js"
     ]
   },
   "resources/js/Pages/Faq.tsx": {
-    "file": "assets/Faq-BeEztMWj.js",
+    "file": "assets/Faq-BpL9MnR5.js",
     "name": "Faq",
     "src": "resources/js/Pages/Faq.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
       "_chevron-down-CjufivJy.js",
-      "_PublicLayout-DVDEezp0.js"
+      "_PublicLayout-D990BZZq.js"
     ]
   },
   "resources/js/Pages/PrivacyPolicy.tsx": {
-    "file": "assets/PrivacyPolicy-BdMeo8Jr.js",
+    "file": "assets/PrivacyPolicy-B-FTXdQi.js",
     "name": "PrivacyPolicy",
     "src": "resources/js/Pages/PrivacyPolicy.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_PublicLayout-DVDEezp0.js",
-      "_legal-ea1PWXqI.js"
+      "_PublicLayout-D990BZZq.js",
+      "_legal-C4SqAFfn.js"
     ]
   },
   "resources/js/Pages/Services.tsx": {
-    "file": "assets/Services-CjC-wA5B.js",
+    "file": "assets/Services-B59fuugj.js",
     "name": "Services",
     "src": "resources/js/Pages/Services.tsx",
     "isDynamicEntry": true,
@@ -669,13 +679,13 @@
       "_search-CGYKFFuK.js",
       "_chart-column-CMoXjrS7.js",
       "_circle-check-big-CqVGHepr.js",
-      "_PublicLayout-DVDEezp0.js",
+      "_PublicLayout-D990BZZq.js",
       "_shield-check-BDf89xvs.js",
-      "_AppStoreButtons-ZqidwHk1.js"
+      "_AppStoreButtons-CraCDhKu.js"
     ]
   },
   "resources/js/Pages/Services/List.tsx": {
-    "file": "assets/List-BnU04VT_.js",
+    "file": "assets/List-iBFWCSP-.js",
     "name": "List",
     "src": "resources/js/Pages/Services/List.tsx",
     "isDynamicEntry": true,
@@ -685,26 +695,26 @@
       "_search-CGYKFFuK.js",
       "_zap-Bak9jaDL.js",
       "_circle-check-big-CqVGHepr.js",
-      "_PublicLayout-DVDEezp0.js",
+      "_PublicLayout-D990BZZq.js",
       "_shield-check-BDf89xvs.js",
-      "_AppStoreButtons-ZqidwHk1.js",
+      "_AppStoreButtons-CraCDhKu.js",
       "_sparkles-B3okHGq5.js",
       "_wrench-CG8Uqc7a.js"
     ]
   },
   "resources/js/Pages/Terms.tsx": {
-    "file": "assets/Terms-uNWZ89MK.js",
+    "file": "assets/Terms-D_ySCOi6.js",
     "name": "Terms",
     "src": "resources/js/Pages/Terms.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
-      "_PublicLayout-DVDEezp0.js",
-      "_legal-ea1PWXqI.js"
+      "_PublicLayout-D990BZZq.js",
+      "_legal-C4SqAFfn.js"
     ]
   },
   "resources/js/Pages/Welcome.tsx": {
-    "file": "assets/Welcome-RLav86u5.js",
+    "file": "assets/Welcome-RL77hYt1.js",
     "name": "Welcome",
     "src": "resources/js/Pages/Welcome.tsx",
     "isDynamicEntry": true,
@@ -712,13 +722,13 @@
       "_jsx-runtime-DFXZTnBm.js",
       "_createLucideIcon-BODFpAq7.js",
       "_zap-Bak9jaDL.js",
-      "_PublicLayout-DVDEezp0.js",
-      "_AppStoreButtons-ZqidwHk1.js",
+      "_PublicLayout-D990BZZq.js",
+      "_AppStoreButtons-CraCDhKu.js",
       "_wrench-CG8Uqc7a.js"
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-C3UhFqvk.js",
+    "file": "assets/app-DOjCCump.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -761,6 +771,7 @@
       "resources/js/Pages/Admin/Support/Tickets/Index.tsx",
       "resources/js/Pages/Admin/Support/Tickets/Show.tsx",
       "resources/js/Pages/Admin/Tools/Index.tsx",
+      "resources/js/Pages/Admin/Users/Audit.tsx",
       "resources/js/Pages/Admin/Users/Index.tsx",
       "resources/js/Pages/Admin/Users/Jobs.tsx",
       "resources/js/Pages/Admin/Users/Show.tsx",
@@ -775,7 +786,7 @@
       "resources/js/Pages/Welcome.tsx"
     ],
     "css": [
-      "assets/app-DKQvQytx.css"
+      "assets/app-CknYKamS.css"
     ]
   }
 }

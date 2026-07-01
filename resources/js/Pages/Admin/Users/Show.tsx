@@ -2,7 +2,6 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
-import AuditLogTimeline, { type AuditLogRow } from '@/components/admin/AuditLogTimeline';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan, useAdminCanAny, useIsSuperRole } from '@/hooks/useAdminCan';
@@ -132,11 +131,11 @@ function kycStatusLabel(status: string | null | undefined, awaitsAdminApproval: 
 export default function Show({
     user,
     bookings,
-    auditLogs,
+    canViewAudit,
 }: {
     user: DetailUser;
     bookings: BookingRow[];
-    auditLogs?: AuditLogRow[];
+    canViewAudit?: boolean;
 }) {
     const canSuspend = useAdminCan('users.suspend');
     const canAddressVerify = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
@@ -244,6 +243,29 @@ export default function Show({
                                     </dd>
                                 </div>
                             </dl>
+                            <nav className="mt-6 space-y-2 border-t border-neutral-100 pt-4 text-sm">
+                                {canJobs ? (
+                                    <Link
+                                        href={`/admin/users/${user.id}/jobs`}
+                                        prefetch
+                                        className="block font-semibold text-brand underline-offset-4 hover:underline"
+                                    >
+                                        View all jobs
+                                    </Link>
+                                ) : null}
+                                {canViewAudit ? (
+                                    <Link
+                                        href={`/admin/users/${user.id}/audit`}
+                                        prefetch
+                                        className="block font-semibold text-brand underline-offset-4 hover:underline"
+                                    >
+                                        View audit log
+                                    </Link>
+                                ) : null}
+                                <Link href="/admin/users" className="block font-semibold text-brand underline-offset-4 hover:underline">
+                                    Back to users
+                                </Link>
+                            </nav>
                             {user.artisan_profile ? (
                                 <div className="mt-4 rounded-lg border border-emerald-100 bg-emerald-50/50 p-4 text-xs">
                                     <div className="font-semibold text-emerald-950">Artisan profile</div>
@@ -564,14 +586,6 @@ export default function Show({
                                 ))}
                             </ul>
                         </div>
-
-                        {auditLogs !== undefined ? (
-                            <AuditLogTimeline
-                                rows={auditLogs}
-                                title="Audit log"
-                                description="Actions performed by this user and admin events affecting this account."
-                            />
-                        ) : null}
                     </div>
                 </div>
             </div>
