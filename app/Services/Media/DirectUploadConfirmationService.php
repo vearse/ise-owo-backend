@@ -6,6 +6,7 @@ namespace App\Services\Media;
 
 use App\Enums\DirectUploadContext;
 use App\Models\ArtisanService;
+use App\Models\Conversation;
 use App\Models\Job;
 use App\Models\JobMedia;
 use App\Models\Media;
@@ -150,6 +151,7 @@ final class DirectUploadConfirmationService
             DirectUploadContext::KycFacePhoto => $this->finalizeKycFace($user, $validated),
             DirectUploadContext::SupportTicketAttachment => $this->finalizeSupportTicketAttachment($user, $validated),
             DirectUploadContext::JobMedia => $this->finalizeJobMedia($user, $validated),
+            DirectUploadContext::ChatAttachment => $this->finalizeChatAttachment($user, $validated),
         };
 
         if ($cacheKey !== null) {
@@ -185,6 +187,7 @@ final class DirectUploadConfirmationService
             'alt_id_number' => ['nullable', 'string', 'max:50'],
             'support_ticket_uuid' => ['nullable', 'string', 'uuid'],
             'job_uuid' => ['nullable', 'string', 'uuid'],
+            'conversation_uuid' => ['nullable', 'string', 'uuid'],
         ])->validate();
         $enum = DirectUploadContext::from($data['context']);
 
@@ -220,6 +223,16 @@ final class DirectUploadConfirmationService
         if ($enum === DirectUploadContext::JobMedia) {
             Validator::make($input, [
                 'job_uuid' => ['required', 'string', 'uuid', Rule::exists('jobs', 'uuid')],
+            ])->validate();
+        }
+
+        if ($enum === DirectUploadContext::ChatAttachment) {
+            Validator::make($input, [
+                'conversation_uuid' => [
+                    'required',
+                    'uuid',
+                    Rule::exists('conversations', 'uuid'),
+                ],
             ])->validate();
         }
 
@@ -561,6 +574,31 @@ final class DirectUploadConfirmationService
                     'id' => $jobMedia->id,
                     'url' => $jobMedia->url(),
                 ],
+                'media' => $this->mediaBrief($media),
+            ];
+        });
+    }
+
+    /** @phpstan-return array<mixed> */
+    private function finalizeChatAttachment(User $user, array $validated): array
+    {
+        /** @phpstan-ignore cast.string */
+        $conversationUuid = (string) $validated['conversation_uuid'];
+        $conversation = Conversation::query()
+            ->where('uuid', $conversationUuid)
+            ->with('job')
+            ->firstOrFail();
+
+        Gate::forUser($user)->authorize('send', $conversation);
+
+        $secureUrl = (string) $validated['secure_url'];
+
+        return DB::transaction(function () use ($user, $validated, $conversation, $secureUrl): array {
+            $media = $this->createMediaRecord($user, DirectUploadContext::ChatAttachment, $validated, $conversation);
+
+            return [
+                'secure_url' => $secureUrl,
+                'conversation_uuid' => $conversation->uuid,
                 'media' => $this->mediaBrief($media),
             ];
         });
