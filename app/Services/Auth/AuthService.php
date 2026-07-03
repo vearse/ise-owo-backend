@@ -350,12 +350,14 @@ class AuthService
         $passwordNorm = $password !== null && $password !== '' ? $password : '';
 
         if ($hasPin && $pinNorm !== '' && Hash::check($pinNorm, $user->pin_hash)) {
+            $user->forceFill(['last_seen_at' => now()])->saveQuietly();
             $this->audit->logAuth(action: 'auth.unlock', actor: $user);
 
             return;
         }
 
         if ($hasPassword && $passwordNorm !== '' && Hash::check($passwordNorm, $user->password)) {
+            $user->forceFill(['last_seen_at' => now()])->saveQuietly();
             $this->audit->logAuth(action: 'auth.unlock', actor: $user);
 
             return;

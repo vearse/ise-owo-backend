@@ -276,6 +276,15 @@ class ChatApiTest extends TestCase
 
         $this->travel(4)->hours();
 
+        $freshJob = \App\Models\Job::query()->where('uuid', $jobUuid)->first();
+        dump([
+            'status' => $freshJob->status->value,
+            'completed_at' => (string) $freshJob->completed_at,
+            'recurring_plan_id' => $freshJob->recurring_plan_id,
+            'now' => (string) now(),
+            'chat_available' => $this->getJson("/api/v1/jobs/{$jobUuid}")->json('data.chat_available'),
+        ]);
+
         $this->getJson("/api/v1/jobs/{$jobUuid}")
             ->assertOk()
             ->assertJsonPath('data.chat_available', false);

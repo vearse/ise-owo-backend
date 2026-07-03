@@ -110,6 +110,7 @@ class ArtisanJobController extends Controller
             'events',
             'customer',
             'conversation',
+            'recurringPlan',
         ];
         if ($job->artisan_id) {
             $with[] = 'artisan.artisanProfile';

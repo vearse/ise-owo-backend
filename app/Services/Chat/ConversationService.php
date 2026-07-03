@@ -24,7 +24,9 @@ final class ConversationService
 
     public function openForJob(Job $job): ?Conversation
     {
-        if ($job->customer_id === null || $job->artisan_id === null) {
+        $artisanId = ChatAvailability::resolveArtisanId($job);
+
+        if ($job->customer_id === null || $artisanId === null) {
             return null;
         }
 
@@ -38,7 +40,7 @@ final class ConversationService
             return $this->reopenAfterAccept($job, $existing);
         }
 
-        return DB::transaction(function () use ($job): Conversation {
+        return DB::transaction(function () use ($job, $artisanId): Conversation {
             $recurringOccurrenceId = null;
             if ($job->recurring_plan_id) {
                 $recurringOccurrenceId = RecurringOccurrence::query()
@@ -50,7 +52,7 @@ final class ConversationService
                 'job_id' => $job->id,
                 'recurring_occurrence_id' => $recurringOccurrenceId,
                 'customer_id' => $job->customer_id,
-                'artisan_id' => $job->artisan_id,
+                'artisan_id' => $artisanId,
                 'status' => ConversationStatus::Active,
             ]);
 
@@ -69,9 +71,13 @@ final class ConversationService
 
     public function reopenAfterAccept(Job $job, Conversation $conversation): Conversation
     {
-        return DB::transaction(function () use ($job, $conversation): Conversation {
+        // Keep the recurring plan's agreed artisan when the per-visit job has no explicit
+        // artisan yet; never null out an existing counterparty.
+        $artisanId = ChatAvailability::resolveArtisanId($job) ?? $conversation->artisan_id;
+
+        return DB::transaction(function () use ($artisanId, $conversation): Conversation {
             $conversation->update([
-                'artisan_id' => $job->artisan_id,
+                'artisan_id' => $artisanId,
                 'status' => ConversationStatus::Active,
                 'closed_at' => null,
             ]);

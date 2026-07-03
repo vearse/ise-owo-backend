@@ -120,6 +120,7 @@ class JobController extends Controller
             'customer',
             'cancellation',
             'conversation',
+            'recurringPlan',
         ];
         if ($job->artisan_id) {
             $with[] = 'artisan.artisanProfile';
@@ -616,6 +617,12 @@ class JobController extends Controller
         ]);
 
         $artisan = $job->artisan;
+        // Recurring-occurrence jobs may have been booked without an accept step (broadcast),
+        // leaving artisan_id unset even though the recurring plan has an agreed artisan.
+        // Fall back to the plan's preferred artisan so the visit can still be reviewed.
+        if (! $artisan && $job->recurring_plan_id) {
+            $artisan = $job->recurringPlan?->preferredArtisan;
+        }
         if (! $artisan) {
             return response()->error('No artisan assigned.', 422);
         }

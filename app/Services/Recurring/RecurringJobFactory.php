@@ -54,9 +54,13 @@ class RecurringJobFactory
                 $time = now()->addMinutes(15)->format('H:i');
             }
 
+            // A recurring plan already has an agreed artisan, so each spawned visit is
+            // assigned directly to them (no fresh dispatch/accept dance). This lets the
+            // artisan confirm the visit and lets chat open during the visit window without
+            // waiting for the customer to book or the artisan to re-accept every occurrence.
             $assignmentMode = JobAssignmentMode::Broadcast;
             $targetArtisanId = null;
-            if ($plan->preferred_artisan_id && ! $plan->allow_artisan_replacement) {
+            if ($plan->preferred_artisan_id) {
                 $assignmentMode = JobAssignmentMode::Direct;
                 $targetArtisanId = $plan->preferred_artisan_id;
             }
@@ -83,6 +87,21 @@ class RecurringJobFactory
             $job->save();
 
             $job = $this->jobBookings->publish($job, $customer);
+
+            // Auto-accept on behalf of the preferred artisan so the visit is fully booked
+            // (artisan assigned + job accepted). This is what enables in-app chat during the
+            // visit window and removes the "waiting for artisan to accept" friction. If it
+            // cannot be auto-accepted, fall back to the normal dispatch/accept flow.
+            if ($plan->preferred_artisan_id) {
+                $preferredArtisan = User::query()->find($plan->preferred_artisan_id);
+                if ($preferredArtisan instanceof User) {
+                    try {
+                        $job = $this->jobBookings->acceptDispatch($job->fresh(), $preferredArtisan);
+                    } catch (\Throwable) {
+                        $job = $job->fresh();
+                    }
+                }
+            }
 
             $occurrence->update([
                 'job_id' => $job->id,

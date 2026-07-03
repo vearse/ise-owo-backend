@@ -229,7 +229,7 @@ export default function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) 
                 </button>
             </div>
 
-            <nav className={`flex flex-1 flex-col gap-1 text-sm ${collapsed ? 'overflow-y-auto overflow-x-visible' : 'overflow-y-auto overflow-x-visible'}`}>
+            <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overflow-x-visible text-sm">
                 {sections.map((section) => (
                     <div key={section.title} className={`mb-2 flex flex-col gap-1 ${collapsed ? 'items-stretch' : ''}`}>
                         {!collapsed ? (

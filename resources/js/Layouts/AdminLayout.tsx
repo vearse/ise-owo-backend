@@ -41,11 +41,11 @@ export default function AdminLayout({ title, children }: Props) {
                     </button>
                 </div>
             ) : null}
-            <div className={`flex min-h-screen bg-neutral-50 ${showWarning ? 'pt-12' : ''}`}>
+            <div className={`flex h-screen overflow-hidden bg-neutral-50 ${showWarning ? 'pt-12' : ''}`}>
                 <Sidebar collapsed={sidebarCollapsed} onToggleCollapsed={() => setSidebarCollapsed((c) => !c)} />
-                <div className="flex min-w-0 flex-1 flex-col">
+                <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                     <Topbar title={title} collapsed={sidebarCollapsed} onSidebarToggle={() => setSidebarCollapsed((c) => !c)} />
-                    <main className="flex-1 px-6 pb-6 pt-4">
+                    <main className="flex-1 overflow-y-auto px-6 pb-6 pt-4">
                         <FlashBanner />
                         {children}
                     </main>

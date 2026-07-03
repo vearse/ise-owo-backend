@@ -29,7 +29,7 @@ class ConversationController extends Controller
 
         $conversations = Conversation::query()
             ->activeForUser((int) $user->id)
-            ->with(['job', 'customer', 'artisan'])
+            ->with(['job.recurringPlan', 'customer', 'artisan'])
             ->get();
 
         return response()->success(ConversationResource::collection($conversations));
@@ -50,7 +50,7 @@ class ConversationController extends Controller
         $conversation = $this->findConversation($request, $uuid);
         $this->authorize('view', $conversation);
 
-        $conversation->load(['job', 'customer', 'artisan']);
+        $conversation->load(['job.recurringPlan', 'customer', 'artisan']);
 
         return response()->success(new ConversationResource($conversation));
     }
@@ -81,7 +81,7 @@ class ConversationController extends Controller
 
         $this->authorize('view', $conversation);
 
-        $conversation->load(['job', 'customer', 'artisan']);
+        $conversation->load(['job.recurringPlan', 'customer', 'artisan']);
 
         return response()->success(new ConversationResource($conversation));
     }

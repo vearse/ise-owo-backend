@@ -35,6 +35,7 @@ class JobResource extends JsonResource
             'customer_selects_artisan' => (bool) $this->customer_selects_artisan,
             'wants_recurring' => (bool) $this->wants_recurring,
             'recurring_plan_id' => $this->recurring_plan_id,
+            'recurring_plan_uuid' => $this->whenLoaded('recurringPlan', fn () => $this->recurringPlan?->uuid),
             'status' => $this->status?->value,
             'suggested_price' => $this->suggested_price,
             'offered_price' => $this->offered_price,

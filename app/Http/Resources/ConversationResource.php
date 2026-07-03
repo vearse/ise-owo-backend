@@ -36,6 +36,9 @@ class ConversationResource extends JsonResource
             'is_closed' => in_array($status, [ConversationStatus::Closed, ConversationStatus::Archived], true),
             'job_uuid' => $this->whenLoaded('job', fn () => $this->job?->uuid),
             'job_title' => $this->whenLoaded('job', fn () => $this->job?->title),
+            'recurring_occurrence_id' => $this->recurring_occurrence_id,
+            'is_recurring' => $this->recurring_occurrence_id !== null,
+            'recurring_plan_uuid' => $this->whenLoaded('job', fn () => $this->job?->recurringPlan?->uuid),
             'counterparty_name' => $counterparty?->name,
             'counterparty_avatar' => $counterparty instanceof User
                 ? ApiUserFormatter::publicAvatarUrl($counterparty->avatar)
