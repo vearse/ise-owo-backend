@@ -269,6 +269,136 @@ class RecurringPlanApiTest extends TestCase
     }
 
     #[Test]
+    public function confirm_occurrence_is_idempotent_when_already_booked(): void
+    {
+        Carbon::setTestNow('2026-06-20 06:00:00');
+        ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
+
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $artisan->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'base_lga_id' => $job->lga_id,
+            'base_state_id' => $job->state_id,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'status' => 'active',
+        ]);
+
+        $plan = RecurringPlan::query()->create([
+            'customer_id' => $customer->id,
+            'original_job_id' => $job->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'country_id' => $job->country_id,
+            'state_id' => $job->state_id,
+            'lga_id' => $job->lga_id,
+            'user_location_id' => $job->user_location_id,
+            'street_address' => $job->street_address,
+            'agreed_price' => 5000,
+            'frequency' => 'weekly',
+            'days_of_week' => [1],
+            'preferred_time' => '09:00:00',
+            'remind_before_days' => 2,
+            'billing_frequency' => 'per_occurrence',
+            'status' => RecurringPlanStatus::Active,
+            'preferred_artisan_id' => $artisan->id,
+            'anchor_date' => '2026-06-20',
+            'next_occurrence_date' => '2026-06-20',
+        ]);
+
+        $occurrence = RecurringOccurrence::query()->create([
+            'recurring_plan_id' => $plan->id,
+            'scheduled_for' => '2026-06-20',
+            'status' => RecurringOccurrenceStatus::PendingConfirmation,
+            'notification_sent_at' => now(),
+        ]);
+
+        $first = $this->actingAs($customer)->postJson("/api/v1/recurring-occurrences/{$occurrence->id}/confirm");
+        $first->assertOk();
+        $firstJobUuid = $first->json('data.job_uuid');
+
+        $second = $this->actingAs($customer)->postJson("/api/v1/recurring-occurrences/{$occurrence->id}/confirm");
+        $second->assertOk();
+        $this->assertSame($firstJobUuid, $second->json('data.job_uuid'));
+        $this->assertSame(1, Job::query()->where('recurring_plan_id', $plan->id)->count());
+
+        Carbon::setTestNow();
+    }
+
+    #[Test]
+    public function recurring_spawn_job_allows_chat_during_visit_window(): void
+    {
+        Carbon::setTestNow('2026-06-20 06:00:00');
+        ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
+
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $artisan->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'base_lga_id' => $job->lga_id,
+            'base_state_id' => $job->state_id,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'status' => 'active',
+        ]);
+
+        $plan = RecurringPlan::query()->create([
+            'customer_id' => $customer->id,
+            'original_job_id' => $job->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'country_id' => $job->country_id,
+            'state_id' => $job->state_id,
+            'lga_id' => $job->lga_id,
+            'user_location_id' => $job->user_location_id,
+            'street_address' => $job->street_address,
+            'agreed_price' => 5000,
+            'frequency' => 'weekly',
+            'days_of_week' => [1],
+            'preferred_time' => '09:00:00',
+            'remind_before_days' => 2,
+            'billing_frequency' => 'per_occurrence',
+            'status' => RecurringPlanStatus::Active,
+            'preferred_artisan_id' => $artisan->id,
+            'anchor_date' => '2026-06-20',
+            'next_occurrence_date' => '2026-06-20',
+        ]);
+
+        $occurrence = RecurringOccurrence::query()->create([
+            'recurring_plan_id' => $plan->id,
+            'scheduled_for' => '2026-06-20',
+            'status' => RecurringOccurrenceStatus::PendingConfirmation,
+            'notification_sent_at' => now(),
+        ]);
+
+        $confirm = $this->actingAs($customer)->postJson("/api/v1/recurring-occurrences/{$occurrence->id}/confirm");
+        $confirm->assertOk();
+        $spawnJobUuid = $confirm->json('data.job_uuid');
+
+        $this->actingAs($customer)
+            ->getJson("/api/v1/jobs/{$spawnJobUuid}")
+            ->assertOk()
+            ->assertJsonPath('data.chat_available', true)
+            ->assertJsonPath('data.recurring_plan_id', $plan->id);
+
+        $this->actingAs($customer)
+            ->getJson("/api/v1/jobs/{$spawnJobUuid}/conversation")
+            ->assertOk()
+            ->assertJsonPath('data.job_uuid', $spawnJobUuid);
+
+        Carbon::setTestNow();
+    }
+
+    #[Test]
     public function confirm_occurrence_rejected_outside_visit_window(): void
     {
         Carbon::setTestNow('2026-06-19 10:00:00');

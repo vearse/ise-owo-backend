@@ -41,7 +41,9 @@ class JobController extends Controller
     {
         $this->authorize('viewAny', Job::class);
 
-        $q = Job::query()->where('customer_id', $request->user()->id);
+        $q = Job::query()
+            ->where('customer_id', $request->user()->id)
+            ->whereNull('recurring_plan_id');
 
         if ($request->filled('status')) {
             $q->where('status', $request->query('status'));
@@ -121,9 +123,12 @@ class JobController extends Controller
             'cancellation',
             'conversation',
             'recurringPlan',
+            'recurringOccurrence',
         ];
         if ($job->artisan_id) {
             $with[] = 'artisan.artisanProfile';
+        } elseif ($job->recurring_plan_id) {
+            $with[] = 'recurringPlan.preferredArtisan.artisanProfile';
         }
         if ((int) $request->user()->id === (int) $job->customer_id
             && $job->status === JobStatus::Dispatching) {

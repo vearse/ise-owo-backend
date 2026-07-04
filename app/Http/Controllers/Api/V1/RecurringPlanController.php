@@ -200,6 +200,18 @@ class RecurringPlanController extends Controller
         }
 
         $bookFlags = app(RecurringOccurrenceWindowService::class)->actionFlags($occurrence, $occurrence->plan);
+
+        if ($bookFlags['is_booked'] ?? false) {
+            $occurrence->loadMissing('job');
+            $existing = $occurrence->job;
+            if ($existing instanceof Job) {
+                return response()->success([
+                    'job_uuid' => $existing->uuid,
+                    'occurrence' => (new RecurringOccurrenceResource($occurrence->fresh(['job', 'plan'])))->resolve($request),
+                ]);
+            }
+        }
+
         if (! ($bookFlags['can_book_now'] ?? false)) {
             abort(422, 'This visit can only be booked during the active visit window.');
         }

@@ -36,6 +36,10 @@ class JobResource extends JsonResource
             'wants_recurring' => (bool) $this->wants_recurring,
             'recurring_plan_id' => $this->recurring_plan_id,
             'recurring_plan_uuid' => $this->whenLoaded('recurringPlan', fn () => $this->recurringPlan?->uuid),
+            'recurring_occurrence_id' => $this->whenLoaded(
+                'recurringOccurrence',
+                fn () => $this->recurringOccurrence?->id,
+            ),
             'status' => $this->status?->value,
             'suggested_price' => $this->suggested_price,
             'offered_price' => $this->offered_price,
@@ -114,23 +118,7 @@ class JobResource extends JsonResource
                 ];
             }),
             'artisan_id' => $this->artisan_id,
-            'artisan' => $this->whenLoaded('artisan', function () {
-                $profile = $this->artisan->relationLoaded('artisanProfile')
-                    ? $this->artisan->artisanProfile
-                    : null;
-
-                return [
-                    'id' => $this->artisan->id,
-                    'username' => $this->artisan->username,
-                    'name' => $this->artisan->name,
-                    'avatar' => ApiUserFormatter::publicAvatarUrl($this->artisan->avatar),
-                    'phone' => $this->artisan->phone,
-                    'whatsapp_number' => $profile?->whatsapp_number,
-                    'tier' => $profile?->tier,
-                    'average_rating' => $profile?->average_rating,
-                    'total_reviews' => $profile?->total_reviews,
-                ];
-            }),
+            'artisan' => $this->resolveArtisanPayload(),
             'media' => $this->whenLoaded('media', fn () => $this->media->map(fn ($m) => [
                 'id' => $m->id,
                 'url' => $m->url(),
@@ -193,6 +181,42 @@ class JobResource extends JsonResource
             ...$this->resolveChatPayload($request),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function resolveArtisanPayload(): ?array
+    {
+        $artisan = null;
+        if ($this->relationLoaded('artisan') && $this->artisan) {
+            $artisan = $this->artisan;
+        } elseif ($this->recurring_plan_id !== null
+            && $this->relationLoaded('recurringPlan')
+            && $this->recurringPlan?->relationLoaded('preferredArtisan')
+            && $this->recurringPlan->preferredArtisan) {
+            $artisan = $this->recurringPlan->preferredArtisan;
+        }
+
+        if (! $artisan) {
+            return null;
+        }
+
+        $profile = $artisan->relationLoaded('artisanProfile')
+            ? $artisan->artisanProfile
+            : null;
+
+        return [
+            'id' => $artisan->id,
+            'username' => $artisan->username,
+            'name' => $artisan->name,
+            'avatar' => ApiUserFormatter::publicAvatarUrl($artisan->avatar),
+            'phone' => $artisan->phone,
+            'whatsapp_number' => $profile?->whatsapp_number,
+            'tier' => $profile?->tier,
+            'average_rating' => $profile?->average_rating,
+            'total_reviews' => $profile?->total_reviews,
         ];
     }
 

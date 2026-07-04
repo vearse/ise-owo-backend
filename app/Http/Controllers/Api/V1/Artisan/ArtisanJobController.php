@@ -62,6 +62,7 @@ class ArtisanJobController extends Controller
 
         $jobs = Job::query()
             ->where('artisan_id', $request->user()->id)
+            ->whereNull('recurring_plan_id')
             ->where(function ($query): void {
                 $query->whereIn('status', [
                     JobStatus::Accepted,
@@ -111,9 +112,12 @@ class ArtisanJobController extends Controller
             'customer',
             'conversation',
             'recurringPlan',
+            'recurringOccurrence',
         ];
         if ($job->artisan_id) {
             $with[] = 'artisan.artisanProfile';
+        } elseif ($job->recurring_plan_id) {
+            $with[] = 'recurringPlan.preferredArtisan.artisanProfile';
         }
         $with[] = 'cancellation';
         $job->load($with);

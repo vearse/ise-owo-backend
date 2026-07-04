@@ -22,11 +22,26 @@ class RecurringJobFactory
     public function confirmAndSpawnJob(RecurringOccurrence $occurrence, User $customer, bool $autoConfirmed = false): Job
     {
         return DB::transaction(function () use ($occurrence, $customer, $autoConfirmed): Job {
-            $occurrence->loadMissing('plan');
+            $occurrence = $occurrence->fresh(['plan', 'job']);
             $plan = $occurrence->plan;
 
             if ((int) $plan->customer_id !== (int) $customer->id) {
                 abort(403, 'Not your recurring plan.');
+            }
+
+            if ($occurrence->job_id) {
+                $existing = $occurrence->job;
+                if ($existing instanceof Job) {
+                    if ($occurrence->status === RecurringOccurrenceStatus::PendingConfirmation) {
+                        $occurrence->update([
+                            'status' => RecurringOccurrenceStatus::Confirmed,
+                            'confirmed_at' => $occurrence->confirmed_at ?? now(),
+                            'auto_confirmed' => $autoConfirmed || $occurrence->auto_confirmed,
+                        ]);
+                    }
+
+                    return $existing->fresh();
+                }
             }
 
             if ($occurrence->status !== RecurringOccurrenceStatus::PendingConfirmation) {
