@@ -30,7 +30,7 @@ class RecurringPlanController extends Controller
         $status = $request->query('status', 'active');
         $search = trim((string) $request->query('q', ''));
 
-        $q = $request->user()->recurringPlans()->with(['service', 'preferredArtisan', 'occurrences.plan', 'occurrences.job']);
+        $q = $request->user()->recurringPlans()->with(['service', 'preferredArtisan', 'originalJob:id,uuid', 'occurrences.plan', 'occurrences.job']);
 
         if ($status === 'active') {
             $q->where('status', RecurringPlanStatus::Active);

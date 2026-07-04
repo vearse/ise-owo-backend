@@ -176,7 +176,7 @@ export default function Show({ plan, canAdminCancelPlan = false }: { plan: PlanP
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                         <StatusBadge raw={plan.status} />
                         <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-neutral-600">
-                            {plan.frequency.replace(/_/g, ' ')}
+                            {(plan.frequency ?? '').replace(/_/g, ' ') || '—'}
                         </span>
                     </div>
                     <h1 className="text-xl font-semibold text-neutral-950">{plan.service?.name ?? 'Recurring plan'}</h1>
@@ -202,7 +202,7 @@ export default function Show({ plan, canAdminCancelPlan = false }: { plan: PlanP
                 <DetailSection title="Billing">
                     <Detail label="Agreed price" value={`₦${Number(plan.agreed_price).toLocaleString()}`} />
                     <Detail label="Billing amount" value={plan.billing_amount ? `₦${Number(plan.billing_amount).toLocaleString()}` : '—'} />
-                    <Detail label="Billing frequency" value={plan.billing_frequency.replace(/_/g, ' ')} />
+                    <Detail label="Billing frequency" value={(plan.billing_frequency ?? '').replace(/_/g, ' ') || '—'} />
                     <Detail label="Next billing date" value={plan.next_billing_date ?? '—'} />
                     <Detail label="Preferred artisan" value={plan.preferred_artisan?.name ?? '—'} />
                     {plan.original_job ? (

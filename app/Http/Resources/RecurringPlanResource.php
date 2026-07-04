@@ -44,7 +44,7 @@ class RecurringPlanResource extends JsonResource
                     RecurringOccurrenceStatus::Confirmed,
                     RecurringOccurrenceStatus::AwaitingCustomerCompletion,
                 ], true))
-                ->sortBy('scheduled_for')
+                ->sortByDesc('scheduled_for')
                 ->values()
                 ->take(2);
 

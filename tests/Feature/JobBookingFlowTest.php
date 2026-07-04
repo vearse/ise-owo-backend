@@ -225,6 +225,60 @@ class JobBookingFlowTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_customer_can_cancel_after_artisan_accepts(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '1 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+        $futureDate = now()->addDays(5)->format('Y-m-d');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => $futureDate,
+            'scheduled_time' => '09:30',
+            'offered_price' => 12500,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk()
+            ->assertJsonPath('data.status', 'dispatching');
+
+        Sanctum::actingAs($artisan);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")->assertOk()
+            ->assertJsonPath('data.status', 'accepted');
+
+        Sanctum::actingAs($customer);
+        $this->postJson("/api/v1/jobs/{$uuid}/cancel", [
+            'cancellation_reason_code' => 'schedule_conflict',
+            'cancellation_note' => 'Plans changed after acceptance',
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'cancelled');
+
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->assertSame(JobStatus::Cancelled, $job->status);
+        $this->assertNotNull($job->cancellation);
+        $this->assertSame('schedule_conflict', $job->cancellation->cancellation_reason_code->value);
+    }
+
     public function test_publish_does_not_dispatch_job_to_the_customer_when_they_are_an_artisan(): void
     {
         $x = $this->seedLocationAndCatalog();

@@ -111,6 +111,21 @@ class RecurringPlan extends Model
         return $this->belongsTo(UserLocation::class);
     }
 
+    public function country(): BelongsTo
+    {
+        return $this->belongsTo(Country::class);
+    }
+
+    public function state(): BelongsTo
+    {
+        return $this->belongsTo(State::class);
+    }
+
+    public function lga(): BelongsTo
+    {
+        return $this->belongsTo(Lga::class);
+    }
+
     public function occurrences(): HasMany
     {
         return $this->hasMany(RecurringOccurrence::class)->orderBy('scheduled_for');
