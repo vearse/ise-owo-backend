@@ -52,15 +52,13 @@ final class KycAdminFormatter
             return;
         }
 
-        if ($isSuperAdmin) {
-            $payload['nin_date_of_birth'] = $birthdate->toDateString();
-
-            return;
-        }
-
         $age = self::ageFromBirthdate($birthdate);
         if ($age !== null) {
             $payload['nin_age'] = $age;
+        }
+
+        if ($isSuperAdmin) {
+            $payload['nin_date_of_birth'] = $birthdate->toDateString();
         }
     }
 

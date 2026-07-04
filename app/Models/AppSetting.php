@@ -11,6 +11,8 @@ class AppSetting extends Model
 {
     public const KEY_CUSTOMER_BOOKING_KYC_JOB_THRESHOLD = 'customer_booking_kyc_job_threshold';
 
+    public const KEY_CHAT_OPEN_AT_JOB_STATUS = 'chat_open_at_job_status';
+
     public const KEY_CODE_OF_CONDUCT_REQUIRED_ACCEPTANCES = 'code_of_conduct_required_acceptances';
 
     protected $fillable = [
@@ -39,6 +41,32 @@ class AppSetting extends Model
         }
 
         return $default;
+    }
+
+    public static function getString(string $key, string $default): string
+    {
+        $cacheKey = self::cacheKey($key);
+
+        $raw = Cache::remember($cacheKey, 86_400, function () use ($key): ?string {
+            $row = static::query()->where('key', $key)->first();
+
+            return $row?->value;
+        });
+
+        if ($raw === null || $raw === '') {
+            return $default;
+        }
+
+        return $raw;
+    }
+
+    public static function putString(string $key, string $value): void
+    {
+        static::query()->updateOrCreate(
+            ['key' => $key],
+            ['value' => $value]
+        );
+        Cache::forget(self::cacheKey($key));
     }
 
     public static function putInt(string $key, int $value): void

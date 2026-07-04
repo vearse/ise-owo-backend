@@ -18,6 +18,7 @@ import {
     ListChecks,
     MapPin,
     MessageSquare,
+    Repeat,
     Route,
     ScrollText,
     Settings2,
@@ -27,6 +28,7 @@ import {
     Users,
     Wrench,
     XCircle,
+    Award,
 } from 'lucide-react';
 
 export const adminIconProps = {
@@ -142,6 +144,12 @@ export function adminNavigationSections(admin: {
                             permission: 'artisans.verify',
                         },
                         {
+                            label: 'Certifications',
+                            href: '/admin/verification/certifications',
+                            Icon: Award,
+                            permissionsAny: ['artisans.verify', 'artisans.certificates'],
+                        },
+                        {
                             label: 'Address verification',
                             href: '/admin/verification/addresses',
                             Icon: MapPin,
@@ -199,7 +207,18 @@ export function adminNavigationSections(admin: {
             ],
         },
         {
-            title: 'Catalog & coverage',
+            title: 'Collection',
+            items: [
+                {
+                    label: 'Recurring bookings',
+                    href: '/admin/collections/recurring-bookings',
+                    Icon: Repeat,
+                    permissionsAny: ['collections.view', 'jobs.view'],
+                },
+            ],
+        },
+        {
+            title: 'Catalog',
             items: [
                 {
                     label: 'Catalog',
@@ -208,15 +227,26 @@ export function adminNavigationSections(admin: {
                     permissionsAny: ['services.view', 'services.categories.view'],
                 },
                 {
-                    label: 'Marketplace coverage',
-                    href: '/admin/marketplace-coverage',
-                    Icon: Globe2,
-                    permission: 'services.view',
-                },
-                {
                     label: 'Tools',
                     href: '/admin/tools',
                     Icon: Wrench,
+                    permission: 'services.view',
+                },
+            ],
+        },
+        {
+            title: 'Reports',
+            items: [
+                {
+                    label: 'CSV exports',
+                    href: '/admin/reports',
+                    Icon: BarChart3,
+                    permission: 'reports.view',
+                },
+                {
+                    label: 'Marketplace coverage',
+                    href: '/admin/marketplace-coverage',
+                    Icon: Globe2,
                     permission: 'services.view',
                 },
             ],
@@ -277,7 +307,6 @@ export type AdminFooterNavLeaf = Omit<AdminNavLeaf, 'permission'> & {
 export function adminFooterNav(): AdminFooterNavLeaf[] {
     return [
         { label: 'Activity log', href: '/admin/activity', Icon: ScrollText, permission: 'activity_logs.view' },
-        { label: 'Reports', href: '/admin/reports', Icon: BarChart3, permission: 'reports.view' },
         {
             label: 'Settings',
             href: '/admin/settings',

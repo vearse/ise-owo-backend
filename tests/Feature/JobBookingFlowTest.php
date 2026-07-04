@@ -225,6 +225,60 @@ class JobBookingFlowTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_customer_can_cancel_after_artisan_accepts(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '1 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+        $futureDate = now()->addDays(5)->format('Y-m-d');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => $futureDate,
+            'scheduled_time' => '09:30',
+            'offered_price' => 12500,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk()
+            ->assertJsonPath('data.status', 'dispatching');
+
+        Sanctum::actingAs($artisan);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")->assertOk()
+            ->assertJsonPath('data.status', 'accepted');
+
+        Sanctum::actingAs($customer);
+        $this->postJson("/api/v1/jobs/{$uuid}/cancel", [
+            'cancellation_reason_code' => 'schedule_conflict',
+            'cancellation_note' => 'Plans changed after acceptance',
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'cancelled');
+
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->assertSame(JobStatus::Cancelled, $job->status);
+        $this->assertNotNull($job->cancellation);
+        $this->assertSame('schedule_conflict', $job->cancellation->cancellation_reason_code->value);
+    }
+
     public function test_publish_does_not_dispatch_job_to_the_customer_when_they_are_an_artisan(): void
     {
         $x = $this->seedLocationAndCatalog();
@@ -1076,5 +1130,267 @@ class JobBookingFlowTest extends TestCase
             ->first();
         $this->assertNotNull($row);
         $this->assertTrue((bool) ($row->setting_value['choose_artisan'] ?? false));
+    }
+
+    public function test_draft_update_rejects_past_scheduled_time(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-19 14:00:00', 'Africa/Lagos'));
+
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '12 Balogun Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $uuid = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated()->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-06-19',
+            'scheduled_time' => '09:00',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['schedule']);
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'scheduled_date' => '2026-06-19',
+            'scheduled_time' => '15:00',
+            'offered_price' => 12500,
+        ])->assertOk();
+
+        Carbon::setTestNow();
+    }
+
+    public function test_artisan_cannot_accept_after_counter_without_price_agreement(): void
+    {
+        Carbon::setTestNow('2026-04-01 10:00:00');
+
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '9 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $uuid = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated()->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-03',
+            'scheduled_time' => '14:00',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        Sanctum::actingAs($artisan);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/counter-offer", [
+            'offered_price' => 15000,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['job']);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_customer_cannot_select_artisan_with_unresolved_counter(): void
+    {
+        Carbon::setTestNow('2026-04-01 10:00:00');
+
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        UserSetting::mergePreferences((int) $customer->id, ['choose_artisan' => true]);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '9 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $uuid = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated()->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-03',
+            'scheduled_time' => '14:00',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        Sanctum::actingAs($artisan);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/counter-offer", [
+            'offered_price' => 15000,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        Sanctum::actingAs($customer);
+        $this->postJson("/api/v1/jobs/{$uuid}/select-artisan", [
+            'artisan_user_id' => $artisan->id,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['job']);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_accept_dispatch_offer_allows_artisan_acceptance(): void
+    {
+        Carbon::setTestNow('2026-04-01 10:00:00');
+
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        UserSetting::mergePreferences((int) $customer->id, ['choose_artisan' => true]);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '9 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $uuid = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated()->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-03',
+            'scheduled_time' => '14:00',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        Sanctum::actingAs($artisan);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/counter-offer", [
+            'offered_price' => 15000,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        Sanctum::actingAs($customer);
+        $this->postJson("/api/v1/jobs/{$uuid}/handshake/accept-offer", [
+            'artisan_user_id' => $artisan->id,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/select-artisan", [
+            'artisan_user_id' => $artisan->id,
+        ])->assertOk()
+            ->assertJsonPath('data.artisan_id', $artisan->id);
+
+        Sanctum::actingAs($artisan);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")->assertOk()
+            ->assertJsonPath('data.status', 'accepted');
+
+        Carbon::setTestNow();
+    }
+
+    public function test_finding_artisan_handshake_reserves_artisan_before_accept(): void
+    {
+        Carbon::setTestNow('2026-04-01 10:00:00');
+
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisan($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '9 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $uuid = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated()->json('data.uuid');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => '2026-05-03',
+            'scheduled_time' => '14:00',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk()
+            ->assertJsonPath('data.customer_selects_artisan', false);
+
+        Sanctum::actingAs($artisan);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/counter-offer", [
+            'offered_price' => 15000,
+            'duration_hours' => 2,
+        ])->assertOk();
+
+        Sanctum::actingAs($customer);
+        $this->postJson("/api/v1/jobs/{$uuid}/handshake/accept-offer", [
+            'artisan_user_id' => $artisan->id,
+        ])->assertOk()
+            ->assertJsonPath('data.artisan_id', $artisan->id)
+            ->assertJsonPath('data.status', 'dispatching');
+
+        Sanctum::actingAs($artisan);
+        $this->postJson("/api/v1/artisan/jobs/{$uuid}/accept")->assertOk()
+            ->assertJsonPath('data.status', 'accepted');
+
+        Carbon::setTestNow();
     }
 }

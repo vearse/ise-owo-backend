@@ -18,9 +18,9 @@ export const HERO_IMAGE =
     'https://lh3.googleusercontent.com/aida-public/AB6AXuAMlY15A31c5jyJSB4zqOlNTRAbMFf25MQNNLkR0ONY6MT48GtdcequyvWaSyiiG5Hgle8TJ71doWKoYZvZAQ4F1AP8fH2JmV7P-cJNu3cyby48lgIh7rqvPjThJoUJi23mdq6evjIj93eqJg6ekswndHDOShRMKRrhRv4iO-HzbJAC7XAHzTD4JAIQMubnRhuzBhuaUb69pEZPSIcuciO_ISXl6eGBKFB6T4hYUGrdfYjigQ9O-j_zWkwDiK8ry5CF0KbpR1lQ5AO-';
 
 export const trustStats = [
-    { value: '500+', label: 'Vetted Artisans' },
-    { value: '10,000+', label: 'Jobs Completed' },
-    { value: '4.8 ★', label: 'Customer Rating' },
+    { value: '100+', label: 'Vetted Artisans' },
+    { value: '200+', label: 'Jobs Completed' },
+    { value: '4.7 ★', label: 'Customer Rating' },
     { value: '24/7', label: 'Support Ready' },
 ] as const;
 

@@ -108,6 +108,24 @@ class JobPolicy
         return ! $job->review()->exists();
     }
 
+    public function updateReview(User $user, Job $job): bool
+    {
+        if ((int) $job->customer_id !== (int) $user->id) {
+            return false;
+        }
+
+        if ($job->status !== JobStatus::Completed) {
+            return false;
+        }
+
+        $review = $job->review;
+        if (! $review) {
+            return false;
+        }
+
+        return $review->created_at->greaterThan(now()->subDays(3));
+    }
+
     public function respondOffer(User $user, Job $job): bool
     {
         if (! $job->isPublished()) {
@@ -123,7 +141,17 @@ class JobPolicy
 
     public function counterOffer(User $user, Job $job): bool
     {
-        return $this->respondOffer($user, $job);
+        if (! $this->respondOffer($user, $job)) {
+            return false;
+        }
+
+        $dispatch = JobDispatch::query()
+            ->where('job_id', $job->id)
+            ->where('artisan_id', $user->id)
+            ->where('status', JobDispatchStatus::Sent)
+            ->first();
+
+        return $dispatch !== null;
     }
 
     public function workAsArtisan(User $user, Job $job): bool
@@ -165,8 +193,27 @@ class JobPolicy
 
     public function proposeHandshake(User $user, Job $job): bool
     {
+        if ((int) $job->customer_id !== (int) $user->id) {
+            return false;
+        }
+
+        if ($job->status === JobStatus::Dispatching) {
+            return true;
+        }
+
+        return in_array($job->status, [JobStatus::OnTheWay, JobStatus::ArtisanArrived], true);
+    }
+
+    public function acceptDispatchOffer(User $user, Job $job): bool
+    {
         return (int) $job->customer_id === (int) $user->id
-            && in_array($job->status, [JobStatus::OnTheWay, JobStatus::ArtisanArrived], true);
+            && $job->status === JobStatus::Dispatching;
+    }
+
+    public function dismissDispatchHandshake(User $user, Job $job): bool
+    {
+        return (int) $job->customer_id === (int) $user->id
+            && $job->status === JobStatus::Dispatching;
     }
 
     public function requestRedispatch(User $user, Job $job): bool
@@ -179,6 +226,15 @@ class JobPolicy
 
     public function respondHandshake(User $user, Job $job): bool
     {
+        if ($job->status === JobStatus::Dispatching) {
+            return JobDispatch::query()
+                ->where('job_id', $job->id)
+                ->where('artisan_id', $user->id)
+                ->where('status', JobDispatchStatus::Sent)
+                ->where('handshake_status', HandshakeStatus::AwaitingArtisan)
+                ->exists();
+        }
+
         return $job->artisan_id !== null
             && (int) $job->artisan_id === (int) $user->id
             && in_array($job->status, [JobStatus::OnTheWay, JobStatus::ArtisanArrived], true);

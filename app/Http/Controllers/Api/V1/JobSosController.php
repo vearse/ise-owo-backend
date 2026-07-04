@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Job;
 use App\Models\JobSosAlert;
 use App\Models\JobSosLocation;
+use App\Services\Audit\AuditService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,10 @@ use Illuminate\Support\Str;
 
 class JobSosController extends Controller
 {
+    public function __construct(
+        private AuditService $audit,
+    ) {}
+
     public function store(Request $request, string $uuid): JsonResponse
     {
         $job = Job::query()->where('uuid', $uuid)->firstOrFail();
@@ -68,6 +73,13 @@ class JobSosController extends Controller
             'role' => $role,
             'has_coordinates' => ($data['latitude'] ?? null) !== null,
         ]);
+
+        $this->audit->log(
+            action: 'job.sos_started',
+            auditable: $alert,
+            actor: $user,
+            metadata: ['job_id' => $job->id, 'role' => $role],
+        );
 
         return response()->success($this->alertPayload($alert), 'SOS alert created', 201);
     }
@@ -137,6 +149,13 @@ class JobSosController extends Controller
             'alert_uuid' => $alert->uuid,
             'user_id' => $request->user()->id,
         ]);
+
+        $this->audit->log(
+            action: 'job.sos_ended',
+            auditable: $alert,
+            actor: $request->user(),
+            metadata: ['job_id' => $job->id],
+        );
 
         return response()->success(null, 'SOS session ended');
     }

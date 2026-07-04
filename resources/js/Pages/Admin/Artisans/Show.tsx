@@ -1,7 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { type ReactNode, useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminLayout from '@/Layouts/AdminLayout';
+import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
 type UserSlice = {
@@ -68,6 +70,9 @@ type ArtisanProfileShow = {
     is_available?: boolean;
     average_rating?: string | number | null;
     total_jobs?: number | null;
+    completed_jobs_count?: number;
+    assigned_jobs_count?: number;
+    job_completion_rate_percent?: number;
     total_reviews?: number | null;
     coverage_lga_ids?: unknown;
     user?: UserSlice;
@@ -89,12 +94,53 @@ type PortfolioPhotoRow = {
     service_category?: { name?: string | null };
 };
 
-export default function Show({ profile }: { profile: ArtisanProfileShow }) {
+export default function Show({
+    profile,
+    tierPromotion,
+}: {
+    profile: ArtisanProfileShow;
+    tierPromotion?: {
+        eligible: boolean;
+        years_experience: number;
+        verified_certifications: number;
+        message: string;
+    };
+}) {
     const canUpdateServices = useAdminCan('artisans.update');
     const canViewUsers = useAdminCan('users.view');
     const canJobs = useAdminCan('jobs.view');
     const isSuperAdmin = useIsSuperRole();
     const flashSuccess = (usePage().props.flash as { success?: string } | undefined)?.success;
+    const flashError = (usePage().props.flash as { error?: string } | undefined)?.error;
+    const isStarter = (profile.tier ?? 'starter').toLowerCase() === 'starter';
+
+    const kycMediaItems = useMemo(
+        (): AdminMediaItem[] => [{ url: profile.user?.kyc?.nin_photo_url ?? '', label: 'NIN photo' }],
+        [profile.user?.kyc?.nin_photo_url],
+    );
+
+    const portfolioMediaItems = useMemo((): AdminMediaItem[] => {
+        return (profile.portfolio_photos ?? [])
+            .map((photo) => {
+                const url = portfolioPhotoSrc(photo);
+                if (!url) {
+                    return null;
+                }
+
+                return {
+                    url,
+                    label: photo.caption ?? 'Portfolio photo',
+                    details: [
+                        { label: 'Category', value: photo.service_category?.name ?? '—' },
+                        {
+                            label: 'Visibility',
+                            value: photo.is_visible === false ? 'Hidden from customers' : 'Visible to customers',
+                        },
+                    ],
+                } satisfies AdminMediaItem;
+            })
+            .filter((item): item is AdminMediaItem => item !== null);
+    }, [profile.portfolio_photos]);
 
     const coverage = formatCoverage(profile.coverage_lga_ids);
 
@@ -104,16 +150,23 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                 <Link href="/admin/artisans" className="text-sm font-semibold text-brand underline">
                     ← Back to artisans
                 </Link>
-                {canUpdateServices ? (
-                    <button
-                        type="button"
-                        className="rounded-lg border border-brand/30 bg-brand-light/40 px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-light"
-                        onClick={() =>
-                            router.patch(`/admin/artisans/${profile.id}/tier/recalculate`, {}, { preserveScroll: true })
-                        }
-                    >
-                        Recalculate tier
-                    </button>
+                {canUpdateServices && isStarter ? (
+                    <div className="flex flex-col items-end gap-1">
+                        <button
+                            type="button"
+                            className="rounded-lg border border-brand/30 bg-brand-light/40 px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-50"
+                            disabled={!tierPromotion?.eligible}
+                            title={tierPromotion?.message ?? 'Promote Starter → Experience when 4+ years and an approved certification exist.'}
+                            onClick={() =>
+                                router.patch(`/admin/artisans/${profile.id}/tier/recalculate`, {}, { preserveScroll: true })
+                            }
+                        >
+                            Promote to Experience
+                        </button>
+                        {tierPromotion && !tierPromotion.eligible ? (
+                            <p className="max-w-xs text-right text-[11px] text-neutral-500">{tierPromotion.message}</p>
+                        ) : null}
+                    </div>
                 ) : null}
                 {canViewUsers && profile.user?.id != null ? (
                     <div className="flex flex-wrap gap-3 text-sm font-semibold">
@@ -135,6 +188,11 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
             {flashSuccess ? (
                 <p className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
                     {flashSuccess}
+                </p>
+            ) : null}
+            {flashError ? (
+                <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-900">
+                    {flashError}
                 </p>
             ) : null}
 
@@ -164,7 +222,23 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                             />
                             <Row label="Preferred catalog" value={profile.preferred_catalog_service?.name ?? '—'} />
                             <Row label="Avg rating" value={profile.average_rating != null ? String(profile.average_rating) : '—'} />
-                            <Row label="Platform job count" value={String(profile.total_jobs ?? 0)} />
+                            <Row
+                                label="Total completions"
+                                value={String(profile.completed_jobs_count ?? profile.total_jobs ?? 0)}
+                            />
+                            <Row
+                                label="Job completion rate"
+                                value={
+                                    profile.job_completion_rate_percent != null
+                                        ? `${profile.job_completion_rate_percent}%`
+                                        : '—'
+                                }
+                            />
+                            <Row
+                                label="Assigned jobs"
+                                value={String(profile.assigned_jobs_count ?? 0)}
+                            />
+                            <Row label="Platform job tally" value={String(profile.total_jobs ?? 0)} />
                             <Row label="Reviews" value={String(profile.total_reviews ?? 0)} />
                         </dl>
                     </div>
@@ -194,15 +268,16 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                                     }
                                 />
                                 <Row
-                                    label={isSuperAdmin ? 'Date of birth' : 'Age'}
+                                    label="Age"
                                     value={
-                                        isSuperAdmin && profile.user.kyc.nin_date_of_birth
-                                            ? profile.user.kyc.nin_date_of_birth
-                                            : profile.user.kyc.nin_age != null
-                                              ? `${profile.user.kyc.nin_age} years`
-                                              : '—'
+                                        profile.user.kyc.nin_age != null
+                                            ? `${profile.user.kyc.nin_age} years`
+                                            : '—'
                                     }
                                 />
+                                {isSuperAdmin && profile.user.kyc.nin_date_of_birth ? (
+                                    <Row label="Date of birth" value={profile.user.kyc.nin_date_of_birth} />
+                                ) : null}
                                 <Row label="Face verified" value={profile.user.kyc.face_verified ? 'Yes' : 'No'} />
                                 {profile.user.kyc.nin_verified_at ? (
                                     <Row
@@ -217,16 +292,9 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                                     </div>
                                 ) : null}
                             </dl>
-                            {profile.user.kyc.nin_photo_url ? (
-                                <div className="mt-4">
-                                    <p className="text-[11px] font-semibold uppercase text-neutral-500">NIN photo</p>
-                                    <img
-                                        src={profile.user.kyc.nin_photo_url}
-                                        alt=""
-                                        className="mt-2 max-h-40 rounded-lg border border-neutral-200 object-contain"
-                                    />
-                                </div>
-                            ) : null}
+                            <div className="mt-4 max-w-sm">
+                                <AdminMediaPreview items={kycMediaItems} index={0} variant="figure" emptyLabel="NIN photo: not uploaded" />
+                            </div>
                         </div>
                     ) : null}
 
@@ -239,19 +307,30 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                                 if (!src) {
                                     return null;
                                 }
+                                const mediaIndex = portfolioMediaItems.findIndex((item) => item.url === src);
+                                if (mediaIndex < 0) {
+                                    return null;
+                                }
+
                                 return (
-                                    <a key={photo.id} href={src} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-100">
-                                        <img src={src} alt={photo.caption ?? ''} className="aspect-square w-full object-cover" />
-                                        <span className="block px-2 py-1 text-[10px] text-neutral-700">
-                                            {photo.caption ?? 'Photo'}
-                                            {photo.service_category?.name ? ` · ${photo.service_category.name}` : ''}
-                                            {photo.is_visible === false ? ' · hidden from customers' : ''}
-                                        </span>
-                                    </a>
+                                    <div key={photo.id} className="overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-100">
+                                        <AdminMediaPreview
+                                            items={portfolioMediaItems}
+                                            index={mediaIndex}
+                                            variant="tile"
+                                            caption={
+                                                <span className="block px-2 py-1 text-[10px] text-neutral-700">
+                                                    {photo.caption ?? 'Photo'}
+                                                    {photo.service_category?.name ? ` · ${photo.service_category.name}` : ''}
+                                                    {photo.is_visible === false ? ' · hidden from customers' : ''}
+                                                </span>
+                                            }
+                                        />
+                                    </div>
                                 );
-                            }) ?? null}
+                            })}
                         </div>
-                        {!profile.portfolio_photos?.some((p) => portfolioPhotoSrc(p)) ? (
+                        {!portfolioMediaItems.length ? (
                             <p className="mt-3 text-sm text-neutral-500">No portfolio photos uploaded.</p>
                         ) : null}
                     </div>
@@ -278,15 +357,26 @@ export default function Show({ profile }: { profile: ArtisanProfileShow }) {
                                         </td>
                                     </tr>
                                 ) : (
-                                    profile.certifications.map((c) => (
+                                    profile.certifications.map((c) => {
+                                        const certItem = certificationMediaItem(c);
+                                        const certItems = certItem ? [certItem] : [];
+
+                                        return (
                                         <tr key={c.id}>
-                                            <td className="max-w-[100px] px-4 py-2 align-top">{certPreviewCell(c)}</td>
+                                            <td className="max-w-[100px] px-4 py-2 align-top">
+                                                {certItem ? (
+                                                    <AdminMediaPreview items={certItems} index={0} variant="inline" />
+                                                ) : (
+                                                    <span className="text-xs text-neutral-400">—</span>
+                                                )}
+                                            </td>
                                             <td className="px-4 py-2 align-top">{c.title ?? '—'}</td>
                                             <td className="px-4 py-2 align-top">{c.issuing_body ?? '—'}</td>
                                             <td className="px-4 py-2 align-top">{c.service_category?.name ?? '—'}</td>
                                             <td className="px-4 py-2 align-top">{c.is_visible ? 'Yes' : 'No'}</td>
                                         </tr>
-                                    ))
+                                        );
+                                    })
                                 )}
                             </tbody>
                         </table>
@@ -375,27 +465,21 @@ function certHref(c: CertRow): string | null {
     return c.file_public_url || c.file_url || null;
 }
 
-function certPreviewCell(c: CertRow): ReactNode {
-    const href = certHref(c);
-    const mime = (c.file_type ?? '').toLowerCase();
-    const isImage = mime.startsWith('image') && href;
-    const openLabel = mime.includes('pdf') ? 'Open PDF' : 'Open doc';
-
-    if (isImage) {
-        return (
-            <a href={href!} target="_blank" rel="noreferrer">
-                <img src={href!} alt="" className="h-14 w-14 rounded-md object-cover ring-1 ring-neutral-100" />
-            </a>
-        );
+function certificationMediaItem(c: CertRow): AdminMediaItem | null {
+    const url = certHref(c);
+    if (!url) {
+        return null;
     }
 
-    return href ? (
-        <a href={href} target="_blank" rel="noreferrer" className="break-all text-[11px] font-semibold text-brand underline underline-offset-2">
-            {openLabel}
-        </a>
-    ) : (
-        <span className="text-xs text-neutral-400">—</span>
-    );
+    return {
+        url,
+        label: c.title ?? 'Certification',
+        mimeType: c.file_type,
+        details: [
+            { label: 'Issuer', value: c.issuing_body ?? '—' },
+            { label: 'Category', value: c.service_category?.name ?? '—' },
+        ],
+    };
 }
 
 function MarketplaceToggle({

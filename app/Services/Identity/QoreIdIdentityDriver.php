@@ -7,6 +7,7 @@ use App\DTOs\Artisan\NinVerificationDTO;
 use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Models\UserKyc;
+use App\Services\Audit\AuditService;
 use App\Support\Identity\NinNameMatch;
 use App\Support\Identity\NinVerificationUserMessage;
 use Illuminate\Support\Facades\Http;
@@ -14,6 +15,10 @@ use Illuminate\Support\Facades\Log;
 
 class QoreIdIdentityDriver implements IdentityVerificationDriverInterface
 {
+    public function __construct(
+        private AuditService $audit,
+    ) {}
+
     public function verifyNin(User $user, ArtisanProfile $profile, string $nin): NinVerificationDTO
     {
         $kyc = $user->kyc ?? $user->kyc()->create([]);
@@ -96,11 +101,12 @@ class QoreIdIdentityDriver implements IdentityVerificationDriverInterface
             'identity_provider_response' => $payload !== [] ? $payload : null,
         ])->save();
 
-        activity()
-            ->performedOn($profile)
-            ->causedBy($user)
-            ->withProperties(['nin' => $nin, 'match_percent' => $pct, 'driver' => 'qoreid'])
-            ->log('nin_verification_attempt');
+        $this->audit->log(
+            action: 'nin_verification_attempt',
+            auditable: $profile,
+            actor: $user,
+            metadata: ['nin' => $nin, 'match_percent' => $pct, 'driver' => 'qoreid'],
+        );
 
         return new NinVerificationDTO(
             success: $verified,

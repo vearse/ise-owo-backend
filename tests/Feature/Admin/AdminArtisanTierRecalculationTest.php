@@ -2,8 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Models\ArtisanProfile;
 use App\Models\Admin;
+use App\Models\ArtisanCertification;
+use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Enums\UserType;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -29,25 +30,85 @@ final class AdminArtisanTierRecalculationTest extends TestCase
     }
 
     #[Test]
-    public function admin_can_trigger_artisan_tier_recalculation(): void
+    public function admin_can_promote_starter_to_experience_with_years_and_verified_cert(): void
     {
         $artisanUser = User::factory()->create(['user_type' => UserType::Artisan]);
 
-        // Trusted thresholds: min_jobs=25 and min_rating=4.0 (certifications=0 ok).
         $profile = ArtisanProfile::query()->create([
             'user_id' => $artisanUser->id,
             'profile_status' => 'approved',
             'is_available' => true,
-            'total_jobs' => 25,
-            'average_rating' => 4.2,
-            // tier defaults to 'starter' in schema; endpoint should upgrade to 'trusted'.
+            'years_experience' => 6,
+            'tier' => 'starter',
+        ]);
+
+        ArtisanCertification::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'title' => 'Trade certificate',
+            'file_url' => 'certificates/test.pdf',
+            'file_type' => 'pdf',
+            'verification_status' => 'verified',
+            'is_visible' => true,
         ]);
 
         $this->actingAs($this->superAdmin(), 'admin')
             ->patch(route('admin.artisans.tier.recalculate', $profile))
-            ->assertStatus(302);
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('experience', (string) $profile->fresh()->tier);
+    }
+
+    #[Test]
+    public function admin_cannot_promote_without_verified_certification(): void
+    {
+        $artisanUser = User::factory()->create(['user_type' => UserType::Artisan]);
+
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $artisanUser->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'years_experience' => 6,
+            'total_jobs' => 25,
+            'average_rating' => 4.5,
+            'tier' => 'starter',
+        ]);
+
+        $this->actingAs($this->superAdmin(), 'admin')
+            ->patch(route('admin.artisans.tier.recalculate', $profile))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertSame('starter', (string) $profile->fresh()->tier);
+    }
+
+    #[Test]
+    public function admin_cannot_promote_non_starter_tier(): void
+    {
+        $artisanUser = User::factory()->create(['user_type' => UserType::Artisan]);
+
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $artisanUser->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'years_experience' => 8,
+            'tier' => 'trusted',
+        ]);
+
+        ArtisanCertification::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'title' => 'Trade certificate',
+            'file_url' => 'certificates/test.pdf',
+            'file_type' => 'pdf',
+            'verification_status' => 'verified',
+            'is_visible' => true,
+        ]);
+
+        $this->actingAs($this->superAdmin(), 'admin')
+            ->patch(route('admin.artisans.tier.recalculate', $profile))
+            ->assertRedirect()
+            ->assertSessionHas('error');
 
         $this->assertSame('trusted', (string) $profile->fresh()->tier);
     }
 }
-

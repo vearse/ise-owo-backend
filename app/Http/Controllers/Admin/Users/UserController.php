@@ -11,18 +11,18 @@ use App\Models\Admin;
 use App\Models\State;
 use App\Models\User;
 use App\Services\Admin\UserManagementService;
-use Illuminate\Database\Eloquent\Model;
+use App\Services\Audit\AuditLogQueryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\Activitylog\Models\Activity;
 
 final class UserController extends Controller
 {
     public function __construct(
         private UserManagementService $users,
+        private AuditLogQueryService $auditQuery,
     ) {}
 
     public function index(Request $request): Response
@@ -74,39 +74,38 @@ final class UserController extends Controller
             'bookings' => $bookings,
         ];
 
-        /** @var Admin|null $admin */
-        $admin = Auth::guard('admin')->user();
         if ($admin !== null && $admin->can('activity_logs.view')) {
-            $payload['adminActivities'] = Activity::query()
-                ->forSubject($resolved)
-                ->latest()
-                ->limit(50)
-                ->with(['causer'])
-                ->get()
-                ->map(function (Activity $a): array {
-                    /** @var array<string, mixed> $props */
-                    $props = $a->properties?->toArray() ?? [];
-
-                    $causerLabel = null;
-                    if ($a->causer instanceof Admin) {
-                        $causerLabel = '[Admin] '.($a->causer->name ?? 'unknown');
-                    } elseif ($a->causer instanceof Model && isset($a->causer->name)) {
-                        $causerLabel = (string) $a->causer->name;
-                    }
-
-                    return [
-                        'id' => $a->id,
-                        'description' => $a->description,
-                        'created_at' => $a->created_at?->toIso8601String(),
-                        'causer_label' => $causerLabel,
-                        'properties' => $props,
-                    ];
-                })
-                ->values()
-                ->all();
+            $payload['canViewAudit'] = true;
         }
 
         return Inertia::render('Admin/Users/Show', $payload);
+    }
+
+    public function audit(User $user): Response
+    {
+        $resolved = $this->users->userForDetail($user);
+
+        /** @var Admin|null $admin */
+        $admin = Auth::guard('admin')->user();
+        abort_unless($admin !== null && $admin->can('activity_logs.view'), 403);
+
+        $logs = $this->auditQuery
+            ->forUserTimeline($resolved)
+            ->with(['actor', 'auditable'])
+            ->latest('created_at')
+            ->limit(100)
+            ->get();
+
+        return Inertia::render('Admin/Users/Audit', [
+            'user' => [
+                'id' => $resolved->id,
+                'name' => $resolved->name,
+                'phone' => $resolved->phone,
+                'email' => $resolved->email,
+                'user_type' => $resolved->user_type->value,
+            ],
+            'auditLogs' => $this->auditQuery->formatForAdminUi($logs),
+        ]);
     }
 
     public function approveKyc(ApproveUserKycRequest $request, User $user): RedirectResponse

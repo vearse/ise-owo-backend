@@ -13,6 +13,7 @@ use App\Models\SupportTicket;
 use App\Models\User;
 use App\Notifications\Support\SupportSuggestionRepliedNotification;
 use App\Notifications\Support\SupportTicketRepliedNotification;
+use App\Services\Audit\AuditService;
 use App\Services\Notifications\PersistInboxThenPushNotifier;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class SupportTicketAdminService
 {
+    public function __construct(
+        private AuditService $audit,
+    ) {}
+
     /**
      * @return LengthAwarePaginator<int, SupportTicket>
      */
@@ -91,14 +96,15 @@ final class SupportTicketAdminService
         $ticket->refresh();
 
         if ($panelActor instanceof Admin) {
-            activity()
-                ->causedBy($panelActor)
-                ->performedOn($ticket)
-                ->withProperties([
+            $this->audit->log(
+                action: 'support_ticket.updated',
+                auditable: $ticket,
+                actor: $panelActor,
+                metadata: [
                     'status' => $ticket->status instanceof SupportTicketStatus ? $ticket->status->value : (string) $ticket->status,
                     'had_reply_delta' => $adminReply !== null && trim((string) $adminReply) !== '',
-                ])
-                ->log('support_ticket.updated');
+                ],
+            );
         }
     }
 
@@ -162,10 +168,11 @@ final class SupportTicketAdminService
 
         $suggestion->refresh();
 
-        activity()
-            ->causedBy($panelActor)
-            ->performedOn($suggestion)
-            ->log('support_suggestion.answered');
+        $this->audit->log(
+            action: 'support_suggestion.answered',
+            auditable: $suggestion,
+            actor: $panelActor,
+        );
     }
 
     /** @deprecated Use {@see supportToolsDeepLinkPrefixStatic()} */

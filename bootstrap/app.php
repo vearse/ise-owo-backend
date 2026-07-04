@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Exceptions\RenderJsonExceptions;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\EnsureArtisanProfileComplete;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -27,6 +28,10 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withBroadcasting(
+        __DIR__.'/../routes/channels.php',
+        ['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum', EnsureUserIsActive::class]],
+    )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
 
@@ -50,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureUserIsAdmin::class,
             'optional.sanctum' => OptionalSanctumAuthentication::class,
             'ensure.admin' => EnsureAdminAccess::class,
+            'user.active' => EnsureUserIsActive::class,
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,
             'log.api.activity' => \App\Http\Middleware\LogUserApiActivity::class,
@@ -57,9 +63,11 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('plans:send-due')->everyFiveMinutes();
+        $schedule->command('chat:close-expired-wind-downs')->everyFiveMinutes();
         $schedule->command('reengagement:dispatch')->daily();
         $schedule->command('media:prune-abandoned-direct-uploads')->daily();
         $schedule->command('jobs:cancel-stale-dispatching')->hourly();
+        $schedule->command('recurring:process-daily')->dailyAt('06:00')->timezone('Africa/Lagos');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         RenderJsonExceptions::register($exceptions);

@@ -7,13 +7,13 @@ namespace Tests\Feature\Admin;
 use App\Enums\UserType;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Models\UserKyc;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
-use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 final class AdminNinOverrideDetailsTest extends TestCase
@@ -73,11 +73,10 @@ final class AdminNinOverrideDetailsTest extends TestCase
         $this->assertSame('verified', $kyc->nin_status);
         $this->assertSame($details, $kyc->nin_admin_verification_detail);
 
-        /** @var Activity|null $act */
-        $act = Activity::query()->where('description', 'artisan.nin_override')->first();
+        /** @var AuditLog|null $act */
+        $act = AuditLog::query()->where('action', 'artisan.nin_override')->first();
         $this->assertNotNull($act);
-        $props = $act->properties->toArray();
-        $this->assertSame($reason, $props['reason'] ?? null);
-        $this->assertSame($details, $props['admin_details'] ?? null);
+        $this->assertSame($reason, $act->metadata['reason'] ?? null);
+        $this->assertSame($details, $act->metadata['admin_details'] ?? null);
     }
 }

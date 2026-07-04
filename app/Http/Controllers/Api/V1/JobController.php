@@ -41,7 +41,9 @@ class JobController extends Controller
     {
         $this->authorize('viewAny', Job::class);
 
-        $q = Job::query()->where('customer_id', $request->user()->id);
+        $q = Job::query()
+            ->where('customer_id', $request->user()->id)
+            ->whereNull('recurring_plan_id');
 
         if ($request->filled('status')) {
             $q->where('status', $request->query('status'));
@@ -60,6 +62,7 @@ class JobController extends Controller
             'artisan.artisanProfile',
             'review',
             'cancellation',
+            'conversation',
         ])
             ->orderByDesc('id')
             ->paginate(20);
@@ -90,6 +93,7 @@ class JobController extends Controller
             'assignment_mode' => ['nullable', Rule::enum(JobAssignmentMode::class)],
             'target_artisan_id' => ['nullable', 'integer', 'exists:users,id'],
             'title' => ['nullable', 'string', 'max:191'],
+            'wants_recurring' => ['nullable', 'boolean'],
         ]);
 
         $job = $this->bookings->createDraft($request->user(), $data);
@@ -117,9 +121,14 @@ class JobController extends Controller
             'review',
             'customer',
             'cancellation',
+            'conversation',
+            'recurringPlan',
+            'recurringOccurrence',
         ];
         if ($job->artisan_id) {
             $with[] = 'artisan.artisanProfile';
+        } elseif ($job->recurring_plan_id) {
+            $with[] = 'recurringPlan.preferredArtisan.artisanProfile';
         }
         if ((int) $request->user()->id === (int) $job->customer_id
             && $job->status === JobStatus::Dispatching) {
@@ -174,9 +183,15 @@ class JobController extends Controller
 
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:0'],
+            'artisan_user_id' => ['nullable', 'integer', 'exists:users,id'],
         ]);
 
-        $job = $this->bookings->proposeHandshake($job, $request->user(), (string) $data['amount']);
+        $job = $this->bookings->proposeHandshake(
+            $job,
+            $request->user(),
+            (string) $data['amount'],
+            isset($data['artisan_user_id']) ? (int) $data['artisan_user_id'] : null,
+        );
 
         $with = [
             'serviceCategory',
@@ -192,11 +207,72 @@ class JobController extends Controller
         if ($job->artisan_id) {
             $with[] = 'artisan.artisanProfile';
         }
+        $with[] = 'dispatches.artisan.artisanProfile.baseLga';
+        $with[] = 'dispatches.artisan.artisanProfile.baseState';
         $job->load($with);
 
         $this->activityLog->log($request->user(), 'job.handshake_proposed', $job, [
             'amount' => (string) $data['amount'],
+            'artisan_user_id' => $data['artisan_user_id'] ?? null,
         ], $request);
+
+        return response()->success(new JobResource($job));
+    }
+
+    public function acceptDispatchOffer(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('acceptDispatchOffer', $job);
+
+        $data = $request->validate([
+            'artisan_user_id' => ['required', 'integer', 'exists:users,id'],
+        ]);
+
+        $job = $this->bookings->acceptDispatchOffer($job, $request->user(), (int) $data['artisan_user_id']);
+
+        $job->load([
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'events',
+            'review',
+            'customer',
+            'artisan.artisanProfile',
+            'cancellation',
+            'dispatches.artisan.artisanProfile.baseLga',
+            'dispatches.artisan.artisanProfile.baseState',
+        ]);
+
+        return response()->success(new JobResource($job));
+    }
+
+    public function dismissDispatchHandshake(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('dismissDispatchHandshake', $job);
+
+        $data = $request->validate([
+            'artisan_user_id' => ['required', 'integer', 'exists:users,id'],
+        ]);
+
+        $job = $this->bookings->dismissDispatchHandshake($job, $request->user(), (int) $data['artisan_user_id']);
+
+        $job->load([
+            'serviceCategory',
+            'service.tools',
+            'servicePackage',
+            'userLocation',
+            'media',
+            'events',
+            'review',
+            'customer',
+            'artisan.artisanProfile',
+            'cancellation',
+            'dispatches.artisan.artisanProfile.baseLga',
+            'dispatches.artisan.artisanProfile.baseState',
+        ]);
 
         return response()->success(new JobResource($job));
     }
@@ -253,6 +329,7 @@ class JobController extends Controller
             'assignment_mode' => ['sometimes', 'nullable', Rule::enum(JobAssignmentMode::class)],
             'target_artisan_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
             'title' => ['sometimes', 'nullable', 'string', 'max:191'],
+            'wants_recurring' => ['sometimes', 'boolean'],
         ]);
 
         $job = $this->bookings->updateDraft($job, $request->user(), $data);
@@ -432,6 +509,46 @@ class JobController extends Controller
         return response()->success(null, 'Report received. We will follow up shortly.', 202);
     }
 
+    public function copyMediaFrom(Request $request, string $uuid, string $sourceUuid): JsonResponse
+    {
+        $target = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('manageMedia', $target);
+
+        $source = Job::query()
+            ->where('uuid', $sourceUuid)
+            ->where('customer_id', $request->user()->id)
+            ->with('media')
+            ->firstOrFail();
+
+        if ((int) $source->customer_id !== (int) $request->user()->id) {
+            abort(403);
+        }
+
+        $copied = [];
+        foreach ($source->media as $media) {
+            if ($target->media()->count() >= 4) {
+                break;
+            }
+
+            $sort = (int) $target->media()->max('sort_order') + 1;
+            $clone = JobMedia::query()->create([
+                'job_id' => $target->id,
+                'disk' => $media->disk,
+                'path' => $media->path,
+                'mime' => $media->mime,
+                'size' => $media->size,
+                'sort_order' => $sort,
+            ]);
+
+            $copied[] = [
+                'id' => $clone->id,
+                'url' => $clone->url(),
+            ];
+        }
+
+        return response()->success(['media' => $copied], 'Media copied', 201);
+    }
+
     public function storeMedia(Request $request, string $uuid): JsonResponse
     {
         $job = Job::query()->where('uuid', $uuid)->firstOrFail();
@@ -505,6 +622,12 @@ class JobController extends Controller
         ]);
 
         $artisan = $job->artisan;
+        // Recurring-occurrence jobs may have been booked without an accept step (broadcast),
+        // leaving artisan_id unset even though the recurring plan has an agreed artisan.
+        // Fall back to the plan's preferred artisan so the visit can still be reviewed.
+        if (! $artisan && $job->recurring_plan_id) {
+            $artisan = $job->recurringPlan?->preferredArtisan;
+        }
         if (! $artisan) {
             return response()->error('No artisan assigned.', 422);
         }
@@ -557,5 +680,45 @@ class JobController extends Controller
                 'comment' => $review->comment,
             ],
         ], 'Thank you for your feedback', 201);
+    }
+
+    public function updateReview(Request $request, string $uuid): JsonResponse
+    {
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $this->authorize('updateReview', $job);
+
+        $review = $job->review;
+        if (! $review) {
+            return response()->error('No review found.', 404);
+        }
+
+        if ($review->created_at->lte(now()->subDays(3))) {
+            return response()->error('Reviews can only be edited within 3 days of submission.', 422);
+        }
+
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $review->update([
+            'rating' => $data['rating'],
+            'comment' => $data['comment'] ?? null,
+        ]);
+
+        $this->activityLog->log($request->user(), 'job.review_updated', $job, [
+            'review_id' => $review->id,
+            'rating' => $review->rating,
+        ], $request);
+
+        return response()->success([
+            'review' => [
+                'id' => $review->id,
+                'rating' => $review->rating,
+                'comment' => $review->comment,
+                'created_at' => $review->created_at,
+                'can_edit' => $review->created_at->greaterThan(now()->subDays(3)),
+            ],
+        ], 'Review updated');
     }
 }

@@ -1,5 +1,6 @@
 import { publicNavLinks } from '@/components/marketing/navLinks';
 import { useMarketing } from '@/hooks/useMarketing';
+import { isMarketingHref, primaryDownloadHref } from '@/lib/marketingLinks';
 import { Link, usePage } from '@inertiajs/react';
 import { Menu, X, Download } from 'lucide-react';
 import { useState } from 'react';
@@ -9,7 +10,12 @@ export default function PublicHeader() {
     const { url } = usePage();
     const path = url.split('?')[0].split('#')[0] || '/';
     const [mobileOpen, setMobileOpen] = useState(false);
-    const appHref = app_store_url !== '#' ? app_store_url : play_store_url;
+    const appHref = primaryDownloadHref({ app_store_url, play_store_url });
+    const downloadLabel = isMarketingHref(play_store_url)
+        ? 'Download App'
+        : isMarketingHref(app_store_url)
+          ? 'Download App'
+          : 'App coming soon';
 
     const isActive = (item: (typeof publicNavLinks)[number]) =>
         item.match ? item.match(path) : path === item.href.split('#')[0];
@@ -43,19 +49,27 @@ export default function PublicHeader() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <a
-                        href={appHref}
-                        className="hidden md:inline-flex bg-brand text-white px-6 py-2.5 rounded-full font-semibold text-sm hover:opacity-90 transition-all shrink-0"
-                    >
-                        Download App
-                    </a>
-                    <a
-                        href={appHref}
-                        className="md:hidden p-2 rounded-lg text-brand hover:bg-brand/10 transition-colors"
-                        aria-label="Download app"
-                    >
-                        <Download className="h-6 w-6" />
-                    </a>
+                    {appHref ? (
+                        <>
+                            <a
+                                href={appHref}
+                                className="hidden md:inline-flex bg-brand text-white px-6 py-2.5 rounded-full font-semibold text-sm hover:opacity-90 transition-all shrink-0"
+                            >
+                                {downloadLabel}
+                            </a>
+                            <a
+                                href={appHref}
+                                className="md:hidden p-2 rounded-lg text-brand hover:bg-brand/10 transition-colors"
+                                aria-label={downloadLabel}
+                            >
+                                <Download className="h-6 w-6" />
+                            </a>
+                        </>
+                    ) : (
+                        <span className="hidden md:inline-flex rounded-full border border-dashed border-neutral-300 px-5 py-2 text-sm font-semibold text-neutral-500">
+                            App coming soon
+                        </span>
+                    )}
                     <button
                         type="button"
                         className="md:hidden p-2 rounded-lg text-neutral-700 hover:bg-neutral-100"

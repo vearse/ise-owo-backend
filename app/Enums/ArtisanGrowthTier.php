@@ -10,6 +10,7 @@ namespace App\Enums;
 enum ArtisanGrowthTier: string
 {
     case Starter = 'Starter';
+    case Experience = 'Experience';
     case Trusted = 'Trusted';
     case Pro = 'Pro';
     case Elite = 'Elite';
@@ -19,6 +20,6 @@ enum ArtisanGrowthTier: string
      */
     public static function ordered(): array
     {
-        return [self::Starter, self::Trusted, self::Pro, self::Elite];
+        return [self::Starter, self::Experience, self::Trusted, self::Pro, self::Elite];
     }
 }

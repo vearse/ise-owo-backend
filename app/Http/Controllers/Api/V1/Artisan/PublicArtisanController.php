@@ -7,14 +7,15 @@ use App\Models\ArtisanProfile;
 use App\Models\JobReview;
 use App\Models\User;
 use App\Models\UserSetting;
-use App\Services\Artisan\ArtisanReadinessService;
+use App\Services\Artisan\ArtisanJobCompletionStatsService;
+use App\Support\ApiUserFormatter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PublicArtisanController extends Controller
 {
     public function __construct(
-        private ArtisanReadinessService $readiness,
+        private ArtisanJobCompletionStatsService $jobCompletionStats,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -33,7 +34,7 @@ class PublicArtisanController extends Controller
         $hiddenFromDiscovery = UserSetting::userIdsHiddenFromDiscovery();
 
         $q = ArtisanProfile::query()
-            ->with(['user', 'preferredCatalogService'])
+            ->with(['user', 'preferredCatalogService', 'baseLga'])
             ->where('profile_status', 'approved')
             ->when($hiddenFromDiscovery !== [], fn ($query) => $query->whereNotIn('user_id', $hiddenFromDiscovery));
 
@@ -87,13 +88,33 @@ class PublicArtisanController extends Controller
 
         $paginator = $q->paginate($perPage);
 
+        $paginator->getCollection()->transform(function (ArtisanProfile $profile): array {
+            $profile->loadMissing(['baseLga', 'user']);
+
+            $user = $profile->user;
+
+            return array_merge($profile->toArray(), [
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'avatar' => ApiUserFormatter::publicAvatarUrl($user->avatar),
+                    'username' => $user->username,
+                ] : null,
+                'base_lga' => $profile->baseLga ? [
+                    'id' => $profile->baseLga->id,
+                    'name' => $profile->baseLga->name,
+                ] : null,
+                'base_lga_name' => $profile->baseLga?->name,
+            ]);
+        });
+
         return response()->success($paginator);
     }
 
-    public function show(Request $request, int $id): JsonResponse
+    public function show(Request $request, string $identifier): JsonResponse
     {
-        $profile = ArtisanProfile::query()
-            ->with([
+        $profile = $this->resolvePublicProfile($identifier)
+            ->load([
                 'user',
                 'preferredCatalogService',
                 'services' => fn ($q) => $q->where('status', 'active')
@@ -106,28 +127,23 @@ class PublicArtisanController extends Controller
                             ->orderBy('sort_order')
                             ->orderBy('id'),
                     ]),
-                'certifications' => fn ($q) => $q->where('is_visible', true),
+                'certifications' => fn ($q) => $q->where('is_visible', true)
+                    ->where('verification_status', 'verified')
+                    ->with(['files', 'artisanService.service', 'serviceCategory']),
                 'portfolioPhotos' => fn ($q) => $q->where('is_visible', true)
                     ->orderBy('sort_order')
                     ->orderBy('id'),
                 'availability',
                 'baseLga',
                 'baseState',
-            ])
-            ->where('profile_status', 'approved')
-            ->findOrFail($id);
+            ]);
 
         $viewer = $request->user();
         if ($viewer instanceof User && (int) $profile->user_id === (int) $viewer->id) {
             abort(404);
         }
 
-        if ($profile->completeness_score === null) {
-            $profile->setAttribute(
-                'completeness_score',
-                $this->readiness->getReadinessReport($profile)->completion
-            );
-        }
+        $this->jobCompletionStats->appendToProfile($profile);
 
         $artisanPrefs = UserSetting::mergedArtisanPreferencesForUser((int) $profile->user_id);
         if (($artisanPrefs['show_starting_price_on_profile'] ?? true) === false) {
@@ -140,14 +156,24 @@ class PublicArtisanController extends Controller
             }
         }
 
-        return response()->success(['portfolio' => $profile]);
+        $profile->loadMissing(['baseLga', 'baseState']);
+        $portfolio = array_merge($profile->toArray(), [
+            'base_lga' => $profile->baseLga ? [
+                'id' => $profile->baseLga->id,
+                'name' => $profile->baseLga->name,
+            ] : null,
+            'base_state' => $profile->baseState ? [
+                'id' => $profile->baseState->id,
+                'name' => $profile->baseState->name,
+            ] : null,
+        ]);
+
+        return response()->success(['portfolio' => $portfolio]);
     }
 
-    public function reviews(Request $request, int $id): JsonResponse
+    public function reviews(Request $request, string $identifier): JsonResponse
     {
-        $profile = ArtisanProfile::query()
-            ->where('profile_status', 'approved')
-            ->findOrFail($id);
+        $profile = $this->resolvePublicProfile($identifier);
 
         $viewer = $request->user();
         if ($viewer instanceof User && (int) $profile->user_id === (int) $viewer->id) {
@@ -171,5 +197,19 @@ class PublicArtisanController extends Controller
         $perPage = min(50, max(1, (int) $request->query('per_page', 20)));
 
         return response()->success($q->orderByDesc('id')->paginate($perPage));
+    }
+
+    private function resolvePublicProfile(string $identifier): ArtisanProfile
+    {
+        $query = $this->jobCompletionStats->applyCountsQuery(ArtisanProfile::query())
+            ->where('profile_status', 'approved');
+
+        if (preg_match('/^\d+$/', $identifier)) {
+            return $query->findOrFail((int) $identifier);
+        }
+
+        return $query
+            ->whereHas('user', fn ($q) => $q->where('username', $identifier))
+            ->firstOrFail();
     }
 }

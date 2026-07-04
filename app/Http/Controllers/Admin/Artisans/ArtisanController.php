@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Artisans;
 
+use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
+use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Services\Artisan\ArtisanTierSyncService;
 use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
@@ -21,6 +23,7 @@ final class ArtisanController extends Controller
 {
     public function __construct(
         private ArtisanTierSyncService $tierSync,
+        private ArtisanJobCompletionStatsService $jobCompletionStats,
     ) {}
 
     public function index(Request $request): Response
@@ -30,7 +33,13 @@ final class ArtisanController extends Controller
 
         $q = ArtisanProfile::query()
             ->with(['user:id,name,phone,avatar', 'baseState:id,name', 'baseLga:id,name'])
-            ->withCount(['services', 'jobsAsAssignedArtisan']);
+            ->withCount([
+                'services',
+                'jobsAsAssignedArtisan',
+                'jobsAsAssignedArtisan as completed_jobs_count' => static function ($query): void {
+                    $query->where('status', JobStatus::Completed->value);
+                },
+            ]);
 
         if ($request->filled('search')) {
             $term = trim((string) $request->input('search'));
@@ -54,9 +63,13 @@ final class ArtisanController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
+        $completionStats = $this->jobCompletionStats;
+
         /** @phpstan-ignore-next-line */
-        $profiles->through(static function (ArtisanProfile $p): array {
+        $profiles->through(static function (ArtisanProfile $p) use ($completionStats): array {
             $bits = [$p->baseLga?->name, $p->baseState?->name];
+            $completed = (int) ($p->completed_jobs_count ?? 0);
+            $assigned = (int) ($p->jobs_as_assigned_artisan_count ?? 0);
 
             return [
                 'id' => $p->id,
@@ -64,9 +77,11 @@ final class ArtisanController extends Controller
                 'tier' => $p->tier,
                 'average_rating' => $p->average_rating !== null ? (string) $p->average_rating : null,
                 'total_jobs' => $p->total_jobs,
+                'completed_jobs_count' => $completed,
+                'job_completion_rate_percent' => $completionStats->ratePercent($completed, $assigned),
                 'is_available' => (bool) $p->is_available,
                 'services_count' => $p->services_count,
-                'assigned_jobs_count' => $p->jobs_as_assigned_artisan_count,
+                'assigned_jobs_count' => $assigned,
                 'user' => $p->user
                     ? ['id' => $p->user->id, 'name' => $p->user->name, 'phone' => $p->user->phone]
                     : null,
@@ -106,6 +121,13 @@ final class ArtisanController extends Controller
                 ->orderByDesc('is_primary')
                 ->orderBy('id'),
         ]);
+        $artisan->loadCount([
+            'jobsAsAssignedArtisan as assigned_jobs_count',
+            'jobsAsAssignedArtisan as completed_jobs_count' => static function ($query): void {
+                $query->where('status', JobStatus::Completed->value);
+            },
+        ]);
+        $this->jobCompletionStats->appendToProfile($artisan);
 
         /** @var Admin|null $admin */
         $admin = Auth::guard('admin')->user();
@@ -123,6 +145,7 @@ final class ArtisanController extends Controller
 
         return Inertia::render('Admin/Artisans/Show', [
             'profile' => $artisan,
+            'tierPromotion' => $this->tierSync->evaluateStarterExperiencePromotion($artisan),
         ]);
     }
 
@@ -143,16 +166,12 @@ final class ArtisanController extends Controller
 
     public function recalculateTier(ArtisanProfile $artisan): RedirectResponse
     {
-        $result = $this->tierSync->syncTierFromGrowthRules($artisan);
+        $result = $this->tierSync->adminPromoteStarterToExperience($artisan);
 
-        $message = $result['changed']
-            ? sprintf(
-                'Tier updated from %s to %s.',
-                $result['previous_tier'] ?? '—',
-                $result['new_tier'],
-            )
-            : sprintf('Tier unchanged (%s). Metrics do not qualify for an upgrade yet.', $result['new_tier']);
+        if ($result['changed']) {
+            return redirect()->back()->with('success', $result['message']);
+        }
 
-        return redirect()->back()->with('success', $message);
+        return redirect()->back()->with('error', $result['message']);
     }
 }

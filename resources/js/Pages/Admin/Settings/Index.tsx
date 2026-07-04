@@ -4,21 +4,32 @@ import { useEffect } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { useAdminCan } from '@/hooks/useAdminCan';
 
+type JobStatusOption = { value: string; label: string };
+
 type Props = {
     customer_booking_kyc_job_threshold: number;
+    chat_open_at_job_status: string;
+    job_status_options: JobStatusOption[];
     canUpdate: boolean;
 };
 
-export default function Index({ customer_booking_kyc_job_threshold, canUpdate }: Props) {
+export default function Index({
+    customer_booking_kyc_job_threshold,
+    chat_open_at_job_status,
+    job_status_options,
+    canUpdate,
+}: Props) {
     const canEdit = useAdminCan('platform_settings.update') && canUpdate;
 
     const form = useForm({
         customer_booking_kyc_job_threshold: customer_booking_kyc_job_threshold,
+        chat_open_at_job_status: chat_open_at_job_status,
     });
 
     useEffect(() => {
         form.setData('customer_booking_kyc_job_threshold', customer_booking_kyc_job_threshold);
-    }, [customer_booking_kyc_job_threshold]);
+        form.setData('chat_open_at_job_status', chat_open_at_job_status);
+    }, [customer_booking_kyc_job_threshold, chat_open_at_job_status]);
 
     const onSave = () => {
         form.patch('/admin/settings', { preserveScroll: true });
@@ -57,19 +68,50 @@ export default function Index({ customer_booking_kyc_job_threshold, canUpdate }:
                 {form.errors.customer_booking_kyc_job_threshold ? (
                     <p className="mt-2 text-sm text-red-600">{form.errors.customer_booking_kyc_job_threshold}</p>
                 ) : null}
-                {canEdit ? (
-                    <button
-                        type="button"
-                        className="mt-4 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                        disabled={form.processing}
-                        onClick={() => void onSave()}
-                    >
-                        Save
-                    </button>
-                ) : (
-                    <p className="mt-4 text-xs text-neutral-500">You do not have permission to update platform settings.</p>
-                )}
             </div>
+
+            <div className="mt-8 mb-6 max-w-xl">
+                <h2 className="text-lg font-semibold text-neutral-900">In-app chat</h2>
+                <p className="mt-1 text-sm text-neutral-600">
+                    Customer and artisan messaging opens once a booking reaches this status (or any later active status).
+                    Default is <span className="font-medium">Accepted</span> — when the artisan accepts the job.
+                </p>
+            </div>
+
+            <div className="max-w-md rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+                <label className="block text-xs font-medium uppercase tracking-wide text-neutral-500" htmlFor="chat-status">
+                    Open chat at job status
+                </label>
+                <select
+                    id="chat-status"
+                    className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900"
+                    value={form.data.chat_open_at_job_status}
+                    onChange={(e) => form.setData('chat_open_at_job_status', e.target.value)}
+                    disabled={!canEdit}
+                >
+                    {job_status_options.map((option) => (
+                        <option key={option.value} value={option.value}>
+                            {option.label}
+                        </option>
+                    ))}
+                </select>
+                {form.errors.chat_open_at_job_status ? (
+                    <p className="mt-2 text-sm text-red-600">{form.errors.chat_open_at_job_status}</p>
+                ) : null}
+            </div>
+
+            {canEdit ? (
+                <button
+                    type="button"
+                    className="mt-6 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                    disabled={form.processing}
+                    onClick={() => void onSave()}
+                >
+                    Save settings
+                </button>
+            ) : (
+                <p className="mt-6 text-xs text-neutral-500">You do not have permission to update platform settings.</p>
+            )}
         </AdminLayout>
     );
 }

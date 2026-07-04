@@ -65,7 +65,7 @@ final class StoreAccountDeletionRequest extends FormRequest
     {
         return [
             'phone.required' => 'Enter the phone number registered on your Ise Owo account.',
-            'phone' => 'Enter a valid mobile phone number (e.g. 08012345678 or +2348012345678).',
+            'phone' => PhoneValidation::MESSAGE,
             'email.email' => 'Enter a valid email address or leave this field blank.',
             'reason.required' => 'Select a reason for deleting your account.',
             'reason.enum' => 'Select a valid reason for deletion.',

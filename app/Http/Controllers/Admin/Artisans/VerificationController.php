@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Artisans;
 
+use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\NinOverrideVerificationRequest;
 use App\Http\Requests\Admin\RejectVerificationRequest;
@@ -11,6 +12,7 @@ use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Services\Admin\VerificationService;
+use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +25,7 @@ final class VerificationController extends Controller
 {
     public function __construct(
         private VerificationService $verification,
+        private ArtisanJobCompletionStatsService $jobCompletionStats,
     ) {}
 
     public function index(Request $request): Response
@@ -99,13 +102,25 @@ final class VerificationController extends Controller
                 'serviceCategory:id,name',
                 'artisanService' => fn ($sq) => $sq->with(['service:id,name,icon']),
             ])->orderBy('sort_order')->orderBy('id'),
-            'certifications' => fn ($q) => $q->with('serviceCategory:id,name')->orderByDesc('id'),
+            'certifications' => fn ($q) => $q->with([
+                'serviceCategory:id,name',
+                'artisanService' => fn ($sq) => $sq->with(['service:id,name']),
+                'files',
+            ])->orderByDesc('id'),
             'services' => fn ($q) => $q->with([
                 'service:id,name,icon',
                 'serviceCategory:id,name',
             ])->orderByDesc('is_primary')
                 ->orderBy('id'),
         ]);
+
+        $profile->loadCount([
+            'jobsAsAssignedArtisan as assigned_jobs_count',
+            'jobsAsAssignedArtisan as completed_jobs_count' => static function ($query): void {
+                $query->where('status', JobStatus::Completed->value);
+            },
+        ]);
+        $this->jobCompletionStats->appendToProfile($profile);
 
         $user = $profile->user;
 
@@ -118,6 +133,10 @@ final class VerificationController extends Controller
             'work_address' => $profile->work_address,
             'tier' => $profile->tier,
             'years_experience' => $profile->years_experience,
+            'total_jobs' => $profile->total_jobs,
+            'completed_jobs_count' => (int) ($profile->completed_jobs_count ?? 0),
+            'assigned_jobs_count' => (int) ($profile->assigned_jobs_count ?? 0),
+            'job_completion_rate_percent' => (int) ($profile->job_completion_rate_percent ?? 0),
             'whatsapp_number' => $profile->whatsapp_number,
             'whatsapp_verified' => (bool) $profile->whatsapp_verified,
             'verification_submitted_at' => optional($profile->verification_submitted_at)->toIso8601String(),
@@ -154,11 +173,17 @@ final class VerificationController extends Controller
                     'id' => $cert->id,
                     'title' => $cert->title,
                     'issuing_body' => $cert->issuing_body,
+                    'issued_date' => optional($cert->issued_date)->format('Y-m-d'),
                     'file_url' => $cert->file_public_url ?? ApiUserFormatter::publicJobMediaUrl($cert->getRawOriginal('file_url')),
                     'file_type' => $cert->file_type,
                     'is_visible' => (bool) $cert->is_visible,
                     'verification_status' => $cert->verification_status,
                     'service_category' => ['name' => $cert->serviceCategory?->name],
+                    'files' => $cert->files->map(static fn ($f): array => [
+                        'id' => $f->id,
+                        'file_url' => $f->file_public_url,
+                        'file_type' => $f->file_type,
+                    ])->values()->all(),
                 ];
             })->values()->all(),
             'services' => $profile->services->map(static function ($service): array {

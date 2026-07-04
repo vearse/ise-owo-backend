@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\Artisan\ArtisanCertificationController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanEarningsController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanGrowthController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanJobController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanRecurringPlanController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanPortfolioPhotoController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanProfileController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanReviewController;
@@ -22,11 +23,15 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PushTokenController;
+use App\Http\Controllers\Api\V1\ConversationController;
+use App\Http\Controllers\Api\V1\ConversationMessageController;
+use App\Http\Controllers\Api\V1\RecurringPlanController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\SupportSuggestionController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
 use App\Http\Controllers\Api\V1\UploadController;
 use App\Http\Controllers\Api\V1\UserLocationController;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\LogUserApiActivity;
 use App\Http\Middleware\TouchUserLastSeen;
 use Illuminate\Support\Facades\Route;
@@ -41,7 +46,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:otp');
         Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth');
 
-        Route::middleware(['auth:sanctum', TouchUserLastSeen::class, LogUserApiActivity::class])->group(function (): void {
+        Route::middleware(['auth:sanctum', EnsureUserIsActive::class, TouchUserLastSeen::class, LogUserApiActivity::class])->group(function (): void {
             Route::post('logout', [AuthController::class, 'logout']);
             Route::get('me', [AuthController::class, 'me']);
             Route::post('pin', [AuthController::class, 'setPin']);
@@ -64,12 +69,12 @@ Route::prefix('v1')->group(function (): void {
     });
 
     // Authenticated API
-    Route::middleware(['auth:sanctum', TouchUserLastSeen::class, LogUserApiActivity::class])->group(function (): void {
+    Route::middleware(['auth:sanctum', EnsureUserIsActive::class, TouchUserLastSeen::class, LogUserApiActivity::class])->group(function (): void {
         // Artisan discovery (signed-in customers; viewer never sees own artisan row)
         Route::middleware('throttle:artisan_browse')->group(function (): void {
             Route::get('artisans', [PublicArtisanController::class, 'index']);
-            Route::get('artisans/{id}', [PublicArtisanController::class, 'show'])->whereNumber('id');
-            Route::get('artisans/{id}/reviews', [PublicArtisanController::class, 'reviews'])->whereNumber('id');
+            Route::get('artisans/{identifier}', [PublicArtisanController::class, 'show'])->where('identifier', '[a-zA-Z0-9_]+');
+            Route::get('artisans/{identifier}/reviews', [PublicArtisanController::class, 'reviews'])->where('identifier', '[a-zA-Z0-9_]+');
         });
 
         Route::get('profile', [ProfileController::class, 'show']);
@@ -87,9 +92,33 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('plans/{id}', [PlanController::class, 'destroy']);
         Route::post('plans/{id}/complete', [PlanController::class, 'complete']);
 
+        Route::get('recurring-plans/preview-dates', [RecurringPlanController::class, 'previewDates']);
+        Route::get('recurring-plans', [RecurringPlanController::class, 'index']);
+        Route::post('recurring-plans', [RecurringPlanController::class, 'store']);
+        Route::get('recurring-plans/{uuid}', [RecurringPlanController::class, 'show']);
+        Route::patch('recurring-plans/{uuid}', [RecurringPlanController::class, 'update']);
+        Route::post('recurring-plans/{uuid}/pause', [RecurringPlanController::class, 'pause']);
+        Route::post('recurring-plans/{uuid}/resume', [RecurringPlanController::class, 'resume']);
+        Route::post('recurring-plans/{uuid}/cancel', [RecurringPlanController::class, 'cancel']);
+        Route::post('recurring-plans/{uuid}/continue-with-replacement', [RecurringPlanController::class, 'continueWithReplacement']);
+        Route::get('recurring-plans/{uuid}/occurrences', [RecurringPlanController::class, 'occurrences']);
+        Route::post('recurring-occurrences/{id}/confirm', [RecurringPlanController::class, 'confirmOccurrence'])->whereNumber('id');
+        Route::post('recurring-occurrences/{id}/confirm-complete', [RecurringPlanController::class, 'confirmCompleteOccurrence'])->whereNumber('id');
+        Route::post('recurring-occurrences/{id}/report-not-satisfied', [RecurringPlanController::class, 'reportNotSatisfiedOccurrence'])->whereNumber('id');
+        Route::post('recurring-occurrences/{id}/break', [RecurringPlanController::class, 'breakOccurrence'])->whereNumber('id');
+        Route::post('recurring-occurrences/{id}/skip', [RecurringPlanController::class, 'skipOccurrence'])->whereNumber('id');
+
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
         Route::post('notifications/read', [NotificationController::class, 'markRead']);
+
+        Route::get('conversations', [ConversationController::class, 'index']);
+        Route::get('conversations/unread-total', [ConversationController::class, 'unreadTotal']);
+        Route::get('conversations/{uuid}', [ConversationController::class, 'show']);
+        Route::get('conversations/{uuid}/messages', [ConversationMessageController::class, 'index']);
+        Route::post('conversations/{uuid}/messages', [ConversationMessageController::class, 'store'])
+            ->middleware('throttle:chat_send');
+        Route::post('conversations/{uuid}/read', [ConversationMessageController::class, 'markRead']);
 
         Route::post('push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:push_tokens');
         Route::delete('push-tokens', [PushTokenController::class, 'destroy'])->middleware('throttle:push_tokens');
@@ -115,6 +144,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('{uuid}/publish', [JobController::class, 'publish'])->middleware('throttle:publish_job');
             Route::post('{uuid}/select-artisan', [JobController::class, 'selectArtisan']);
             Route::post('{uuid}/handshake/propose', [JobController::class, 'proposeHandshake']);
+            Route::post('{uuid}/handshake/accept-offer', [JobController::class, 'acceptDispatchOffer']);
+            Route::post('{uuid}/handshake/dismiss', [JobController::class, 'dismissDispatchHandshake']);
             Route::post('{uuid}/find-another-artisan', [JobController::class, 'findAnotherArtisan']);
             Route::post('{uuid}/cancel', [JobController::class, 'cancel']);
             Route::post('{uuid}/reschedule', [JobController::class, 'reschedule']);
@@ -129,8 +160,11 @@ Route::prefix('v1')->group(function (): void {
                 ->whereUuid('alertUuid');
             Route::post('{uuid}/report-issue', [JobController::class, 'reportIssue']);
             Route::post('{uuid}/media', [JobController::class, 'storeMedia']);
+            Route::post('{uuid}/copy-media-from/{sourceUuid}', [JobController::class, 'copyMediaFrom']);
             Route::delete('{uuid}/media/{mediaId}', [JobController::class, 'destroyMedia']);
             Route::post('{uuid}/review', [JobController::class, 'storeReview']);
+            Route::patch('{uuid}/review', [JobController::class, 'updateReview']);
+            Route::get('{uuid}/conversation', [ConversationController::class, 'forJob']);
             Route::get('{uuid}/disputes', [JobDisputeController::class, 'index']);
             Route::post('{uuid}/disputes', [JobDisputeController::class, 'store']);
         });
@@ -176,6 +210,7 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('certifications', [ArtisanCertificationController::class, 'index']);
             Route::post('certifications', [ArtisanCertificationController::class, 'store']);
+            Route::patch('certifications/{id}', [ArtisanCertificationController::class, 'update']);
             Route::delete('certifications/{id}', [ArtisanCertificationController::class, 'destroy']);
             Route::post('certifications/{id}/toggle-visibility', [ArtisanCertificationController::class, 'toggleVisibility']);
 
@@ -215,9 +250,21 @@ Route::prefix('v1')->group(function (): void {
             Route::post('reviews/{id}/reply', [ArtisanReviewController::class, 'reply']);
 
             Route::get('job-offers', [ArtisanJobController::class, 'offers']);
+            Route::get('recurring-plans', [ArtisanRecurringPlanController::class, 'index']);
+            Route::get('recurring-plans/{uuid}', [ArtisanRecurringPlanController::class, 'show']);
+            Route::post('recurring-plans/{uuid}/accept', [ArtisanRecurringPlanController::class, 'accept']);
+            Route::post('recurring-plans/{uuid}/decline', [ArtisanRecurringPlanController::class, 'decline']);
+            Route::post('recurring-plans/{uuid}/stop', [ArtisanRecurringPlanController::class, 'stop']);
+            Route::get('recurring-plans/{uuid}/occurrences', [ArtisanRecurringPlanController::class, 'occurrences']);
+            Route::post('recurring-plans/{uuid}/pause', [ArtisanRecurringPlanController::class, 'pause']);
+            Route::post('recurring-plans/{uuid}/resume', [ArtisanRecurringPlanController::class, 'resume']);
+            Route::post('recurring-occurrences/{id}/mark-unavailable', [ArtisanRecurringPlanController::class, 'markOccurrenceUnavailable'])->whereNumber('id');
+            Route::post('recurring-occurrences/{id}/mark-complete', [ArtisanRecurringPlanController::class, 'markOccurrenceComplete'])->whereNumber('id');
+            Route::post('recurring-occurrences/{id}/mark-not-complete', [ArtisanRecurringPlanController::class, 'markOccurrenceNotComplete'])->whereNumber('id');
             Route::get('jobs/active', [ArtisanJobController::class, 'active']);
             Route::get('jobs/past', [ArtisanJobController::class, 'past']);
             Route::get('jobs/{uuid}', [ArtisanJobController::class, 'show']);
+            Route::get('jobs/{uuid}/conversation', [ConversationController::class, 'forJob']);
 
             Route::post('jobs/{uuid}/accept', [ArtisanJobController::class, 'accept']);
             Route::post('jobs/{uuid}/decline', [ArtisanJobController::class, 'decline']);

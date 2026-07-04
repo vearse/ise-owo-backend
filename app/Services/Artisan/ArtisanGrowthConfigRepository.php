@@ -12,7 +12,14 @@ use InvalidArgumentException;
  */
 final class ArtisanGrowthConfigRepository
 {
-    private const ALLOWED_REQUIREMENT_TYPES = ['min_jobs', 'min_rating', 'min_certifications'];
+    private const ALLOWED_REQUIREMENT_TYPES = [
+        'min_jobs',
+        'min_rating',
+        'min_certifications',
+        'min_verified_certifications',
+        'min_years_experience',
+        'experience_tier',
+    ];
 
     /**
      * @return list<array<string, mixed>>

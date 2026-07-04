@@ -230,7 +230,7 @@ export default function Welcome() {
                             Ready to simplify your home?
                         </h2>
                         <p className="text-xl text-neutral-400 mb-12 max-w-2xl mx-auto">
-                            Download the Ise Owo app today. Available on iOS and Android.
+                            Download the Ise Owo app today. Available on Google Play — iOS coming soon.
                         </p>
                         <AppStoreButtons variant="light" size="lg" className="justify-center" />
                     </div>

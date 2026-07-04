@@ -10,6 +10,7 @@ use App\Models\Admin;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\UserKyc;
+use App\Services\Audit\AuditService;
 use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -18,6 +19,10 @@ use Illuminate\Support\Facades\DB;
 
 final class UserManagementService
 {
+    public function __construct(
+        private AuditService $audit,
+    ) {}
+
     public function paginatedUsers(int $perPage = 15, ?string $search = null, ?string $status = null, ?UserType $userType = null, ?int $stateId = null, ?string $dateFrom = null, ?string $dateTo = null): LengthAwarePaginator
     {
         $query = User::query()
@@ -202,21 +207,20 @@ final class UserManagementService
             ])->save();
             $kyc->refresh();
 
-            activity()
-                ->causedBy($admin)
-                ->performedOn($user)
-                ->withProperties([
-                    'note' => $note,
-                    'old' => $old,
-                    'new' => [
-                        'kyc_status' => (string) $kyc->kyc_status,
-                        'kyc_approved_at' => $kyc->kyc_approved_at?->toIso8601String(),
-                        'nin_status' => (string) $kyc->nin_status,
-                        'nin_verified' => (bool) $kyc->nin_verified,
-                        'nin_verified_at' => $kyc->nin_verified_at?->toIso8601String(),
-                    ],
-                ])
-                ->log('user.kyc_approved');
+            $this->audit->log(
+                action: 'user.kyc_approved',
+                auditable: $user,
+                actor: $admin,
+                oldValues: $old,
+                newValues: [
+                    'kyc_status' => (string) $kyc->kyc_status,
+                    'kyc_approved_at' => $kyc->kyc_approved_at?->toIso8601String(),
+                    'nin_status' => (string) $kyc->nin_status,
+                    'nin_verified' => (bool) $kyc->nin_verified,
+                    'nin_verified_at' => $kyc->nin_verified_at?->toIso8601String(),
+                ],
+                metadata: ['note' => $note],
+            );
         });
     }
 
@@ -356,10 +360,12 @@ final class UserManagementService
                 return;
             }
             $user->forceFill(['is_active' => false])->save();
-            activity()
-                ->causedBy($admin)
-                ->performedOn($user)
-                ->log('user.suspended');
+            $user->tokens()->delete();
+            $this->audit->log(
+                action: 'user.suspended',
+                auditable: $user,
+                actor: $admin,
+            );
         });
     }
 
@@ -370,10 +376,11 @@ final class UserManagementService
                 return;
             }
             $user->forceFill(['is_active' => true])->save();
-            activity()
-                ->causedBy($admin)
-                ->performedOn($user)
-                ->log('user.reinstated');
+            $this->audit->log(
+                action: 'user.reinstated',
+                auditable: $user,
+                actor: $admin,
+            );
         });
     }
 }

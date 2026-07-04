@@ -14,6 +14,7 @@ use App\Services\Audit\UserActivityLogger;
 use App\Services\Auth\AuthService;
 use App\Services\Media\DirectUploadConfirmationService;
 use App\Support\ApiUserFormatter;
+use App\Support\CustomerArtisanTierFilter;
 use App\Support\PhoneValidation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,6 +59,7 @@ class ProfileController extends Controller
             'preferences.choose_artisan' => ['sometimes', 'boolean'],
             'preferences.reveal_phone_to_assigned_artisan' => ['sometimes', 'boolean'],
             'preferences.chat_only_contact' => ['sometimes', 'boolean'],
+            'preferences.min_artisan_tier' => ['sometimes', 'string', 'in:starter,experience,trusted'],
             'notifications' => ['sometimes', 'array'],
             'notifications.job_lifecycle' => ['sometimes', 'boolean'],
             'notifications.quotes_offers' => ['sometimes', 'boolean'],
@@ -115,9 +117,22 @@ class ProfileController extends Controller
                     $patch[$k] = (bool) $data['preferences'][$k];
                 }
             }
+            if (array_key_exists('min_artisan_tier', $data['preferences'])) {
+                if (! CustomerArtisanTierFilter::canConfigure($user)) {
+                    throw ValidationException::withMessages([
+                        'preferences.min_artisan_tier' => [
+                            'Verify your NIN and complete more than 5 jobs before choosing a minimum artisan tier.',
+                        ],
+                    ]);
+                }
+                $patch['min_artisan_tier'] = strtolower((string) $data['preferences']['min_artisan_tier']);
+            }
             if ($patch !== []) {
                 if (isset($patch['browse_as_customer']) && $user->user_type !== UserType::Artisan) {
                     unset($patch['browse_as_customer']);
+                }
+                if (isset($patch['chat_only_contact']) && $patch['chat_only_contact'] === false) {
+                    unset($patch['chat_only_contact']);
                 }
                 if ($patch !== []) {
                     UserSetting::mergePreferences((int) $user->id, $patch);
@@ -178,6 +193,8 @@ class ProfileController extends Controller
 
         $user->save();
 
+        $this->activityLog->log($user, 'profile.become_artisan', $profile, null, $request);
+
         return response()->success(
             ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])),
             'You are now set up as an artisan.'
@@ -204,6 +221,8 @@ class ProfileController extends Controller
         $result = $this->directUploads->confirm($user, array_merge($payload, [
             'context' => DirectUploadContext::ProfileAvatar->value,
         ]), $request->header('Idempotency-Key'));
+
+        $this->activityLog->log($user, 'profile.avatar_updated', $user, null, $request);
 
         /** @phpstan-ignore offsetAccess.nonOffsetAccessible */
         return response()->success(
@@ -365,6 +384,10 @@ class ProfileController extends Controller
                 return response()->forbidden('Customer or artisan account required.');
             }
         }
+
+        $this->activityLog->log($user, 'profile.code_of_conduct_acknowledged', $user, [
+            'context' => $data['context'],
+        ], $request);
 
         return response()->success(
             ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc']))

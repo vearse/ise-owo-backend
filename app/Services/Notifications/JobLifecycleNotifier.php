@@ -20,6 +20,7 @@ use App\Notifications\Job\JobHandshakeRejectedNotification;
 use App\Notifications\Job\JobInProgressArtisanNotification;
 use App\Notifications\Job\JobOfferDispatchedNotification;
 use App\Notifications\Job\JobOnTheWayNotification;
+use App\Notifications\Job\JobRedispatchedArtisanNotification;
 use App\Notifications\Job\JobReviewSubmittedNotification;
 
 class JobLifecycleNotifier
@@ -231,5 +232,14 @@ class JobLifecycleNotifier
                 new JobReviewSubmittedNotification($job, $review),
             );
         }
+    }
+
+    public function notifyArtisanReleasedForRedispatch(Job $job, User $previousArtisan): void
+    {
+        NotificationTopicGate::notify(
+            $previousArtisan,
+            UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+            new JobRedispatchedArtisanNotification($job),
+        );
     }
 }

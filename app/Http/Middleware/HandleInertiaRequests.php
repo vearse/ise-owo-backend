@@ -43,6 +43,10 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'admin' => $adminShare,
             ],
+            'adminSession' => [
+                'idle_minutes' => (int) config('admin.idle_minutes', 30),
+                'idle_warning_minutes' => (int) config('admin.idle_warning_minutes', 2),
+            ],
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
@@ -55,6 +59,8 @@ class HandleInertiaRequests extends Middleware
                 'whatsapp_group_url' => config('marketing.whatsapp_group_url'),
                 'app_store_url' => config('marketing.app_store_url'),
                 'play_store_url' => config('marketing.play_store_url'),
+                'customer_explainer_video_url' => config('marketing.customer_explainer_video_url'),
+                'artisan_explainer_video_url' => config('marketing.artisan_explainer_video_url'),
             ],
         ];
     }

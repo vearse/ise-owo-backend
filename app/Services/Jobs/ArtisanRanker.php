@@ -12,6 +12,7 @@ class ArtisanRanker
         'elite' => 40,
         'pro' => 30,
         'trusted' => 20,
+        'experience' => 15,
         'starter' => 10,
     ];
 

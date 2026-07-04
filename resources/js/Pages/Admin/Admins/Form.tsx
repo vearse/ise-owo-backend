@@ -89,8 +89,10 @@ export default function Form({
                             className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
                             value={form.data.email}
                             onChange={(e) => form.setData('email', e.target.value)}
+                            placeholder="name@iseowoapp.com"
                             required
                         />
+                        <p className="mt-1 text-xs text-neutral-500">Must use an @iseowoapp.com address.</p>
                         {form.errors.email ? <p className="mt-1 text-xs text-rose-700">{form.errors.email}</p> : null}
                     </div>
 

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\JobStatus;
+use App\Models\Conversation;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\UserSetting;
@@ -10,6 +11,7 @@ use App\Services\Artisan\ArtisanProfileOfferResolver;
 use App\Services\Jobs\JobArtisanDurationResolver;
 use App\Services\Jobs\JobLifecycle;
 use App\Support\ApiUserFormatter;
+use App\Support\Chat\ChatAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -31,6 +33,13 @@ class JobResource extends JsonResource
             'publication_status' => $this->publication_status?->value,
             'assignment_mode' => $this->assignment_mode?->value,
             'customer_selects_artisan' => (bool) $this->customer_selects_artisan,
+            'wants_recurring' => (bool) $this->wants_recurring,
+            'recurring_plan_id' => $this->recurring_plan_id,
+            'recurring_plan_uuid' => $this->whenLoaded('recurringPlan', fn () => $this->recurringPlan?->uuid),
+            'recurring_occurrence_id' => $this->whenLoaded(
+                'recurringOccurrence',
+                fn () => $this->recurringOccurrence?->id,
+            ),
             'status' => $this->status?->value,
             'suggested_price' => $this->suggested_price,
             'offered_price' => $this->offered_price,
@@ -82,6 +91,12 @@ class JobResource extends JsonResource
             'user_location_id' => $this->user_location_id,
             'target_artisan_id' => $this->target_artisan_id,
             'customer_id' => $this->customer_id,
+            'has_issue_report' => $this->when(
+                $request->user() instanceof User && (int) $request->user()->id === (int) $this->customer_id,
+                fn () => $this->issueReports()
+                    ->where('user_id', $request->user()->id)
+                    ->exists(),
+            ),
             'customer' => $this->whenLoaded('customer', function () use ($request) {
                 $phone = $this->customer->phone;
                 $viewer = $request->user();
@@ -90,7 +105,7 @@ class JobResource extends JsonResource
                     && (int) $viewer->id === (int) $this->artisan_id
                     && (int) $viewer->id !== (int) $this->customer->id) {
                     $prefs = UserSetting::mergedPreferencesForUser((int) $this->customer->id);
-                    if (($prefs['reveal_phone_to_assigned_artisan'] ?? true) === false) {
+                    if (($prefs['reveal_phone_to_assigned_artisan'] ?? false) === false) {
                         $phone = null;
                     }
                 }
@@ -103,15 +118,7 @@ class JobResource extends JsonResource
                 ];
             }),
             'artisan_id' => $this->artisan_id,
-            'artisan' => $this->whenLoaded('artisan', fn () => [
-                'id' => $this->artisan->id,
-                'name' => $this->artisan->name,
-                'avatar' => ApiUserFormatter::publicAvatarUrl($this->artisan->avatar),
-                'phone' => $this->artisan->phone,
-                'whatsapp_number' => $this->artisan->relationLoaded('artisanProfile')
-                    ? $this->artisan->artisanProfile?->whatsapp_number
-                    : null,
-            ]),
+            'artisan' => $this->resolveArtisanPayload(),
             'media' => $this->whenLoaded('media', fn () => $this->media->map(fn ($m) => [
                 'id' => $m->id,
                 'url' => $m->url(),
@@ -131,6 +138,10 @@ class JobResource extends JsonResource
                         'offer_duration_hours' => $d->offer_duration_hours,
                         'offered_at' => $d->offered_at?->toIso8601String(),
                         'updated_at' => $d->updated_at?->toIso8601String(),
+                        'handshake_pending_price' => $d->handshake_pending_price,
+                        'handshake_status' => $d->handshake_status?->value,
+                        'handshake_updated_at' => $d->handshake_updated_at?->toIso8601String(),
+                        'price_agreed_at' => $d->price_agreed_at?->toIso8601String(),
                     ];
                     if ($d->relationLoaded('artisan') && $d->artisan) {
                         $profile = $d->artisan->relationLoaded('artisanProfile') ? $d->artisan->artisanProfile : null;
@@ -140,6 +151,7 @@ class JobResource extends JsonResource
                         }
                         $row['artisan'] = [
                             'id' => $d->artisan->id,
+                            'username' => $d->artisan->username,
                             'artisan_profile_id' => $profile?->id,
                             'name' => $d->artisan->name,
                             'avatar' => ApiUserFormatter::publicAvatarUrl($d->artisan->avatar),
@@ -163,9 +175,82 @@ class JobResource extends JsonResource
             'review' => $this->whenLoaded('review', fn () => [
                 'rating' => $this->review->rating,
                 'comment' => $this->review->comment,
+                'created_at' => $this->review->created_at,
+                'can_edit' => $this->review->created_at->greaterThan(now()->subDays(3)),
             ]),
+            ...$this->resolveChatPayload($request),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function resolveArtisanPayload(): ?array
+    {
+        $artisan = null;
+        if ($this->relationLoaded('artisan') && $this->artisan) {
+            $artisan = $this->artisan;
+        } elseif ($this->recurring_plan_id !== null
+            && $this->relationLoaded('recurringPlan')
+            && $this->recurringPlan?->relationLoaded('preferredArtisan')
+            && $this->recurringPlan->preferredArtisan) {
+            $artisan = $this->recurringPlan->preferredArtisan;
+        }
+
+        if (! $artisan) {
+            return null;
+        }
+
+        $profile = $artisan->relationLoaded('artisanProfile')
+            ? $artisan->artisanProfile
+            : null;
+
+        return [
+            'id' => $artisan->id,
+            'username' => $artisan->username,
+            'name' => $artisan->name,
+            'avatar' => ApiUserFormatter::publicAvatarUrl($artisan->avatar),
+            'phone' => $artisan->phone,
+            'whatsapp_number' => $profile?->whatsapp_number,
+            'tier' => $profile?->tier,
+            'average_rating' => $profile?->average_rating,
+            'total_reviews' => $profile?->total_reviews,
+        ];
+    }
+
+    /**
+     * @return array{conversation_uuid: string|null, chat_unread_count: int, chat_available: bool}
+     */
+    private function resolveChatPayload(Request $request): array
+    {
+        $chatAvailable = ChatAvailability::jobAllowsChat($this->resource);
+
+        if (! $this->relationLoaded('conversation')) {
+            return [
+                'conversation_uuid' => null,
+                'chat_unread_count' => 0,
+                'chat_available' => $chatAvailable,
+            ];
+        }
+
+        $conversation = $this->conversation;
+        if (! $conversation instanceof Conversation) {
+            return [
+                'conversation_uuid' => null,
+                'chat_unread_count' => 0,
+                'chat_available' => $chatAvailable,
+            ];
+        }
+
+        $viewer = $request->user();
+        $viewerId = $viewer instanceof User ? (int) $viewer->id : 0;
+
+        return [
+            'conversation_uuid' => $conversation->uuid,
+            'chat_unread_count' => $conversation->unreadForUser($viewerId),
+            'chat_available' => $chatAvailable,
         ];
     }
 

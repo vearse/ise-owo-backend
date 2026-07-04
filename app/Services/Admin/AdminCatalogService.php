@@ -8,12 +8,17 @@ use App\Models\Admin;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\ServicePackage;
+use App\Services\Audit\AuditService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class AdminCatalogService
 {
+    public function __construct(
+        private AuditService $audit,
+    ) {}
+
     private const CACHE_KEYS = [
         'api:v1:services_catalog_v8',
         'api:v1:services_catalog_v7',
@@ -182,15 +187,15 @@ final class AdminCatalogService
             return;
         }
 
-        activity()
-            ->causedBy($actor)
-            ->performedOn($service)
-            ->event($event)
-            ->withProperties([
+        $this->audit->log(
+            action: $event,
+            auditable: $service,
+            actor: $actor,
+            metadata: [
                 'service_id' => $service->id,
                 'slug' => $service->slug,
                 'is_active' => $service->is_active,
-            ])
-            ->log($event);
+            ],
+        );
     }
 }

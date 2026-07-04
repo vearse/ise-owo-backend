@@ -20,8 +20,10 @@ type Row = {
     tier?: string | null;
     average_rating?: string | null;
     total_jobs?: number | null;
+    completed_jobs_count?: number;
     services_count?: number;
     assigned_jobs_count?: number;
+    job_completion_rate_percent?: number;
     is_available?: boolean;
     avatar_url?: string | null;
     primary_label?: string | null;
@@ -131,10 +133,18 @@ export default function Index({
                                     </p>
                                     <p className="mt-1">
                                         <span className="text-neutral-500">Rating:</span> {row.average_rating ?? '—'} ·{' '}
-                                        <span className="text-neutral-500">Jobs:</span> {row.total_jobs ?? 0}
+                                        <span className="text-neutral-500">Completions:</span>{' '}
+                                        {row.completed_jobs_count ?? row.total_jobs ?? 0}
                                     </p>
                                     <p className="mt-1 text-[11px] text-neutral-600">
                                         <span className="text-neutral-500">Assigned</span> {row.assigned_jobs_count ?? 0}
+                                        {row.job_completion_rate_percent != null ? (
+                                            <>
+                                                {' '}
+                                                · <span className="text-neutral-500">Completion</span>{' '}
+                                                {row.job_completion_rate_percent}%
+                                            </>
+                                        ) : null}
                                     </p>
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-3 text-sm text-neutral-800">

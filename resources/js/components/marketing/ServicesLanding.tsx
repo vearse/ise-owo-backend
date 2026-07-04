@@ -1,4 +1,5 @@
 import AppStoreButtons from '@/components/marketing/AppStoreButtons';
+import MarketingHeroMedia from '@/components/marketing/MarketingHeroMedia';
 import {
     ARTISAN_HERO_IMAGE,
     CUSTOMER_HERO_IMAGE,
@@ -9,6 +10,7 @@ import {
     popularServices,
 } from '@/content/forYou';
 import { useMarketing } from '@/hooks/useMarketing';
+import { isMarketingHref } from '@/lib/marketingLinks';
 import { Link } from '@inertiajs/react';
 import {
     ArrowRight,
@@ -80,7 +82,7 @@ function ladderClasses(theme: (typeof careerLadder)[number]['theme']) {
 }
 
 export default function ServicesLanding() {
-    const { app_store_url, play_store_url } = useMarketing();
+    const { app_store_url, play_store_url, customer_explainer_video_url, artisan_explainer_video_url } = useMarketing();
     const [view, setView] = useState<View>('customer');
     const [activeService, setActiveService] = useState<string>('Electrical');
 
@@ -150,13 +152,12 @@ export default function ServicesLanding() {
                                 where trust is the currency and excellence is the standard.
                             </p>
                         </div>
-                        <div className="bg-brand-light rounded-xl overflow-hidden aspect-video relative group">
-                            <img
-                                src={CUSTOMER_HERO_IMAGE}
-                                alt="Customer booking a service on their phone at home"
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                            />
-                        </div>
+                        <MarketingHeroMedia
+                            videoUrl={customer_explainer_video_url}
+                            fallbackImage={CUSTOMER_HERO_IMAGE}
+                            fallbackAlt="Customer booking a service on their phone at home"
+                            className="bg-brand-light rounded-xl overflow-hidden aspect-video relative group"
+                        />
                     </section>
 
                     <section className="bg-brand-light py-20 md:py-24">
@@ -268,13 +269,12 @@ export default function ServicesLanding() {
                                 thriving business. No more chasing payments or waiting for random referrals.
                             </p>
                         </div>
-                        <div className="bg-brand rounded-xl overflow-hidden aspect-video relative group">
-                            <img
-                                src={ARTISAN_HERO_IMAGE}
-                                alt="Artisan carpenter in a workshop"
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                            />
-                        </div>
+                        <MarketingHeroMedia
+                            videoUrl={artisan_explainer_video_url}
+                            fallbackImage={ARTISAN_HERO_IMAGE}
+                            fallbackAlt="Artisan carpenter in a workshop"
+                            className="bg-brand rounded-xl overflow-hidden aspect-video relative group"
+                        />
                     </section>
 
                     <section className="bg-brand py-20 md:py-24 text-white">
@@ -370,18 +370,30 @@ export default function ServicesLanding() {
                                 Join 15,000+ professionals building sustainable businesses on Ise Owo.
                             </p>
                             <div className="flex flex-col md:flex-row justify-center gap-4">
-                                <a
-                                    href={play_store_url}
-                                    className="bg-white text-brand px-8 py-4 rounded-full font-bold hover:opacity-90 transition-opacity"
-                                >
-                                    Sign Up as Artisan
-                                </a>
-                                <a
-                                    href={app_store_url}
-                                    className="bg-transparent border-2 border-white text-white px-8 py-4 rounded-full font-bold hover:bg-white/10 transition-colors"
-                                >
-                                    Download the Pro App
-                                </a>
+                                {isMarketingHref(play_store_url) ? (
+                                    <a
+                                        href={play_store_url}
+                                        className="bg-white text-brand px-8 py-4 rounded-full font-bold hover:opacity-90 transition-opacity"
+                                    >
+                                        Sign Up as Artisan
+                                    </a>
+                                ) : (
+                                    <span className="rounded-full border-2 border-dashed border-white/40 px-8 py-4 font-bold text-white/80">
+                                        Google Play coming soon
+                                    </span>
+                                )}
+                                {isMarketingHref(app_store_url) ? (
+                                    <a
+                                        href={app_store_url}
+                                        className="bg-transparent border-2 border-white text-white px-8 py-4 rounded-full font-bold hover:bg-white/10 transition-colors"
+                                    >
+                                        Download the Pro App
+                                    </a>
+                                ) : (
+                                    <span className="rounded-full border-2 border-dashed border-white/40 px-8 py-4 font-bold text-white/80">
+                                        iOS coming soon
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </section>

@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\Collections\RecurringPlanController;
 use App\Http\Controllers\Admin\Admins\AdminAccountController;
 use App\Http\Controllers\Admin\Artisans\ArtisanController;
+use App\Http\Controllers\Admin\Artisans\CertificationVerificationController;
 use App\Http\Controllers\Admin\Artisans\VerificationController;
 use App\Http\Controllers\Admin\Auth\AdminLoginController;
 use App\Http\Controllers\Admin\Auth\AdminLogoutController;
@@ -57,6 +59,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
                 ->middleware('permission:jobs.view,admin')
                 ->whereNumber('user')
                 ->name('users.jobs.index');
+            Route::get('users/{user}/audit', [PanelUserController::class, 'audit'])
+                ->middleware('permission:activity_logs.view,admin')
+                ->whereNumber('user')
+                ->name('users.audit');
             Route::patch('users/{user}/suspend', [PanelUserController::class, 'suspend'])
                 ->middleware('permission:users.suspend,admin')
                 ->name('users.suspend');
@@ -84,6 +90,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::middleware('permission:artisans.verify,admin')->group(function (): void {
             Route::get('verification', [VerificationController::class, 'index'])->name('verification.index');
+            Route::get('verification/certifications', [CertificationVerificationController::class, 'index'])->name('verification.certifications.index');
+            Route::patch('verification/certifications/{certification}/approve', [CertificationVerificationController::class, 'approve'])->name('verification.certifications.approve');
+            Route::patch('verification/certifications/{certification}/reject', [CertificationVerificationController::class, 'reject'])->name('verification.certifications.reject');
             Route::patch('verification/{artisan}/approve', [VerificationController::class, 'approve'])->name('verification.approve');
             Route::patch('verification/{artisan}/reject', [VerificationController::class, 'reject'])->name('verification.reject');
             Route::patch('verification/{artisan}/nin-override', [VerificationController::class, 'ninOverride'])
@@ -128,6 +137,17 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('disputes/{uuid}/notes', [DisputeController::class, 'storeNote'])
                 ->whereUuid('uuid')
                 ->name('disputes.notes.store');
+        });
+
+        Route::middleware('permission:collections.view|jobs.view,admin')->prefix('collections')->name('collections.')->group(function (): void {
+            Route::get('recurring-bookings', [RecurringPlanController::class, 'index'])->name('recurring.index');
+            Route::get('recurring-bookings/{uuid}', [RecurringPlanController::class, 'show'])
+                ->whereUuid('uuid')
+                ->name('recurring.show');
+            Route::post('recurring-bookings/{uuid}/cancel', [RecurringPlanController::class, 'cancel'])
+                ->whereUuid('uuid')
+                ->middleware('permission:jobs.override,admin')
+                ->name('recurring.cancel');
         });
 
         Route::middleware('permission:jobs.dispatch,admin')->group(function (): void {

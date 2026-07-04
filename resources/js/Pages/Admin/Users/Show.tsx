@@ -1,7 +1,9 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminLayout from '@/Layouts/AdminLayout';
+import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan, useAdminCanAny, useIsSuperRole } from '@/hooks/useAdminCan';
 
 function normalizeKycToken(value: string | null | undefined): string {
@@ -80,14 +82,6 @@ type BookingRow = {
     created_at?: string | null;
 };
 
-type AdminActivityRow = {
-    id: number;
-    description: string | null;
-    created_at: string | null;
-    causer_label: string | null;
-    properties: Record<string, unknown>;
-};
-
 type DetailUser = {
     id: number;
     name: string;
@@ -102,7 +96,6 @@ type DetailUser = {
     is_phone_verified?: boolean;
     created_at: string;
     last_seen_at: string | null;
-    avatar: string | null;
     whatsapp_number?: string | null;
     whatsapp_optin?: boolean;
     whatsapp_linked_at?: string | null;
@@ -138,11 +131,11 @@ function kycStatusLabel(status: string | null | undefined, awaitsAdminApproval: 
 export default function Show({
     user,
     bookings,
-    adminActivities,
+    canViewAudit,
 }: {
     user: DetailUser;
     bookings: BookingRow[];
-    adminActivities?: AdminActivityRow[];
+    canViewAudit?: boolean;
 }) {
     const canSuspend = useAdminCan('users.suspend');
     const canAddressVerify = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
@@ -152,6 +145,10 @@ export default function Show({
     const [kycModalOpen, setKycModalOpen] = useState(false);
     const approveKycForm = useForm({ note: '' });
     const kycAwaitingApproval = Boolean(user.kyc && user.kyc_awaits_admin_approval);
+    const kycMediaItems = useMemo(
+        (): AdminMediaItem[] => [{ url: user.kyc?.nin_photo_url ?? '', label: 'NIN photo' }],
+        [user.kyc?.nin_photo_url],
+    );
 
     const submitApproveKyc = () => {
         approveKycForm.patch(`/admin/users/${user.id}/kyc/approve`, {
@@ -169,28 +166,19 @@ export default function Show({
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_1fr]">
                     <aside className="space-y-4">
                         <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                            <div className="flex items-start gap-4">
-                                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 text-xs font-semibold uppercase text-neutral-700">
-                                    {user.avatar ? (
-                                        <img alt="" src={user.avatar} className="h-full w-full object-cover" />
-                                    ) : (
-                                        user.name.slice(0, 2)
-                                    )}
-                                </div>
-                                <div className="min-w-0">
-                                    <p className="truncate text-lg font-semibold text-neutral-900">{user.name}</p>
-                                    <div className="mt-2 flex flex-wrap gap-2">
-                                        <span className="inline-flex rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-neutral-800">
-                                            {user.user_type.replace('_', ' ')}
-                                        </span>
-                                        <span
-                                            className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                                                user.is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'
-                                            }`}
-                                        >
-                                            {user.is_active ? 'Active' : 'Suspended'}
-                                        </span>
-                                    </div>
+                            <div className="min-w-0">
+                                <p className="truncate text-lg font-semibold text-neutral-900">{user.name}</p>
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    <span className="inline-flex rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-neutral-800">
+                                        {user.user_type.replace('_', ' ')}
+                                    </span>
+                                    <span
+                                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                                            user.is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'
+                                        }`}
+                                    >
+                                        {user.is_active ? 'Active' : 'Suspended'}
+                                    </span>
                                 </div>
                             </div>
                             <dl className="mt-6 space-y-3 text-xs text-neutral-700">
@@ -255,6 +243,29 @@ export default function Show({
                                     </dd>
                                 </div>
                             </dl>
+                            <nav className="mt-6 space-y-2 border-t border-neutral-100 pt-4 text-sm">
+                                {canJobs ? (
+                                    <Link
+                                        href={`/admin/users/${user.id}/jobs`}
+                                        prefetch
+                                        className="block font-semibold text-brand underline-offset-4 hover:underline"
+                                    >
+                                        View all jobs
+                                    </Link>
+                                ) : null}
+                                {canViewAudit ? (
+                                    <Link
+                                        href={`/admin/users/${user.id}/audit`}
+                                        prefetch
+                                        className="block font-semibold text-brand underline-offset-4 hover:underline"
+                                    >
+                                        View audit log
+                                    </Link>
+                                ) : null}
+                                <Link href="/admin/users" className="block font-semibold text-brand underline-offset-4 hover:underline">
+                                    Back to users
+                                </Link>
+                            </nav>
                             {user.artisan_profile ? (
                                 <div className="mt-4 rounded-lg border border-emerald-100 bg-emerald-50/50 p-4 text-xs">
                                     <div className="font-semibold text-emerald-950">Artisan profile</div>
@@ -380,11 +391,10 @@ export default function Show({
                                         <dt className="text-xs font-semibold uppercase text-neutral-500">Name on ID (NIN)</dt>
                                         <dd>
                                             {[user.kyc.nin_first_name, user.kyc.nin_last_name].filter(Boolean).join(' ') || '—'}
+                                            {user.kyc.nin_age != null ? ` · Age ${user.kyc.nin_age}` : ''}
                                             {isSuperAdmin && user.kyc.nin_date_of_birth
                                                 ? ` · DOB ${user.kyc.nin_date_of_birth}`
-                                                : user.kyc.nin_age != null
-                                                  ? ` · Age ${user.kyc.nin_age}`
-                                                  : ''}
+                                                : ''}
                                         </dd>
                                     </div>
                                     {user.kyc.nin_failure_reason ? (
@@ -400,16 +410,14 @@ export default function Show({
                                         </div>
                                     ) : null}
                                 </dl>
-                                {user.kyc.nin_photo_url ? (
-                                    <div className="mt-4">
-                                        <p className="text-xs font-semibold uppercase text-neutral-500">NIN photo</p>
-                                        <img
-                                            src={user.kyc.nin_photo_url}
-                                            alt=""
-                                            className="mt-2 max-h-48 rounded-lg border border-neutral-200 object-contain"
-                                        />
-                                    </div>
-                                ) : null}
+                                <div className="mt-4 max-w-sm">
+                                    <AdminMediaPreview
+                                        items={kycMediaItems}
+                                        index={0}
+                                        variant="figure"
+                                        emptyLabel="NIN photo: not uploaded"
+                                    />
+                                </div>
                                 {user.kyc.nin_admin_verification_detail ? (
                                     <div className="mt-4 rounded-lg bg-neutral-50 p-3 text-xs">
                                         <div className="font-semibold text-neutral-800">Admin verification detail (NIN override)</div>
@@ -578,33 +586,6 @@ export default function Show({
                                 ))}
                             </ul>
                         </div>
-
-                        {adminActivities?.length ? (
-                            <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                                <h2 className="text-lg font-semibold tracking-tight text-neutral-900">Activity</h2>
-                                <p className="mt-1 text-xs text-neutral-500">Recent events logged for this user (requires activity log permission).</p>
-                                <ul className="mt-4 space-y-3 border-t border-neutral-100 pt-4">
-                                    {adminActivities.map((row) => (
-                                        <li key={row.id} className="text-sm">
-                                            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                                <span className="font-mono text-xs font-semibold text-neutral-800">{row.description}</span>
-                                                <span className="text-[10px] text-neutral-500">
-                                                    {row.created_at ? new Date(row.created_at).toLocaleString() : ''}
-                                                </span>
-                                            </div>
-                                            {row.causer_label ? (
-                                                <p className="mt-0.5 text-xs text-neutral-600">by {row.causer_label}</p>
-                                            ) : null}
-                                            {Object.keys(row.properties).length > 0 ? (
-                                                <pre className="mt-2 max-h-32 overflow-auto rounded bg-neutral-50 p-2 text-[10px] text-neutral-600">
-                                                    {JSON.stringify(row.properties, null, 2)}
-                                                </pre>
-                                            ) : null}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        ) : null}
                     </div>
                 </div>
             </div>

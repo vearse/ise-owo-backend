@@ -35,6 +35,8 @@ type JobRow = {
     updated_at?: string | null;
     has_open_sos?: boolean;
     open_sos_started_at?: string | null;
+    has_recurring_booking?: boolean;
+    recurring_plan_uuid?: string | null;
 };
 
 type Category = { id: number; name: string };
@@ -289,6 +291,19 @@ export default function Index({
                                                     {row.primary_label ?? `#${row.id}`}
                                                 </Link>
                                                 <p className="mt-0.5 truncate font-mono text-[10px] text-neutral-400">{row.uuid ?? '—'}</p>
+                                                {row.has_recurring_booking ? (
+                                                    <Link
+                                                        href={
+                                                            row.recurring_plan_uuid
+                                                                ? `/admin/collections/recurring-bookings/${row.recurring_plan_uuid}`
+                                                                : '/admin/collections/recurring-bookings'
+                                                        }
+                                                        className="mt-1 inline-flex rounded bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-800 hover:bg-sky-200"
+                                                        title="This job has a recurring booking plan"
+                                                    >
+                                                        Recurring
+                                                    </Link>
+                                                ) : null}
                                                 <p className="mt-1 text-[11px] text-neutral-500">
                                                     Artisan: {(row.artisan?.name ?? '—') as string}
                                                     {typeof row.artisan_profile_id === 'number' ? (

@@ -1,7 +1,9 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
+import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminLayout from '@/Layouts/AdminLayout';
+import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
 type LaravelPaginator<T> = {
@@ -31,6 +33,9 @@ type ArtisanDetail =
           work_address?: string | null;
           tier?: string | null;
           years_experience?: number | null;
+          total_jobs?: number | null;
+          completed_jobs_count?: number;
+          job_completion_rate_percent?: number;
           whatsapp_number?: string | null;
           whatsapp_verified?: boolean;
           verification_submitted_at?: string | null;
@@ -131,6 +136,30 @@ export default function Verification({
     const [showReject, setShowReject] = useState(false);
     const [showNin, setShowNin] = useState(false);
 
+    const kycMediaItems = useMemo((): AdminMediaItem[] => {
+        return [
+            { url: detail?.user?.kyc?.nin_photo_url ?? '', label: 'NIN photo' },
+            { url: detail?.user?.kyc?.face_photo ?? '', label: 'Face photo' },
+        ];
+    }, [detail?.user?.kyc?.face_photo, detail?.user?.kyc?.nin_photo_url]);
+
+    const portfolioMediaItems = useMemo((): AdminMediaItem[] => {
+        return (detail?.portfolio_photos ?? [])
+            .filter((photo) => Boolean(photo.photo_url))
+            .map((photo) => ({
+                url: photo.photo_url!,
+                label: photo.caption ?? 'Portfolio photo',
+                details: [
+                    { label: 'Linked service', value: photo.linked_service_name ?? '—' },
+                    { label: 'Category', value: photo.service_category_name ?? '—' },
+                    {
+                        label: 'Visibility',
+                        value: photo.is_visible === false ? 'Hidden from customers' : 'Visible to customers',
+                    },
+                ],
+            }));
+    }, [detail?.portfolio_photos]);
+
     const selectProfile = useMemo(() => profilesPaginator.data, [profilesPaginator.data]);
 
     function openDetail(id: number): void {
@@ -156,7 +185,8 @@ export default function Verification({
 
     return (
         <AdminLayout title="Verification queue">
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-2">
                 {(Object.keys(bucketLabels) as FiltersShape['bucket'][]).map((b) => {
                     const active = filters.bucket === b;
                     return (
@@ -172,6 +202,13 @@ export default function Verification({
                         </Link>
                     );
                 })}
+                </div>
+                <Link
+                    href="/admin/verification/certifications"
+                    className="rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-100"
+                >
+                    Certification queue
+                </Link>
             </div>
             <div className="flex min-h-[70vh] flex-col gap-4 lg:flex-row">
                 <aside className="w-full shrink-0 border border-neutral-200 bg-white shadow-sm lg:max-w-sm lg:self-start">
@@ -255,6 +292,18 @@ export default function Verification({
                                         <MiniRow label="WhatsApp" value={detail.whatsapp_number ?? '—'} />
                                         <MiniRow label="Tier" value={detail.tier ?? '—'} />
                                         <MiniRow
+                                            label="Total completions"
+                                            value={String(detail.completed_jobs_count ?? detail.total_jobs ?? 0)}
+                                        />
+                                        <MiniRow
+                                            label="Job completion rate"
+                                            value={
+                                                detail.job_completion_rate_percent != null
+                                                    ? `${detail.job_completion_rate_percent}%`
+                                                    : '—'
+                                            }
+                                        />
+                                        <MiniRow
                                             label="Experience (yrs)"
                                             value={detail.years_experience != null ? String(detail.years_experience) : '—'}
                                         />
@@ -296,22 +345,23 @@ export default function Verification({
                                             }
                                         />
                                         <MiniRow
-                                            label={isSuperAdmin ? 'Date of birth' : 'Age'}
+                                            label="Age"
                                             value={
-                                                isSuperAdmin && detail.user?.kyc?.nin_date_of_birth
-                                                    ? detail.user.kyc.nin_date_of_birth
-                                                    : detail.user?.kyc?.nin_age != null
-                                                      ? `${detail.user.kyc.nin_age} years`
-                                                      : '—'
+                                                detail.user?.kyc?.nin_age != null
+                                                    ? `${detail.user.kyc.nin_age} years`
+                                                    : '—'
                                             }
                                         />
+                                        {isSuperAdmin && detail.user?.kyc?.nin_date_of_birth ? (
+                                            <MiniRow label="Date of birth" value={detail.user.kyc.nin_date_of_birth} />
+                                        ) : null}
                                         {detail.user?.kyc?.nin_failure_reason ? (
                                             <MiniRow label="Failure reason" value={detail.user.kyc.nin_failure_reason} />
                                         ) : null}
                                     </dl>
                                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                                        <KycFigure label="NIN photo" url={detail.user?.kyc?.nin_photo_url} />
-                                        <KycFigure label="Face photo" url={detail.user?.kyc?.face_photo} />
+                                        <AdminMediaPreview items={kycMediaItems} index={0} variant="figure" emptyLabel="NIN photo: not uploaded" />
+                                        <AdminMediaPreview items={kycMediaItems} index={1} variant="figure" emptyLabel="Face photo: not uploaded" />
                                     </div>
                                     {detail.user?.kyc?.nin_admin_verification_detail?.trim() ? (
                                         <p className="mt-4 whitespace-pre-wrap text-xs text-neutral-600">
@@ -368,24 +418,31 @@ export default function Verification({
                                 <h3 className="text-base font-semibold text-neutral-900">Portfolio</h3>
                                 <p className="mt-1 text-xs text-neutral-600">Showcase photos and linked catalogue context.</p>
                                 <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-                                    {detail.portfolio_photos?.map((photo) =>
-                                        photo.photo_url ? (
-                                            <a
-                                                key={photo.id}
-                                                href={photo.photo_url}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className="group relative overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-100"
-                                                title={photo.caption ?? 'Open'}
-                                            >
-                                                <img src={photo.photo_url} alt={photo.caption ?? ''} className="aspect-square w-full object-cover" />
-                                                <span className="absolute inset-x-0 bottom-0 bg-black/55 px-2 py-1 text-[10px] text-white opacity-90">
-                                                    {[photo.linked_service_name, photo.service_category_name].filter(Boolean).join(' · ') || 'Photo'}
-                                                    {photo.is_visible === false ? ' · hidden from customers' : ''}
-                                                </span>
-                                            </a>
-                                        ) : null,
-                                    ) ?? null}
+                                    {detail.portfolio_photos?.map((photo) => {
+                                        if (!photo.photo_url) {
+                                            return null;
+                                        }
+                                        const mediaIndex = portfolioMediaItems.findIndex((item) => item.url === photo.photo_url);
+                                        if (mediaIndex < 0) {
+                                            return null;
+                                        }
+
+                                        return (
+                                            <div key={photo.id} className="relative overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-100">
+                                                <AdminMediaPreview
+                                                    items={portfolioMediaItems}
+                                                    index={mediaIndex}
+                                                    variant="tile"
+                                                    caption={
+                                                        <span className="absolute inset-x-0 bottom-0 bg-black/55 px-2 py-1 text-[10px] text-white opacity-90">
+                                                            {[photo.linked_service_name, photo.service_category_name].filter(Boolean).join(' · ') || 'Photo'}
+                                                            {photo.is_visible === false ? ' · hidden from customers' : ''}
+                                                        </span>
+                                                    }
+                                                />
+                                            </div>
+                                        );
+                                    }) ?? null}
                                 </div>
                                 {!portfolioHasRenderablePhotos(detail.portfolio_photos) ? (
                                     <p className="mt-3 text-xs text-neutral-500">No portfolio photos uploaded.</p>
@@ -408,7 +465,21 @@ export default function Verification({
                                                     {cert.is_visible === false ? '· hidden from customers' : ''}
                                                 </p>
                                             </div>
-                                            <CertificationPreview certification={cert} />
+                                            {(() => {
+                                                const certItem = verificationCertificationMediaItem(cert);
+                                                const certItems = certItem ? [certItem] : [];
+
+                                                return certItem ? (
+                                                    <AdminMediaPreview
+                                                        items={certItems}
+                                                        index={0}
+                                                        variant="tile"
+                                                        className="block w-full shrink-0 sm:w-40"
+                                                    />
+                                                ) : (
+                                                    <span className="text-xs text-neutral-400">No file</span>
+                                                );
+                                            })()}
                                         </div>
                                     )) ?? null}
                                     {!detail.certifications?.length ? (
@@ -572,54 +643,21 @@ function AvatarLarge({ avatarUrl, initials }: { avatarUrl?: string | null; initi
     );
 }
 
-function CertificationPreview({ certification }: { certification: CertificationRow }) {
-    const mime = certification.file_type ?? '';
-    const showFrame = mime.toLowerCase().startsWith('image') && certification.file_url;
-    const openLabel = mime.toLowerCase().includes('pdf') ? 'Open PDF' : certification.file_url ? 'Open document' : 'No attachment';
-
-    if (showFrame) {
-        return (
-            <div className="w-full shrink-0 sm:w-40">
-                <a href={certification.file_url ?? '#'} target="_blank" rel="noreferrer">
-                    <img
-                        src={certification.file_url ?? ''}
-                        alt={certification.title ?? 'Certification preview'}
-                        className="aspect-[4/3] w-full rounded-lg object-cover ring-1 ring-neutral-100"
-                    />
-                </a>
-            </div>
-        );
+function verificationCertificationMediaItem(cert: CertificationRow): AdminMediaItem | null {
+    if (!cert.file_url) {
+        return null;
     }
 
-    return certification.file_url ? (
-        <a
-            href={certification.file_url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex shrink-0 items-center rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-[11px] font-semibold text-brand underline-offset-4 hover:underline sm:self-start"
-        >
-            {openLabel}
-        </a>
-    ) : (
-        <span className="text-xs text-neutral-400">No file</span>
-    );
-}
-
-function KycFigure({ label, url }: { label: string; url?: string | null }) {
-    if (!url) {
-        return (
-            <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 p-6 text-xs text-neutral-500">
-                {label}: not uploaded
-            </div>
-        );
-    }
-
-    return (
-        <a href={url} target="_blank" rel="noreferrer" className="rounded-xl bg-neutral-100 ring-1 ring-neutral-100">
-            <p className="px-3 py-2 text-[11px] font-semibold text-neutral-700">{label}</p>
-            <img src={url} alt="" className="aspect-[4/3] w-full rounded-b-xl object-cover" />
-        </a>
-    );
+    return {
+        url: cert.file_url,
+        label: cert.title ?? 'Certification',
+        mimeType: cert.file_type,
+        details: [
+            { label: 'Issuer', value: cert.issuing_body ?? '—' },
+            { label: 'Category', value: cert.service_category?.name ?? '—' },
+            { label: 'Status', value: cert.verification_status ?? '—' },
+        ],
+    };
 }
 
 function MiniRow({ label, value }: { label: string; value: string }) {

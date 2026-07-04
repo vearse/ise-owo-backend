@@ -38,6 +38,7 @@ class ArtisanJobController extends Controller
 
         $jobs = Job::query()
             ->whereIn('id', $jobIds)
+            ->whereNull('recurring_plan_id')
             ->where('publication_status', JobPublicationStatus::Published)
             ->where(function ($query) use ($user): void {
                 $query->whereNull('artisan_id')
@@ -61,6 +62,7 @@ class ArtisanJobController extends Controller
 
         $jobs = Job::query()
             ->where('artisan_id', $request->user()->id)
+            ->whereNull('recurring_plan_id')
             ->where(function ($query): void {
                 $query->whereIn('status', [
                     JobStatus::Accepted,
@@ -69,7 +71,7 @@ class ArtisanJobController extends Controller
                     JobStatus::InProgress,
                 ])->orWhere('status', JobStatus::Dispatching);
             })
-            ->with(['serviceCategory', 'service', 'servicePackage', 'customer', 'media', 'userLocation'])
+            ->with(['serviceCategory', 'service', 'servicePackage', 'customer', 'media', 'userLocation', 'conversation'])
             ->orderByDesc('id')
             ->get();
 
@@ -83,7 +85,7 @@ class ArtisanJobController extends Controller
         $jobs = Job::query()
             ->where('artisan_id', $request->user()->id)
             ->whereIn('status', [JobStatus::Completed, JobStatus::Cancelled])
-            ->with(['serviceCategory', 'service', 'servicePackage', 'customer', 'media', 'userLocation'])
+            ->with(['serviceCategory', 'service', 'servicePackage', 'customer', 'media', 'userLocation', 'conversation'])
             ->orderByDesc('completed_at')
             ->orderByDesc('updated_at')
             ->limit(100)
@@ -108,9 +110,14 @@ class ArtisanJobController extends Controller
             'media',
             'events',
             'customer',
+            'conversation',
+            'recurringPlan',
+            'recurringOccurrence',
         ];
         if ($job->artisan_id) {
             $with[] = 'artisan.artisanProfile';
+        } elseif ($job->recurring_plan_id) {
+            $with[] = 'recurringPlan.preferredArtisan.artisanProfile';
         }
         $with[] = 'cancellation';
         $job->load($with);
@@ -139,7 +146,7 @@ class ArtisanJobController extends Controller
 
         $this->activityLog->log($request->user(), 'artisan_job.offer_accepted', $job, null, $request);
 
-        return response()->success(new JobResource($job->load(['events', 'serviceCategory', 'service.tools'])));
+        return response()->success(new JobResource($job->load(['events', 'serviceCategory', 'service.tools', 'conversation'])));
     }
 
     public function decline(Request $request, string $uuid): JsonResponse
@@ -217,6 +224,7 @@ class ArtisanJobController extends Controller
             'userLocation',
             'artisan.artisanProfile',
             'cancellation',
+            'dispatches.artisan.artisanProfile',
         ]);
 
         $this->activityLog->log($request->user(), 'artisan_job.handshake_responded', $job, [

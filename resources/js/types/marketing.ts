@@ -14,6 +14,8 @@ export type MarketingShared = {
     whatsapp_group_url: string;
     app_store_url: string;
     play_store_url: string;
+    customer_explainer_video_url: string;
+    artisan_explainer_video_url: string;
 };
 
 export type MarketingPageProps = PageProps & {

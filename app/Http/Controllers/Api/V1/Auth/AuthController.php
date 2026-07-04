@@ -26,10 +26,7 @@ class AuthController extends Controller
     {
         $request->validate([
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
-        ], [
-            'phone.required' => 'Phone number is required',
-            'phone.phone' => 'Enter a valid phone number',
-        ]);
+        ], PhoneValidation::attributeMessages());
         try {
             $canonicalPhone = $this->auth->requestOtp($request->string('phone')->toString());
             

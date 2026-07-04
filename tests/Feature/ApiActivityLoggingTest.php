@@ -2,19 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Country;
 use App\Models\Lga;
 use App\Models\State;
 use App\Models\User;
-use App\Models\UserActivityLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\SeedsChatConversation;
 use Tests\TestCase;
 
 final class ApiActivityLoggingTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsChatConversation;
 
     protected function setUp(): void
     {
@@ -49,11 +51,11 @@ final class ApiActivityLoggingTest extends TestCase
 
         Sanctum::actingAs($customer);
 
-        UserActivityLog::query()->delete();
-        $this->assertSame(0, UserActivityLog::query()->count());
+        AuditLog::query()->delete();
+        $this->assertSame(0, AuditLog::query()->count());
 
         $this->getJson('/api/v1/user/locations')->assertOk();
-        $this->assertSame(0, UserActivityLog::query()->count(), 'GET should not create activity log rows.');
+        $this->assertSame(0, AuditLog::query()->count(), 'GET should not create activity log rows.');
 
         $this->postJson('/api/v1/user/locations', [
             'label' => 'Home',
@@ -64,13 +66,24 @@ final class ApiActivityLoggingTest extends TestCase
             'is_default' => true,
         ])->assertCreated();
 
-        $this->assertSame(1, UserActivityLog::query()->count());
+        $this->assertSame(1, AuditLog::query()->count());
 
-        $log = UserActivityLog::query()->latest('id')->first();
+        $log = AuditLog::query()->latest('id')->first();
         $this->assertNotNull($log);
-        $this->assertSame('customer', $log->actor_type);
-        $this->assertNotEmpty($log->action);
-        $this->assertStringContainsString('user.locations', $log->action);
+        $this->assertSame('location.created', $log->action);
+    }
+
+    public function test_conversation_read_action_is_normalized_without_length_truncation(): void
+    {
+        $data = $this->seedAcceptedJobWithConversation();
+        Sanctum::actingAs($data['customer']);
+
+        AuditLog::query()->delete();
+
+        $this->postJson("/api/v1/conversations/{$data['conversation']->uuid}/read")->assertOk();
+
+        $log = AuditLog::query()->latest('id')->first();
+        $this->assertNotNull($log);
+        $this->assertSame('api.api.v1.conversations.{id}.read', $log->action);
     }
 }
-

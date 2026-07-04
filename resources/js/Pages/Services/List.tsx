@@ -1,6 +1,7 @@
 import AppStoreButtons from '@/components/marketing/AppStoreButtons';
 import { useMarketingContact } from '@/components/marketing/MarketingContactContext';
 import { useMarketing } from '@/hooks/useMarketing';
+import { primaryDownloadHref } from '@/lib/marketingLinks';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { filterCategoriesByChip, serviceFilterChips } from '@/content/services';
 import { Head, Link } from '@inertiajs/react';
@@ -19,7 +20,7 @@ export default function ServicesList() {
 function ServicesDirectory() {
     const { openContact } = useMarketingContact();
     const { app_store_url, play_store_url } = useMarketing();
-    const appHref = app_store_url !== '#' ? app_store_url : play_store_url;
+    const appHref = primaryDownloadHref({ app_store_url, play_store_url });
     const [activeChip, setActiveChip] = useState<string>('All');
     const [query, setQuery] = useState('');
 
@@ -159,13 +160,19 @@ function ServicesDirectory() {
                         you with the right expert.
                     </p>
                     <div className="flex flex-col sm:flex-row justify-center gap-4">
-                        <a
-                            href={appHref}
-                            className="bg-brand text-white px-8 py-4 rounded-lg font-bold hover:opacity-90 transition-opacity flex items-center justify-center"
-                        >
-                            Download the App
-                            <Download className="ml-2 h-5 w-5" />
-                        </a>
+                        {appHref ? (
+                            <a
+                                href={appHref}
+                                className="bg-brand text-white px-8 py-4 rounded-lg font-bold hover:opacity-90 transition-opacity flex items-center justify-center"
+                            >
+                                Download the App
+                                <Download className="ml-2 h-5 w-5" />
+                            </a>
+                        ) : (
+                            <span className="rounded-lg border border-dashed border-neutral-300 px-8 py-4 font-bold text-neutral-500">
+                                App download coming soon
+                            </span>
+                        )}
                         <button
                             type="button"
                             onClick={openContact}

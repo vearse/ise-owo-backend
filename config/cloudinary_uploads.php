@@ -26,6 +26,7 @@ $segments = [
     'kyc_face_photo' => 'kyc-face',
     'support_ticket_attachment' => 'support',
     'job_media' => 'jobs',
+    'chat_attachment' => 'chat',
 ];
 
 /** @var callable(string): array{public_id_prefix: string, folder_segment: string} */
@@ -51,6 +52,7 @@ return [
         'kyc_face_photo' => 'CLOUDINARY_PRESET_KYC_FACE',
         'support_ticket_attachment' => 'CLOUDINARY_PRESET_SUPPORT',
         'job_media' => 'CLOUDINARY_PRESET_JOB_MEDIA',
+        'chat_attachment' => 'CLOUDINARY_PRESET_CHAT',
     ],
 
     'contexts' => [
@@ -103,6 +105,12 @@ return [
             'resource_types' => ['image'],
             'formats' => ['jpg', 'jpeg', 'png', 'webp'],
         ], $prefixFor($segments['job_media'])),
+        'chat_attachment' => array_merge([
+            'upload_preset' => env('CLOUDINARY_PRESET_CHAT', env('CLOUDINARY_PRESET_JOB_MEDIA', env('CLOUDINARY_PRESET_PORTFOLIO'))),
+            'max_bytes' => 5 * 1024 * 1024,
+            'resource_types' => ['image'],
+            'formats' => ['jpg', 'jpeg', 'png', 'webp'],
+        ], $prefixFor($segments['chat_attachment'])),
     ],
 
     /** Rows with no subject attachment older than N hours — candidate for pruning */
