@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Exceptions\RenderJsonExceptions;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\EnsureArtisanProfileComplete;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -29,7 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withBroadcasting(
         __DIR__.'/../routes/channels.php',
-        ['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']],
+        ['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum', EnsureUserIsActive::class]],
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
@@ -54,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureUserIsAdmin::class,
             'optional.sanctum' => OptionalSanctumAuthentication::class,
             'ensure.admin' => EnsureAdminAccess::class,
+            'user.active' => EnsureUserIsActive::class,
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,
             'log.api.activity' => \App\Http\Middleware\LogUserApiActivity::class,

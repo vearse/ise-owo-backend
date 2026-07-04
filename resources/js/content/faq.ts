@@ -24,7 +24,7 @@ export const faqSections: FaqSection[] = [
             },
             {
                 question: 'Do I need the mobile app?',
-                answer: 'Customers and artisans book, track jobs, verify identity, and get paid through the Ise Owo mobile app. Our website covers marketing, legal policies, and help content like this FAQ.',
+                answer: 'Customers and artisans use the Ise Owo mobile app to book, track jobs, verify identity, and manage job records. Our website covers marketing, legal policies, and help content like this FAQ.',
             },
             {
                 question: 'How do I contact support?',
@@ -93,20 +93,20 @@ export const faqSections: FaqSection[] = [
         title: 'Payments',
         items: [
             {
-                question: 'What payment methods are accepted?',
-                answer: 'We accept major debit cards, bank transfers, and mobile money options supported in the app. All payments are processed securely through the platform to protect customers and artisans.',
+                question: 'How do customers pay artisans?',
+                answer: 'For this release, payment is arranged directly between you and the artisan (for example bank transfer or cash) after you agree the price in the app. Ise Owo does not charge your card or wallet in the app yet.',
             },
             {
-                question: 'When am I charged?',
-                answer: 'You see package pricing and your offered amount before you publish a booking. Charges follow the payment option shown at checkout or confirmation in the app for that job.',
+                question: 'When do I pay?',
+                answer: 'You see package pricing and your offered amount before you publish a booking. Agree the final price with your artisan in the app, then pay them directly using the method you both choose.',
             },
             {
                 question: 'Are there platform fees?',
-                answer: 'Fees and commissions depend on the service and booking type. Amounts relevant to your role (customer or artisan) are shown in the app before you confirm.',
+                answer: 'Artisans may see platform fee details in earnings after a job is completed. Customers confirm the agreed job price in the app before work starts — there is no in-app checkout charge today.',
             },
             {
                 question: 'What if there is a payment dispute?',
-                answer: 'Raise an issue from the job detail screen or contact support with your booking reference. Do not send cash or off-platform payments — use in-app flows so we can help fairly.',
+                answer: 'Raise an issue from the job detail screen or contact support with your booking reference. Keep price agreement and job messages in the app so support can review fairly.',
             },
         ],
     },

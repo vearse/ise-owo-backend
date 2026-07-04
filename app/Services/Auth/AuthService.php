@@ -10,6 +10,7 @@ use App\Services\Notifications\PushTokenService;
 use App\Services\Referral\ReferralService;
 use App\Services\Sms\SmsMessageContext;
 use App\Services\Sms\SmsService;
+use App\Support\ActiveUserGuard;
 use App\Support\NigerianPhoneNormalizer;
 use App\Support\Sms\SmsConfig;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -79,6 +80,8 @@ class AuthService
 
         $this->otp->forget($phone);
         $this->otp->clearLoginRateLimit($phone);
+
+        ActiveUserGuard::ensureCanAuthenticate($user);
 
         $user->forceFill(['is_phone_verified' => true])->save();
 
@@ -172,6 +175,8 @@ class AuthService
             throw ValidationException::withMessages(['phone' => ['Invalid phone or password.']]);
         }
 
+        ActiveUserGuard::ensureCanAuthenticate($user);
+
         $this->audit->logAuth(
             action: 'auth.login',
             actor: $user,
@@ -261,6 +266,8 @@ class AuthService
         if ($user->reset_otp !== $code) {
             throw ValidationException::withMessages(['code' => ['Invalid or expired reset code.']]);
         }
+
+        ActiveUserGuard::ensureCanAuthenticate($user);
 
         $user->forceFill([
             'password' => $password,
@@ -418,6 +425,8 @@ class AuthService
      */
     private function issueToken(User $user): array
     {
+        ActiveUserGuard::ensureCanAuthenticate($user);
+
         $days = max(1, (int) config('sanctum.token_ttl_days', 90));
         $expiresAt = now()->addDays($days);
         $plainTextToken = $user->createToken('api', ['*'], $expiresAt)->plainTextToken;

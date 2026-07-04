@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\SupportSuggestionController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
 use App\Http\Controllers\Api\V1\UploadController;
 use App\Http\Controllers\Api\V1\UserLocationController;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\LogUserApiActivity;
 use App\Http\Middleware\TouchUserLastSeen;
 use Illuminate\Support\Facades\Route;
@@ -45,7 +46,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:otp');
         Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth');
 
-        Route::middleware(['auth:sanctum', TouchUserLastSeen::class, LogUserApiActivity::class])->group(function (): void {
+        Route::middleware(['auth:sanctum', EnsureUserIsActive::class, TouchUserLastSeen::class, LogUserApiActivity::class])->group(function (): void {
             Route::post('logout', [AuthController::class, 'logout']);
             Route::get('me', [AuthController::class, 'me']);
             Route::post('pin', [AuthController::class, 'setPin']);
@@ -68,7 +69,7 @@ Route::prefix('v1')->group(function (): void {
     });
 
     // Authenticated API
-    Route::middleware(['auth:sanctum', TouchUserLastSeen::class, LogUserApiActivity::class])->group(function (): void {
+    Route::middleware(['auth:sanctum', EnsureUserIsActive::class, TouchUserLastSeen::class, LogUserApiActivity::class])->group(function (): void {
         // Artisan discovery (signed-in customers; viewer never sees own artisan row)
         Route::middleware('throttle:artisan_browse')->group(function (): void {
             Route::get('artisans', [PublicArtisanController::class, 'index']);

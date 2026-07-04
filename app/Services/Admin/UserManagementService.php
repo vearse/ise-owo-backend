@@ -360,6 +360,7 @@ final class UserManagementService
                 return;
             }
             $user->forceFill(['is_active' => false])->save();
+            $user->tokens()->delete();
             $this->audit->log(
                 action: 'user.suspended',
                 auditable: $user,
