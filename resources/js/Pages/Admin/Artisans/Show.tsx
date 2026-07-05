@@ -400,15 +400,11 @@ export default function Show({
                             ) : (
                                 profile.services.map((svc) => (
                                     <li key={svc.id} className="rounded-xl border border-neutral-100 bg-neutral-50/50 p-4 ring-1 ring-neutral-100">
-                                        <div className="flex items-start gap-3">
-                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-lg ring-1 ring-neutral-100">
-                                                {svc.service?.icon ?? '◇'}
-                                            </span>
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="font-semibold text-neutral-900">
-                                                        {svc.service?.name ?? `Service #${svc.id}`}
-                                                    </span>
+                                        <div className="min-w-0">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="font-semibold text-neutral-900">
+                                                    {svc.service?.name ?? `Service #${svc.id}`}
+                                                </span>
                                                     {svc.is_primary ? (
                                                         <span className="rounded bg-neutral-900/5 px-1.5 text-[10px] font-bold uppercase text-neutral-700">
                                                             Primary
@@ -437,7 +433,6 @@ export default function Show({
                                                     />
                                                 </div>
                                             </div>
-                                        </div>
                                     </li>
                                 ))
                             )}

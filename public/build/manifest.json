@@ -238,7 +238,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Show.tsx": {
-    "file": "assets/Show-BxZH7P66.js",
+    "file": "assets/Show-D3G8wHKd.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Artisans/Show.tsx",
     "isDynamicEntry": true,
@@ -250,7 +250,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Verification.tsx": {
-    "file": "assets/Verification-D7_OGBp_.js",
+    "file": "assets/Verification-He6a_gJL.js",
     "name": "Verification",
     "src": "resources/js/Pages/Admin/Artisans/Verification.tsx",
     "isDynamicEntry": true,
@@ -294,7 +294,7 @@
     ]
   },
   "resources/js/Pages/Admin/Collections/RecurringPlans/Show.tsx": {
-    "file": "assets/Show-B_ytIXLP.js",
+    "file": "assets/Show-BmEjYggE.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Collections/RecurringPlans/Show.tsx",
     "isDynamicEntry": true,
@@ -647,7 +647,7 @@
     ]
   },
   "resources/js/Pages/Faq.tsx": {
-    "file": "assets/Faq-BpL9MnR5.js",
+    "file": "assets/Faq-BlbQdfW7.js",
     "name": "Faq",
     "src": "resources/js/Pages/Faq.tsx",
     "isDynamicEntry": true,
@@ -728,7 +728,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-BpbR_K0n.js",
+    "file": "assets/app-D6PlgYEm.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,

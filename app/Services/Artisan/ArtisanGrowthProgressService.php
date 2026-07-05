@@ -33,19 +33,20 @@ final class ArtisanGrowthProgressService
             ->where('verification_status', 'verified')
             ->count();
         $yearsExperience = $this->resolveYearsExperience($profile);
+        $verifiedServiceYears = $this->resolveVerifiedServiceYearsExperience($profile);
 
         $tiers = $this->configRepository->tiers();
-        $current = $this->resolveCurrentTier($tiers, $jobs, $rating, $certificationsCount, $verifiedCertificationsCount, $yearsExperience);
+        $current = $this->resolveCurrentTier($tiers, $jobs, $rating, $certificationsCount, $verifiedCertificationsCount, $yearsExperience, $profile);
         $next = $this->resolveNextTier($tiers, $current);
         $atMax = $next === null;
 
         $roadmap = $this->buildRoadmap($tiers, $current);
         $unmet = $next === null
             ? []
-            : $this->unmetForTier($tiers, $next, $jobs, $rating, $certificationsCount, $verifiedCertificationsCount, $yearsExperience);
+            : $this->unmetForTier($tiers, $next, $jobs, $rating, $certificationsCount, $verifiedCertificationsCount, $yearsExperience, $profile);
         $progressPercent = $next === null
             ? 100
-            : $this->progressTowardTierPercent($tiers, $next, $jobs, $rating, $certificationsCount, $verifiedCertificationsCount, $yearsExperience);
+            : $this->progressTowardTierPercent($tiers, $next, $jobs, $rating, $certificationsCount, $verifiedCertificationsCount, $yearsExperience, $profile);
 
         return [
             'schema_version' => $this->configRepository->schemaVersion(),
@@ -56,6 +57,7 @@ final class ArtisanGrowthProgressService
                 'certifications_count' => $certificationsCount,
                 'verified_certifications_count' => $verifiedCertificationsCount,
                 'years_experience' => $yearsExperience,
+                'verified_service_years_experience' => $verifiedServiceYears,
             ],
             'progress' => [
                 'current_tier' => $current->value,
@@ -77,6 +79,37 @@ final class ArtisanGrowthProgressService
     }
 
     /**
+     * Years on a service row that has an admin-verified certification linked to that offering.
+     */
+    public function resolveVerifiedServiceYearsExperience(ArtisanProfile $profile): int
+    {
+        $profile->loadMissing([
+            'services:id,artisan_profile_id,years_experience',
+            'certifications' => fn ($q) => $q
+                ->where('verification_status', 'verified')
+                ->select('id', 'artisan_profile_id', 'artisan_service_id'),
+        ]);
+
+        $verifiedServiceIds = $profile->certifications
+            ->pluck('artisan_service_id')
+            ->filter(fn ($id) => $id !== null && (int) $id > 0)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($verifiedServiceIds === []) {
+            return 0;
+        }
+
+        $max = $profile->services
+            ->filter(fn ($service) => in_array((int) $service->id, $verifiedServiceIds, true))
+            ->max('years_experience');
+
+        return $max !== null ? (int) $max : 0;
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $tiers
      */
     private function resolveCurrentTier(
@@ -86,11 +119,12 @@ final class ArtisanGrowthProgressService
         int $certs,
         int $verifiedCerts,
         int $yearsExperience,
+        ArtisanProfile $profile,
     ): ArtisanGrowthTier {
         $current = ArtisanGrowthTier::Starter;
         foreach ($this->sortedTiersDescending($tiers) as $row) {
             $tier = ArtisanGrowthTier::from($row['id']);
-            if ($this->meetsAllRequirements($row, $jobs, $rating, $certs, $verifiedCerts, $yearsExperience)) {
+            if ($this->meetsAllRequirements($row, $jobs, $rating, $certs, $verifiedCerts, $yearsExperience, $profile)) {
                 $current = $tier;
                 break;
             }
@@ -158,13 +192,14 @@ final class ArtisanGrowthProgressService
         int $certs,
         int $verifiedCerts,
         int $yearsExperience,
+        ArtisanProfile $profile,
     ): array {
         $row = $this->findTierRow($tiers, $targetTier);
         $unmet = [];
         foreach ($row['requirements'] as $req) {
             $type = (string) $req['type'];
             $required = $req['value'];
-            $satisfied = $this->requirementSatisfied($type, $required, $jobs, $rating, $certs, $verifiedCerts, $yearsExperience);
+            $satisfied = $this->requirementSatisfied($type, $required, $jobs, $rating, $certs, $verifiedCerts, $yearsExperience, $profile);
             if (! $satisfied) {
                 $current = match ($type) {
                     'min_jobs' => $jobs,
@@ -197,6 +232,7 @@ final class ArtisanGrowthProgressService
         int $certs,
         int $verifiedCerts,
         int $yearsExperience,
+        ArtisanProfile $profile,
     ): int {
         $row = $this->findTierRow($tiers, $targetTier);
         $fractions = [];
@@ -206,7 +242,7 @@ final class ArtisanGrowthProgressService
             if ($required <= 0 && $type !== 'experience_tier') {
                 continue;
             }
-            $fractions[] = $this->fractionForRequirement($type, $required, $jobs, $rating, $certs, $verifiedCerts, $yearsExperience);
+            $fractions[] = $this->fractionForRequirement($type, $required, $jobs, $rating, $certs, $verifiedCerts, $yearsExperience, $profile);
         }
         if ($fractions === []) {
             return 100;
@@ -224,10 +260,12 @@ final class ArtisanGrowthProgressService
         int $certs,
         int $verifiedCerts,
         int $yearsExperience,
+        ArtisanProfile $profile,
     ): float {
         if ($type === 'experience_tier') {
-            return $this->meetsExperienceTier($jobs, $verifiedCerts, $yearsExperience) ? 1.0 : max(
+            return $this->meetsExperienceTier($jobs, $verifiedCerts, $profile) ? 1.0 : max(
                 min(1.0, $jobs / max(1e-9, (float) $this->experienceJobsPath())),
+                min(1.0, $this->resolveVerifiedServiceYearsExperience($profile) / max(1e-9, (float) $this->experienceYearsPath())),
                 min(1.0, $verifiedCerts / max(1e-9, (float) $this->experienceVerifiedCertsPath())),
             );
         }
@@ -252,6 +290,7 @@ final class ArtisanGrowthProgressService
         int $certs,
         int $verifiedCerts,
         int $yearsExperience,
+        ArtisanProfile $profile,
     ): bool {
         foreach ($tierRow['requirements'] as $req) {
             $type = (string) $req['type'];
@@ -259,7 +298,7 @@ final class ArtisanGrowthProgressService
             if (! is_numeric($required)) {
                 return false;
             }
-            if (! $this->requirementSatisfied($type, (float) $required, $jobs, $rating, $certs, $verifiedCerts, $yearsExperience)) {
+            if (! $this->requirementSatisfied($type, (float) $required, $jobs, $rating, $certs, $verifiedCerts, $yearsExperience, $profile)) {
                 return false;
             }
         }
@@ -275,9 +314,10 @@ final class ArtisanGrowthProgressService
         int $certs,
         int $verifiedCerts,
         int $yearsExperience,
+        ArtisanProfile $profile,
     ): bool {
         if ($type === 'experience_tier') {
-            return $this->meetsExperienceTier($jobs, $verifiedCerts, $yearsExperience);
+            return $this->meetsExperienceTier($jobs, $verifiedCerts, $profile);
         }
 
         return match ($type) {
@@ -290,13 +330,13 @@ final class ArtisanGrowthProgressService
         };
     }
 
-    private function meetsExperienceTier(int $jobs, int $verifiedCerts, int $yearsExperience): bool
+    private function meetsExperienceTier(int $jobs, int $verifiedCerts, ArtisanProfile $profile): bool
     {
         if ($jobs >= $this->experienceJobsPath()) {
             return true;
         }
 
-        return $yearsExperience >= $this->experienceYearsPath()
+        return $this->resolveVerifiedServiceYearsExperience($profile) >= $this->experienceYearsPath()
             && $verifiedCerts >= $this->experienceVerifiedCertsPath();
     }
 

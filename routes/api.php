@@ -73,8 +73,8 @@ Route::prefix('v1')->group(function (): void {
         // Artisan discovery (signed-in customers; viewer never sees own artisan row)
         Route::middleware('throttle:artisan_browse')->group(function (): void {
             Route::get('artisans', [PublicArtisanController::class, 'index']);
-            Route::get('artisans/{identifier}', [PublicArtisanController::class, 'show'])->where('identifier', '[a-zA-Z0-9_]+');
-            Route::get('artisans/{identifier}/reviews', [PublicArtisanController::class, 'reviews'])->where('identifier', '[a-zA-Z0-9_]+');
+            Route::get('artisans/{identifier}', [PublicArtisanController::class, 'show'])->where('identifier', '[a-zA-Z0-9_-]+');
+            Route::get('artisans/{identifier}/reviews', [PublicArtisanController::class, 'reviews'])->where('identifier', '[a-zA-Z0-9_-]+');
         });
 
         Route::get('profile', [ProfileController::class, 'show']);

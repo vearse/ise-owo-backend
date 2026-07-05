@@ -14,7 +14,7 @@ Route::get('/.well-known/assetlinks.json', [ArtisanProfileLinkController::class,
     ->name('deeplink.assetlinks');
 
 Route::get('/artisan/{username}', [ArtisanProfileLinkController::class, 'show'])
-    ->where('username', '[a-zA-Z0-9_]+')
+    ->where('username', '[a-zA-Z0-9_-]+')
     ->name('artisan.profile.link');
 
 Route::redirect('/favicon.ico', '/images/favicon/favicon.ico', 301);

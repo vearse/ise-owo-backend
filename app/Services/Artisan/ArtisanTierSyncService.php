@@ -30,7 +30,7 @@ final class ArtisanTierSyncService
         $profile->refresh();
         $tier = strtolower((string) ($profile->tier ?? 'starter'));
         $payload = $this->growthProgress->buildPayload($profile);
-        $years = (int) ($payload['metrics']['years_experience'] ?? 0);
+        $years = (int) ($payload['metrics']['verified_service_years_experience'] ?? 0);
         $verifiedCerts = (int) ($payload['metrics']['verified_certifications_count'] ?? 0);
         $yearsRequired = (int) config('artisan_growth.experience.years_path', 4);
 
@@ -48,7 +48,7 @@ final class ArtisanTierSyncService
                 'eligible' => false,
                 'years_experience' => $years,
                 'verified_certifications' => $verifiedCerts,
-                'message' => "Requires at least {$yearsRequired} years of experience (currently {$years}).",
+                'message' => "Requires a service with at least {$yearsRequired} years experience and an admin-approved certification for that service (currently {$years} verified service years).",
             ];
         }
 
@@ -57,7 +57,7 @@ final class ArtisanTierSyncService
                 'eligible' => false,
                 'years_experience' => $years,
                 'verified_certifications' => $verifiedCerts,
-                'message' => 'Requires at least one admin-approved certification.',
+                'message' => 'Requires at least one admin-approved certification linked to a service.',
             ];
         }
 
@@ -65,7 +65,7 @@ final class ArtisanTierSyncService
             'eligible' => true,
             'years_experience' => $years,
             'verified_certifications' => $verifiedCerts,
-            'message' => 'Eligible for Experience tier (4+ years and approved certification).',
+            'message' => 'Eligible for Experience tier (4+ verified service years and approved certification).',
         ];
     }
 
