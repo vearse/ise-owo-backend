@@ -80,7 +80,7 @@ export default function Index({
                             <option value="">Any</option>
                             <option value="draft">Draft</option>
                             <option value="pending_review">Pending review</option>
-                            <option value="approved">Approved</option>
+                            <option value="approved">Verified</option>
                             <option value="rejected">Rejected</option>
                             <option value="incomplete">Incomplete</option>
                         </select>

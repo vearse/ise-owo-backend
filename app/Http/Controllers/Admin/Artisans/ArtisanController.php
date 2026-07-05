@@ -98,7 +98,7 @@ final class ArtisanController extends Controller
                     $p->user?->phone,
                     trim(implode(', ', array_filter($bits))),
                 ])->filter()->join(' · ')) ?: '—',
-                'status_label' => is_string($p->profile_status) ? str_replace('_', ' ', $p->profile_status) : '—',
+                'status_label' => self::profileStatusLabel(is_string($p->profile_status) ? $p->profile_status : (string) $p->profile_status),
                 'created_at' => optional($p->created_at)->toIso8601String(),
                 'updated_at' => optional($p->updated_at)->toIso8601String(),
             ];
@@ -259,5 +259,14 @@ final class ArtisanController extends Controller
         }
 
         return redirect()->back()->with('error', $result['message']);
+    }
+
+    private static function profileStatusLabel(string $status): string
+    {
+        if ($status === 'approved') {
+            return 'Verified';
+        }
+
+        return str_replace('_', ' ', $status);
     }
 }

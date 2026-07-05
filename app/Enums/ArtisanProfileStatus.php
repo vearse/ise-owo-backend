@@ -14,7 +14,7 @@ enum ArtisanProfileStatus: string
         return match ($this) {
             self::Draft => 'Draft',
             self::PendingReview => 'Pending Review',
-            self::Approved => 'Approved',
+            self::Approved => 'Verified',
             self::Rejected => 'Rejected',
         };
     }

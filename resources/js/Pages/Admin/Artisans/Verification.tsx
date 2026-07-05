@@ -19,6 +19,7 @@ type QueueRow = {
     id: number;
     updated_at: string | null;
     profile_status?: string | null;
+    profile_completion_percent?: number | null;
     user?: { id?: number | null; name?: string | null; avatar_url?: string | null };
 };
 
@@ -231,7 +232,22 @@ export default function Verification({
                                     >
                                         <QueueAvatar avatarUrl={profile.user?.avatar_url} initials={profile.user?.name?.slice(0, 2)} />
                                         <span className="min-w-0 flex-1">
-                                            <span className="font-semibold text-neutral-900">{profile.user?.name ?? 'Unknown'}</span>
+                                            <span className="flex items-center justify-between gap-2">
+                                                <span className="font-semibold text-neutral-900">{profile.user?.name ?? 'Unknown'}</span>
+                                                {profile.profile_completion_percent != null ? (
+                                                    <span
+                                                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                                                            profile.profile_completion_percent >= 90
+                                                                ? 'bg-emerald-100 text-emerald-900'
+                                                                : profile.profile_completion_percent >= 50
+                                                                  ? 'bg-amber-100 text-amber-900'
+                                                                  : 'bg-neutral-100 text-neutral-700'
+                                                        }`}
+                                                    >
+                                                        {profile.profile_completion_percent}%
+                                                    </span>
+                                                ) : null}
+                                            </span>
                                             <span className="mt-1 block text-xs text-neutral-500">
                                                 {profile.updated_at ? new Date(profile.updated_at).toLocaleString() : '—'}
                                                 {profile.profile_status ? (
@@ -293,7 +309,7 @@ export default function Verification({
                                         <MiniRow label="WhatsApp" value={detail.whatsapp_number ?? '—'} />
                                         <MiniRow label="Tier" value={detail.tier ?? '—'} />
                                         <MiniRow
-                                            label="Profile completion"
+                                            label="Onboarding completion"
                                             value={
                                                 detail.profile_completion_percent != null
                                                     ? `${detail.profile_completion_percent}%`
@@ -492,12 +508,12 @@ export default function Verification({
                                     type="button"
                                     className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand-dark"
                                     onClick={() => {
-                                        if (window.confirm(`Approve ${detail.user?.name ?? 'profile'} for listing?`)) {
+                                        if (window.confirm(`Verify ${detail.user?.name ?? 'this artisan'} for listing?`)) {
                                             router.patch(`/admin/verification/${detail.id}/approve`, {}, { preserveScroll: true });
                                         }
                                     }}
                                 >
-                                    Approve
+                                    Verify
                                 </button>
                             </div>
                         </>
@@ -666,6 +682,10 @@ function portfolioHasRenderablePhotos(photos: PortfolioPhotoRow[] | undefined): 
 }
 
 function prettyStatus(raw: string): string {
+    if (raw === 'approved') {
+        return 'Verified';
+    }
+
     return raw.replace(/_/g, ' ');
 }
 

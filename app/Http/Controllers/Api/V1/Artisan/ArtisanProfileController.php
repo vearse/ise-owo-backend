@@ -44,6 +44,8 @@ class ArtisanProfileController extends Controller
             ->with(['preferredCatalogService', 'baseLga', 'baseState'])
             ->whereKey($profile->id)
             ->firstOrFail();
+        $this->artisanServices->syncProfileYearsExperience($profile);
+        $profile->refresh();
         $report = $this->readiness->getReadinessReport($profile);
         $this->jobCompletionStats->appendToProfile($profile);
 

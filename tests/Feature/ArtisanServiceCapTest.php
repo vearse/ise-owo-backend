@@ -192,4 +192,22 @@ class ArtisanServiceCapTest extends TestCase
         $this->assertNotEmpty($data);
         $this->assertArrayHasKey('expectation_packages', $data[0]);
     }
+
+    public function test_adding_service_syncs_years_experience_to_profile(): void
+    {
+        $user = User::factory()->create(['user_type' => UserType::Artisan]);
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $user->id,
+            'profile_status' => 'incomplete',
+            'years_experience' => 0,
+        ]);
+        Sanctum::actingAs($user);
+
+        [, $body] = $this->createCatalogServiceId();
+        $body['years_experience'] = 6;
+
+        $this->postJson('/api/v1/artisan/services', $body)->assertCreated();
+
+        $this->assertSame(6, (int) $profile->fresh()->years_experience);
+    }
 }

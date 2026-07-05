@@ -106,7 +106,7 @@ class AuthApiTest extends TestCase
 
         $username = User::query()->where('phone', $phone)->value('username');
         $this->assertNotNull($username);
-        $this->assertStringStartsWith('test-user', $username);
+        $this->assertStringStartsWith('test_user', $username);
         $this->assertDoesNotMatchRegularExpression('/\d{4}$/', $username);
 
         $this->postJson('/api/v1/auth/login', [

@@ -501,7 +501,7 @@ class AuthService
 
     private function makeUniqueUsername(string $name): string
     {
-        $base = Str::slug(Str::limit(trim($name), 24, ''));
+        $base = Str::slug(Str::limit(trim($name), 24, ''), '_');
         if ($base === '') {
             $base = 'user';
         }

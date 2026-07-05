@@ -129,15 +129,17 @@ export default function Index({
                 </div>
             </div>
 
-            <div className="mb-2 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
-                {WEEKDAYS.map((d) => (
-                    <div key={d}>{d.trim()}</div>
-                ))}
-            </div>
+            <div className="mb-8 rounded-xl bg-white p-4 shadow-sm">
+                <div className="mb-2 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+                    {WEEKDAYS.map((d) => (
+                        <div key={d}>{d.trim()}</div>
+                    ))}
+                </div>
 
-            <div className="mb-8 grid grid-cols-7 gap-1">
-                {blanks}
-                {cells}
+                <div className="grid grid-cols-7 gap-1">
+                    {blanks}
+                    {cells}
+                </div>
             </div>
 
             <section className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">

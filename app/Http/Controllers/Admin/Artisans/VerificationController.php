@@ -84,6 +84,7 @@ final class VerificationController extends Controller
             'id' => $profile->id,
             'updated_at' => optional($profile->updated_at)->toIso8601String(),
             'profile_status' => is_string($profile->profile_status) ? $profile->profile_status : (string) $profile->profile_status,
+            'profile_completion_percent' => $this->readiness->calculateCompletion($profile),
             'user' => [
                 'id' => $profile->user_id,
                 'name' => $profile->user?->name,

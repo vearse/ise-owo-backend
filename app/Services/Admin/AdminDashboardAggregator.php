@@ -100,7 +100,11 @@ final class AdminDashboardAggregator
                 JobStatus::Pending->value,
                 JobStatus::Dispatching->value,
             ])->count();
-            $completed = Job::query()->operational()->where('status', JobStatus::Completed)->count();
+            $completed = Job::query()
+                ->operational()
+                ->whereNull('recurring_plan_id')
+                ->where('status', JobStatus::Completed->value)
+                ->count();
 
             $metrics['active_jobs'] = $active;
             $metrics['pending_jobs'] = $pending;
@@ -117,6 +121,8 @@ final class AdminDashboardAggregator
             $monthEnd = Carbon::now()->endOfMonth();
             $sumNaira = (float) Job::query()
                 ->operational()
+                ->whereNull('recurring_plan_id')
+                ->where('status', JobStatus::Completed->value)
                 ->whereBetween('completed_at', [$monthStart, $monthEnd])
                 ->whereNotNull('completed_at')
                 ->sum('agreed_price');
