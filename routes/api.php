@@ -80,6 +80,8 @@ Route::prefix('v1')->group(function (): void {
         Route::get('profile', [ProfileController::class, 'show']);
         Route::put('profile', [ProfileController::class, 'update']);
         Route::put('profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:unlock');
+        Route::post('profile/email/request-verification', [ProfileController::class, 'requestEmailVerification'])->middleware('throttle:otp');
+        Route::post('profile/email/verify', [ProfileController::class, 'verifyEmailOtp'])->middleware('throttle:otp_verify');
         Route::post('profile/avatar', [ProfileController::class, 'uploadAvatar']);
         Route::post('profile/switch-role', [ProfileController::class, 'switchRole']);
         Route::post('profile/become-artisan', [ProfileController::class, 'becomeArtisan']);

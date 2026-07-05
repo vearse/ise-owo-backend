@@ -205,11 +205,25 @@ class PublicArtisanController extends Controller
             ->where('profile_status', 'approved');
 
         if (preg_match('/^\d+$/', $identifier)) {
-            return $query->findOrFail((int) $identifier);
+            $numericId = (int) $identifier;
+            $profile = (clone $query)->where('id', $numericId)->first();
+            if ($profile instanceof ArtisanProfile) {
+                return $profile;
+            }
+
+            // Back-compat: older links may pass the artisan user id instead of profile id.
+            $byUser = (clone $query)->where('user_id', $numericId)->first();
+            if ($byUser instanceof ArtisanProfile) {
+                return $byUser;
+            }
+
+            abort(404);
         }
 
+        $slug = strtolower(trim($identifier));
+
         return $query
-            ->whereHas('user', fn ($q) => $q->where('username', $identifier))
+            ->whereHas('user', fn ($q) => $q->whereRaw('LOWER(username) = ?', [$slug]))
             ->firstOrFail();
     }
 }

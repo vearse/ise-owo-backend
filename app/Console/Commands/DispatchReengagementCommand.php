@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Models\UserSetting;
 use App\Notifications\ReEngagementNotification;
+use App\Services\Engagement\ReEngagementService;
 use App\Services\Notifications\NotificationTopicGate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -13,42 +14,45 @@ class DispatchReengagementCommand extends Command
 {
     protected $signature = 'reengagement:dispatch';
 
-    protected $description = 'Notify users who have been inactive for 3+ days (at most once every 3 days)';
+    protected $description = 'Notify inactive users on a progressive 2-day+ schedule while they remain away';
 
-    public function handle(): int
+    public function handle(ReEngagementService $reEngagement): int
     {
-        $threshold = now()->subDays(3);
+        $baseInterval = (int) config('reengagement.base_interval_days', 2);
+        $threshold = now()->subDays($baseInterval);
 
         User::query()
             ->where('is_active', true)
-            ->where(function ($q) use ($threshold): void {
-                $q->whereNull('last_seen_at')->orWhere('last_seen_at', '<', $threshold);
-            })
-            ->where(function ($q) use ($threshold): void {
-                $q->whereNull('last_reengagement_notification_at')
-                    ->orWhere('last_reengagement_notification_at', '<', $threshold);
-            })
+            ->whereNotNull('last_seen_at')
+            ->where('last_seen_at', '<', $threshold)
             ->orderBy('id')
-            ->chunkById(100, function ($users): void {
+            ->chunkById(100, function ($users) use ($reEngagement): void {
                 foreach ($users as $user) {
-                    DB::transaction(function () use ($user): void {
+                    DB::transaction(function () use ($user, $reEngagement): void {
                         $fresh = User::query()->whereKey($user->id)->lockForUpdate()->first();
                         if (! $fresh) {
                             return;
                         }
-                        $t = now()->subDays(3);
-                        if ($fresh->last_seen_at && $fresh->last_seen_at->gte($t)) {
+
+                        $sendCount = $reEngagement->resolveNextSend($fresh);
+                        if ($sendCount === null) {
                             return;
                         }
-                        if ($fresh->last_reengagement_notification_at && $fresh->last_reengagement_notification_at->gte($t)) {
-                            return;
-                        }
+
+                        $copy = $reEngagement->messageFor($fresh, $sendCount);
+
                         NotificationTopicGate::notify(
                             $fresh,
                             UserSetting::NOTIFICATION_PROMOS_REFERRALS,
-                            new ReEngagementNotification,
+                            new ReEngagementNotification(
+                                sendCount: $sendCount,
+                                messageTier: $copy['tier'],
+                                title: $copy['title'],
+                                body: $copy['body'],
+                            ),
                         );
-                        $fresh->forceFill(['last_reengagement_notification_at' => now()])->save();
+
+                        $reEngagement->markSent($fresh);
                     });
                 }
             });

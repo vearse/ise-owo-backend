@@ -319,22 +319,28 @@ class ArtisanToolAndPlanFeatureTest extends TestCase
 
     public function test_reengagement_command_notifies_inactive_user(): void
     {
+        Carbon::setTestNow('2026-07-10 12:00:00');
+
         $user = User::factory()->create([
-            'last_seen_at' => now()->subDays(5),
-            'last_reengagement_notification_at' => now()->subDays(5),
+            'last_seen_at' => now()->subDays(2),
+            'last_reengagement_notification_at' => null,
+            'reengagement_milestone_sent' => null,
         ]);
 
         Notification::fake();
         $this->artisan('reengagement:dispatch');
         Notification::assertSentTo($user, ReEngagementNotification::class);
-        $this->assertNotNull($user->fresh()->last_reengagement_notification_at);
+        $this->assertSame(1, $user->fresh()->reengagement_milestone_sent);
     }
 
     public function test_reengagement_skips_recently_nudged_user(): void
     {
+        Carbon::setTestNow('2026-07-10 12:00:00');
+
         $user = User::factory()->create([
             'last_seen_at' => now()->subDays(5),
             'last_reengagement_notification_at' => now()->subDay(),
+            'reengagement_milestone_sent' => 1,
         ]);
 
         Notification::fake();

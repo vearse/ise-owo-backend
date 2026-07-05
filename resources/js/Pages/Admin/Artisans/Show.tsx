@@ -9,6 +9,7 @@ import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 type UserSlice = {
     id: number;
     name?: string | null;
+    username?: string | null;
     phone?: string | null;
     email?: string | null;
     avatar_url?: string | null;
@@ -204,12 +205,18 @@ export default function Show({
                             <AvatarTile name={profile.user?.name ?? null} url={profile.user?.avatar_url ?? null} />
                             <div className="min-w-0 flex-1">
                                 <h2 className="text-xl font-semibold">{profile.user?.name}</h2>
+                                {profile.user?.username ? (
+                                    <p className="mt-0.5 text-sm font-medium text-neutral-600">@{profile.user.username}</p>
+                                ) : null}
                             </div>
                         </div>
                         {profile.brand_name ? <p className="mt-2 text-sm text-neutral-600">{profile.brand_name}</p> : null}
                         <dl className="mt-6 space-y-3 text-neutral-700">
                             <Row label="Email" value={profile.user?.email ?? '—'} />
                             <Row label="Phone" value={profile.user?.phone ?? '—'} />
+                            {profile.user?.username ? (
+                                <Row label="Username" value={`@${profile.user.username}`} />
+                            ) : null}
                             <Row label="WhatsApp" value={profile.whatsapp_number ?? '—'} />
                             <Row label="WhatsApp verified" value={profile.whatsapp_verified ? 'Yes' : 'No'} />
                             <Row label="Profile status" value={String(profile.profile_status ?? '—').replace(/_/g, ' ')} />

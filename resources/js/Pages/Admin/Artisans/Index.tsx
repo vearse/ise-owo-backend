@@ -31,7 +31,7 @@ type Row = {
     status_label?: string | null;
     created_at?: string | null;
     updated_at?: string | null;
-    user?: { id: number; name?: string | null; phone?: string | null };
+    user?: { id: number; name?: string | null; phone?: string | null; username?: string | null };
 };
 
 type FiltersState = Record<string, string | number | null | undefined>;

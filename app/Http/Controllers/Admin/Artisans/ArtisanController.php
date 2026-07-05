@@ -32,7 +32,7 @@ final class ArtisanController extends Controller
         $perPage = max(5, min(100, $perPage));
 
         $q = ArtisanProfile::query()
-            ->with(['user:id,name,phone,avatar', 'baseState:id,name', 'baseLga:id,name'])
+            ->with(['user:id,name,phone,avatar,username', 'baseState:id,name', 'baseLga:id,name'])
             ->withCount([
                 'services',
                 'jobsAsAssignedArtisan',
@@ -47,6 +47,7 @@ final class ArtisanController extends Controller
                 $escaped = sprintf('%%%s%%', addcslashes($term, '\\%_'));
                 $q->whereHas('user', function ($uq) use ($escaped): void {
                     $uq->whereRaw('LOWER(name) LIKE LOWER(?)', [$escaped])
+                        ->orWhereRaw('LOWER(username) LIKE LOWER(?)', [$escaped])
                         ->orWhere('phone', 'like', $escaped);
                 });
             }
@@ -83,12 +84,20 @@ final class ArtisanController extends Controller
                 'services_count' => $p->services_count,
                 'assigned_jobs_count' => $assigned,
                 'user' => $p->user
-                    ? ['id' => $p->user->id, 'name' => $p->user->name, 'phone' => $p->user->phone]
+                    ? [
+                        'id' => $p->user->id,
+                        'name' => $p->user->name,
+                        'phone' => $p->user->phone,
+                        'username' => $p->user->username,
+                    ]
                     : null,
                 'avatar_url' => $p->user ? ApiUserFormatter::publicAvatarUrl($p->user->avatar) : null,
                 'primary_label' => $p->user?->name ?? 'Artisan '.$p->id,
-                'secondary_line' => trim(($p->user?->phone ?? '—').' · '.trim(implode(', ', array_filter($bits))))
-                    ?: trim($p->user?->phone ?? ''),
+                'secondary_line' => trim(collect([
+                    $p->user?->username ? '@'.$p->user->username : null,
+                    $p->user?->phone,
+                    trim(implode(', ', array_filter($bits))),
+                ])->filter()->join(' · ')) ?: '—',
                 'status_label' => is_string($p->profile_status) ? str_replace('_', ' ', $p->profile_status) : '—',
                 'created_at' => optional($p->created_at)->toIso8601String(),
                 'updated_at' => optional($p->updated_at)->toIso8601String(),
@@ -133,20 +142,97 @@ final class ArtisanController extends Controller
         $admin = Auth::guard('admin')->user();
         $isSuperAdmin = $admin !== null && $admin->hasRole('super_admin');
 
-        $user = $artisan->user;
-        if ($user !== null) {
-            $user->setAttribute('avatar_url', ApiUserFormatter::publicAvatarUrl($user->avatar));
-            $kyc = $user->kyc;
-            $user->setAttribute(
-                'kyc',
-                $kyc !== null ? KycAdminFormatter::payload($kyc, $isSuperAdmin) : null,
-            );
-        }
-
         return Inertia::render('Admin/Artisans/Show', [
-            'profile' => $artisan,
+            'profile' => $this->showPayload($artisan, $isSuperAdmin),
             'tierPromotion' => $this->tierSync->evaluateStarterExperiencePromotion($artisan),
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function showPayload(ArtisanProfile $artisan, bool $isSuperAdmin): array
+    {
+        $user = $artisan->user;
+
+        return [
+            'id' => $artisan->id,
+            'profile_status' => is_string($artisan->profile_status) ? $artisan->profile_status : (string) $artisan->profile_status,
+            'bio' => $artisan->bio,
+            'brand_name' => $artisan->brand_name,
+            'years_experience' => $artisan->years_experience,
+            'tier' => $artisan->tier,
+            'whatsapp_number' => $artisan->whatsapp_number,
+            'whatsapp_verified' => (bool) $artisan->whatsapp_verified,
+            'is_available' => (bool) $artisan->is_available,
+            'average_rating' => $artisan->average_rating !== null ? (string) $artisan->average_rating : null,
+            'total_jobs' => $artisan->total_jobs,
+            'completed_jobs_count' => (int) ($artisan->completed_jobs_count ?? 0),
+            'assigned_jobs_count' => (int) ($artisan->assigned_jobs_count ?? 0),
+            'job_completion_rate_percent' => (int) ($artisan->job_completion_rate_percent ?? 0),
+            'total_reviews' => $artisan->total_reviews,
+            'coverage_lga_ids' => $artisan->coverage_lga_ids,
+            'user' => $user
+                ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'phone' => $user->phone,
+                    'email' => $user->email,
+                    'username' => $user->username,
+                    'avatar_url' => ApiUserFormatter::publicAvatarUrl($user->avatar),
+                    'kyc' => $user->kyc !== null ? KycAdminFormatter::payload($user->kyc, $isSuperAdmin) : null,
+                ]
+                : null,
+            'base_state' => ['name' => $artisan->baseState?->name],
+            'base_lga' => ['name' => $artisan->baseLga?->name],
+            'preferred_catalog_service' => $artisan->preferredCatalogService
+                ? ['name' => $artisan->preferredCatalogService->name]
+                : null,
+            'portfolio_photos' => $artisan->portfolioPhotos->map(static function ($photo): array {
+                return [
+                    'id' => $photo->id,
+                    'caption' => $photo->caption,
+                    'photo_url' => $photo->photo_url,
+                    'photo_public_url' => $photo->photo_public_url ?? ApiUserFormatter::publicJobMediaUrl($photo->getRawOriginal('photo_url')),
+                    'is_visible' => (bool) $photo->is_visible,
+                    'sort_order' => $photo->sort_order,
+                    'service_category' => ['name' => $photo->serviceCategory?->name],
+                ];
+            })->values()->all(),
+            'certifications' => $artisan->certifications->map(static function ($cert): array {
+                return [
+                    'id' => $cert->id,
+                    'title' => $cert->title,
+                    'issuing_body' => $cert->issuing_body,
+                    'file_url' => $cert->file_url,
+                    'file_public_url' => $cert->file_public_url ?? ApiUserFormatter::publicJobMediaUrl($cert->getRawOriginal('file_url')),
+                    'file_type' => $cert->file_type,
+                    'is_visible' => (bool) $cert->is_visible,
+                    'service_category' => ['name' => $cert->serviceCategory?->name],
+                ];
+            })->values()->all(),
+            'services' => $artisan->services->map(static function ($service): array {
+                return [
+                    'id' => $service->id,
+                    'status' => $service->status,
+                    'is_primary' => (bool) $service->is_primary,
+                    'is_hidden_from_customers' => (bool) $service->is_hidden_from_customers,
+                    'price_amount' => $service->price_amount !== null ? (string) $service->price_amount : null,
+                    'price_type' => $service->price_type,
+                    'updated_at' => optional($service->updated_at)->toIso8601String(),
+                    'service' => [
+                        'name' => $service->service?->name ?? $service->serviceCategory?->name,
+                        'icon' => $service->service?->icon,
+                    ],
+                    'service_category' => ['name' => $service->serviceCategory?->name],
+                    'packages' => $service->packages->map(static fn ($pkg): array => [
+                        'id' => $pkg->id,
+                        'name' => $pkg->name,
+                        'label' => $pkg->label,
+                        'price' => $pkg->price !== null ? (string) $pkg->price : null,
+                        'is_active' => (bool) $pkg->is_active,
+                    ])->values()->all(),
+                ];
+            })->values()->all(),
+        ];
     }
 
     public function updateServiceVisibility(Request $request, ArtisanProfile $artisan, ArtisanService $artisan_service): RedirectResponse

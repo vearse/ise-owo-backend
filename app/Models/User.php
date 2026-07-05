@@ -20,11 +20,11 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable([
-    'name', 'first_name', 'middle_name', 'last_name', 'username', 'phone', 'email', 'password', 'avatar', 'user_type', 'is_active', 'is_phone_verified',
+    'name', 'first_name', 'middle_name', 'last_name', 'username', 'phone', 'email', 'email_verified_at', 'password', 'avatar', 'user_type', 'is_active', 'is_phone_verified',
     'otp', 'otp_expires_at', 'otp_attempts', 'otp_last_sent_at', 'reset_otp', 'reset_otp_expires_at',
     'pin_hash', 'pin_set_at', 'require_pin_for_sensitive_actions',
     'device_token', 'whatsapp_optin', 'whatsapp_number', 'whatsapp_linked_at',
-    'referral_code', 'referred_by_user_id', 'referral_signup_count', 'last_seen_at', 'last_reengagement_notification_at',
+    'referral_code', 'referred_by_user_id', 'referral_signup_count', 'last_seen_at', 'last_reengagement_notification_at', 'reengagement_milestone_sent',
 ])]
 #[Hidden(['password', 'remember_token', 'otp', 'reset_otp', 'pin_hash'])]
 class User extends Authenticatable
@@ -59,6 +59,7 @@ class User extends Authenticatable
             'pin_hash' => 'hashed',
             'is_active' => 'boolean',
             'is_phone_verified' => 'boolean',
+            'email_verified_at' => 'datetime',
             'whatsapp_optin' => 'boolean',
             'require_pin_for_sensitive_actions' => 'boolean',
             'otp_expires_at' => 'datetime',
