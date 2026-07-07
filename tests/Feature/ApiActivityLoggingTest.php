@@ -73,7 +73,7 @@ final class ApiActivityLoggingTest extends TestCase
         $this->assertSame('location.created', $log->action);
     }
 
-    public function test_conversation_read_action_is_normalized_without_length_truncation(): void
+    public function test_conversation_endpoints_are_not_activity_logged(): void
     {
         $data = $this->seedAcceptedJobWithConversation();
         Sanctum::actingAs($data['customer']);
@@ -81,9 +81,12 @@ final class ApiActivityLoggingTest extends TestCase
         AuditLog::query()->delete();
 
         $this->postJson("/api/v1/conversations/{$data['conversation']->uuid}/read")->assertOk();
+        $this->assertSame(0, AuditLog::query()->count(), 'Conversation read should not create activity log rows.');
 
-        $log = AuditLog::query()->latest('id')->first();
-        $this->assertNotNull($log);
-        $this->assertSame('api.api.v1.conversations.{id}.read', $log->action);
+        $this->postJson("/api/v1/conversations/{$data['conversation']->uuid}/messages", [
+            'type' => 'text',
+            'body' => 'Hello from test',
+        ])->assertCreated();
+        $this->assertSame(0, AuditLog::query()->count(), 'Conversation messages should not create activity log rows.');
     }
 }

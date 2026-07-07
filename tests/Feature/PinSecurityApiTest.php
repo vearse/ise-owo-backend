@@ -204,5 +204,10 @@ class PinSecurityApiTest extends TestCase
             ->assertJsonStructure([
                 'data' => ['access_token', 'user', 'token_expires_at'],
             ]);
+
+        $expiresAt = $response->json('data.token_expires_at');
+        $this->assertIsString($expiresAt);
+        $this->assertTrue(now()->addDays(89)->lessThan($expiresAt));
+        $this->assertTrue(now()->addDays(91)->greaterThan($expiresAt));
     }
 }

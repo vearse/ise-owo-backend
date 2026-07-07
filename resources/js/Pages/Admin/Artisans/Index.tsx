@@ -31,7 +31,7 @@ type Row = {
     status_label?: string | null;
     created_at?: string | null;
     updated_at?: string | null;
-    user?: { id: number; name?: string | null; phone?: string | null };
+    user?: { id: number; name?: string | null; phone?: string | null; username?: string | null };
 };
 
 type FiltersState = Record<string, string | number | null | undefined>;
@@ -80,7 +80,7 @@ export default function Index({
                             <option value="">Any</option>
                             <option value="draft">Draft</option>
                             <option value="pending_review">Pending review</option>
-                            <option value="approved">Approved</option>
+                            <option value="approved">Verified</option>
                             <option value="rejected">Rejected</option>
                             <option value="incomplete">Incomplete</option>
                         </select>

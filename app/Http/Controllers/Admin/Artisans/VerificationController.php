@@ -13,6 +13,7 @@ use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Services\Admin\VerificationService;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
+use App\Services\Artisan\ArtisanReadinessService;
 use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,7 @@ final class VerificationController extends Controller
     public function __construct(
         private VerificationService $verification,
         private ArtisanJobCompletionStatsService $jobCompletionStats,
+        private ArtisanReadinessService $readiness,
     ) {}
 
     public function index(Request $request): Response
@@ -82,6 +84,7 @@ final class VerificationController extends Controller
             'id' => $profile->id,
             'updated_at' => optional($profile->updated_at)->toIso8601String(),
             'profile_status' => is_string($profile->profile_status) ? $profile->profile_status : (string) $profile->profile_status,
+            'profile_completion_percent' => $this->readiness->calculateCompletion($profile),
             'user' => [
                 'id' => $profile->user_id,
                 'name' => $profile->user?->name,
@@ -137,6 +140,7 @@ final class VerificationController extends Controller
             'completed_jobs_count' => (int) ($profile->completed_jobs_count ?? 0),
             'assigned_jobs_count' => (int) ($profile->assigned_jobs_count ?? 0),
             'job_completion_rate_percent' => (int) ($profile->job_completion_rate_percent ?? 0),
+            'profile_completion_percent' => $this->readiness->calculateCompletion($profile),
             'whatsapp_number' => $profile->whatsapp_number,
             'whatsapp_verified' => (bool) $profile->whatsapp_verified,
             'verification_submitted_at' => optional($profile->verification_submitted_at)->toIso8601String(),

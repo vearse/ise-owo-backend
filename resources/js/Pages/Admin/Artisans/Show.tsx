@@ -9,6 +9,7 @@ import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 type UserSlice = {
     id: number;
     name?: string | null;
+    username?: string | null;
     phone?: string | null;
     email?: string | null;
     avatar_url?: string | null;
@@ -204,12 +205,18 @@ export default function Show({
                             <AvatarTile name={profile.user?.name ?? null} url={profile.user?.avatar_url ?? null} />
                             <div className="min-w-0 flex-1">
                                 <h2 className="text-xl font-semibold">{profile.user?.name}</h2>
+                                {profile.user?.username ? (
+                                    <p className="mt-0.5 text-sm font-medium text-neutral-600">@{profile.user.username}</p>
+                                ) : null}
                             </div>
                         </div>
                         {profile.brand_name ? <p className="mt-2 text-sm text-neutral-600">{profile.brand_name}</p> : null}
                         <dl className="mt-6 space-y-3 text-neutral-700">
                             <Row label="Email" value={profile.user?.email ?? '—'} />
                             <Row label="Phone" value={profile.user?.phone ?? '—'} />
+                            {profile.user?.username ? (
+                                <Row label="Username" value={`@${profile.user.username}`} />
+                            ) : null}
                             <Row label="WhatsApp" value={profile.whatsapp_number ?? '—'} />
                             <Row label="WhatsApp verified" value={profile.whatsapp_verified ? 'Yes' : 'No'} />
                             <Row label="Profile status" value={String(profile.profile_status ?? '—').replace(/_/g, ' ')} />
@@ -393,15 +400,11 @@ export default function Show({
                             ) : (
                                 profile.services.map((svc) => (
                                     <li key={svc.id} className="rounded-xl border border-neutral-100 bg-neutral-50/50 p-4 ring-1 ring-neutral-100">
-                                        <div className="flex items-start gap-3">
-                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-lg ring-1 ring-neutral-100">
-                                                {svc.service?.icon ?? '◇'}
-                                            </span>
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="font-semibold text-neutral-900">
-                                                        {svc.service?.name ?? `Service #${svc.id}`}
-                                                    </span>
+                                        <div className="min-w-0">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="font-semibold text-neutral-900">
+                                                    {svc.service?.name ?? `Service #${svc.id}`}
+                                                </span>
                                                     {svc.is_primary ? (
                                                         <span className="rounded bg-neutral-900/5 px-1.5 text-[10px] font-bold uppercase text-neutral-700">
                                                             Primary
@@ -430,7 +433,6 @@ export default function Show({
                                                     />
                                                 </div>
                                             </div>
-                                        </div>
                                     </li>
                                 ))
                             )}

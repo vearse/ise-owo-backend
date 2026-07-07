@@ -83,7 +83,7 @@ final class AdminJobIndexQuery
         } elseif ($status !== '' && $status !== 'all') {
             $cases = JobStatus::tryFrom($status);
             if ($cases instanceof JobStatus) {
-                $q->where('status', $cases);
+                $q->where('status', $cases->value);
             }
         }
 

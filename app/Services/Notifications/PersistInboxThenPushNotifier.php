@@ -25,6 +25,12 @@ final class PersistInboxThenPushNotifier
             return;
         }
 
+        if (self::isJobLifecycleNotification($notification)) {
+            self::sendJobLifecycle($user, $notification);
+
+            return;
+        }
+
         self::sendDatabaseThenExpo($user, $notification);
     }
 
@@ -54,6 +60,33 @@ final class PersistInboxThenPushNotifier
         }
     }
 
+    private static function sendJobLifecycle(User $user, Notification $notification): void
+    {
+        $channels = $notification->via($user);
+        $payload = $notification->toDatabase($user);
+        $jobUuid = (string) ($payload['job_uuid'] ?? '');
+
+        if ($jobUuid !== '' && in_array('database', $channels, true)) {
+            $existing = self::findUnreadJobInboxRow($user, $jobUuid);
+
+            if ($existing instanceof DatabaseNotification) {
+                $existing->forceFill([
+                    'type' => $notification::class,
+                    'data' => $payload,
+                    'created_at' => now(),
+                ])->save();
+            } else {
+                $user->notifyNow($notification, ['database']);
+            }
+        } elseif (in_array('database', $channels, true)) {
+            $user->notifyNow($notification, ['database']);
+        }
+
+        if (in_array('expo', $channels, true) && method_exists($notification, 'toExpo')) {
+            $user->notify(new ExpoOnlyQueuedNotification($notification));
+        }
+    }
+
     private static function sendDatabaseThenExpo(User $user, Notification $notification): void
     {
         $channels = $notification->via($user);
@@ -65,6 +98,12 @@ final class PersistInboxThenPushNotifier
         if (in_array('expo', $channels, true) && method_exists($notification, 'toExpo')) {
             $user->notify(new ExpoOnlyQueuedNotification($notification));
         }
+    }
+
+    private static function isJobLifecycleNotification(Notification $notification): bool
+    {
+        return str_starts_with($notification::class, 'App\\Notifications\\Job\\')
+            && method_exists($notification, 'toDatabase');
     }
 
     private static function findUnreadChatInboxRow(User $user, string $conversationUuid): ?DatabaseNotification
@@ -79,6 +118,27 @@ final class PersistInboxThenPushNotifier
                 return is_array($data)
                     && ($data['kind'] ?? '') === 'chat_message_received'
                     && ($data['conversation_uuid'] ?? '') === $conversationUuid;
+            });
+    }
+
+    private static function findUnreadJobInboxRow(User $user, string $jobUuid): ?DatabaseNotification
+    {
+        return $user->unreadNotifications()
+            ->orderByDesc('created_at')
+            ->get()
+            ->first(function (DatabaseNotification $row) use ($jobUuid): bool {
+                if (! str_starts_with((string) $row->type, 'App\\Notifications\\Job\\')) {
+                    return false;
+                }
+
+                $data = $row->data;
+                if (! is_array($data)) {
+                    return false;
+                }
+
+                $kind = (string) ($data['kind'] ?? '');
+
+                return str_starts_with($kind, 'job_') && ($data['job_uuid'] ?? '') === $jobUuid;
             });
     }
 }

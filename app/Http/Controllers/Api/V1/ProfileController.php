@@ -12,6 +12,7 @@ use App\Rules\StrongPassword;
 use App\Services\Artisan\ArtisanProfileService;
 use App\Services\Audit\UserActivityLogger;
 use App\Services\Auth\AuthService;
+use App\Services\Auth\EmailVerificationService;
 use App\Services\Media\DirectUploadConfirmationService;
 use App\Support\ApiUserFormatter;
 use App\Support\CustomerArtisanTierFilter;
@@ -26,6 +27,7 @@ class ProfileController extends Controller
         private ArtisanProfileService $artisanProfiles,
         private DirectUploadConfirmationService $directUploads,
         private AuthService $auth,
+        private EmailVerificationService $emailVerification,
         private UserActivityLogger $activityLog,
     ) {}
 
@@ -139,6 +141,15 @@ class ProfileController extends Controller
                 }
             }
             unset($data['preferences']);
+        }
+
+        if (array_key_exists('email', $data)) {
+            $incoming = $data['email'] !== null ? strtolower(trim((string) $data['email'])) : null;
+            $current = $user->email !== null ? strtolower(trim((string) $user->email)) : null;
+            if ($incoming !== $current) {
+                $data['email_verified_at'] = null;
+            }
+            $data['email'] = $incoming;
         }
 
         $user->fill($data)->save();
@@ -424,5 +435,59 @@ class ProfileController extends Controller
             'token_expires_at' => $result['token_expires_at'],
             'user' => ApiUserFormatter::toArray($freshUser->load(['artisanProfile', 'kyc'])),
         ], 'Password updated. Other signed-in devices will need to sign in again.');
+    }
+
+    public function requestEmailVerification(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->unauthorized();
+        }
+
+        $this->emailVerification->send($user);
+
+        $masked = $this->maskEmailForResponse((string) $user->email);
+
+        return response()->success([
+            'email' => $user->email,
+            'masked_email' => $masked,
+        ], 'Verification code sent to your email.');
+    }
+
+    public function verifyEmailOtp(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->unauthorized();
+        }
+
+        $data = $request->validate([
+            'code' => ['required', 'string', 'size:6'],
+        ]);
+
+        $this->emailVerification->verify($user, $data['code']);
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        $this->activityLog->log($user, 'profile.email_verified', $user, null, $request);
+
+        return response()->success(
+            ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])),
+            'Email verified.'
+        );
+    }
+
+    private function maskEmailForResponse(string $email): string
+    {
+        $email = strtolower(trim($email));
+        $parts = explode('@', $email, 2);
+        if (count($parts) !== 2) {
+            return '***';
+        }
+
+        $local = $parts[0];
+        $domain = $parts[1];
+        $visible = mb_substr($local, 0, min(2, mb_strlen($local)));
+
+        return $visible.'***@'.$domain;
     }
 }

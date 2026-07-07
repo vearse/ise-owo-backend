@@ -6,6 +6,7 @@ use App\Enums\UserType;
 use App\Models\User;
 use App\Services\Artisan\ArtisanProfileService;
 use App\Services\Audit\AuditService;
+use App\Services\Engagement\ReEngagementService;
 use App\Services\Notifications\PushTokenService;
 use App\Services\Referral\ReferralService;
 use App\Services\Sms\SmsMessageContext;
@@ -32,6 +33,7 @@ class AuthService
         private PushTokenService $pushTokens,
         private ArtisanProfileService $artisanProfiles,
         private AuditService $audit,
+        private ReEngagementService $reEngagement,
     ) {}
 
     public function requestOtp(string $phone): string
@@ -357,14 +359,14 @@ class AuthService
         $passwordNorm = $password !== null && $password !== '' ? $password : '';
 
         if ($hasPin && $pinNorm !== '' && Hash::check($pinNorm, $user->pin_hash)) {
-            $user->forceFill(['last_seen_at' => now()])->saveQuietly();
+            $this->reEngagement->recordActivity($user);
             $this->audit->logAuth(action: 'auth.unlock', actor: $user);
 
             return;
         }
 
         if ($hasPassword && $passwordNorm !== '' && Hash::check($passwordNorm, $user->password)) {
-            $user->forceFill(['last_seen_at' => now()])->saveQuietly();
+            $this->reEngagement->recordActivity($user);
             $this->audit->logAuth(action: 'auth.unlock', actor: $user);
 
             return;
@@ -499,7 +501,7 @@ class AuthService
 
     private function makeUniqueUsername(string $name): string
     {
-        $base = Str::slug(Str::limit(trim($name), 24, ''));
+        $base = Str::slug(Str::limit(trim($name), 24, ''), '_');
         if ($base === '') {
             $base = 'user';
         }

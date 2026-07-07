@@ -161,6 +161,7 @@ class ArtisanServiceService
         $this->mirrorFirstPackagePriceToRow($row);
         $row->refresh();
         $this->applyOnboardingPrimary($profile, $row);
+        $this->syncProfileYearsExperience($profile);
 
         return $row->fresh(['service', 'serviceCategory', 'packages']);
     }
@@ -205,6 +206,8 @@ class ArtisanServiceService
             $row->refresh();
             $this->mirrorFirstPackagePriceToRow($row);
         }
+
+        $this->syncProfileYearsExperience($row->artisanProfile);
 
         return $row->fresh(['service', 'serviceCategory', 'packages']);
     }
@@ -325,6 +328,16 @@ class ArtisanServiceService
         $row->forceFill(['is_primary' => true])->save();
     }
 
+    public function syncProfileYearsExperience(ArtisanProfile $profile): void
+    {
+        $fromServices = (int) $profile->services()->max('years_experience');
+        $current = (int) ($profile->years_experience ?? 0);
+        $next = max($current, $fromServices);
+        if ($next !== $current) {
+            $profile->forceFill(['years_experience' => $next])->save();
+        }
+    }
+
     public function delete(ArtisanService $service): void
     {
         if ($service->is_primary) {
@@ -352,6 +365,8 @@ class ArtisanServiceService
                 'preferred_catalog_service_id' => $replacement?->service_id,
             ])->save();
         }
+
+        $this->syncProfileYearsExperience($profile);
     }
 
     public function pause(ArtisanService $service): void
@@ -482,13 +497,14 @@ class ArtisanServiceService
                         'service_category_id' => $catalog->service_category_id,
                         'price_type' => $row['price_type'] ?? 'negotiable',
                         'price_amount' => $row['price_amount'] ?? null,
-                        'years_experience' => 0,
+                        'years_experience' => (int) ($profile->years_experience ?? 0),
                         'status' => 'active',
                     ]);
                 }
             }
 
             $this->reconcilePreferredCatalogService($profile);
+            $this->syncProfileYearsExperience($profile);
 
             foreach ($profile->services()->withCount('packages')->get() as $svc) {
                 if ((int) $svc->packages_count === 0) {

@@ -19,6 +19,7 @@ type QueueRow = {
     id: number;
     updated_at: string | null;
     profile_status?: string | null;
+    profile_completion_percent?: number | null;
     user?: { id?: number | null; name?: string | null; avatar_url?: string | null };
 };
 
@@ -36,6 +37,7 @@ type ArtisanDetail =
           total_jobs?: number | null;
           completed_jobs_count?: number;
           job_completion_rate_percent?: number;
+          profile_completion_percent?: number;
           whatsapp_number?: string | null;
           whatsapp_verified?: boolean;
           verification_submitted_at?: string | null;
@@ -230,7 +232,22 @@ export default function Verification({
                                     >
                                         <QueueAvatar avatarUrl={profile.user?.avatar_url} initials={profile.user?.name?.slice(0, 2)} />
                                         <span className="min-w-0 flex-1">
-                                            <span className="font-semibold text-neutral-900">{profile.user?.name ?? 'Unknown'}</span>
+                                            <span className="flex items-center justify-between gap-2">
+                                                <span className="font-semibold text-neutral-900">{profile.user?.name ?? 'Unknown'}</span>
+                                                {profile.profile_completion_percent != null ? (
+                                                    <span
+                                                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+                                                            profile.profile_completion_percent >= 90
+                                                                ? 'bg-emerald-100 text-emerald-900'
+                                                                : profile.profile_completion_percent >= 50
+                                                                  ? 'bg-amber-100 text-amber-900'
+                                                                  : 'bg-neutral-100 text-neutral-700'
+                                                        }`}
+                                                    >
+                                                        {profile.profile_completion_percent}%
+                                                    </span>
+                                                ) : null}
+                                            </span>
                                             <span className="mt-1 block text-xs text-neutral-500">
                                                 {profile.updated_at ? new Date(profile.updated_at).toLocaleString() : '—'}
                                                 {profile.profile_status ? (
@@ -292,14 +309,10 @@ export default function Verification({
                                         <MiniRow label="WhatsApp" value={detail.whatsapp_number ?? '—'} />
                                         <MiniRow label="Tier" value={detail.tier ?? '—'} />
                                         <MiniRow
-                                            label="Total completions"
-                                            value={String(detail.completed_jobs_count ?? detail.total_jobs ?? 0)}
-                                        />
-                                        <MiniRow
-                                            label="Job completion rate"
+                                            label="Onboarding completion"
                                             value={
-                                                detail.job_completion_rate_percent != null
-                                                    ? `${detail.job_completion_rate_percent}%`
+                                                detail.profile_completion_percent != null
+                                                    ? `${detail.profile_completion_percent}%`
                                                     : '—'
                                             }
                                         />
@@ -385,12 +398,8 @@ export default function Verification({
                                     <ul className="mt-4 space-y-2 text-xs">
                                         {detail.services?.map((svc) => (
                                             <li key={svc.id} className="rounded-lg bg-white px-3 py-2 ring-1 ring-neutral-100">
-                                                <div className="flex items-start gap-2">
-                                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-xs">
-                                                        {svc.service?.icon ?? '◇'}
-                                                    </span>
-                                                    <div className="min-w-0 flex-1">
-                                                        <span className="font-semibold text-neutral-900">
+                                                <div className="min-w-0">
+                                                    <span className="font-semibold text-neutral-900">
                                                             {svc.service?.name ?? `Service ${svc.id}`}
                                                             {svc.is_primary ? (
                                                                 <span className="ml-1 rounded bg-neutral-900/5 px-1 text-[10px] font-bold uppercase text-neutral-700">
@@ -405,7 +414,6 @@ export default function Verification({
                                                             ₦{svc.price_amount ?? '—'} <span className="font-sans">{svc.price_type ?? ''}</span>
                                                         </span>
                                                         <span className="ml-2 text-[10px] uppercase text-neutral-400">{svc.status ?? ''}</span>
-                                                    </div>
                                                 </div>
                                             </li>
                                         )) ?? null}
@@ -500,12 +508,12 @@ export default function Verification({
                                     type="button"
                                     className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand-dark"
                                     onClick={() => {
-                                        if (window.confirm(`Approve ${detail.user?.name ?? 'profile'} for listing?`)) {
+                                        if (window.confirm(`Verify ${detail.user?.name ?? 'this artisan'} for listing?`)) {
                                             router.patch(`/admin/verification/${detail.id}/approve`, {}, { preserveScroll: true });
                                         }
                                     }}
                                 >
-                                    Approve
+                                    Verify
                                 </button>
                             </div>
                         </>
@@ -674,6 +682,10 @@ function portfolioHasRenderablePhotos(photos: PortfolioPhotoRow[] | undefined): 
 }
 
 function prettyStatus(raw: string): string {
+    if (raw === 'approved') {
+        return 'Verified';
+    }
+
     return raw.replace(/_/g, ' ');
 }
 

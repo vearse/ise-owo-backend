@@ -32,7 +32,7 @@ return [
     | Public marketing contact & links (shared with Inertia public pages)
     |--------------------------------------------------------------------------
     */
-    'contact_email' => env('MARKETING_CONTACT_EMAIL', 'hello@iseowoapp.com'),
+    'contact_email' => env('MARKETING_CONTACT_EMAIL', 'support@iseowoapp.com'),
 
     'contact_phone' => env('MARKETING_CONTACT_PHONE', '+2348056657860'),
 

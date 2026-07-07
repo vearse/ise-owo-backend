@@ -1,11 +1,23 @@
 <?php
 
 use App\Http\Controllers\AccountDeletionRequestController;
+use App\Http\Controllers\ArtisanProfileLinkController;
 use App\Http\Controllers\MarketingHomeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', MarketingHomeController::class);
+
+Route::get('/.well-known/apple-app-site-association', [ArtisanProfileLinkController::class, 'appleAppSiteAssociation'])
+    ->name('deeplink.apple-app-site-association');
+Route::get('/.well-known/assetlinks.json', [ArtisanProfileLinkController::class, 'androidAssetLinks'])
+    ->name('deeplink.assetlinks');
+
+Route::get('/artisan/{username}', [ArtisanProfileLinkController::class, 'show'])
+    ->where('username', '[a-zA-Z0-9_-]+')
+    ->name('artisan.profile.link');
+
+Route::redirect('/favicon.ico', '/images/favicon/favicon.ico', 301);
 
 Route::get('/services', fn () => Inertia::render('Services'));
 Route::get('/services/list', fn () => Inertia::render('Services/List'));

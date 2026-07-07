@@ -84,6 +84,8 @@ final class ApiUserFormatter
             'username' => $user->username,
             'phone' => $user->phone,
             'email' => $user->email,
+            'is_email_verified' => $user->email_verified_at !== null,
+            'email_verified_at' => $user->email_verified_at?->toIso8601String(),
             'avatar' => self::publicAvatarUrl($user->avatar),
             'user_type' => $user->user_type->value,
             'is_phone_verified' => $user->is_phone_verified,

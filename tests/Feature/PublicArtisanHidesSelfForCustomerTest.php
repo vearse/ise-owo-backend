@@ -190,4 +190,18 @@ class PublicArtisanHidesSelfForCustomerTest extends TestCase
         $this->getJson("/api/v1/artisans/{$otherProfileId}")->assertOk()
             ->assertJsonPath('data.portfolio.id', $otherProfileId);
     }
+
+    public function test_customer_can_load_artisan_profile_by_hyphenated_username(): void
+    {
+        $x = $this->seedCatalog();
+        $artisan = $this->approvedArtisanUser($x['lga'], $x['cat'], $x['service']);
+        $profileId = (int) ArtisanProfile::query()->where('user_id', $artisan->id)->value('id');
+        $artisan->forceFill(['username' => 'john-doe-plumber'])->save();
+
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        Sanctum::actingAs($customer);
+
+        $this->getJson('/api/v1/artisans/john-doe-plumber')->assertOk()
+            ->assertJsonPath('data.portfolio.id', $profileId);
+    }
 }

@@ -51,6 +51,10 @@ final class LogUserApiActivity
             return $response;
         }
 
+        if ($this->shouldSkipPath($path)) {
+            return $response;
+        }
+
         $action = $this->resolveActionKey($path);
 
         $this->audit->log(
@@ -79,5 +83,10 @@ final class LogUserApiActivity
         ) ?? $path;
 
         return 'api.'.str_replace(['/', '-'], ['.', '_'], $normalized);
+    }
+
+    private function shouldSkipPath(string $path): bool
+    {
+        return (bool) preg_match('#^api/v1/conversations(?:/|$)#', $path);
     }
 }
