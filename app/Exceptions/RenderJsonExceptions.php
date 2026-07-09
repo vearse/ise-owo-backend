@@ -87,6 +87,10 @@ final class RenderJsonExceptions
 
     private static function wantsJson(Request $request): bool
     {
+        if ($request->header('X-Inertia') === 'true') {
+            return false;
+        }
+
         if ($request->expectsJson()) {
             return true;
         }

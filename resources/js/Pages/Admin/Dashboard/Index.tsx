@@ -126,14 +126,14 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                         <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Users</p>
                         <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
                             <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
-                                {String(metrics.active_users_last_two_months)}
+                                {String(metrics.total_users)}
                             </Link>
                             <span className="font-light text-neutral-400">/</span>
                             <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
-                                {String(metrics.total_users)}
+                                {String(metrics.active_users_last_two_months)}
                             </Link>
                         </p>
-                        <p className="text-xs text-neutral-600">Active (2 mo) / Customers</p>
+                        <p className="text-xs text-neutral-600"> Customers / Total Active (2 mo)</p>
                     </div>
                 ) : null}
                 {canArtisans && metrics.total_artisans != null && metrics.active_artisans_approved != null ? (

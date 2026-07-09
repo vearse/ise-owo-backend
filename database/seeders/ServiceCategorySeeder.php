@@ -68,6 +68,7 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Language lessons', 'slug' => 'language-lessons', 'price' => 2000, 'icon' => 'MaterialIcons/language', 'avg_hours' => 2],
                         ['name' => 'Computer training', 'slug' => 'computer-training', 'price' => 2000, 'icon' => 'MaterialIcons/laptop', 'avg_hours' => 2],
                         ['name' => 'Fitness training', 'slug' => 'fitness-training', 'price' => 2000, 'icon' => 'MaterialIcons/fitness-center', 'avg_hours' => 1],
+                        ['name' => 'Web design', 'slug' => 'web-design', 'price' => 3000, 'icon' => 'MaterialIcons/web', 'avg_hours' => 2],
                     ],
                 ],
                 [
@@ -307,6 +308,7 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'African Wear (Agbada & kaftan)', 'slug' => 'african-wear-agbada-kaftan', 'price' => 2500, 'icon' => 'MaterialIcons/checkroom', 'avg_hours' => 8],
                         ['name' => 'Bridal wear', 'slug' => 'bridal-wear', 'price' => 3000, 'icon' => 'MaterialIcons/favorite', 'avg_hours' => 15],
                         ['name' => 'Uniform sewing', 'slug' => 'uniform-sewing', 'price' => 2000, 'icon' => 'MaterialIcons/groups', 'avg_hours' => 5],
+                        ['name' => 'Hat making (fila & fascinators)', 'slug' => 'hat-making-fascinators', 'price' => 5000, 'icon' => 'MaterialIcons/checkroom', 'avg_hours' => 2]
                     ],
                 ],
                 [
@@ -332,7 +334,7 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Event photography', 'slug' => 'event-photography', 'price' => 3000, 'icon' => 'MaterialIcons/event', 'avg_hours' => 5],
                         ['name' => 'Passport photograph', 'slug' => 'passport-photograph', 'price' => 1300, 'icon' => 'MaterialIcons/camera', 'avg_hours' => 1],
                         ['name' => 'Event videography', 'slug' => 'event-videography', 'price' => 3500, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 5],
-                        ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
+                      
                     ],
                 ],
                 [
@@ -351,6 +353,21 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Certificate & document framing', 'slug' => 'certificate-document-framing', 'price' => 2000, 'icon' => 'MaterialIcons/description', 'avg_hours' => 1.5],
                         ['name' => 'Event signage framing (welcome boards)', 'slug' => 'event-signage-framing', 'price' => 4500, 'icon' => 'MaterialIcons/celebration', 'avg_hours' => 3],
                         ['name' => 'Frame repair & glass replacement', 'slug' => 'frame-repair-glass-replacement', 'price' => 2000, 'icon' => 'MaterialIcons/build', 'avg_hours' => 1],
+                    ],
+                ],
+                [
+                    'name' => 'Creative Arts & Media',
+                    'slug' => 'creative-arts-media',
+                    'icon' => 'MaterialIcons/brush',
+                    'services' => [
+                        ['name' => 'Graphic design for print', 'slug' => 'graphic-design', 'price' => 5000, 'icon' => 'MaterialIcons/design-services', 'avg_hours' => 2],
+                        ['name' => 'Voice‑over recording', 'slug' => 'voice-over-recording', 'price' => 5000, 'icon' => 'MaterialIcons/mic', 'avg_hours' => 1],
+                        ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
+                        // ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 10000, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 3],
+                        ['name' => 'Custom illustration & portrait', 'slug' => 'custom-illustration-portrait', 'price' => 8000, 'icon' => 'MaterialIcons/palette', 'avg_hours' => 3],
+                        ['name' => 'Calligraphy & hand lettering', 'slug' => 'calligraphy-hand-lettering', 'price' => 3000, 'icon' => 'MaterialIcons/format-paint', 'avg_hours' => 1.5],
+                        ['name' => 'Tie‑dye (adire) design', 'slug' => 'tie-dye-design', 'price' => 5000, 'icon' => 'MaterialIcons/style', 'avg_hours' => 4],
+                        ['name' => 'Beadwork & jewellery making', 'slug' => 'beadwork-jewellery-making', 'price' => 3000, 'icon' => 'MaterialIcons/diamond', 'avg_hours' => 2],
                     ],
                 ],
             ],

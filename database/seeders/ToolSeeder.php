@@ -306,6 +306,41 @@ class ToolSeeder extends Seeder
         ['name' => 'Webbing Stretcher', 'icon' => 'MaterialIcons/handyman', 'category' => 'Carpentry'],
         ['name' => 'Foam Cutter', 'icon' => 'MaterialIcons/cut', 'category' => 'Carpentry'],
 
+        // Digital / Software
+        ['name' => 'Code Editor', 'icon' => 'MaterialIcons/code', 'category' => 'Tech'],
+        ['name' => 'Graphic Software', 'icon' => 'MaterialIcons/design-services', 'category' => 'Creative'],
+        ['name' => 'Design Software', 'icon' => 'MaterialIcons/design-services', 'category' => 'Creative'],
+        ['name' => 'Internet Connection', 'icon' => 'MaterialIcons/wifi', 'category' => 'General'],
+        ['name' => 'Laptop / Desktop', 'icon' => 'MaterialIcons/laptop', 'category' => 'Tech'],
+        ['name' => 'Video Editing Software', 'icon' => 'MaterialIcons/movie-edit', 'category' => 'Creative'],
+        ['name' => 'External Hard Drive', 'icon' => 'MaterialIcons/usb', 'category' => 'Tech'],
+        ['name' => 'Projector', 'icon' => 'MaterialIcons/projector', 'category' => 'Training'],
+        ['name' => 'Sample Domain & Hosting Account', 'icon' => 'MaterialIcons/web', 'category' => 'Tech'],
+
+        // Voice-over
+        ['name' => 'Condenser Microphone', 'icon' => 'MaterialIcons/mic', 'category' => 'Creative'],
+        ['name' => 'Audio Interface', 'icon' => 'MaterialIcons/settings-input-component', 'category' => 'Creative'],
+        ['name' => 'Pop Filter', 'icon' => 'MaterialIcons/mic', 'category' => 'Creative'],
+        ['name' => 'Soundproof / Quiet Room', 'icon' => 'MaterialIcons/volume-mute', 'category' => 'Creative'],
+
+        // Drawing & Illustration
+        ['name' => 'Drawing Tablet (optional)', 'icon' => 'MaterialIcons/edit', 'category' => 'Creative'],
+        ['name' => 'Pencils / Pens / Markers', 'icon' => 'MaterialIcons/edit', 'category' => 'Creative'],
+        ['name' => 'Quality Paper', 'icon' => 'MaterialIcons/description', 'category' => 'Creative'],
+        ['name' => 'Calligraphy Pens', 'icon' => 'MaterialIcons/format-size', 'category' => 'Creative'],
+        ['name' => 'Ink', 'icon' => 'MaterialIcons/opacity', 'category' => 'Creative'],
+
+        // Tie-dye / Adire
+        ['name' => 'Fabric Dyes (indigo, colors)', 'icon' => 'MaterialIcons/colorize', 'category' => 'Creative'],
+        ['name' => 'Wax / Rubber Bands', 'icon' => 'MaterialIcons/circle', 'category' => 'Creative'],
+        ['name' => 'Fabric (cotton)', 'icon' => 'MaterialIcons/checkroom', 'category' => 'Creative'],
+
+        // Beadwork & Jewellery
+        ['name' => 'Beads Assortment', 'icon' => 'MaterialIcons/diamond', 'category' => 'Creative'],
+        ['name' => 'Pliers', 'icon' => 'MaterialIcons/handyman', 'category' => 'Creative'],
+        ['name' => 'Thread / Wire', 'icon' => 'MaterialIcons/linear-scale', 'category' => 'Creative'],
+        ['name' => 'Clasps / Findings', 'icon' => 'MaterialIcons/link', 'category' => 'Creative'],
+
         // Tech
         ['name' => 'Design Software', 'icon' => 'MaterialIcons/design-services', 'category' => 'Tech'],
 

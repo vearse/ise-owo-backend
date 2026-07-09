@@ -2,6 +2,8 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
+import AdminDetailProfilePhoto from '@/components/admin/AdminDetailProfilePhoto';
+import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan, useAdminCanAny, useIsSuperRole } from '@/hooks/useAdminCan';
@@ -96,6 +98,7 @@ type DetailUser = {
     is_phone_verified?: boolean;
     created_at: string;
     last_seen_at: string | null;
+    avatar?: string | null;
     whatsapp_number?: string | null;
     whatsapp_optin?: boolean;
     whatsapp_linked_at?: string | null;
@@ -311,9 +314,11 @@ export default function Show({
                                 ) : null}
                             </div>
                         </div>
+                        <AdminDetailProfilePhoto name={user.name} url={user.avatar} />
                     </aside>
 
                     <div className="space-y-4">
+                        <AdminWhatsAppOutreachCard whatsappNumber={user.whatsapp_number} phoneFallback={user.phone} />
                         {user.kyc ? (
                             <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                                 <div className="flex flex-wrap items-start justify-between gap-3">
