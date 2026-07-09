@@ -87,6 +87,10 @@ final class LogUserApiActivity
 
     private function shouldSkipPath(string $path): bool
     {
-        return (bool) preg_match('#^api/v1/conversations(?:/|$)#', $path);
+        if (preg_match('#^api/v1/conversations(?:/|$)#', $path)) {
+            return true;
+        }
+
+        return (bool) preg_match('#^api/v1/push-tokens(?:/|$)#', $path);
     }
 }

@@ -627,6 +627,44 @@ trait ServicePackagesData
         ],
     ];
 
+    $this->tierMap['web-design'] = [
+        [
+            'name' => 'Per session (2 hrs)',
+            'description' => 'One‑on‑one training in web basics, HTML, or WordPress. You choose the topic.',
+            'price' => 4000,
+            'estimated_hours' => 2,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Weekly (3 sessions)',
+            'description' => 'Three sessions covering foundational web skills or WordPress setup.',
+            'price' => 11000,
+            'estimated_hours' => 6,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Beginner Starter (4 sessions)',
+            'description' => 'Learn how to create a simple website using WordPress or a drag‑and‑drop builder. Covers domain setup, choosing a template, adding pages, and publishing. Ideal for artisans and small business owners who want an online presence without coding.',
+            'price' => 16000,
+            'estimated_hours' => 8,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Business Builder (8 sessions)',
+            'description' => 'Build a full multi‑page website with contact forms, image galleries, SEO basics, and social media integration. Suitable for entrepreneurs launching a professional brand online. Includes one month of post‑training support via WhatsApp.',
+            'price' => 35000,
+            'estimated_hours' => 16,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Online Shop Masterclass (12 sessions)',
+            'description' => 'Complete e‑commerce training: set up an online store with product listings, payment gateway integration (Paystack/Flutterwave), order management, and basic digital marketing. Graduate with a working online shop ready to sell.',
+            'price' => 60000,
+            'estimated_hours' => 24,
+            'requires_materials' => false,
+        ],
+    ];
+
     $this->tierMap['fitness-training'] = [
         [
             'name' => 'Per session (1 hr)',
@@ -3035,6 +3073,12 @@ trait ServicePackagesData
         ],
     ];
 
+    $this->tierMap['hat-making-fascinators'] = [
+        ['name' => 'Simple fila / fascinator', 'price' => 5000, 'estimated_hours' => 2],
+        ['name' => 'Premium fascinator (embellished)', 'price' => 12000, 'estimated_hours' => 4],
+        ['name' => 'Custom bridal hat', 'price' => 20000, 'estimated_hours' => 6],
+    ];
+
     // -------------------------------------------------------------
     // EVENT SERVICES
     // -------------------------------------------------------------
@@ -3347,38 +3391,6 @@ trait ServicePackagesData
             'requires_materials' => false,
         ],
     ];
-
-    $this->tierMap['video-editing'] = [
-        [
-            'name'             => 'Basic edit (social media)',
-            'description'      => 'Edit raw footage into a short clean social media video. Artisan is expected to cut, add music or captions if agreed, and deliver a ready-to-post video. Expected to take about 2 hours.',
-            'price'            => 12500,
-            'estimated_hours'  => 2,
-            'requires_materials' => false,
-        ],
-        [
-            'name'             => 'Full wedding film',
-            'description'      => 'Edit a full wedding day\'s footage into a polished wedding film. Artisan is expected to tell the story of the day with music, highlights, and full ceremony coverage. This is a large job that will be completed across multiple days.',
-            'price'            => 90000,
-            'estimated_hours'  => 16,
-            'requires_materials' => false,
-        ],
-        [
-            'name'             => 'YouTube / content video edit',
-            'description'      => 'Edit a YouTube or content creator video with cuts, transitions, graphics, and music as agreed. Artisan is expected to deliver a polished, engaging video ready to upload. Expected to take about 4 hours.',
-            'price'            => 20000,
-            'estimated_hours'  => 4,
-            'requires_materials' => false,
-        ],
-        [
-            'name'             => 'Corporate promo edit',
-            'description'      => 'Edit raw footage into a professional corporate promotional video with titles, music, and smooth transitions. Artisan is expected to deliver a clean branded video within the agreed timeframe. Expected to take about 8 hours — a full day.',
-            'price'            => 40000,
-            'estimated_hours'  => 8,
-            'requires_materials' => false,
-        ],
-    ];
-
     // -------------------------------------------------------------
     // PRINTING & FRAMING
     // -------------------------------------------------------------
@@ -3666,6 +3678,183 @@ trait ServicePackagesData
             'requires_materials' => true,
         ],
     ];
+
+    // ==================== CREATIVE ARTS & MEDIA ====================
+    $this->tierMap['custom-illustration-portrait'] = [
+        [
+            'name' => 'Digital portrait (headshot)',
+            'description' => 'Detailed digital illustration from a photo, delivered as a high‑res file.',
+            'price' => 8000,
+            'estimated_hours' => 3,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Hand‑drawn portrait (A4)',
+            'description' => 'Pencil or charcoal portrait on A4 paper. Can be framed later.',
+            'price' => 12000,
+            'estimated_hours' => 5,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Full‑body / family illustration',
+            'description' => 'Digital or hand‑drawn full‑body illustration of up to 4 people.',
+            'price' => 25000,
+            'estimated_hours' => 8,
+            'requires_materials' => false,
+        ],
+    ];
+
+    $this->tierMap['graphic-design'] = [
+        [
+            'name' => 'Single design (flyer/social media)',
+            'description' => 'Design one flyer or social media post. You provide the content; we deliver a print‑ready file or PNG.',
+            'price' => 5000,
+            'estimated_hours' => 2,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Flyer + matching banner',
+            'description' => 'A coordinated flyer and banner design for an event or promotion. Print‑ready files delivered.',
+            'price' => 12000,
+            'estimated_hours' => 4,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Full branding package',
+            'description' => 'Logo, business card, letterhead, and social media cover. Perfect for a new business launch.',
+            'price' => 30000,
+            'estimated_hours' => 10,
+            'requires_materials' => false,
+        ],
+    ];
+
+    $this->tierMap['voice-over-recording'] = [
+        [
+            'name' => 'Short script (30 secs)',
+            'description' => 'Professional recording of up to 30 seconds, cleaned and delivered as MP3/WAV.',
+            'price' => 5000,
+            'estimated_hours' => 1,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Medium script (1‑2 mins)',
+            'description' => 'Voice‑over for adverts, church announcements, or radio. Noise‑reduced, ready to use.',
+            'price' => 12000,
+            'estimated_hours' => 2,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Long script (5 mins) with basic editing',
+            'description' => 'Up to 5 minutes of narration with light background music and basic editing.',
+            'price' => 25000,
+            'estimated_hours' => 4,
+            'requires_materials' => false,
+        ],
+    ];
+   
+    $this->tierMap['video-editing'] = [
+        [
+            'name'             => 'Basic edit (social media)',
+            'description'      => 'Edit raw footage into a short clean social media video. Artisan is expected to cut, add music or captions if agreed, and deliver a ready-to-post video. Expected to take about 2 hours.',
+            'price'            => 12500,
+            'estimated_hours'  => 2,
+            'requires_materials' => false,
+        ],
+        [
+            'name'             => 'Full wedding film',
+            'description'      => 'Edit a full wedding day\'s footage into a polished wedding film. Artisan is expected to tell the story of the day with music, highlights, and full ceremony coverage. This is a large job that will be completed across multiple days.',
+            'price'            => 90000,
+            'estimated_hours'  => 16,
+            'requires_materials' => false,
+        ],
+        [
+            'name'             => 'YouTube / content video edit',
+            'description'      => 'Edit a YouTube or content creator video with cuts, transitions, graphics, and music as agreed. Artisan is expected to deliver a polished, engaging video ready to upload. Expected to take about 4 hours.',
+            'price'            => 20000,
+            'estimated_hours'  => 4,
+            'requires_materials' => false,
+        ],
+        [
+            'name'             => 'Corporate promo edit',
+            'description'      => 'Edit raw footage into a professional corporate promotional video with titles, music, and smooth transitions. Artisan is expected to deliver a clean branded video within the agreed timeframe. Expected to take about 8 hours — a full day.',
+            'price'            => 40000,
+            'estimated_hours'  => 8,
+            'requires_materials' => false,
+        ],
+    ];
+
+    $this->tierMap['calligraphy-hand-lettering'] = [
+        [
+            'name' => 'Single name / quote',
+            'description' => 'One name or short quote (up to 10 words) in elegant calligraphy.',
+            'price' => 3000,
+            'estimated_hours' => 1,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Wedding invitation set (10 pieces)',
+            'description' => 'Hand‑lettered envelopes or invitation cards for a special touch.',
+            'price' => 15000,
+            'estimated_hours' => 4,
+            'requires_materials' => false,
+        ],
+        [
+            'name' => 'Event signage / full design',
+            'description' => 'Large calligraphy board for welcome signs, menus, or seating charts.',
+            'price' => 25000,
+            'estimated_hours' => 6,
+            'requires_materials' => false,
+        ],
+    ];
+
+    $this->tierMap['tie-dye-design'] = [
+        [
+            'name' => 'Small fabric (2 yards)',
+            'description' => 'Hand‑dyed adire on 2 yards of cotton fabric. Unique pattern.',
+            'price' => 8000,
+            'estimated_hours' => 4,
+            'requires_materials' => true,
+        ],
+        [
+            'name' => 'Medium (5 yards)',
+            'description' => '5 yards of adire fabric, suitable for a top and wrapper.',
+            'price' => 15000,
+            'estimated_hours' => 7,
+            'requires_materials' => true,
+        ],
+        [
+            'name' => 'Large (10 yards)',
+            'description' => '10 yards for a full outfit or multiple pieces. Complex pattern.',
+            'price' => 25000,
+            'estimated_hours' => 12,
+            'requires_materials' => true,
+        ],
+    ];
+
+    $this->tierMap['beadwork-jewellery-making'] = [
+        [
+            'name' => 'Single waist bead / bracelet',
+            'description' => 'Hand‑strung waist bead or simple bracelet with your choice of colours.',
+            'price' => 3000,
+            'estimated_hours' => 1.5,
+            'requires_materials' => true,
+        ],
+        [
+            'name' => 'Coral bead set (necklace + earrings)',
+            'description' => 'Traditional coral bead set suitable for weddings and chieftaincy.',
+            'price' => 12000,
+            'estimated_hours' => 5,
+            'requires_materials' => true,
+        ],
+        [
+            'name' => 'Bridal bead set (full)',
+            'description' => 'Complete bridal bead set: necklace, earrings, bracelet, and waist beads.',
+            'price' => 25000,
+            'estimated_hours' => 10,
+            'requires_materials' => true,
+        ],
+    ];
+
 
     // -------------------------------------------------------------
     // TECH & SUPPORT

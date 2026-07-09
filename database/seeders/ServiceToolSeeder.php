@@ -77,6 +77,11 @@ class ServiceToolSeeder extends Seeder
         $this->serviceToolMap['computer-training'] = [
             ['tool' => 'Laptop', 'required' => true],
         ];
+        $this->serviceToolMap['web-design'] = [
+            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Code Editor', 'required' => true],
+            ['tool' => 'Graphic Software', 'required' => false, 'recommended' => true],
+        ];
         $this->serviceToolMap['fitness-training'] = [
             ['tool' => 'Yoga Mat', 'required' => false, 'recommended' => true],
             ['tool' => 'Resistance Bands', 'required' => false, 'recommended' => true],
@@ -461,12 +466,8 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Tripod', 'required' => true],
             ['tool' => 'Microphone', 'required' => false, 'recommended' => true],
         ];
-        $this->serviceToolMap['video-editing'] = [
-            ['tool' => 'Computer', 'required' => true],
-        ];
 
         // ==================== PRINTING SERVICES (All share same printing tools) ====================
-
         $printingTools = [
             ['tool' => 'Digital Printer', 'required' => true],
             ['tool' => 'Guillotine / Paper Cutter', 'required' => true],
@@ -521,6 +522,52 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Measuring Tape', 'required' => true],
             ['tool' => 'Staple Gun', 'required' => true],
             ['tool' => 'Clamps', 'required' => true],
+        ];
+
+        // ==================== CREATIVE ARTS & MEDIA ====================
+
+        $this->serviceToolMap['graphic-design'] = [
+            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Design Software', 'required' => true],
+            ['tool' => 'Internet Connection', 'required' => true],
+        ];
+
+        $this->serviceToolMap['voice-over-recording'] = [
+            ['tool' => 'Condenser Microphone', 'required' => true],
+            ['tool' => 'Audio Interface', 'required' => true],
+            ['tool' => 'Pop Filter', 'required' => false, 'recommended' => true],
+            ['tool' => 'Soundproof / Quiet Room', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['video-editing'] = [
+            ['tool' => 'Computer', 'required' => true],
+            ['tool' => 'Video Editing Software', 'required' => true],
+            ['tool' => 'External Hard Drive', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['custom-illustration-portrait'] = [
+            ['tool' => 'Drawing Tablet (optional)', 'required' => false, 'recommended' => true],
+            ['tool' => 'Pencils / Pens / Markers', 'required' => true],
+            ['tool' => 'Quality Paper', 'required' => true],
+        ];
+
+        $this->serviceToolMap['calligraphy-hand-lettering'] = [
+            ['tool' => 'Calligraphy Pens', 'required' => true],
+            ['tool' => 'Ink', 'required' => true],
+            ['tool' => 'Quality Paper', 'required' => true],
+        ];
+
+        $this->serviceToolMap['tie-dye-design'] = [
+            ['tool' => 'Fabric Dyes (indigo, colors)', 'required' => true],
+            ['tool' => 'Wax / Rubber Bands', 'required' => true],
+            ['tool' => 'Fabric (cotton)', 'required' => true],
+        ];
+
+        $this->serviceToolMap['beadwork-jewellery-making'] = [
+            ['tool' => 'Beads Assortment', 'required' => true],
+            ['tool' => 'Pliers', 'required' => true],
+            ['tool' => 'Thread / Wire', 'required' => true],
+            ['tool' => 'Clasps / Findings', 'required' => false, 'recommended' => true],
         ];
 
         // ==================== TECH & SUPPORT ====================
