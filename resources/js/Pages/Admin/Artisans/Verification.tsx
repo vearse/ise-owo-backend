@@ -2,7 +2,9 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
+import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
+import { verificationWhatsAppPresets } from '@/lib/adminWhatsApp';
 import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
@@ -38,6 +40,10 @@ type ArtisanDetail =
           completed_jobs_count?: number;
           job_completion_rate_percent?: number;
           profile_completion_percent?: number;
+          readiness?: {
+              steps?: Record<string, boolean>;
+              completion?: number;
+          };
           whatsapp_number?: string | null;
           whatsapp_verified?: boolean;
           verification_submitted_at?: string | null;
@@ -144,6 +150,16 @@ export default function Verification({
             { url: detail?.user?.kyc?.face_photo ?? '', label: 'Face photo' },
         ];
     }, [detail?.user?.kyc?.face_photo, detail?.user?.kyc?.nin_photo_url]);
+
+    const verificationPresets = useMemo(
+        () =>
+            verificationWhatsAppPresets(
+                detail?.readiness?.steps,
+                detail?.profile_completion_percent ?? detail?.readiness?.completion,
+                detail?.rejection_reason,
+            ),
+        [detail?.readiness?.steps, detail?.profile_completion_percent, detail?.readiness?.completion, detail?.rejection_reason],
+    );
 
     const portfolioMediaItems = useMemo((): AdminMediaItem[] => {
         return (detail?.portfolio_photos ?? [])
@@ -342,6 +358,18 @@ export default function Verification({
                                     )}
                                 </div>
                             </div>
+
+                            {filters.bucket === 'incomplete' ? (
+                                <div className="mt-6">
+                                    <AdminWhatsAppOutreachCard
+                                        whatsappNumber={detail.whatsapp_number}
+                                        phoneFallback={detail.user?.phone}
+                                        presets={verificationPresets}
+                                        title="Reach out about incomplete profile"
+                                        description="Send the artisan a WhatsApp explaining what is left to complete or why their account is not approved yet."
+                                    />
+                                </div>
+                            ) : null}
 
                             <div className="mt-6 grid gap-6 lg:grid-cols-2">
                                 <div className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-5">

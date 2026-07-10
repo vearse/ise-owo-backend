@@ -1,7 +1,13 @@
+import { Link } from '@inertiajs/react';
+
+import AuditLogActorLink from '@/components/admin/AuditLogActorLink';
+
 export type AuditLogRow = {
     id: number;
     action: string;
     actor_label: string | null;
+    actor_user_id?: number | null;
+    actor_admin_id?: number | null;
     auditable_label: string | null;
     old_values: Record<string, unknown>;
     new_values: Record<string, unknown>;
@@ -16,6 +22,7 @@ type AuditLogTimelineProps = {
     description?: string;
     maxHeight?: string;
     emptyMessage?: string;
+    viewAllHref?: string;
 };
 
 function hasPayload(row: AuditLogRow): boolean {
@@ -32,6 +39,7 @@ export default function AuditLogTimeline({
     description,
     maxHeight = '28rem',
     emptyMessage = 'No audit entries recorded yet.',
+    viewAllHref,
 }: AuditLogTimelineProps) {
     return (
         <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
@@ -44,6 +52,11 @@ export default function AuditLogTimeline({
                     <span className="rounded bg-neutral-100 px-2 py-0.5 text-[10px] uppercase text-neutral-600">
                         Latest {rows.length}
                     </span>
+                ) : null}
+                {viewAllHref ? (
+                    <Link href={viewAllHref} prefetch className="text-xs font-semibold text-brand hover:underline">
+                        View all
+                    </Link>
                 ) : null}
             </div>
 
@@ -59,9 +72,11 @@ export default function AuditLogTimeline({
                                     {row.created_at ? new Date(row.created_at).toLocaleString() : '—'}
                                 </time>
                             </div>
-                            {row.actor_label ? (
-                                <p className="mt-1 text-[11px] text-neutral-600">By {row.actor_label}</p>
-                            ) : null}
+                            <AuditLogActorLink
+                                actorLabel={row.actor_label}
+                                actorUserId={row.actor_user_id}
+                                actorAdminId={row.actor_admin_id}
+                            />
                             {row.auditable_label ? (
                                 <p className="text-[11px] text-neutral-600">On {row.auditable_label}</p>
                             ) : null}

@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { useEffect } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
+import AuditLogTimeline, { type AuditLogRow } from '@/components/admin/AuditLogTimeline';
 import StatsCard from '@/components/admin/StatsCard';
 import { useAdminCan, useAdminCanAny } from '@/hooks/useAdminCan';
 
@@ -86,15 +87,17 @@ type Props = {
         open_sos_alerts: { count: number; items: SosPreviewRow[] } | null;
     };
     quick_actions: QuickAction[];
+    recent_activity?: AuditLogRow[] | null;
     generated_at: string;
 };
 
-const RELOAD_KEYS: (keyof Props)[] = ['metrics', 'recent', 'action_queue', 'generated_at', 'quick_actions'];
+const RELOAD_KEYS: (keyof Props)[] = ['metrics', 'recent', 'recent_activity', 'action_queue', 'generated_at', 'quick_actions'];
 
-export default function Dashboard({ metrics, recent, action_queue, quick_actions, generated_at }: Props) {
+export default function Dashboard({ metrics, recent, recent_activity, action_queue, quick_actions, generated_at }: Props) {
     const canVerify = useAdminCan('artisans.verify');
     const canJobs = useAdminCan('jobs.view');
     const canArtisans = useAdminCan('artisans.view');
+    const canActivity = useAdminCan('activity_logs.view');
     const canSeeAddressVerification = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
 
     useEffect(() => {
@@ -294,6 +297,19 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                     >
                         Address verification
                     </Link>
+                </div>
+            ) : null}
+
+            {canActivity && recent_activity ? (
+                <div className="mb-10">
+                    <AuditLogTimeline
+                        rows={recent_activity}
+                        title="Recent activity"
+                        description="Latest platform actions across users and admins."
+                        maxHeight="none"
+                        emptyMessage="No recent activity recorded yet."
+                        viewAllHref="/admin/activity"
+                    />
                 </div>
             ) : null}
 
