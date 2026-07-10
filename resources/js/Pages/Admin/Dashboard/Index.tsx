@@ -16,7 +16,11 @@ type Metrics = Partial<{
     completed_jobs: number;
     jobs_today: number;
     users_joined_today: number;
-    revenue_month: number;
+    admin_wallet_kobo: number;
+    booking_fees_kobo: number;
+    platform_fees_kobo: number;
+    refunds_issued_kobo: number;
+    completed_job_value_kobo: number;
     pending_verification: number;
     open_sos_alerts: number;
     unverified_addresses: number;
@@ -112,8 +116,7 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
     }, []);
 
     const ngnFmt = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 });
-    const potentialProfit =
-        metrics.revenue_month != null ? ngnFmt.format((metrics.revenue_month / 100) * 0.05) : null;
+    const koboToNgn = (kobo: number) => ngnFmt.format(kobo / 100);
 
     const todayIso = new Date().toISOString().slice(0, 10);
     const dailyReviewTodayHref = `/admin/daily-review?date=${todayIso}`;
@@ -227,12 +230,16 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                         href={dailyReviewTodayHref}
                     />
                 ) : null}
-                {metrics.revenue_month != null ? (
+                {metrics.admin_wallet_kobo != null ? (
                     <div className="sm:col-span-2">
                         <StatsCard
-                            title="Completed job value"
-                            value={ngnFmt.format(metrics.revenue_month / 100)}
-                            subtitle={`Potential profit: ${potentialProfit ?? '—'}`}
+                            title="Admin wallet"
+                            value={koboToNgn(metrics.admin_wallet_kobo)}
+                            subtitle={
+                                metrics.booking_fees_kobo != null && metrics.platform_fees_kobo != null
+                                    ? `This month · booking ${koboToNgn(metrics.booking_fees_kobo)} + service ${koboToNgn(metrics.platform_fees_kobo)}`
+                                    : 'Platform fees collected this month'
+                            }
                             href="/admin/payments"
                         />
                     </div>

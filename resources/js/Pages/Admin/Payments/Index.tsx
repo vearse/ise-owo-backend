@@ -1,4 +1,5 @@
 import AdminLayout from '@/Layouts/AdminLayout';
+import StatsCard from '@/components/admin/StatsCard';
 import { router } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
@@ -30,14 +31,45 @@ type Filters = {
     amount_max?: string;
 };
 
+type FinanceSummary = {
+    admin_wallet_kobo: number;
+    booking_fees_kobo: number;
+    platform_fees_kobo: number;
+    refunds_issued_kobo: number;
+    top_ups_kobo: number;
+    payouts_kobo: number;
+    escrow_held_kobo: number;
+    completed_job_value_kobo: number;
+};
+
+const ngnFmt = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 });
+const koboToNgn = (kobo: number) => ngnFmt.format(kobo / 100);
+
+function summaryPeriodLabel(filters: Filters): string {
+    if (filters.date_from && filters.date_to) {
+        return `${filters.date_from} → ${filters.date_to}`;
+    }
+    if (filters.date_from) {
+        return `From ${filters.date_from}`;
+    }
+    if (filters.date_to) {
+        return `Through ${filters.date_to}`;
+    }
+
+    return 'All time';
+}
+
 export default function Index({
     transactions,
     filters,
+    summary,
 }: {
     transactions: Paginated<LedgerRow>;
     filters: Filters;
+    summary: FinanceSummary;
 }) {
     const rows = transactions?.data ?? [];
+    const period = summaryPeriodLabel(filters);
 
     const applyFilters = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -59,6 +91,53 @@ export default function Index({
 
     return (
         <AdminLayout title="Payments">
+            <div className="mb-6">
+                <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Finance summary · {period}</p>
+                <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatsCard
+                        title="Admin wallet"
+                        value={koboToNgn(summary.admin_wallet_kobo)}
+                        subtitle="Booking + artisan service fees"
+                        className="ring-2 ring-brand/20"
+                    />
+                    <StatsCard
+                        title="Total booking fee"
+                        value={koboToNgn(summary.booking_fees_kobo)}
+                        subtitle="Released jobs + forfeited on cancel"
+                    />
+                    <StatsCard
+                        title="Artisan service fee"
+                        value={koboToNgn(summary.platform_fees_kobo)}
+                        subtitle="Platform cut on completed jobs"
+                    />
+                    <StatsCard
+                        title="Completed job value"
+                        value={koboToNgn(summary.completed_job_value_kobo)}
+                        subtitle="Gross agreed price (GMV)"
+                    />
+                    <StatsCard
+                        title="Refunds issued"
+                        value={koboToNgn(summary.refunds_issued_kobo)}
+                        subtitle="Returned to customers"
+                    />
+                    <StatsCard
+                        title="Wallet top-ups"
+                        value={koboToNgn(summary.top_ups_kobo)}
+                        subtitle="Customer wallet funding"
+                    />
+                    <StatsCard
+                        title="Artisan payouts"
+                        value={koboToNgn(summary.payouts_kobo)}
+                        subtitle="Paid out to artisans"
+                    />
+                    <StatsCard
+                        title="Escrow held"
+                        value={koboToNgn(summary.escrow_held_kobo)}
+                        subtitle="Current balance across wallets"
+                    />
+                </div>
+            </div>
+
             <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>

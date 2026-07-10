@@ -21,15 +21,22 @@ class PaystackDriver implements PaymentGatewayDriver
             throw new RuntimeException('Paystack is not configured.');
         }
 
+        $body = [
+            'email' => $email !== '' ? $email : 'customer@iseowo.com',
+            'amount' => $amountKobo,
+            'reference' => $reference,
+            'currency' => 'NGN',
+            'metadata' => $metadata,
+        ];
+
+        $callbackBase = (string) config('payments.top_up_callback_url', '');
+        if ($callbackBase !== '') {
+            $body['callback_url'] = rtrim($callbackBase, '/').'?reference='.urlencode($reference);
+        }
+
         $response = Http::withToken($secret)
             ->acceptJson()
-            ->post(self::BASE_URL.'/transaction/initialize', [
-                'email' => $email !== '' ? $email : 'customer@iseowo.com',
-                'amount' => $amountKobo,
-                'reference' => $reference,
-                'currency' => 'NGN',
-                'metadata' => $metadata,
-            ]);
+            ->post(self::BASE_URL.'/transaction/initialize', $body);
 
         if (! $response->successful() || ! ($response->json('status') === true)) {
             throw ValidationException::withMessages([
@@ -70,6 +77,7 @@ class PaystackDriver implements PaymentGatewayDriver
             'amount_kobo' => (int) ($data['amount'] ?? 0),
             'reference' => (string) ($data['reference'] ?? $reference),
             'paid_at' => isset($data['paid_at']) ? (string) $data['paid_at'] : null,
+            'raw' => $response->json(),
         ];
     }
 

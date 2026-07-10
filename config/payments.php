@@ -14,7 +14,9 @@ return [
 
     'withdrawal_fee_kobo' => (int) env('PAYMENT_WITHDRAWAL_FEE_KOBO', 10000),
 
-    'min_top_up_kobo' => (int) env('PAYMENT_MIN_TOP_UP_KOBO', 10000),
+    'top_up_callback_url' => env('PAYMENT_TOP_UP_CALLBACK_URL', 'iseowomobile://wallet/top-up/callback'),
+
+    'min_top_up_kobo' => (int) env('PAYMENT_MIN_TOP_UP_KOBO', 100000),
 
     'max_top_up_kobo' => (int) env('PAYMENT_MAX_TOP_UP_KOBO', 500000000),
 

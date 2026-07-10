@@ -127,6 +127,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('wallet/top-up/initialize', [WalletTopUpController::class, 'initialize'])
             ->middleware(['pin.money', 'throttle:payments']);
         Route::get('wallet/top-up/{reference}', [WalletTopUpController::class, 'status']);
+        Route::post('wallet/top-up/{reference}/verify', [WalletTopUpController::class, 'verify'])
+            ->middleware('throttle:payments');
 
         Route::get('conversations', [ConversationController::class, 'index']);
         Route::get('conversations/unread-total', [ConversationController::class, 'unreadTotal']);

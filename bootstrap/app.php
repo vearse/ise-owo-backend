@@ -74,6 +74,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('earnings:maturation')->hourly();
         $schedule->command('strikes:process-expirations')->everyFifteenMinutes();
         $schedule->command('recurring:bill-due')->dailyAt('07:00')->timezone('Africa/Lagos');
+        $schedule->command('payments:reconcile')->everyFifteenMinutes();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         RenderInertiaExceptions::register($exceptions);

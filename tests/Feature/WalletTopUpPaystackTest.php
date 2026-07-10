@@ -1,0 +1,331 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\PaymentGatewayTransaction;
+use App\Models\User;
+use App\Models\Wallet;
+use App\Models\WebhookEvent;
+use App\Services\Payments\TopUpService;
+use App\Services\Wallet\WalletProvisioner;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+final class WalletTopUpPaystackTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PAYSTACK_SECRET = 'sk_test_wallet_topup';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'services.paystack.secret' => self::PAYSTACK_SECRET,
+            'payments.top_up_callback_url' => 'iseowomobile://wallet/top-up/callback',
+        ]);
+    }
+
+    public function test_initialize_requires_idempotency_key(): void
+    {
+        $user = User::factory()->create(['pin_hash' => '123456']);
+        app(WalletProvisioner::class)->forUser($user);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', [
+            'amount_kobo' => 100_000,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['idempotency_key']);
+    }
+
+    public function test_initialize_is_idempotent_for_same_key(): void
+    {
+        $user = User::factory()->create(['pin_hash' => '123456']);
+        app(WalletProvisioner::class)->forUser($user);
+
+        Http::fake([
+            'api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'reference' => 'TU-TESTREF1234567',
+                    'authorization_url' => 'https://checkout.paystack.com/test',
+                ],
+            ], 200),
+        ]);
+
+        $payload = [
+            'amount_kobo' => 100_000,
+            'idempotency_key' => 'client-key-001',
+        ];
+
+        $first = $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', $payload)
+            ->assertCreated()
+            ->json('data');
+
+        $second = $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', $payload)
+            ->assertCreated()
+            ->json('data');
+
+        $this->assertSame($first['reference'], $second['reference']);
+        $this->assertSame(1, PaymentGatewayTransaction::query()->count());
+        Http::assertSentCount(1);
+    }
+
+    public function test_initialize_sends_callback_url_to_paystack(): void
+    {
+        $user = User::factory()->create(['pin_hash' => '123456']);
+        app(WalletProvisioner::class)->forUser($user);
+
+        Http::fake([
+            'api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'reference' => 'TU-CALLBACKTEST01',
+                    'authorization_url' => 'https://checkout.paystack.com/cb',
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', [
+            'amount_kobo' => 100_000,
+            'idempotency_key' => 'cb-key-1',
+        ])->assertCreated();
+
+        Http::assertSent(function ($request): bool {
+            $body = $request->data();
+
+            return str_contains((string) ($body['callback_url'] ?? ''), 'iseowomobile://wallet/top-up/callback')
+                && str_contains((string) ($body['callback_url'] ?? ''), 'reference=');
+        });
+    }
+
+    public function test_verify_success_credits_wallet_once(): void
+    {
+        [$user, $tx] = $this->seedPendingTopUp();
+
+        Http::fake([
+            'api.paystack.co/transaction/verify/*' => Http::response([
+                'status' => true,
+                'data' => [
+                    'status' => 'success',
+                    'amount' => $tx->amount_kobo,
+                    'reference' => $tx->reference,
+                    'paid_at' => now()->toIso8601String(),
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson("/api/v1/wallet/top-up/{$tx->reference}/verify")
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'success');
+
+        $wallet = Wallet::query()->where('user_id', $user->id)->firstOrFail();
+        $this->assertSame($tx->amount_kobo, $wallet->fresh()->available_kobo);
+
+        $this->actingAs($user)->postJson("/api/v1/wallet/top-up/{$tx->reference}/verify")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'success');
+
+        $this->assertSame($tx->amount_kobo, $wallet->fresh()->available_kobo);
+        $this->assertSame(1, $wallet->transactions()->count());
+    }
+
+    public function test_verify_failure_marks_transaction_failed_without_credit(): void
+    {
+        [$user, $tx] = $this->seedPendingTopUp();
+
+        Http::fake([
+            'api.paystack.co/transaction/verify/*' => Http::response([
+                'status' => true,
+                'data' => [
+                    'status' => 'failed',
+                    'amount' => $tx->amount_kobo,
+                    'reference' => $tx->reference,
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson("/api/v1/wallet/top-up/{$tx->reference}/verify")
+            ->assertStatus(422);
+
+        $tx->refresh();
+        $this->assertSame('failed', $tx->status);
+
+        $wallet = Wallet::query()->where('user_id', $user->id)->firstOrFail();
+        $this->assertSame(0, $wallet->available_kobo);
+    }
+
+    public function test_verify_rejects_amount_mismatch(): void
+    {
+        [$user, $tx] = $this->seedPendingTopUp();
+
+        Http::fake([
+            'api.paystack.co/transaction/verify/*' => Http::response([
+                'status' => true,
+                'data' => [
+                    'status' => 'success',
+                    'amount' => $tx->amount_kobo - 1000,
+                    'reference' => $tx->reference,
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson("/api/v1/wallet/top-up/{$tx->reference}/verify")
+            ->assertStatus(422);
+
+        $this->assertSame('pending', $tx->fresh()->status);
+    }
+
+    public function test_status_is_read_only(): void
+    {
+        [$user, $tx] = $this->seedPendingTopUp();
+
+        Http::fake();
+
+        $this->actingAs($user)->getJson("/api/v1/wallet/top-up/{$tx->reference}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'pending');
+
+        Http::assertNothingSent();
+
+        $wallet = Wallet::query()->where('user_id', $user->id)->firstOrFail();
+        $this->assertSame(0, $wallet->available_kobo);
+    }
+
+    public function test_webhook_charge_success_credits_wallet(): void
+    {
+        [, $tx] = $this->seedPendingTopUp();
+
+        Http::fake([
+            'api.paystack.co/transaction/verify/*' => Http::response([
+                'status' => true,
+                'data' => [
+                    'status' => 'success',
+                    'amount' => $tx->amount_kobo,
+                    'reference' => $tx->reference,
+                    'paid_at' => now()->toIso8601String(),
+                ],
+            ], 200),
+        ]);
+
+        $payload = json_encode([
+            'event' => 'charge.success',
+            'id' => 9001,
+            'data' => ['reference' => $tx->reference],
+        ], JSON_THROW_ON_ERROR);
+
+        $this->call('POST', '/api/v1/webhooks/paystack', [], [], [], [
+            'HTTP_X_PAYSTACK_SIGNATURE' => hash_hmac('sha512', $payload, self::PAYSTACK_SECRET),
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertOk();
+
+        $tx->refresh();
+        $this->assertSame('success', $tx->status);
+        $this->assertSame(1, WebhookEvent::query()->count());
+
+        $wallet = $tx->wallet->fresh();
+        $this->assertSame($tx->amount_kobo, $wallet->available_kobo);
+    }
+
+    public function test_webhook_dedup_prevents_double_credit(): void
+    {
+        [, $tx] = $this->seedPendingTopUp();
+
+        Http::fake([
+            'api.paystack.co/transaction/verify/*' => Http::response([
+                'status' => true,
+                'data' => [
+                    'status' => 'success',
+                    'amount' => $tx->amount_kobo,
+                    'reference' => $tx->reference,
+                ],
+            ], 200),
+        ]);
+
+        $payload = json_encode([
+            'event' => 'charge.success',
+            'id' => 9002,
+            'data' => ['reference' => $tx->reference],
+        ], JSON_THROW_ON_ERROR);
+        $signature = hash_hmac('sha512', $payload, self::PAYSTACK_SECRET);
+
+        $this->call('POST', '/api/v1/webhooks/paystack', [], [], [], [
+            'HTTP_X_PAYSTACK_SIGNATURE' => $signature,
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertOk();
+
+        $this->call('POST', '/api/v1/webhooks/paystack', [], [], [], [
+            'HTTP_X_PAYSTACK_SIGNATURE' => $signature,
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertOk();
+
+        $this->assertSame(1, WebhookEvent::query()->count());
+        $this->assertSame(1, $tx->wallet->transactions()->count());
+    }
+
+    public function test_webhook_charge_failed_marks_transaction_failed(): void
+    {
+        [, $tx] = $this->seedPendingTopUp();
+
+        $payload = json_encode([
+            'event' => 'charge.failed',
+            'id' => 9003,
+            'data' => [
+                'reference' => $tx->reference,
+                'status' => 'failed',
+                'gateway_response' => 'Declined',
+            ],
+        ], JSON_THROW_ON_ERROR);
+
+        $this->call('POST', '/api/v1/webhooks/paystack', [], [], [], [
+            'HTTP_X_PAYSTACK_SIGNATURE' => hash_hmac('sha512', $payload, self::PAYSTACK_SECRET),
+            'CONTENT_TYPE' => 'application/json',
+        ], $payload)->assertOk();
+
+        $this->assertSame('failed', $tx->fresh()->status);
+    }
+
+    public function test_reconcile_pending_uses_shared_verify_path(): void
+    {
+        [, $tx] = $this->seedPendingTopUp();
+
+        Http::fake([
+            'api.paystack.co/transaction/verify/*' => Http::response([
+                'status' => true,
+                'data' => [
+                    'status' => 'success',
+                    'amount' => $tx->amount_kobo,
+                    'reference' => $tx->reference,
+                ],
+            ], 200),
+        ]);
+
+        $this->assertTrue(app(TopUpService::class)->reconcilePending($tx));
+        $this->assertSame('success', $tx->fresh()->status);
+        $this->assertSame($tx->amount_kobo, $tx->wallet->fresh()->available_kobo);
+    }
+
+    /**
+     * @return array{0: User, 1: PaymentGatewayTransaction}
+     */
+    private function seedPendingTopUp(): array
+    {
+        $user = User::factory()->create();
+        $wallet = app(WalletProvisioner::class)->forUser($user);
+
+        $tx = PaymentGatewayTransaction::query()->create([
+            'wallet_id' => $wallet->id,
+            'driver' => 'paystack',
+            'purpose' => 'top_up',
+            'idempotency_key' => 'seed-'.uniqid('', true),
+            'reference' => 'TU-'.strtoupper(substr(uniqid('', true), -16)),
+            'amount_kobo' => 100_000,
+            'status' => 'pending',
+            'authorization_url' => 'https://checkout.paystack.com/test',
+        ]);
+
+        return [$user, $tx];
+    }
+}

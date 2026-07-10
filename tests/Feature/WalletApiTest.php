@@ -44,7 +44,8 @@ class WalletApiTest extends TestCase
         app(WalletProvisioner::class)->forUser($user);
 
         $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', [
-            'amount_kobo' => 10000,
+            'amount_kobo' => 100000,
+            'idempotency_key' => 'pin-test-key',
         ])->assertStatus(403);
     }
 }

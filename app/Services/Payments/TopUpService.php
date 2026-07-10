@@ -5,13 +5,14 @@ namespace App\Services\Payments;
 use App\Enums\WalletTransactionType;
 use App\Models\PaymentGatewayTransaction;
 use App\Models\User;
-use App\Models\Wallet;
 use App\Models\WebhookEvent;
 use App\Services\Payments\Gateway\PaymentGatewayManager;
 use App\Services\Payments\Gateway\PaystackDriver;
 use App\Services\Wallet\WalletLedgerService;
 use App\Services\Wallet\WalletProvisioner;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -25,29 +26,33 @@ class TopUpService
 
     public function initialize(User $user, int $amountKobo, string $idempotencyKey): array
     {
-        $min = (int) config('payments.min_top_up_kobo', 10000);
+        $min = (int) config('payments.min_top_up_kobo', 100000);
         $max = (int) config('payments.max_top_up_kobo', 500000000);
 
         if ($amountKobo < $min || $amountKobo > $max) {
+            $minNgn = number_format($min / 100);
+            $maxNgn = number_format($max / 100);
             throw ValidationException::withMessages([
-                'amount_kobo' => ["Top-up amount must be between {$min} and {$max} kobo."],
+                'amount_kobo' => ["Top-up amount must be between ₦{$minNgn} and ₦{$maxNgn}."],
             ]);
         }
 
         $wallet = $this->wallets->forUser($user);
-        $reference = 'TU-'.Str::upper(Str::random(16));
 
         $existing = PaymentGatewayTransaction::query()
-            ->where('reference', $reference)
+            ->where('wallet_id', $wallet->id)
+            ->where('idempotency_key', $idempotencyKey)
+            ->whereIn('status', ['pending', 'success'])
             ->first();
 
         if ($existing) {
             return $this->formatGatewayTx($existing);
         }
 
+        $reference = 'TU-'.Str::upper(Str::random(16));
         $driver = (string) config('payments.default_driver', 'paystack');
         $init = $this->gateways->driver($driver)->initializeTopUp(
-            email: (string) ($user->email ?? ''),
+            email: $this->paystackEmailFor($user),
             amountKobo: $amountKobo,
             reference: $reference,
             metadata: [
@@ -61,6 +66,7 @@ class TopUpService
             'wallet_id' => $wallet->id,
             'driver' => $driver,
             'purpose' => 'top_up',
+            'idempotency_key' => $idempotencyKey,
             'reference' => $init['reference'],
             'amount_kobo' => $amountKobo,
             'status' => 'pending',
@@ -73,21 +79,27 @@ class TopUpService
 
     public function status(string $reference, User $user): array
     {
-        $tx = PaymentGatewayTransaction::query()
-            ->where('reference', $reference)
-            ->whereHas('wallet', fn ($q) => $q->where('user_id', $user->id))
-            ->firstOrFail();
-
-        if ($tx->status === 'pending') {
-            try {
-                $this->verifyAndCredit($tx);
-                $tx->refresh();
-            } catch (\Throwable) {
-                // Polling fallback — webhook may arrive later.
-            }
-        }
+        $tx = $this->findOwnedTransaction($reference, $user);
 
         return $this->formatGatewayTx($tx);
+    }
+
+    /**
+     * Verify a pending top-up with Paystack and credit the wallet when successful.
+     *
+     * @return array{result: array<string, mixed>, newly_credited: bool}
+     */
+    public function verify(string $reference, User $user): array
+    {
+        $tx = $this->findOwnedTransaction($reference, $user);
+        $wasSettled = $tx->status === 'success';
+
+        $result = $this->verifyAndCredit($tx);
+
+        return [
+            'result' => $result,
+            'newly_credited' => ! $wasSettled && $result['status'] === 'success',
+        ];
     }
 
     public function handleWebhook(string $payload, ?string $signature): void
@@ -109,20 +121,9 @@ class TopUpService
             return;
         }
 
-        WebhookEvent::query()->create([
-            'driver' => 'paystack',
-            'event_id' => $eventId,
-            'event_name' => $eventName,
-            'payload_hash' => $payloadHash,
-            'processed_at' => now(),
-        ]);
-
-        if ($eventName !== 'charge.success') {
-            return;
-        }
-
         $data = $event['data'] ?? [];
         $reference = (string) ($data['reference'] ?? '');
+
         if ($reference === '') {
             return;
         }
@@ -132,34 +133,90 @@ class TopUpService
             return;
         }
 
-        $this->verifyAndCredit($tx, $payload);
-    }
-
-    private function verifyAndCredit(PaymentGatewayTransaction $tx, ?string $payload = null): void
-    {
-        if ($tx->status === 'success') {
+        if ($eventName === 'charge.success') {
+            $this->verifyAndCredit($tx, $payload);
+        } elseif ($eventName === 'charge.failed') {
+            $this->markFailed($tx, $data, $payload);
+        } else {
             return;
         }
 
-        DB::transaction(function () use ($tx, $payload): void {
+        WebhookEvent::query()->create([
+            'driver' => 'paystack',
+            'event_id' => $eventId,
+            'event_name' => $eventName,
+            'payload_hash' => $payloadHash,
+            'processed_at' => now(),
+        ]);
+    }
+
+    /**
+     * Reconcile a stale pending transaction by verifying with Paystack.
+     */
+    public function reconcilePending(PaymentGatewayTransaction $tx): bool
+    {
+        if ($tx->status !== 'pending') {
+            return false;
+        }
+
+        try {
+            $result = $this->verifyAndCredit($tx);
+
+            return $result['status'] === 'success';
+        } catch (\Throwable $e) {
+            Log::warning('Payment reconciliation failed', [
+                'reference' => $tx->reference,
+                'error' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function verifyAndCredit(PaymentGatewayTransaction $tx, ?string $payload = null): array
+    {
+        if ($tx->status === 'success') {
+            return $this->formatGatewayTx($tx);
+        }
+
+        if ($tx->status === 'failed') {
+            throw ValidationException::withMessages([
+                'payment' => ['Payment was not completed.'],
+            ]);
+        }
+
+        $driver = $this->gateways->driver($tx->driver);
+        $verified = $driver->verify($tx->reference);
+        $rawVerify = $verified['raw'] ?? $verified;
+
+        $ok = ($verified['status'] ?? '') === 'success';
+        if (! $ok) {
+            $this->persistVerificationState($tx, 'failed', $rawVerify, $payload);
+
+            throw ValidationException::withMessages([
+                'payment' => [$this->paymentFailureReason($verified)],
+            ]);
+        }
+
+        $paidKobo = (int) ($verified['amount_kobo'] ?? 0);
+        if ($paidKobo < (int) $tx->amount_kobo) {
+            throw ValidationException::withMessages([
+                'payment' => ['Paid amount does not match the initialized amount.'],
+            ]);
+        }
+
+        DB::transaction(function () use ($tx, $payload, $verified, $rawVerify): void {
             $locked = PaymentGatewayTransaction::query()->whereKey($tx->id)->lockForUpdate()->firstOrFail();
             if ($locked->status === 'success') {
                 return;
             }
 
-            $driver = $this->gateways->driver($locked->driver);
-            $verified = $driver->verify($locked->reference);
-
-            if (($verified['status'] ?? '') !== 'success') {
-                $locked->status = 'failed';
-                $locked->save();
-
-                return;
-            }
-
-            if ((int) $verified['amount_kobo'] !== (int) $locked->amount_kobo) {
+            if ($locked->status === 'failed') {
                 throw ValidationException::withMessages([
-                    'amount' => ['Verified amount does not match initialized amount.'],
+                    'payment' => ['Payment was not completed.'],
                 ]);
             }
 
@@ -173,12 +230,72 @@ class TopUpService
                 metadata: ['reference' => $locked->reference],
             );
 
+            $metadata = is_array($locked->metadata) ? $locked->metadata : [];
+            $metadata['raw_verify'] = $rawVerify;
+
             $locked->status = 'success';
             $locked->external_reference = $verified['reference'] ?? $locked->reference;
             $locked->payload_hash = $payload ? hash('sha256', $payload) : $locked->payload_hash;
-            $locked->paid_at = now();
+            $locked->metadata = $metadata;
+            $locked->paid_at = isset($verified['paid_at']) ? Carbon::parse($verified['paid_at']) : now();
             $locked->save();
         });
+
+        return $this->formatGatewayTx($tx->fresh());
+    }
+
+    private function markFailed(PaymentGatewayTransaction $tx, array $data, ?string $payload = null): void
+    {
+        DB::transaction(function () use ($tx, $data, $payload): void {
+            $locked = PaymentGatewayTransaction::query()->whereKey($tx->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status === 'success') {
+                return;
+            }
+
+            $metadata = is_array($locked->metadata) ? $locked->metadata : [];
+            $metadata['failure'] = [
+                'gateway_message' => $data['gateway_response'] ?? $data['message'] ?? null,
+                'status' => $data['status'] ?? 'failed',
+            ];
+
+            $locked->status = 'failed';
+            $locked->metadata = $metadata;
+            $locked->payload_hash = $payload ? hash('sha256', $payload) : $locked->payload_hash;
+            $locked->save();
+        });
+    }
+
+    private function persistVerificationState(PaymentGatewayTransaction $tx, string $status, mixed $rawVerify, ?string $payload): void
+    {
+        $metadata = is_array($tx->metadata) ? $tx->metadata : [];
+        $metadata['raw_verify'] = $rawVerify;
+
+        $tx->update([
+            'status' => $status,
+            'metadata' => $metadata,
+            'payload_hash' => $payload ? hash('sha256', $payload) : $tx->payload_hash,
+        ]);
+    }
+
+    private function paymentFailureReason(array $verification): string
+    {
+        $raw = $verification['raw'] ?? [];
+        if (is_array($raw)) {
+            $message = $raw['message'] ?? $raw['data']['gateway_response'] ?? null;
+            if (is_string($message) && $message !== '') {
+                return $message;
+            }
+        }
+
+        return 'Payment was not completed.';
+    }
+
+    private function findOwnedTransaction(string $reference, User $user): PaymentGatewayTransaction
+    {
+        return PaymentGatewayTransaction::query()
+            ->where('reference', $reference)
+            ->whereHas('wallet', fn ($q) => $q->where('user_id', $user->id))
+            ->firstOrFail();
     }
 
     private function formatGatewayTx(PaymentGatewayTransaction $tx): array
@@ -192,5 +309,16 @@ class TopUpService
             'purpose' => $tx->purpose,
             'paid_at' => $tx->paid_at?->toIso8601String(),
         ];
+    }
+
+    /** Paystack rejects missing or malformed emails — use a stable synthetic address when needed. */
+    private function paystackEmailFor(User $user): string
+    {
+        $email = trim((string) ($user->email ?? ''));
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return $email;
+        }
+
+        return 'wallet.'.$user->id.'@iseowoapp.com';
     }
 }

@@ -11,6 +11,7 @@ class PaymentGatewayTransaction extends Model
         'wallet_id',
         'driver',
         'purpose',
+        'idempotency_key',
         'reference',
         'external_reference',
         'amount_kobo',

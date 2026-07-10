@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Payments\TopUpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class WalletTopUpController extends Controller
 {
@@ -15,13 +16,18 @@ class WalletTopUpController extends Controller
 
     public function initialize(Request $request): JsonResponse
     {
+        $minKobo = (int) config('payments.min_top_up_kobo', 100000);
+
         $validated = $request->validate([
-            'amount_kobo' => ['required', 'integer', 'min:100'],
+            'amount_kobo' => ['required', 'integer', 'min:'.$minKobo],
+            'idempotency_key' => ['required', 'string', 'max:128'],
         ]);
 
-        $idempotencyKey = (string) ($request->header('Idempotency-Key') ?? $request->input('idempotency_key') ?? '');
+        $idempotencyKey = (string) ($request->header('Idempotency-Key') ?? $validated['idempotency_key'] ?? '');
         if ($idempotencyKey === '') {
-            $idempotencyKey = 'init:'.md5($request->user()->id.'|'.$validated['amount_kobo'].'|'.now()->timestamp);
+            throw ValidationException::withMessages([
+                'idempotency_key' => ['Idempotency key is required.'],
+            ]);
         }
 
         $result = $this->topUp->initialize(
@@ -38,5 +44,13 @@ class WalletTopUpController extends Controller
         $result = $this->topUp->status($reference, $request->user());
 
         return response()->success($result);
+    }
+
+    public function verify(Request $request, string $reference): JsonResponse
+    {
+        $outcome = $this->topUp->verify($reference, $request->user());
+        $status = $outcome['newly_credited'] ? 201 : 200;
+
+        return response()->success($outcome['result'], 'Top-up verified', $status);
     }
 }

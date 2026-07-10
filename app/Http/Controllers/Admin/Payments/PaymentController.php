@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Payments;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\AdminFinanceSummaryService;
 use App\Services\Admin\PaymentLedgerService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,12 +16,15 @@ final class PaymentController extends Controller
 {
     public function __construct(
         private PaymentLedgerService $ledger,
+        private AdminFinanceSummaryService $financeSummary,
     ) {}
 
     public function index(Request $request): Response
     {
         $filters = $request->only(['type', 'direction', 'search', 'date_from', 'date_to', 'amount_min', 'amount_max']);
         $paginator = $this->ledger->transactions($filters, 25);
+        $range = $this->financeSummary->dateRangeFromFilters($filters);
+        $summary = $this->financeSummary->summary($range['from'], $range['to']);
 
         return Inertia::render('Admin/Payments/Index', [
             'transactions' => $paginator->through(fn ($tx) => [
@@ -36,6 +40,7 @@ final class PaymentController extends Controller
                 'created_at' => $tx->created_at?->toIso8601String(),
             ]),
             'filters' => $filters,
+            'summary' => $summary,
         ]);
     }
 
