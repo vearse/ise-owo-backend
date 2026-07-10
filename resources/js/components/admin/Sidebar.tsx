@@ -1,13 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { PageProps } from '@inertiajs/core';
-import { ChevronDown, LogOut } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ChevronDown, LogOut, ScrollText, Settings2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { AppSharedProps } from '@/types/admin';
 
 import RoleBadge from './RoleBadge';
 import {
-    adminFooterNav,
     adminIconProps,
     adminNavigationSections,
     type AdminNavCollapsible,
@@ -180,10 +179,11 @@ export default function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) 
     }
 
     const sections = adminNavigationSections(admin);
-    const footer = adminFooterNav();
 
     const isSuperAdmin = admin.role === 'super_admin';
     const can = (p: string | null | undefined) => !p || isSuperAdmin || admin.permissions.includes(p);
+    const canActivity = can('activity_logs.view');
+    const canSettings = can('platform_settings.view');
 
     const iconProps = adminIconProps;
 
@@ -278,65 +278,133 @@ export default function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps) 
                         </div>
                     </div>
                 ))}
-                <div className="my-4 border-t border-white/10" />
-                <div className="flex flex-col gap-1">
-                    {footer.map((item) => {
-                        const Icon = item.Icon;
-                        const active = matchesNavHref(prefixedUrl, item.href);
-
-                        return can(item.permission ?? null) ? (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                prefetch={item.href !== '/admin/settings'}
-                                title={collapsed ? item.label : undefined}
-                                className={`flex items-center rounded-lg text-sm font-medium transition hover:bg-white/5 ${
-                                    active ? 'bg-[#1A6B4A] text-white' : ''
-                                } ${collapsed ? 'justify-center px-0 py-2.5' : 'gap-3 px-3 py-2'}`}
-                                style={{ color: active ? '#fff' : 'rgba(232,245,238,0.7)' }}
-                            >
-                                <Icon {...iconProps} />
-                                {!collapsed ? <span>{item.label}</span> : null}
-                            </Link>
-                        ) : null;
-                    })}
-                </div>
             </nav>
 
             <div className="mt-auto flex flex-col gap-2 border-t border-white/10 pt-4">
-                <div className={`flex items-start gap-2 px-2 ${collapsed ? 'flex-col items-center gap-3' : ''}`}>
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-[11px] font-bold text-brand-light">
-                        {admin.name
-                            .split(' ')
-                            .map((x) => x[0])
-                            .join('')
-                            .slice(0, 2)
-                            .toUpperCase()}
-                    </div>
-                    {!collapsed ? (
-                        <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-brand-light">{admin.name}</p>
-                            <div className="mt-1">
-                                <RoleBadge role={admin.role} />
-                            </div>
-                        </div>
-                    ) : null}
-                </div>
-                <Link
-                    href="/admin/logout"
-                    method="post"
-                    title="Sign out"
-                    className={`flex items-center rounded-lg text-sm font-medium text-brand-light hover:bg-white/5 ${
-                        collapsed ? 'justify-center px-0 py-2' : 'gap-3 px-3 py-2'
-                    }`}
-                    as="button"
-                    type="button"
-                    prefetch={false}
-                >
-                    <LogOut {...iconProps} />
-                    {!collapsed ? 'Sign out' : null}
-                </Link>
+                <AdminAccountMenu
+                    admin={admin}
+                    collapsed={collapsed}
+                    canSettings={canSettings}
+                    iconProps={iconProps}
+                />
+                {canActivity ? (
+                    <Link
+                        href="/admin/activity"
+                        prefetch
+                        title={collapsed ? 'Activity' : undefined}
+                        className={`flex items-center rounded-lg text-sm font-medium transition hover:bg-white/5 ${
+                            matchesNavHref(prefixedUrl, '/admin/activity')
+                                ? 'bg-[#1A6B4A] text-white'
+                                : 'text-brand-light'
+                        } ${collapsed ? 'justify-center px-0 py-2' : 'gap-3 px-3 py-2'}`}
+                    >
+                        <ScrollText {...iconProps} />
+                        {!collapsed ? <span>Activity</span> : null}
+                    </Link>
+                ) : null}
             </div>
         </aside>
+    );
+}
+
+function AdminAccountMenu({
+    admin,
+    collapsed,
+    canSettings,
+    iconProps,
+}: {
+    admin: NonNullable<AppSharedProps['auth']['admin']>;
+    collapsed: boolean;
+    canSettings: boolean;
+    iconProps: typeof adminIconProps;
+}) {
+    const [open, setOpen] = useState(false);
+    const rootRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!open) {
+            return undefined;
+        }
+
+        const onPointerDown = (event: MouseEvent) => {
+            if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+                setOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', onPointerDown);
+
+        return () => document.removeEventListener('mousedown', onPointerDown);
+    }, [open]);
+
+    const initials = admin.name
+        .split(' ')
+        .map((x) => x[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+
+    return (
+        <div ref={rootRef} className="relative">
+            <button
+                type="button"
+                onClick={() => setOpen((value) => !value)}
+                className={`flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left transition hover:bg-white/5 ${
+                    collapsed ? 'flex-col items-center gap-3' : ''
+                }`}
+                aria-expanded={open}
+                aria-haspopup="menu"
+            >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-[11px] font-bold text-brand-light">
+                    {initials}
+                </div>
+                {!collapsed ? (
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-brand-light">{admin.name}</p>
+                        <div className="mt-1">
+                            <RoleBadge role={admin.role} />
+                        </div>
+                    </div>
+                ) : null}
+                {!collapsed ? (
+                    <ChevronDown className={`mt-1 h-4 w-4 shrink-0 text-white/50 transition ${open ? 'rotate-180' : ''}`} />
+                ) : null}
+            </button>
+
+            {open ? (
+                <div
+                    role="menu"
+                    className={`absolute z-50 flex min-w-[180px] flex-col gap-1 rounded-xl border border-white/10 bg-[#0c3827] p-2 shadow-[0_10px_30px_rgba(0,0,0,0.35)] ${
+                        collapsed ? 'bottom-full left-1/2 mb-2 -translate-x-1/2' : 'bottom-full left-0 right-0 mb-2'
+                    }`}
+                >
+                    {canSettings ? (
+                        <Link
+                            href="/admin/settings"
+                            prefetch={false}
+                            role="menuitem"
+                            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-brand-light transition hover:bg-white/5"
+                            onClick={() => setOpen(false)}
+                        >
+                            <Settings2 {...iconProps} />
+                            Settings
+                        </Link>
+                    ) : null}
+                    <Link
+                        href="/admin/logout"
+                        method="post"
+                        as="button"
+                        type="button"
+                        prefetch={false}
+                        role="menuitem"
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-brand-light transition hover:bg-white/5"
+                        onClick={() => setOpen(false)}
+                    >
+                        <LogOut {...iconProps} />
+                        Sign out
+                    </Link>
+                </div>
+            ) : null}
+        </div>
     );
 }

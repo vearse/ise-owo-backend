@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { useEffect } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
+import AuditLogTimeline, { type AuditLogRow } from '@/components/admin/AuditLogTimeline';
 import StatsCard from '@/components/admin/StatsCard';
 import { useAdminCan, useAdminCanAny } from '@/hooks/useAdminCan';
 
@@ -86,15 +87,17 @@ type Props = {
         open_sos_alerts: { count: number; items: SosPreviewRow[] } | null;
     };
     quick_actions: QuickAction[];
+    recent_activity?: AuditLogRow[] | null;
     generated_at: string;
 };
 
-const RELOAD_KEYS: (keyof Props)[] = ['metrics', 'recent', 'action_queue', 'generated_at', 'quick_actions'];
+const RELOAD_KEYS: (keyof Props)[] = ['metrics', 'recent', 'recent_activity', 'action_queue', 'generated_at', 'quick_actions'];
 
-export default function Dashboard({ metrics, recent, action_queue, quick_actions, generated_at }: Props) {
+export default function Dashboard({ metrics, recent, recent_activity, action_queue, quick_actions, generated_at }: Props) {
     const canVerify = useAdminCan('artisans.verify');
     const canJobs = useAdminCan('jobs.view');
     const canArtisans = useAdminCan('artisans.view');
+    const canActivity = useAdminCan('activity_logs.view');
     const canSeeAddressVerification = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
 
     useEffect(() => {
@@ -126,14 +129,14 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                         <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Users</p>
                         <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
                             <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
-                                {String(metrics.active_users_last_two_months)}
+                                {String(metrics.total_users)}
                             </Link>
                             <span className="font-light text-neutral-400">/</span>
                             <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
-                                {String(metrics.total_users)}
+                                {String(metrics.active_users_last_two_months)}
                             </Link>
                         </p>
-                        <p className="text-xs text-neutral-600">Active (2 mo) / Customers</p>
+                        <p className="text-xs text-neutral-600"> Customers / Total Active (2 mo)</p>
                     </div>
                 ) : null}
                 {canArtisans && metrics.total_artisans != null && metrics.active_artisans_approved != null ? (
@@ -294,6 +297,19 @@ export default function Dashboard({ metrics, recent, action_queue, quick_actions
                     >
                         Address verification
                     </Link>
+                </div>
+            ) : null}
+
+            {canActivity && recent_activity ? (
+                <div className="mb-10">
+                    <AuditLogTimeline
+                        rows={recent_activity}
+                        title="Recent activity"
+                        description="Latest platform actions across users and admins."
+                        maxHeight="none"
+                        emptyMessage="No recent activity recorded yet."
+                        viewAllHref="/admin/activity"
+                    />
                 </div>
             ) : null}
 

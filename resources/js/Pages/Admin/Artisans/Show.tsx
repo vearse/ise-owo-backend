@@ -1,7 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
+import AdminDetailProfilePhoto from '@/components/admin/AdminDetailProfilePhoto';
+import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
@@ -201,17 +203,14 @@ export default function Show({
                 <div className="space-y-4">
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm shadow-sm">
                         <p className="text-[11px] font-semibold uppercase text-neutral-500">Profile #{profile.id}</p>
-                        <div className="mt-3 flex items-start gap-4">
-                            <AvatarTile name={profile.user?.name ?? null} url={profile.user?.avatar_url ?? null} />
-                            <div className="min-w-0 flex-1">
-                                <h2 className="text-xl font-semibold">{profile.user?.name}</h2>
-                                {profile.user?.username ? (
-                                    <p className="mt-0.5 text-sm font-medium text-neutral-600">@{profile.user.username}</p>
-                                ) : null}
-                            </div>
+                        <div className="mt-3 min-w-0">
+                            <h2 className="text-xl font-semibold">{profile.user?.name}</h2>
+                            {profile.user?.username ? (
+                                <p className="mt-0.5 text-sm font-medium text-neutral-600">@{profile.user.username}</p>
+                            ) : null}
                         </div>
-                        {profile.brand_name ? <p className="mt-2 text-sm text-neutral-600">{profile.brand_name}</p> : null}
                         <dl className="mt-6 space-y-3 text-neutral-700">
+                            <Row label="Brand name" value={profile.brand_name?.trim() || '—'} />
                             <Row label="Email" value={profile.user?.email ?? '—'} />
                             <Row label="Phone" value={profile.user?.phone ?? '—'} />
                             {profile.user?.username ? (
@@ -253,9 +252,14 @@ export default function Show({
                         <h3 className="text-sm font-semibold text-neutral-900">Coverage LGAs</h3>
                         <p className="mt-2 whitespace-pre-wrap font-mono text-xs text-neutral-700">{coverage}</p>
                     </div>
+                    <AdminDetailProfilePhoto name={profile.user?.name} url={profile.user?.avatar_url} />
                 </div>
 
                 <div className="space-y-4">
+                    <AdminWhatsAppOutreachCard
+                        whatsappNumber={profile.whatsapp_number}
+                        phoneFallback={profile.user?.phone}
+                    />
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                         <h3 className="text-lg font-semibold text-neutral-900">Bio</h3>
                         <p className="mt-2 text-sm text-neutral-700">{profile.bio?.trim() || 'No bio captured yet.'}</p>
@@ -441,21 +445,6 @@ export default function Show({
                 </div>
             </div>
         </AdminLayout>
-    );
-}
-
-function AvatarTile({ name, url }: { name: string | null; url: string | null }) {
-    const initial = name?.slice(0, 2).toUpperCase() ?? '?';
-    const [badImage, setBadImage] = useState(false);
-
-    return (
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 text-lg font-semibold text-neutral-600">
-            {url && !badImage ? (
-                <img src={url} alt="" className="h-full w-full object-cover" onError={() => setBadImage(true)} />
-            ) : (
-                initial
-            )}
-        </span>
     );
 }
 

@@ -2,6 +2,8 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
+import AdminDetailProfilePhoto from '@/components/admin/AdminDetailProfilePhoto';
+import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { type AdminMediaItem } from '@/lib/adminMedia';
 import { useAdminCan, useAdminCanAny, useIsSuperRole } from '@/hooks/useAdminCan';
@@ -96,6 +98,7 @@ type DetailUser = {
     is_phone_verified?: boolean;
     created_at: string;
     last_seen_at: string | null;
+    avatar?: string | null;
     whatsapp_number?: string | null;
     whatsapp_optin?: boolean;
     whatsapp_linked_at?: string | null;
@@ -165,6 +168,7 @@ export default function Show({
             <div className="mx-auto max-w-6xl space-y-6">
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_1fr]">
                     <aside className="space-y-4">
+                        <AdminDetailProfilePhoto name={user.name} url={user.avatar} />
                         <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                             <div className="min-w-0">
                                 <p className="truncate text-lg font-semibold text-neutral-900">{user.name}</p>
@@ -173,9 +177,8 @@ export default function Show({
                                         {user.user_type.replace('_', ' ')}
                                     </span>
                                     <span
-                                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                                            user.is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'
-                                        }`}
+                                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${user.is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'
+                                            }`}
                                     >
                                         {user.is_active ? 'Active' : 'Suspended'}
                                     </span>
@@ -314,6 +317,7 @@ export default function Show({
                     </aside>
 
                     <div className="space-y-4">
+                        <AdminWhatsAppOutreachCard whatsappNumber={user.whatsapp_number} phoneFallback={user.phone} />
                         {user.kyc ? (
                             <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                                 <div className="flex flex-wrap items-start justify-between gap-3">

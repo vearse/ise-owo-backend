@@ -1,5 +1,5 @@
 /**
- * Public web palette — single source of truth is `ise-owo-mobile/src/theme/colors.ts`.
+ * Public web palette — single source of truth is `mkt-ph/src/theme/colors.ts`.
  * Brand color is forest green (#1A6B4A); `resources/css/app.css` `@theme` uses the same hex for `--color-brand*`.
  * This module re-exports that object so TS (e.g. Inertia progress bar) stays in sync with CSS `@theme`.
  *

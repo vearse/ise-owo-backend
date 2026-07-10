@@ -141,6 +141,7 @@ final class VerificationController extends Controller
             'assigned_jobs_count' => (int) ($profile->assigned_jobs_count ?? 0),
             'job_completion_rate_percent' => (int) ($profile->job_completion_rate_percent ?? 0),
             'profile_completion_percent' => $this->readiness->calculateCompletion($profile),
+            'readiness' => $this->readiness->getReadinessReport($profile)->toArray(),
             'whatsapp_number' => $profile->whatsapp_number,
             'whatsapp_verified' => (bool) $profile->whatsapp_verified,
             'verification_submitted_at' => optional($profile->verification_submitted_at)->toIso8601String(),

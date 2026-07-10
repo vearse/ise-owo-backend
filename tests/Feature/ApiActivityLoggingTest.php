@@ -89,4 +89,25 @@ final class ApiActivityLoggingTest extends TestCase
         ])->assertCreated();
         $this->assertSame(0, AuditLog::query()->count(), 'Conversation messages should not create activity log rows.');
     }
+
+    public function test_push_token_endpoints_are_not_activity_logged(): void
+    {
+        $user = User::factory()->create(['user_type' => \App\Enums\UserType::User]);
+        Sanctum::actingAs($user);
+
+        AuditLog::query()->delete();
+
+        $this->postJson('/api/v1/push-tokens', [
+            'token' => 'ExponentPushToken[test-token]',
+            'platform' => 'android',
+        ])->assertCreated();
+
+        $this->assertSame(0, AuditLog::query()->count(), 'Push token registration should not create activity log rows.');
+
+        $this->deleteJson('/api/v1/push-tokens', [
+            'token' => 'ExponentPushToken[test-token]',
+        ])->assertOk();
+
+        $this->assertSame(0, AuditLog::query()->count(), 'Push token revocation should not create activity log rows.');
+    }
 }

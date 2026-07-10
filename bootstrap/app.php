@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Exceptions\RenderInertiaExceptions;
 use App\Exceptions\RenderJsonExceptions;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureAdminAccess;
@@ -70,5 +71,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('recurring:process-daily')->dailyAt('06:00')->timezone('Africa/Lagos');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        RenderInertiaExceptions::register($exceptions);
         RenderJsonExceptions::register($exceptions);
     })->create();
