@@ -168,6 +168,7 @@ export default function Show({
             <div className="mx-auto max-w-6xl space-y-6">
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_1fr]">
                     <aside className="space-y-4">
+                        <AdminDetailProfilePhoto name={user.name} url={user.avatar} />
                         <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                             <div className="min-w-0">
                                 <p className="truncate text-lg font-semibold text-neutral-900">{user.name}</p>
@@ -176,9 +177,8 @@ export default function Show({
                                         {user.user_type.replace('_', ' ')}
                                     </span>
                                     <span
-                                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
-                                            user.is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'
-                                        }`}
+                                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${user.is_active ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'
+                                            }`}
                                     >
                                         {user.is_active ? 'Active' : 'Suspended'}
                                     </span>
@@ -314,7 +314,6 @@ export default function Show({
                                 ) : null}
                             </div>
                         </div>
-                        <AdminDetailProfilePhoto name={user.name} url={user.avatar} />
                     </aside>
 
                     <div className="space-y-4">

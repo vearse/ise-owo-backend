@@ -119,6 +119,8 @@ final class AuditLogQueryService
             'id' => $log->id,
             'action' => $log->action,
             'actor_label' => $this->resolveActorLabel($log),
+            'actor_user_id' => $log->actor instanceof User ? $log->actor_id : null,
+            'actor_admin_id' => $log->actor instanceof Admin ? $log->actor_id : null,
             'auditable_label' => $this->resolveAuditableLabel($log),
             'old_values' => $log->old_values ?? [],
             'new_values' => $log->new_values ?? [],

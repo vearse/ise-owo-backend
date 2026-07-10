@@ -10,11 +10,13 @@ use App\Enums\JobStatus;
 use App\Enums\UserType;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
+use App\Models\AuditLog;
 use App\Models\Job;
 use App\Models\JobSosAlert;
 use App\Models\User;
 use App\Models\UserLocation;
 use App\Support\ApiUserFormatter;
+use App\Services\Audit\AuditLogQueryService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -30,6 +32,7 @@ final class AdminDashboardAggregator
 
     public function __construct(
         private AdminAddressVerificationService $addressVerification,
+        private AuditLogQueryService $auditLogs,
     ) {}
 
     /** Job statuses counted as active (in-flight customer work). */
@@ -51,6 +54,7 @@ final class AdminDashboardAggregator
         return [
             'metrics' => $this->metrics($admin),
             'recent' => $this->recent($admin),
+            'recent_activity' => $this->recentActivity($admin),
             'action_queue' => $this->actionQueue($admin),
             'quick_actions' => $this->quickActions($admin),
             'generated_at' => now()->toIso8601String(),
@@ -219,6 +223,24 @@ final class AdminDashboardAggregator
         }
 
         return $out;
+    }
+
+    /**
+     * @return list<array<string, mixed>>|null
+     */
+    private function recentActivity(Admin $admin): ?array
+    {
+        if (! $admin->can('activity_logs.view')) {
+            return null;
+        }
+
+        $logs = AuditLog::query()
+            ->with(['actor', 'auditable'])
+            ->latest('created_at')
+            ->limit(self::RECENT_LIMIT)
+            ->get();
+
+        return $this->auditLogs->formatForAdminUi($logs);
     }
 
     /**

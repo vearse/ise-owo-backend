@@ -20,8 +20,6 @@ import {
     MessageSquare,
     Repeat,
     Route,
-    ScrollText,
-    Settings2,
     ShieldCheck,
     Sparkles,
     UserCog,
@@ -305,13 +303,5 @@ export type AdminFooterNavLeaf = Omit<AdminNavLeaf, 'permission'> & {
 };
 
 export function adminFooterNav(): AdminFooterNavLeaf[] {
-    return [
-        { label: 'Activity log', href: '/admin/activity', Icon: ScrollText, permission: 'activity_logs.view' },
-        {
-            label: 'Settings',
-            href: '/admin/settings',
-            Icon: Settings2,
-            permission: 'platform_settings.view',
-        },
-    ];
+    return [];
 }
