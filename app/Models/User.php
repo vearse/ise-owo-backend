@@ -116,6 +116,11 @@ class User extends Authenticatable
         return $this->hasOne(ArtisanProfile::class, 'user_id');
     }
 
+    public function wallet(): HasOne
+    {
+        return $this->hasOne(Wallet::class);
+    }
+
     public function jobsAsCustomer(): HasMany
     {
         return $this->hasMany(Job::class, 'customer_id');

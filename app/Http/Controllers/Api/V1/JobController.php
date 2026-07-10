@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\CancellationParty;
 use App\Enums\CancellationReasonCode;
 use App\Enums\JobAssignmentMode;
+use App\Enums\JobEscrowStatus;
 use App\Enums\JobEventName;
 use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
@@ -17,6 +18,7 @@ use App\Models\JobReview;
 use App\Models\Media;
 use App\Services\Audit\UserActivityLogger;
 use App\Services\Jobs\JobBookingService;
+use App\Services\Jobs\JobCancellationOrchestrator;
 use App\Services\Jobs\JobEventLogger;
 use App\Services\Media\CloudinaryAssetDestroyService;
 use App\Services\Notifications\JobLifecycleNotifier;
@@ -31,6 +33,7 @@ class JobController extends Controller
 {
     public function __construct(
         private JobBookingService $bookings,
+        private JobCancellationOrchestrator $cancellations,
         private JobEventLogger $jobEvents,
         private JobLifecycleNotifier $jobLifecycleNotifications,
         private CloudinaryAssetDestroyService $cloudinaryDestroyer,
@@ -124,6 +127,7 @@ class JobController extends Controller
             'conversation',
             'recurringPlan',
             'recurringOccurrence',
+            'jobPayment',
         ];
         if ($job->artisan_id) {
             $with[] = 'artisan.artisanProfile';
@@ -363,13 +367,15 @@ class JobController extends Controller
             'cancellation_note' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $job = $this->bookings->cancel(
+        $result = $this->cancellations->cancel(
             $job,
             $request->user(),
             CancellationReasonCode::from($data['cancellation_reason_code']),
             $data['cancellation_note'] ?? null,
             CancellationParty::Customer,
         );
+
+        $job = $result['job'];
 
         $this->activityLog->log($request->user(), 'job.cancelled', $job, null, $request);
 
@@ -447,8 +453,16 @@ class JobController extends Controller
 
     public function confirmComplete(Request $request, string $uuid): JsonResponse
     {
-        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $job = Job::query()->where('uuid', $uuid)->with('jobPayment')->firstOrFail();
         $this->authorize('confirmComplete', $job);
+
+        $payment = $job->jobPayment;
+        if ($payment && $payment->escrow_status === JobEscrowStatus::DepositHeld) {
+            return response()->json([
+                'message' => 'This job has an active payment hold. Use payment capture to complete.',
+                'errors' => ['payment' => ['Use POST /jobs/{uuid}/payment/capture with final price.']],
+            ], 422);
+        }
 
         $job = $this->bookings->markCompletedByCustomer($job, $request->user());
 

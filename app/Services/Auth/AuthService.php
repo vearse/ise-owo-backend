@@ -9,6 +9,7 @@ use App\Services\Audit\AuditService;
 use App\Services\Engagement\ReEngagementService;
 use App\Services\Notifications\PushTokenService;
 use App\Services\Referral\ReferralService;
+use App\Services\Wallet\WalletProvisioner;
 use App\Services\Sms\SmsMessageContext;
 use App\Services\Sms\SmsService;
 use App\Support\ActiveUserGuard;
@@ -34,6 +35,7 @@ class AuthService
         private ArtisanProfileService $artisanProfiles,
         private AuditService $audit,
         private ReEngagementService $reEngagement,
+        private WalletProvisioner $walletProvisioner,
     ) {}
 
     public function requestOtp(string $phone): string
@@ -158,6 +160,8 @@ class AuthService
             }
 
             $this->referrals->applyReferralToNewUser($user, $data['referral_code'] ?? null);
+
+            $this->walletProvisioner->forUser($user);
 
             $this->audit->logAuth(
                 action: 'auth.register',

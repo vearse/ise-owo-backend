@@ -8,6 +8,7 @@ use App\Enums\JobDispatchStatus;
 use App\Enums\JobStatus;
 use App\Models\Job;
 use App\Models\JobDispatch;
+use App\Services\Artisan\StrikeService;
 use App\Services\Jobs\JobBookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class ArtisanJobController extends Controller
         private ArtisanPoolBuilder $poolBuilder,
         private BroadcastDispatcher $broadcaster,
         private UserActivityLogger $activityLog,
+        private StrikeService $strikes,
     ) {}
 
     public function offers(Request $request): JsonResponse
@@ -141,6 +143,15 @@ class ArtisanJobController extends Controller
     {
         $job = Job::query()->where('uuid', $uuid)->firstOrFail();
         $this->authorize('respondOffer', $job);
+
+        $profile = $request->user()->artisanProfile;
+        if ($profile && $this->strikes->isStrikeSuspended($profile)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your account is suspended.',
+                'suspended_until' => $profile->suspended_until?->toIso8601String(),
+            ], 403);
+        }
 
         $job = $this->bookings->acceptDispatch($job, $request->user());
 

@@ -6,6 +6,7 @@ enum RecurringBillingPeriodStatus: string
 {
     case Pending = 'pending';
     case Paid = 'paid';
+    case Failed = 'failed';
     case PartiallyRefunded = 'partially_refunded';
     case Refunded = 'refunded';
 
@@ -14,6 +15,7 @@ enum RecurringBillingPeriodStatus: string
         return match ($this) {
             self::Pending => 'Pending',
             self::Paid => 'Paid',
+            self::Failed => 'Failed',
             self::PartiallyRefunded => 'Partially refunded',
             self::Refunded => 'Refunded',
         };

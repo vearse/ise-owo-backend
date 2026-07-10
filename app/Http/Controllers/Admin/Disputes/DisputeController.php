@@ -9,6 +9,7 @@ use App\Enums\JobDisputeStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\JobDispute;
+use App\Services\Payments\DisputeResolutionService;
 use App\Services\Jobs\JobDisputeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ final class DisputeController extends Controller
 {
     public function __construct(
         private JobDisputeService $disputes,
+        private DisputeResolutionService $resolution,
     ) {}
 
     public function index(Request $request): Response
@@ -117,9 +119,25 @@ final class DisputeController extends Controller
 
         $data = $request->validate([
             'resolution_summary' => ['required', 'string', 'max:10000'],
+            'financial_outcome' => ['nullable', 'string', 'in:full_refund_customer,release_to_artisan,split,no_action'],
+            'customer_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'artisan_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'apply_dispute_fee' => ['nullable', 'boolean'],
         ]);
 
         $job = $dispute->job()->firstOrFail();
+
+        $outcome = $data['financial_outcome'] ?? 'no_action';
+        if ($outcome !== 'no_action') {
+            $this->resolution->resolve(
+                dispute: $dispute,
+                admin: $admin,
+                outcome: $outcome,
+                customerPercent: (int) ($data['customer_percent'] ?? 0),
+                artisanPercent: (int) ($data['artisan_percent'] ?? 0),
+                applyDisputeFee: (bool) ($data['apply_dispute_fee'] ?? false),
+            );
+        }
 
         $this->disputes->resolve($dispute, $job, $data['resolution_summary'], $admin, null);
 

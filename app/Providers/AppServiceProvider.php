@@ -144,6 +144,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(30)->by((string) $request->user()?->id ?: 'guest:'.$request->ip());
         });
 
+        RateLimiter::for('payments', function (Request $request) {
+            return Limit::perMinute(20)->by((string) $request->user()?->id ?: 'guest:'.$request->ip());
+        });
+
         app(ArtisanGrowthConfigRepository::class)->assertValid();
     }
 }

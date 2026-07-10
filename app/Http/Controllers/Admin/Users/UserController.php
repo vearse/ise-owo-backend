@@ -9,8 +9,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ApproveUserKycRequest;
 use App\Models\Admin;
 use App\Models\State;
-use App\Models\User;
-use App\Services\Admin\UserManagementService;
+use App\Models\ArtisanProfile;
+use App\Models\ArtisanStrike;
+use App\Services\Artisan\StrikeService;
 use App\Services\Audit\AuditLogQueryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ final class UserController extends Controller
     public function __construct(
         private UserManagementService $users,
         private AuditLogQueryService $auditQuery,
+        private StrikeService $strikes,
     ) {}
 
     public function index(Request $request): Response
@@ -76,6 +78,38 @@ final class UserController extends Controller
 
         if ($admin !== null && $admin->can('activity_logs.view')) {
             $payload['canViewAudit'] = true;
+        }
+
+        if ($resolved->user_type === UserType::Artisan && $resolved->artisanProfile) {
+            $profile = $resolved->artisanProfile;
+            $payload['strikes'] = ArtisanStrike::query()
+                ->where('artisan_profile_id', $profile->id)
+                ->with(['job:id,uuid,title', 'issuedBy:id,name', 'clearedBy:id,name'])
+                ->orderByDesc('created_at')
+                ->limit(50)
+                ->get()
+                ->map(static fn (ArtisanStrike $s): array => [
+                    'id' => $s->id,
+                    'reason_code' => $s->reason_code,
+                    'description' => $s->description,
+                    'suspension_hours' => (float) $s->suspension_hours,
+                    'suspended_until' => $s->suspended_until?->toIso8601String(),
+                    'issued_by_type' => $s->issued_by_type,
+                    'issued_by' => $s->issuedBy ? ['name' => $s->issuedBy->name] : null,
+                    'status' => $s->status->value,
+                    'cleared_at' => $s->cleared_at?->toIso8601String(),
+                    'clear_reason' => $s->clear_reason,
+                    'created_at' => $s->created_at?->toIso8601String(),
+                    'job' => $s->job ? ['uuid' => $s->job->uuid, 'title' => $s->job->title] : null,
+                ])
+                ->all();
+            $payload['suspension'] = [
+                'is_suspended' => $this->strikes->isStrikeSuspended($profile),
+                'suspended_until' => $profile->suspended_until?->toIso8601String(),
+                'hours_remaining' => $this->strikes->suspensionHoursRemaining($profile),
+                'active_strike_count' => (int) $profile->active_strike_count,
+            ];
+            $payload['artisanProfileId'] = $profile->id;
         }
 
         return Inertia::render('Admin/Users/Show', $payload);

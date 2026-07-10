@@ -7,14 +7,18 @@ namespace App\Services\Admin;
 use App\Enums\ArtisanProfileStatus;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
+use App\Enums\RefundRecordStatus;
 use App\Enums\UserType;
+use App\Enums\WalletTransactionType;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\AuditLog;
 use App\Models\Job;
 use App\Models\JobSosAlert;
+use App\Models\RefundRecord;
 use App\Models\User;
 use App\Models\UserLocation;
+use App\Models\WalletTransaction;
 use App\Support\ApiUserFormatter;
 use App\Services\Audit\AuditLogQueryService;
 use Carbon\Carbon;
@@ -131,6 +135,17 @@ final class AdminDashboardAggregator
                 ->whereNotNull('completed_at')
                 ->sum('agreed_price');
             $metrics['revenue_month'] = (int) round($sumNaira * 100);
+
+            $metrics['refunds_issued_kobo'] = (int) RefundRecord::query()
+                ->where('status', RefundRecordStatus::Completed)
+                ->whereBetween('completed_at', [$monthStart, $monthEnd])
+                ->get()
+                ->sum(static fn (RefundRecord $record): int => (int) ($record->amounts['customer_refund_kobo'] ?? 0));
+
+            $metrics['booking_fees'] = (int) WalletTransaction::query()
+                ->where('type', WalletTransactionType::BookingFee)
+                ->whereBetween('created_at', [$monthStart, $monthEnd])
+                ->sum('amount_kobo');
         }
 
         if ($admin->can('artisans.verify')) {

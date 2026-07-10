@@ -47,6 +47,19 @@ class JobResource extends JsonResource
             'handshake_pending_price' => $this->handshake_pending_price,
             'handshake_status' => $this->handshake_status?->value,
             'handshake_updated_at' => $this->handshake_updated_at,
+            'payment' => $this->whenLoaded('jobPayment', function () {
+                $p = $this->jobPayment;
+                if (! $p) {
+                    return null;
+                }
+
+                return [
+                    'payment_method' => $p->payment_method?->value,
+                    'escrow_status' => $p->escrow_status?->value,
+                    'deposit_held_kobo' => $p->deposit_held_kobo,
+                    'booking_fee_kobo' => $p->booking_fee_kobo,
+                ];
+            }),
             'duration_hours' => $this->duration_hours,
             'expected_duration_hours' => $this->duration_hours,
             'artisan_duration_seconds' => app(JobArtisanDurationResolver::class)->artisanDurationSeconds($this->resource),

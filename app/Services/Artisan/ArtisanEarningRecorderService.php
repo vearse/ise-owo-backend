@@ -5,6 +5,7 @@ namespace App\Services\Artisan;
 use App\Models\ArtisanEarning;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
 class ArtisanEarningRecorderService
@@ -35,10 +36,12 @@ class ArtisanEarningRecorderService
             return;
         }
 
-        $percent = (float) config('marketplace.platform_fee_percent', 10);
+        $percent = (float) config('payments.artisan_platform_fee_percent', 4.75);
         $percent = max(0.0, min(100.0, $percent));
         $platformFee = round($gross * ($percent / 100), 2);
         $net = round($gross - $platformFee, 2);
+
+        $availableAt = $this->resolveAvailableAt();
 
         ArtisanEarning::query()->firstOrCreate(
             ['job_id' => $job->id],
@@ -48,8 +51,21 @@ class ArtisanEarningRecorderService
                 'platform_fee' => $platformFee,
                 'net_amount' => $net,
                 'status' => 'pending',
+                'available_at' => $availableAt,
             ]
         );
+    }
+
+    private function resolveAvailableAt(): Carbon
+    {
+        $hours = config('payments.earning_maturation_hours');
+        if ($hours !== null && (int) $hours > 0) {
+            return now()->addHours((int) $hours);
+        }
+
+        $days = max(0, (int) config('payments.earning_maturation_days', 7));
+
+        return now()->addDays($days);
     }
 
     private function resolveGrossAmount(Job $job): float

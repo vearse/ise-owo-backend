@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Services\Payments;
+
+use App\Enums\PayoutRequestStatus;
+use App\Enums\PayoutSpeed;
+use App\Enums\WalletTransactionType;
+use App\Models\ArtisanBankAccount;
+use App\Models\ArtisanProfile;
+use App\Models\PayoutRequest;
+use App\Models\User;
+use App\Notifications\Payments\PayoutFailedNotification;
+use App\Notifications\Payments\PayoutQueuedNotification;
+use App\Services\Notifications\PersistInboxThenPushNotifier;
+use App\Services\Wallet\WalletLedgerService;
+use App\Services\Wallet\WalletProvisioner;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class PayoutRequestService
+{
+    public function __construct(
+        private WalletProvisioner $wallets,
+        private WalletLedgerService $ledger,
+        private PaymentAuditLogger $audit,
+        private FraudDetectionService $fraud,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function request(User $user, ArtisanProfile $profile, int $amountKobo, PayoutSpeed $speed, string $idempotencyKey): array
+    {
+        $min = (int) config('payments.payout_min_kobo', 10000);
+        if ($amountKobo < $min) {
+            throw ValidationException::withMessages([
+                'amount_kobo' => ["Minimum payout is {$min} kobo."],
+            ]);
+        }
+
+        $existing = PayoutRequest::query()
+            ->where('artisan_profile_id', $profile->id)
+            ->where('idempotency_key', $idempotencyKey)
+            ->first();
+        if ($existing) {
+            return $this->formatPayout($existing);
+        }
+
+        $bank = ArtisanBankAccount::query()
+            ->where('artisan_profile_id', $profile->id)
+            ->first();
+
+        if (! $bank) {
+            throw ValidationException::withMessages([
+                'bank' => ['Add a payout bank account before requesting withdrawal.'],
+            ]);
+        }
+
+        if (! $bank->is_verified) {
+            throw ValidationException::withMessages([
+                'bank' => ['Your bank account must be verified before withdrawal.'],
+            ]);
+        }
+
+        $wallet = $this->wallets->forUser($user);
+        if ($wallet->available_kobo < $amountKobo) {
+            throw ValidationException::withMessages([
+                'wallet' => ['Insufficient available balance.'],
+            ]);
+        }
+
+        $feeKobo = $this->feeKobo($amountKobo, $speed);
+        $netKobo = max(0, $amountKobo - $feeKobo);
+        $scheduledFor = $speed === PayoutSpeed::Standard
+            ? now()->addDays((int) config('payments.payout_standard_delay_days', 4))
+            : null;
+
+        $requiresReview = $this->fraud->shouldReviewPayout($user, $amountKobo);
+
+        return DB::transaction(function () use (
+            $user,
+            $profile,
+            $wallet,
+            $bank,
+            $amountKobo,
+            $feeKobo,
+            $netKobo,
+            $speed,
+            $scheduledFor,
+            $idempotencyKey,
+            $requiresReview,
+        ): array {
+            $this->ledger->debitAvailable(
+                wallet: $wallet,
+                amountKobo: $amountKobo,
+                type: WalletTransactionType::Payout,
+                idempotencyKey: 'payout:debit:'.$idempotencyKey,
+                metadata: ['speed' => $speed->value],
+            );
+
+            $payout = PayoutRequest::query()->create([
+                'artisan_profile_id' => $profile->id,
+                'wallet_id' => $wallet->id,
+                'amount_kobo' => $amountKobo,
+                'fee_kobo' => $feeKobo,
+                'net_kobo' => $netKobo,
+                'speed' => $speed,
+                'scheduled_for' => $scheduledFor,
+                'status' => PayoutRequestStatus::Queued,
+                'bank_snapshot' => [
+                    'bank_name' => $bank->bank_name,
+                    'account_name' => $bank->account_name,
+                    'account_number_masked' => '...'.substr($bank->account_number, -4),
+                ],
+                'idempotency_key' => $idempotencyKey,
+                'requires_review' => $requiresReview,
+            ]);
+
+            $this->audit->log('payout.requested', $payout, $user->id, [
+                'amount_kobo' => $amountKobo,
+                'fee_kobo' => $feeKobo,
+                'speed' => $speed->value,
+            ]);
+
+            PersistInboxThenPushNotifier::send($user, new PayoutQueuedNotification($payout));
+
+            return $this->formatPayout($payout);
+        });
+    }
+
+    public function feeKobo(int $amountKobo, PayoutSpeed $speed): int
+    {
+        $pct = $speed === PayoutSpeed::Instant
+            ? (float) config('payments.payout_instant_fee_percent', 5.0)
+            : (float) config('payments.payout_standard_fee_percent', 4.5);
+
+        return (int) round($amountKobo * ($pct / 100));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function formatPayout(PayoutRequest $payout): array
+    {
+        return [
+            'uuid' => $payout->uuid,
+            'status' => $payout->status?->value ?? (string) $payout->status,
+            'speed' => $payout->speed?->value ?? (string) $payout->speed,
+            'amount_kobo' => $payout->amount_kobo,
+            'fee_kobo' => $payout->fee_kobo,
+            'net_kobo' => $payout->net_kobo,
+            'scheduled_for' => $payout->scheduled_for?->toIso8601String(),
+            'failure_reason' => $payout->failure_reason,
+            'bank' => $payout->bank_snapshot,
+            'requires_review' => (bool) $payout->requires_review,
+            'processed_at' => $payout->processed_at?->toIso8601String(),
+            'created_at' => $payout->created_at?->toIso8601String(),
+        ];
+    }
+
+    public function listForProfile(ArtisanProfile $profile, int $perPage = 15)
+    {
+        return PayoutRequest::query()
+            ->where('artisan_profile_id', $profile->id)
+            ->orderByDesc('created_at')
+            ->paginate($perPage);
+    }
+
+    public function findForProfile(ArtisanProfile $profile, string $uuid): ?PayoutRequest
+    {
+        return PayoutRequest::query()
+            ->where('artisan_profile_id', $profile->id)
+            ->where('uuid', $uuid)
+            ->first();
+    }
+
+    public function retry(User $user, ArtisanProfile $profile, PayoutRequest $failed): array
+    {
+        if ($failed->status !== PayoutRequestStatus::Failed) {
+            throw ValidationException::withMessages(['payout' => ['Only failed payouts can be retried.']]);
+        }
+
+        return $this->request(
+            user: $user,
+            profile: $profile,
+            amountKobo: $failed->amount_kobo,
+            speed: $failed->speed ?? PayoutSpeed::Instant,
+            idempotencyKey: 'retry:'.$failed->uuid.':'.now()->timestamp,
+        );
+    }
+}
