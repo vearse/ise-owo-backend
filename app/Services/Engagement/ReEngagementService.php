@@ -17,10 +17,19 @@ final class ReEngagementService
      */
     public function recordActivity(User $user): void
     {
-        $user->forceFill([
-            'last_seen_at' => now(),
-            'reengagement_milestone_sent' => null,
-        ])->saveQuietly();
+        try {
+            $user->forceFill([
+                'last_seen_at' => now(),
+                'reengagement_milestone_sent' => null,
+            ])->saveQuietly();
+        } catch (\Throwable) {
+            // Schema may lag (missing reengagement_milestone_sent) — still record last_seen when possible.
+            try {
+                $user->forceFill(['last_seen_at' => now()])->saveQuietly();
+            } catch (\Throwable) {
+                // Swallow — callers must not 500 because of engagement bookkeeping.
+            }
+        }
     }
 
     /**

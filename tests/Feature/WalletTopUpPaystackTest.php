@@ -25,7 +25,7 @@ final class WalletTopUpPaystackTest extends TestCase
         parent::setUp();
         config([
             'services.paystack.secret' => self::PAYSTACK_SECRET,
-            'payments.top_up_callback_url' => 'iseowomobile://wallet/top-up/callback',
+      'payments.top_up_callback_url' => 'https://iseowoapp.com/wallet/top-up/callback',
         ]);
     }
 
@@ -38,6 +38,40 @@ final class WalletTopUpPaystackTest extends TestCase
             'amount_kobo' => 100_000,
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['idempotency_key']);
+    }
+
+    public function test_initialize_accepts_minimum_top_up_amount(): void
+    {
+        $user = User::factory()->create(['pin_hash' => '123456']);
+        app(WalletProvisioner::class)->forUser($user);
+
+        Http::fake([
+            'api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'reference' => 'TU-MIN500TEST01',
+                    'authorization_url' => 'https://checkout.paystack.com/min',
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', [
+            'amount_kobo' => 50_000,
+            'idempotency_key' => 'min-500-key',
+        ])->assertCreated()
+            ->assertJsonPath('data.amount_kobo', 50_000);
+    }
+
+    public function test_initialize_rejects_below_minimum_top_up(): void
+    {
+        $user = User::factory()->create(['pin_hash' => '123456']);
+        app(WalletProvisioner::class)->forUser($user);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', [
+            'amount_kobo' => 49_999,
+            'idempotency_key' => 'below-min-key',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['amount_kobo']);
     }
 
     public function test_initialize_is_idempotent_for_same_key(): void
@@ -96,7 +130,7 @@ final class WalletTopUpPaystackTest extends TestCase
         Http::assertSent(function ($request): bool {
             $body = $request->data();
 
-            return str_contains((string) ($body['callback_url'] ?? ''), 'iseowomobile://wallet/top-up/callback')
+            return str_contains((string) ($body['callback_url'] ?? ''), 'https://iseowoapp.com/wallet/top-up/callback')
                 && str_contains((string) ($body['callback_url'] ?? ''), 'reference=');
         });
     }
@@ -305,6 +339,53 @@ final class WalletTopUpPaystackTest extends TestCase
         $this->assertTrue(app(TopUpService::class)->reconcilePending($tx));
         $this->assertSame('success', $tx->fresh()->status);
         $this->assertSame($tx->amount_kobo, $tx->wallet->fresh()->available_kobo);
+    }
+
+    public function test_verify_abandoned_keeps_pending_without_credit(): void
+    {
+        [$user, $tx] = $this->seedPendingTopUp();
+
+        Http::fake([
+            'api.paystack.co/transaction/verify/*' => Http::response([
+                'status' => true,
+                'data' => [
+                    'status' => 'abandoned',
+                    'amount' => $tx->amount_kobo,
+                    'reference' => $tx->reference,
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson("/api/v1/wallet/top-up/{$tx->reference}/verify")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'pending');
+
+        $this->assertSame('pending', $tx->fresh()->status);
+        $wallet = Wallet::query()->where('user_id', $user->id)->firstOrFail();
+        $this->assertSame(0, $wallet->available_kobo);
+    }
+
+    public function test_reconcile_pending_endpoint_credits_user_top_ups(): void
+    {
+        [$user, $tx] = $this->seedPendingTopUp();
+
+        Http::fake([
+            'api.paystack.co/transaction/verify/*' => Http::response([
+                'status' => true,
+                'data' => [
+                    'status' => 'success',
+                    'amount' => $tx->amount_kobo,
+                    'reference' => $tx->reference,
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/reconcile-pending')
+            ->assertOk()
+            ->assertJsonPath('data.reconciled', 1)
+            ->assertJsonPath('data.references.0', $tx->reference);
+
+        $this->assertSame('success', $tx->fresh()->status);
     }
 
     /**

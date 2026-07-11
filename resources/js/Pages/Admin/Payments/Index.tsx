@@ -59,6 +59,43 @@ function summaryPeriodLabel(filters: Filters): string {
     return 'All time';
 }
 
+function formatMetadata(metadata: Record<string, unknown> | null | undefined): string {
+    if (!metadata || Object.keys(metadata).length === 0) {
+        return '—';
+    }
+
+    try {
+        const text = JSON.stringify(metadata);
+        return text.length > 120 ? `${text.slice(0, 117)}…` : text;
+    } catch {
+        return '—';
+    }
+}
+
+function koboFilterToNgnDisplay(kobo?: string): string {
+    if (!kobo || kobo.trim() === '') {
+        return '';
+    }
+    const n = Number(kobo);
+    if (!Number.isFinite(n) || n <= 0) {
+        return '';
+    }
+
+    return String(n / 100);
+}
+
+function ngnInputToKoboFilter(ngn?: string): string {
+    if (!ngn || ngn.trim() === '') {
+        return '';
+    }
+    const n = Number(ngn.replace(/[^\d.]/g, ''));
+    if (!Number.isFinite(n) || n <= 0) {
+        return '';
+    }
+
+    return String(Math.round(n * 100));
+}
+
 export default function Index({
     transactions,
     filters,
@@ -76,7 +113,17 @@ export default function Index({
         const fd = new FormData(e.currentTarget);
         const next: Record<string, string> = {};
         fd.forEach((v, k) => {
-            if (typeof v === 'string' && v.trim() !== '') next[k] = v;
+            if (typeof v !== 'string' || v.trim() === '') {
+                return;
+            }
+            if (k === 'amount_min' || k === 'amount_max') {
+                const kobo = ngnInputToKoboFilter(v);
+                if (kobo) {
+                    next[k] = kobo;
+                }
+                return;
+            }
+            next[k] = v;
         });
         router.get(route('admin.payments.index'), next, { preserveState: true });
     };
@@ -91,9 +138,9 @@ export default function Index({
 
     return (
         <AdminLayout title="Payments">
-            <div className="mb-6">
-                <p className="text-xs font-medium uppercase tracking-wide text-stone-500">Finance summary · {period}</p>
-                <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mb-8">
+                <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">Finance summary · {period}</p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <StatsCard
                         title="Admin wallet"
                         value={koboToNgn(summary.admin_wallet_kobo)}
@@ -138,35 +185,35 @@ export default function Index({
                 </div>
             </div>
 
-            <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+            <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h2 className="text-lg font-semibold text-stone-900">Wallet transaction ledger</h2>
-                        <p className="mt-1 text-sm text-stone-500">Immutable wallet movements across customers and artisans.</p>
+                        <h2 className="text-xl font-semibold text-stone-900">Wallet transaction ledger</h2>
+                        <p className="mt-1 text-base text-stone-500">Immutable wallet movements across customers and artisans.</p>
                     </div>
                     <button
                         type="button"
                         onClick={exportCsv}
-                        className="rounded-lg border border-stone-200 px-3 py-2 text-sm font-medium text-brand"
+                        className="rounded-lg border border-stone-200 px-4 py-2.5 text-base font-medium text-brand"
                     >
                         Export CSV
                     </button>
                 </div>
 
-                <form onSubmit={applyFilters} className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <form onSubmit={applyFilters} className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <input
                         name="search"
                         defaultValue={filters.search ?? ''}
                         placeholder="Search user or idempotency key"
-                        className="rounded-lg border border-stone-200 px-3 py-2 text-sm"
+                        className="rounded-lg border border-stone-200 px-3 py-2.5 text-base"
                     />
                     <input
                         name="type"
                         defaultValue={filters.type ?? ''}
                         placeholder="Type (e.g. payout)"
-                        className="rounded-lg border border-stone-200 px-3 py-2 text-sm"
+                        className="rounded-lg border border-stone-200 px-3 py-2.5 text-base"
                     />
-                    <select name="direction" defaultValue={filters.direction ?? ''} className="rounded-lg border border-stone-200 px-3 py-2 text-sm">
+                    <select name="direction" defaultValue={filters.direction ?? ''} className="rounded-lg border border-stone-200 px-3 py-2.5 text-base">
                         <option value="">All directions</option>
                         <option value="credit">Credit</option>
                         <option value="debit">Debit</option>
@@ -175,62 +222,73 @@ export default function Index({
                         name="date_from"
                         type="date"
                         defaultValue={filters.date_from ?? ''}
-                        className="rounded-lg border border-stone-200 px-3 py-2 text-sm"
+                        className="rounded-lg border border-stone-200 px-3 py-2.5 text-base"
                     />
                     <input
                         name="date_to"
                         type="date"
                         defaultValue={filters.date_to ?? ''}
-                        className="rounded-lg border border-stone-200 px-3 py-2 text-sm"
+                        className="rounded-lg border border-stone-200 px-3 py-2.5 text-base"
                     />
                     <input
                         name="amount_min"
-                        defaultValue={filters.amount_min ?? ''}
-                        placeholder="Min kobo"
-                        className="rounded-lg border border-stone-200 px-3 py-2 text-sm"
+                        defaultValue={koboFilterToNgnDisplay(filters.amount_min)}
+                        placeholder="Min amount (₦)"
+                        className="rounded-lg border border-stone-200 px-3 py-2.5 text-base"
                     />
                     <input
                         name="amount_max"
-                        defaultValue={filters.amount_max ?? ''}
-                        placeholder="Max kobo"
-                        className="rounded-lg border border-stone-200 px-3 py-2 text-sm"
+                        defaultValue={koboFilterToNgnDisplay(filters.amount_max)}
+                        placeholder="Max amount (₦)"
+                        className="rounded-lg border border-stone-200 px-3 py-2.5 text-base"
                     />
-                    <button type="submit" className="rounded-lg bg-brand px-3 py-2 text-sm font-medium text-white">
+                    <button type="submit" className="rounded-lg bg-brand px-4 py-2.5 text-base font-medium text-white">
                         Apply filters
                     </button>
                 </form>
 
-                <div className="mt-4 overflow-x-auto">
-                    <table className="min-w-full text-left text-sm">
+                <div className="mt-5 overflow-x-auto">
+                    <table className="min-w-full text-left text-base">
                         <thead>
-                            <tr className="border-b border-stone-200 text-stone-500">
-                                <th className="px-2 py-2">ID</th>
-                                <th className="px-2 py-2">User</th>
-                                <th className="px-2 py-2">Type</th>
-                                <th className="px-2 py-2">Direction</th>
-                                <th className="px-2 py-2">Amount (kobo)</th>
-                                <th className="px-2 py-2">When</th>
+                            <tr className="border-b border-stone-200 text-sm font-semibold uppercase tracking-wide text-stone-500">
+                                <th className="px-3 py-3">ID</th>
+                                <th className="px-3 py-3">User</th>
+                                <th className="px-3 py-3">Type</th>
+                                <th className="px-3 py-3">Direction</th>
+                                <th className="px-3 py-3">Amount</th>
+                                <th className="min-w-[220px] px-3 py-3">Metadata</th>
+                                <th className="px-3 py-3">When</th>
                             </tr>
                         </thead>
                         <tbody>
                             {rows.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="px-2 py-6 text-center text-stone-500">
+                                    <td colSpan={7} className="px-3 py-8 text-center text-base text-stone-500">
                                         No wallet transactions yet.
                                     </td>
                                 </tr>
                             ) : (
                                 rows.map((row) => (
-                                    <tr key={row.id} className="border-b border-stone-100">
-                                        <td className="px-2 py-2">{row.id}</td>
-                                        <td className="px-2 py-2">
-                                            <div className="font-medium text-stone-900">{row.user_name ?? '—'}</div>
-                                            <div className="text-xs text-stone-500">{row.user_phone ?? row.user_email ?? ''}</div>
+                                    <tr key={row.id} className="border-b border-stone-100 align-top">
+                                        <td className="px-3 py-3 font-medium text-stone-800">{row.id}</td>
+                                        <td className="px-3 py-3">
+                                            <div className="font-semibold text-stone-900">{row.user_name ?? '—'}</div>
+                                            <div className="text-sm text-stone-500">{row.user_phone ?? row.user_email ?? ''}</div>
+                                            {row.idempotency_key ? (
+                                                <div className="mt-1 text-xs text-stone-400">Key: {row.idempotency_key}</div>
+                                            ) : null}
                                         </td>
-                                        <td className="px-2 py-2">{row.type}</td>
-                                        <td className="px-2 py-2">{row.direction}</td>
-                                        <td className="px-2 py-2">{row.amount_kobo.toLocaleString()}</td>
-                                        <td className="px-2 py-2">{row.created_at ? new Date(row.created_at).toLocaleString() : '—'}</td>
+                                        <td className="px-3 py-3 capitalize text-stone-800">{row.type.replace(/_/g, ' ')}</td>
+                                        <td className="px-3 py-3 capitalize text-stone-800">{row.direction}</td>
+                                        <td className="px-3 py-3 font-semibold text-stone-900">{koboToNgn(row.amount_kobo)}</td>
+                                        <td className="max-w-xs px-3 py-3">
+                                            <code className="block whitespace-pre-wrap break-all rounded-lg bg-stone-50 px-2 py-1.5 text-xs leading-5 text-stone-700">
+                                                {formatMetadata(row.metadata)}
+                                            </code>
+                                        </td>
+                                        <td className="whitespace-nowrap px-3 py-3 text-stone-700">
+                                            {row.created_at ? new Date(row.created_at).toLocaleString() : '—'}
+                                        </td>
                                     </tr>
                                 ))
                             )}

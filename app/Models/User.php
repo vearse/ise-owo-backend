@@ -23,10 +23,12 @@ use Spatie\Permission\Traits\HasRoles;
     'name', 'first_name', 'middle_name', 'last_name', 'username', 'phone', 'email', 'email_verified_at', 'password', 'avatar', 'user_type', 'is_active', 'is_phone_verified',
     'otp', 'otp_expires_at', 'otp_attempts', 'otp_last_sent_at', 'reset_otp', 'reset_otp_expires_at',
     'pin_hash', 'pin_set_at', 'require_pin_for_sensitive_actions',
+    'pin_failed_attempts', 'pin_locked_at', 'password_failed_attempts', 'password_locked_at',
+    'pin_reset_otp', 'pin_reset_otp_expires_at',
     'device_token', 'whatsapp_optin', 'whatsapp_number', 'whatsapp_linked_at',
     'referral_code', 'referred_by_user_id', 'referral_signup_count', 'last_seen_at', 'last_reengagement_notification_at', 'reengagement_milestone_sent',
 ])]
-#[Hidden(['password', 'remember_token', 'otp', 'reset_otp', 'pin_hash'])]
+#[Hidden(['password', 'remember_token', 'otp', 'reset_otp', 'pin_hash', 'pin_reset_otp'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -70,6 +72,9 @@ class User extends Authenticatable
             'last_seen_at' => 'datetime',
             'last_reengagement_notification_at' => 'datetime',
             'pin_set_at' => 'datetime',
+            'pin_locked_at' => 'datetime',
+            'password_locked_at' => 'datetime',
+            'pin_reset_otp_expires_at' => 'datetime',
             'code_of_conduct_publish_accepted_at' => 'datetime',
             'code_of_conduct_artisan_accepted_at' => 'datetime',
             'code_of_conduct_customer_contact_accepted_at' => 'datetime',

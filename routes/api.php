@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Artisan\ArtisanToolController;
 use App\Http\Controllers\Api\V1\Artisan\PublicArtisanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanJobCancelController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanPortfolioPhotoController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanStrikeController;
 use App\Http\Controllers\Api\V1\JobCancelQuoteController;
 use App\Http\Controllers\Api\V1\JobController;
@@ -35,6 +36,7 @@ use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\SupportSuggestionController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
 use App\Http\Controllers\Api\V1\UploadController;
+use App\Http\Controllers\Api\V1\UserLocationController;
 use App\Http\Controllers\Api\V1\WalletController;
 use App\Http\Controllers\Api\V1\WalletTopUpController;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -53,6 +55,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:auth');
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:otp');
         Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth');
+        Route::post('pin/forgot', [AuthController::class, 'forgotPin'])->middleware('throttle:otp');
+        Route::post('pin/reset', [AuthController::class, 'resetPin'])->middleware('throttle:auth');
 
         Route::middleware(['auth:sanctum', EnsureUserIsActive::class, TouchUserLastSeen::class, LogUserApiActivity::class])->group(function (): void {
             Route::post('logout', [AuthController::class, 'logout']);
@@ -118,18 +122,26 @@ Route::prefix('v1')->group(function (): void {
         Route::post('recurring-occurrences/{id}/break', [RecurringPlanController::class, 'breakOccurrence'])->whereNumber('id');
         Route::post('recurring-occurrences/{id}/skip', [RecurringPlanController::class, 'skipOccurrence'])->whereNumber('id');
 
+        // Notifications
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
         Route::post('notifications/read', [NotificationController::class, 'markRead']);
 
+        Route::post('push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:push_tokens');
+        Route::delete('push-tokens', [PushTokenController::class, 'destroy'])->middleware('throttle:push_tokens');
+
+        // Wallet
         Route::get('wallet', [WalletController::class, 'show']);
         Route::get('wallet/transactions', [WalletController::class, 'transactions']);
         Route::post('wallet/top-up/initialize', [WalletTopUpController::class, 'initialize'])
             ->middleware(['pin.money', 'throttle:payments']);
+        Route::post('wallet/top-up/reconcile-pending', [WalletTopUpController::class, 'reconcilePending'])
+            ->middleware('throttle:payments');
         Route::get('wallet/top-up/{reference}', [WalletTopUpController::class, 'status']);
         Route::post('wallet/top-up/{reference}/verify', [WalletTopUpController::class, 'verify'])
             ->middleware('throttle:payments');
 
+        // Conversations and messaging
         Route::get('conversations', [ConversationController::class, 'index']);
         Route::get('conversations/unread-total', [ConversationController::class, 'unreadTotal']);
         Route::get('conversations/{uuid}', [ConversationController::class, 'show']);
@@ -138,9 +150,7 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('throttle:chat_send');
         Route::post('conversations/{uuid}/read', [ConversationMessageController::class, 'markRead']);
 
-        Route::post('push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:push_tokens');
-        Route::delete('push-tokens', [PushTokenController::class, 'destroy'])->middleware('throttle:push_tokens');
-
+        // Media uploads
         Route::get('uploads/config', [UploadController::class, 'config'])->middleware('throttle:upload_config');
         Route::post('uploads/confirm', [UploadController::class, 'confirm'])->middleware('throttle:upload_confirm');
         Route::delete('media/{uuid}', [UploadController::class, 'destroyMedia']);

@@ -2,13 +2,19 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Auth\CredentialAttemptService;
 use Closure;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpFoundation\Response;
 
 class RequirePinForMoney
 {
+    public function __construct(
+        private CredentialAttemptService $credentialAttempts,
+    ) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
@@ -25,14 +31,23 @@ class RequirePinForMoney
         }
 
         if ($user->require_pin_for_sensitive_actions) {
-            $pin = (string) ($request->header('X-Pin') ?? $request->input('pin') ?? '');
-            if ($pin === '' || ! Hash::check($pin, (string) $user->pin_hash)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'PIN verification required.',
-                    'errors' => ['pin' => ['pin_verification_required']],
-                ], 403);
+            try {
+                $this->credentialAttempts->assertPinNotLocked($user);
+            } catch (HttpResponseException $e) {
+                return $e->getResponse();
             }
+
+            $pin = (string) ($request->header('X-Pin') ?? $request->input('pin') ?? '');
+            $pin = preg_replace('/\D/', '', $pin) ?? '';
+            if ($pin === '' || ! Hash::check($pin, (string) $user->pin_hash)) {
+                try {
+                    $this->credentialAttempts->recordPinFailure($user);
+                } catch (HttpResponseException $e) {
+                    return $e->getResponse();
+                }
+            }
+
+            $this->credentialAttempts->clearPinFailures($user);
         }
 
         return $next($request);

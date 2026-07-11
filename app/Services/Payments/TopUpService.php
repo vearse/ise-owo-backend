@@ -26,7 +26,7 @@ class TopUpService
 
     public function initialize(User $user, int $amountKobo, string $idempotencyKey): array
     {
-        $min = (int) config('payments.min_top_up_kobo', 100000);
+        $min = (int) config('payments.min_top_up_kobo', 50000);
         $max = (int) config('payments.max_top_up_kobo', 500000000);
 
         if ($amountKobo < $min || $amountKobo > $max) {
@@ -174,6 +174,38 @@ class TopUpService
     }
 
     /**
+     * Reconcile recent pending top-ups for a user (wallet open / backstop).
+     *
+     * @return array{reconciled: int, references: list<string>}
+     */
+    public function reconcilePendingForUser(User $user): array
+    {
+        $wallet = $this->wallets->forUser($user);
+        $lookbackHours = max(1, (int) config('payments.reconciliation_lookback_hours', 48));
+
+        $pending = PaymentGatewayTransaction::query()
+            ->where('wallet_id', $wallet->id)
+            ->where('purpose', 'top_up')
+            ->where('status', 'pending')
+            ->where('created_at', '>=', now()->subHours($lookbackHours))
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
+
+        $references = [];
+        foreach ($pending as $tx) {
+            if ($this->reconcilePending($tx)) {
+                $references[] = (string) $tx->fresh()->reference;
+            }
+        }
+
+        return [
+            'reconciled' => count($references),
+            'references' => $references,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function verifyAndCredit(PaymentGatewayTransaction $tx, ?string $payload = null): array
@@ -191,14 +223,21 @@ class TopUpService
         $driver = $this->gateways->driver($tx->driver);
         $verified = $driver->verify($tx->reference);
         $rawVerify = $verified['raw'] ?? $verified;
+        $gatewayStatus = strtolower((string) ($verified['status'] ?? ''));
 
-        $ok = ($verified['status'] ?? '') === 'success';
-        if (! $ok) {
-            $this->persistVerificationState($tx, 'failed', $rawVerify, $payload);
+        if ($gatewayStatus !== 'success') {
+            if ($this->isDefinitiveGatewayFailure($gatewayStatus)) {
+                $this->persistVerificationState($tx, 'failed', $rawVerify, $payload);
 
-            throw ValidationException::withMessages([
-                'payment' => [$this->paymentFailureReason($verified)],
-            ]);
+                throw ValidationException::withMessages([
+                    'payment' => [$this->paymentFailureReason($verified)],
+                ]);
+            }
+
+            // Abandoned / ongoing / processing — keep pending so the client can retry.
+            $this->persistVerificationState($tx, 'pending', $rawVerify, $payload);
+
+            return $this->formatGatewayTx($tx->fresh());
         }
 
         $paidKobo = (int) ($verified['amount_kobo'] ?? 0);
@@ -242,6 +281,11 @@ class TopUpService
         });
 
         return $this->formatGatewayTx($tx->fresh());
+    }
+
+    private function isDefinitiveGatewayFailure(string $gatewayStatus): bool
+    {
+        return in_array($gatewayStatus, ['failed', 'reversed'], true);
     }
 
     private function markFailed(PaymentGatewayTransaction $tx, array $data, ?string $payload = null): void

@@ -36,6 +36,7 @@ class AuthService
         private AuditService $audit,
         private ReEngagementService $reEngagement,
         private WalletProvisioner $walletProvisioner,
+        private CredentialAttemptService $credentialAttempts,
     ) {}
 
     public function requestOtp(string $phone): string
@@ -177,9 +178,17 @@ class AuthService
     {
         $normalized = NigerianPhoneNormalizer::normalize($phone);
         $user = User::query()->where('phone', $normalized)->first();
-        if (! $user || ! $user->password || ! Hash::check($password, $user->password)) {
+        if (! $user || ! $user->password) {
             throw ValidationException::withMessages(['phone' => ['Invalid phone or password.']]);
         }
+
+        $this->credentialAttempts->assertPasswordNotLocked($user);
+
+        if (! Hash::check($password, $user->password)) {
+            $this->credentialAttempts->recordPasswordFailure($user);
+        }
+
+        $this->credentialAttempts->clearPasswordFailures($user);
 
         ActiveUserGuard::ensureCanAuthenticate($user);
 
@@ -282,6 +291,10 @@ class AuthService
             'pin_hash' => null,
             'pin_set_at' => null,
             'require_pin_for_sensitive_actions' => false,
+            'password_failed_attempts' => 0,
+            'password_locked_at' => null,
+            'pin_failed_attempts' => 0,
+            'pin_locked_at' => null,
         ])->save();
 
         $user->tokens()->delete();
@@ -289,6 +302,91 @@ class AuthService
         $this->otpSendRateLimiter->clear($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
 
         $this->audit->logAuth(action: 'auth.password_reset', actor: $user);
+    }
+
+    public function forgotPin(string $phone): string
+    {
+        $normalized = NigerianPhoneNormalizer::normalize($phone);
+
+        $this->otpSendRateLimiter->validateBeforeSend($normalized, OtpSendRateLimiter::PURPOSE_PIN_RESET);
+
+        $user = User::query()->where('phone', $normalized)->first();
+        if (! $user) {
+            $this->otpSendRateLimiter->recordSuccessfulSend($normalized, OtpSendRateLimiter::PURPOSE_PIN_RESET);
+
+            return $normalized;
+        }
+
+        $plain = (string) random_int(100000, 999999);
+        $message = "Your Ise Owo PIN reset code is: {$plain}. Expires in 15 minutes. Do not share this code with anyone.";
+        $sent = false;
+
+        if ($this->shouldSendSms()) {
+            try {
+                $this->sms->sendMessage(new SmsMessageContext($normalized, $message));
+                $sent = true;
+            } catch (\Throwable $e) {
+                Log::warning('PIN reset SMS failed', [
+                    'phone' => $this->maskPhone($normalized),
+                    'error' => $e->getMessage(),
+                ]);
+                if (app()->environment('production')) {
+                    throw new RuntimeException('Could not send reset SMS. Try again shortly.');
+                }
+            }
+        } else {
+            Log::info('PIN reset SMS skipped (SMS provider not configured)', [
+                'phone' => $this->maskPhone($normalized),
+                'code' => $plain,
+                'provider' => SmsConfig::defaultProvider(),
+                'environment' => app()->environment(),
+            ]);
+            $sent = true;
+        }
+
+        if ($sent) {
+            $user->forceFill([
+                'pin_reset_otp' => $plain,
+                'pin_reset_otp_expires_at' => now()->addMinutes(15),
+            ])->save();
+            $this->otpSendRateLimiter->recordSuccessfulSend($normalized, OtpSendRateLimiter::PURPOSE_PIN_RESET);
+        }
+
+        $this->audit->log(
+            action: 'auth.pin_reset_requested',
+            metadata: ['phone' => $this->maskPhone($normalized)],
+        );
+
+        return $normalized;
+    }
+
+    public function resetPin(string $phone, string $code, string $pin, string $pinConfirmation): void
+    {
+        $normalized = NigerianPhoneNormalizer::normalize($phone);
+        $user = User::query()->where('phone', $normalized)->first();
+        if (! $user || ! $user->pin_reset_otp || ! $user->pin_reset_otp_expires_at || $user->pin_reset_otp_expires_at->isPast()) {
+            throw ValidationException::withMessages(['code' => ['Invalid or expired reset code.']]);
+        }
+        if ($user->pin_reset_otp !== $code) {
+            throw ValidationException::withMessages(['code' => ['Invalid or expired reset code.']]);
+        }
+
+        ActiveUserGuard::ensureCanAuthenticate($user);
+
+        $this->validateNewPin($pin, $pinConfirmation);
+
+        $user->forceFill([
+            'pin_hash' => $this->normalizePinDigits($pin),
+            'pin_set_at' => now(),
+            'pin_reset_otp' => null,
+            'pin_reset_otp_expires_at' => null,
+            'pin_failed_attempts' => 0,
+            'pin_locked_at' => null,
+        ])->save();
+
+        $this->otpSendRateLimiter->clear($normalized, OtpSendRateLimiter::PURPOSE_PIN_RESET);
+
+        $this->audit->logAuth(action: 'auth.pin_reset', actor: $user);
     }
 
     public function setPinFirstTime(User $user, string $pin, string $pinConfirmation): void
@@ -302,8 +400,10 @@ class AuthService
         $this->validateNewPin($pin, $pinConfirmation);
 
         $user->forceFill([
-            'pin_hash' => $pin,
+            'pin_hash' => $this->normalizePinDigits($pin),
             'pin_set_at' => now(),
+            'pin_failed_attempts' => 0,
+            'pin_locked_at' => null,
         ])->save();
 
         $this->audit->logAuth(action: 'auth.pin_set', actor: $user);
@@ -320,14 +420,19 @@ class AuthService
         $currentPinNorm = $currentPin !== null && $currentPin !== '' ? $this->normalizePinDigits($currentPin) : '';
         $currentPasswordNorm = $currentPassword !== null ? trim($currentPassword) : '';
 
-        $verified = false;
-        if ($currentPinNorm !== '' && Hash::check($currentPinNorm, $user->pin_hash)) {
-            $verified = true;
-        }
-        if (! $verified && $currentPasswordNorm !== '' && $user->password && Hash::check($currentPasswordNorm, $user->password)) {
-            $verified = true;
-        }
-        if (! $verified) {
+        if ($currentPinNorm !== '') {
+            $this->credentialAttempts->assertPinNotLocked($user);
+            if (! Hash::check($currentPinNorm, $user->pin_hash)) {
+                $this->credentialAttempts->recordPinFailure($user);
+            }
+            $this->credentialAttempts->clearPinFailures($user);
+        } elseif ($currentPasswordNorm !== '') {
+            $this->credentialAttempts->assertPasswordNotLocked($user);
+            if (! $user->password || ! Hash::check($currentPasswordNorm, $user->password)) {
+                $this->credentialAttempts->recordPasswordFailure($user);
+            }
+            $this->credentialAttempts->clearPasswordFailures($user);
+        } else {
             throw ValidationException::withMessages([
                 'current_pin' => ['Enter your current PIN or account password.'],
             ]);
@@ -336,8 +441,10 @@ class AuthService
         $this->validateNewPin($newPin, $newPinConfirmation);
 
         $user->forceFill([
-            'pin_hash' => $newPin,
+            'pin_hash' => $this->normalizePinDigits($newPin),
             'pin_set_at' => now(),
+            'pin_failed_attempts' => 0,
+            'pin_locked_at' => null,
         ])->save();
 
         $this->audit->logAuth(action: 'auth.pin_changed', actor: $user);
@@ -346,7 +453,7 @@ class AuthService
     /**
      * Confirms PIN or password while the API session (Sanctum token) is valid — app unlock layer.
      *
-     * @throws ValidationException
+     * @throws ValidationException|HttpResponseException
      */
     public function verifyUnlock(User $user, ?string $pin, ?string $password): void
     {
@@ -362,14 +469,34 @@ class AuthService
         $pinNorm = $pin !== null && $pin !== '' ? $this->normalizePinDigits($pin) : '';
         $passwordNorm = $password !== null && $password !== '' ? $password : '';
 
-        if ($hasPin && $pinNorm !== '' && Hash::check($pinNorm, $user->pin_hash)) {
+        if ($pinNorm !== '') {
+            if (! $hasPin) {
+                throw ValidationException::withMessages([
+                    'pin' => ['No PIN is set for this account.'],
+                ]);
+            }
+            $this->credentialAttempts->assertPinNotLocked($user);
+            if (! Hash::check($pinNorm, $user->pin_hash)) {
+                $this->credentialAttempts->recordPinFailure($user);
+            }
+            $this->credentialAttempts->clearPinFailures($user);
             $this->reEngagement->recordActivity($user);
             $this->audit->logAuth(action: 'auth.unlock', actor: $user);
 
             return;
         }
 
-        if ($hasPassword && $passwordNorm !== '' && Hash::check($passwordNorm, $user->password)) {
+        if ($passwordNorm !== '') {
+            if (! $hasPassword) {
+                throw ValidationException::withMessages([
+                    'password' => ['No password is set for this account.'],
+                ]);
+            }
+            $this->credentialAttempts->assertPasswordNotLocked($user);
+            if (! Hash::check($passwordNorm, $user->password)) {
+                $this->credentialAttempts->recordPasswordFailure($user);
+            }
+            $this->credentialAttempts->clearPasswordFailures($user);
             $this->reEngagement->recordActivity($user);
             $this->audit->logAuth(action: 'auth.unlock', actor: $user);
 
@@ -377,7 +504,7 @@ class AuthService
         }
 
         throw ValidationException::withMessages([
-            'pin' => ['Incorrect PIN or password.'],
+            'pin' => ['Enter your PIN or password.'],
         ]);
     }
 
@@ -404,10 +531,9 @@ class AuthService
                 'password' => ['No password is set for this account.'],
             ]);
         }
+        $this->credentialAttempts->assertPasswordNotLocked($user);
         if (! Hash::check($currentPassword, $user->password)) {
-            throw ValidationException::withMessages([
-                'current_password' => ['Current password is incorrect.'],
-            ]);
+            $this->credentialAttempts->recordPasswordFailure($user);
         }
         if ($newPassword !== $newPasswordConfirmation) {
             throw ValidationException::withMessages([
@@ -421,6 +547,7 @@ class AuthService
         }
 
         $user->forceFill(['password' => $newPassword])->save();
+        $this->credentialAttempts->clearPasswordFailures($user);
         $user->tokens()->delete();
 
         return $this->issueToken($user->fresh());
@@ -449,9 +576,9 @@ class AuthService
     {
         $p = $this->normalizePinDigits($pin);
         $c = $this->normalizePinDigits($pinConfirmation);
-        if (strlen($p) !== 6) {
+        if (strlen($p) !== 4) {
             throw ValidationException::withMessages([
-                'pin' => ['PIN must be exactly 6 digits.'],
+                'pin' => ['PIN must be exactly 4 digits.'],
             ]);
         }
         if ($p !== $c) {

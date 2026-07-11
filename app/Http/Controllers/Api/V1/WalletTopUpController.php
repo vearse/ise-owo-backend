@@ -16,7 +16,7 @@ class WalletTopUpController extends Controller
 
     public function initialize(Request $request): JsonResponse
     {
-        $minKobo = (int) config('payments.min_top_up_kobo', 100000);
+        $minKobo = (int) config('payments.min_top_up_kobo', 50000);
 
         $validated = $request->validate([
             'amount_kobo' => ['required', 'integer', 'min:'.$minKobo],
@@ -52,5 +52,12 @@ class WalletTopUpController extends Controller
         $status = $outcome['newly_credited'] ? 201 : 200;
 
         return response()->success($outcome['result'], 'Top-up verified', $status);
+    }
+
+    public function reconcilePending(Request $request): JsonResponse
+    {
+        $result = $this->topUp->reconcilePendingForUser($request->user());
+
+        return response()->success($result, 'Pending top-ups reconciled');
     }
 }
