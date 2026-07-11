@@ -29,7 +29,7 @@ class FeeQuoteService
             'platform_fee_percent' => $platformFeePercent,
             'platform_fee_kobo' => $platformFeeKobo,
             'fee_config_version' => (string) config('payments.fee_config_version', 'v1'),
-            'disclosure' => 'Booking fee is charged when you agree on price with your artisan. You can pay the artisan in cash for the work itself.',
+            'disclosure' => 'Booking fee is charged when you publish your booking. You can pay the artisan in cash or from your wallet when the job is complete.',
         ];
     }
 }

@@ -25,7 +25,7 @@ class PaymentPlanOneTest extends TestCase
 
     public function test_earning_maturation_credits_artisan_wallet(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['free_withdrawals_used' => 2]);
         $customer = User::factory()->create();
         $profile = ArtisanProfile::factory()->create(['user_id' => $user->id]);
         app(WalletProvisioner::class)->forUser($user);
@@ -59,7 +59,7 @@ class PaymentPlanOneTest extends TestCase
 
     public function test_payout_request_debits_wallet_and_queues(): void
     {
-        $user = User::factory()->create(['pin_hash' => bcrypt('123456')]);
+        $user = User::factory()->create(['pin_hash' => bcrypt('123456'), 'free_withdrawals_used' => 2]);
         $profile = ArtisanProfile::factory()->create(['user_id' => $user->id]);
         $wallet = app(WalletProvisioner::class)->forUser($user);
 
@@ -96,7 +96,7 @@ class PaymentPlanOneTest extends TestCase
 
     public function test_payout_idempotency_returns_same_result_without_double_debit(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['free_withdrawals_used' => 2]);
         $profile = ArtisanProfile::factory()->create(['user_id' => $user->id]);
         $wallet = app(WalletProvisioner::class)->forUser($user);
         app(WalletLedgerService::class)->creditAvailable(
@@ -137,7 +137,7 @@ class PaymentPlanOneTest extends TestCase
 
     public function test_wallet_cannot_debit_below_zero(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['free_withdrawals_used' => 2]);
         $wallet = app(WalletProvisioner::class)->forUser($user);
 
         $this->expectException(\Illuminate\Validation\ValidationException::class);
@@ -148,5 +148,36 @@ class PaymentPlanOneTest extends TestCase
             type: \App\Enums\WalletTransactionType::Payout,
             idempotencyKey: 'debit:fail',
         );
+    }
+
+    public function test_first_payout_uses_free_withdrawal_allowance(): void
+    {
+        $user = User::factory()->create(['free_withdrawals_used' => 0]);
+        $profile = ArtisanProfile::factory()->create(['user_id' => $user->id]);
+        $wallet = app(WalletProvisioner::class)->forUser($user);
+        app(WalletLedgerService::class)->creditAvailable(
+            wallet: $wallet,
+            amountKobo: 300000,
+            type: \App\Enums\WalletTransactionType::TopUp,
+            idempotencyKey: 'test:topup:free',
+        );
+        ArtisanBankAccount::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'bank_name' => 'Test Bank',
+            'account_number' => '0123456789',
+            'account_name' => 'Test Artisan',
+            'is_verified' => true,
+        ]);
+
+        $result = app(PayoutRequestService::class)->request(
+            user: $user,
+            profile: $profile,
+            amountKobo: 100000,
+            speed: PayoutSpeed::Instant,
+            idempotencyKey: 'payout:free:1',
+        );
+
+        $this->assertSame(0, $result['fee_kobo']);
+        $this->assertSame(1, $user->fresh()->free_withdrawals_used);
     }
 }

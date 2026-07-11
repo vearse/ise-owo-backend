@@ -45,6 +45,9 @@ class CancellationContextBuilder
             ->where('event', JobEventName::ArtisanArrived->value)
             ->exists();
 
+        $artisanAccepted = $job->artisan_id !== null
+            && ! in_array($job->status, [JobStatus::Pending, JobStatus::Dispatching], true);
+
         $hasOpenDispute = JobDispute::query()
             ->where('job_id', $job->id)
             ->openOrInReview()
@@ -60,6 +63,7 @@ class CancellationContextBuilder
             cancelledAt: $cancelledAt,
             artisanArrived: $artisanArrived,
             hasOpenDispute: $hasOpenDispute,
+            artisanAccepted: $artisanAccepted,
         );
     }
 }

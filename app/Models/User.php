@@ -26,7 +26,7 @@ use Spatie\Permission\Traits\HasRoles;
     'pin_failed_attempts', 'pin_locked_at', 'password_failed_attempts', 'password_locked_at',
     'pin_reset_otp', 'pin_reset_otp_expires_at',
     'device_token', 'whatsapp_optin', 'whatsapp_number', 'whatsapp_linked_at',
-    'referral_code', 'referred_by_user_id', 'referral_signup_count', 'last_seen_at', 'last_reengagement_notification_at', 'reengagement_milestone_sent',
+    'referral_code', 'referred_by_user_id', 'referral_signup_count', 'free_booking_fees_used', 'free_withdrawals_used', 'last_seen_at', 'last_reengagement_notification_at', 'reengagement_milestone_sent',
 ])]
 #[Hidden(['password', 'remember_token', 'otp', 'reset_otp', 'pin_hash', 'pin_reset_otp'])]
 class User extends Authenticatable

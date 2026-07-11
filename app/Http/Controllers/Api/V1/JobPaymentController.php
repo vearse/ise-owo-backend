@@ -35,7 +35,6 @@ class JobPaymentController extends Controller
         $this->authorize('view', $job);
 
         $validated = $request->validate([
-            'payment_method' => ['required', 'in:wallet,cash'],
             'agreed_price_ngn' => ['required', 'numeric', 'min:0'],
             'idempotency_key' => ['nullable', 'string', 'max:128'],
         ]);
@@ -44,12 +43,9 @@ class JobPaymentController extends Controller
             ?? $request->header('Idempotency-Key')
             ?? 'hold:'.$job->uuid);
 
-        $method = JobPaymentMethod::from($validated['payment_method']);
-
-        $jobPayment = $this->escrow->holdAtHandshake(
+        $jobPayment = $this->escrow->reconcileBookingFeeAtHandshake(
             job: $job,
             customer: $request->user(),
-            method: $method,
             agreedPriceNgn: (float) $validated['agreed_price_ngn'],
             idempotencyKey: $idempotencyKey,
         );
@@ -70,6 +66,7 @@ class JobPaymentController extends Controller
 
         $validated = $request->validate([
             'final_price_ngn' => ['required', 'numeric', 'min:0'],
+            'payment_method' => ['required', 'in:wallet,cash'],
             'idempotency_key' => ['nullable', 'string', 'max:128'],
         ]);
 
@@ -77,10 +74,13 @@ class JobPaymentController extends Controller
             ?? $request->header('Idempotency-Key')
             ?? 'capture:'.$job->uuid);
 
+        $method = JobPaymentMethod::from($validated['payment_method']);
+
         $result = $this->escrow->captureAtCompletion(
             job: $job,
             customer: $request->user(),
             finalPriceNgn: (float) $validated['final_price_ngn'],
+            method: $method,
             idempotencyKey: $idempotencyKey,
         );
 
@@ -91,6 +91,7 @@ class JobPaymentController extends Controller
             'job_uuid' => $job->uuid,
             'receipt_number' => $result['receipt']->receipt_number,
             'escrow_status' => $result['job_payment']->escrow_status?->value,
+            'payment_method' => $result['job_payment']->payment_method?->value,
         ]);
     }
 

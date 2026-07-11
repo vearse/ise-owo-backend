@@ -17,5 +17,6 @@ final readonly class CancellationContext
         public ?\Carbon\CarbonInterface $cancelledAt,
         public bool $artisanArrived,
         public bool $hasOpenDispute,
+        public bool $artisanAccepted,
     ) {}
 }

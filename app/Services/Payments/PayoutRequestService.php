@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\Payments\PayoutFailedNotification;
 use App\Notifications\Payments\PayoutQueuedNotification;
 use App\Services\Notifications\PersistInboxThenPushNotifier;
+use App\Services\Payments\PromotionalBenefitService;
 use App\Services\Wallet\WalletLedgerService;
 use App\Services\Wallet\WalletProvisioner;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class PayoutRequestService
         private WalletLedgerService $ledger,
         private PaymentAuditLogger $audit,
         private FraudDetectionService $fraud,
+        private PromotionalBenefitService $promotions,
     ) {}
 
     /**
@@ -69,7 +71,7 @@ class PayoutRequestService
             ]);
         }
 
-        $feeKobo = $this->feeKobo($amountKobo, $speed);
+        $feeKobo = $this->feeKobo($amountKobo, $speed, $user);
         $netKobo = max(0, $amountKobo - $feeKobo);
         $scheduledFor = $speed === PayoutSpeed::Standard
             ? now()->addDays((int) config('payments.payout_standard_delay_days', 4))
@@ -90,6 +92,10 @@ class PayoutRequestService
             $idempotencyKey,
             $requiresReview,
         ): array {
+            if ($feeKobo === 0 && $this->promotions->hasFreeWithdrawal($user)) {
+                $this->promotions->consumeFreeWithdrawal($user);
+            }
+
             $this->ledger->debitAvailable(
                 wallet: $wallet,
                 amountKobo: $amountKobo,
@@ -128,8 +134,12 @@ class PayoutRequestService
         });
     }
 
-    public function feeKobo(int $amountKobo, PayoutSpeed $speed): int
+    public function feeKobo(int $amountKobo, PayoutSpeed $speed, ?User $user = null): int
     {
+        if ($user && $this->promotions->hasFreeWithdrawal($user)) {
+            return 0;
+        }
+
         $pct = $speed === PayoutSpeed::Instant
             ? (float) config('payments.payout_instant_fee_percent', 5.0)
             : (float) config('payments.payout_standard_fee_percent', 4.5);

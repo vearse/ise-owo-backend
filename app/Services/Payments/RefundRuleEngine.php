@@ -65,6 +65,18 @@ class RefundRuleEngine
 
     private function customerCancel(CancellationContext $ctx): RefundQuote
     {
+        if (! $ctx->artisanAccepted) {
+            return new RefundQuote(
+                ruleApplied: RefundRule::FullRefund,
+                explanation: 'Cancelled before an artisan accepted your booking: full booking fee refund.',
+                customerRefundKobo: $ctx->heldKobo,
+                bookingFeeForfeitedKobo: 0,
+                artisanCompensationKobo: 0,
+                platformCreditKobo: 0,
+                strikeDelta: 0,
+            );
+        }
+
         if ($ctx->artisanArrived) {
             return $this->postArrivalCancel($ctx);
         }
