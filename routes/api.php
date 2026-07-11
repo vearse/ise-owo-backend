@@ -308,6 +308,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('recurring-occurrences/{id}/mark-complete', [ArtisanRecurringPlanController::class, 'markOccurrenceComplete'])->whereNumber('id');
             Route::post('recurring-occurrences/{id}/mark-not-complete', [ArtisanRecurringPlanController::class, 'markOccurrenceNotComplete'])->whereNumber('id');
             Route::get('jobs/active', [ArtisanJobController::class, 'active']);
+            Route::get('job-offers', [ArtisanJobController::class, 'offers']);
             Route::get('jobs/past', [ArtisanJobController::class, 'past']);
             Route::get('jobs/{uuid}', [ArtisanJobController::class, 'show']);
             Route::get('jobs/{uuid}/conversation', [ConversationController::class, 'forJob']);
