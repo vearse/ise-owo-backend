@@ -56,7 +56,14 @@ class WalletTopUpController extends Controller
 
     public function reconcilePending(Request $request): JsonResponse
     {
-        $result = $this->topUp->reconcilePendingForUser($request->user());
+        $data = $request->validate([
+            'reference' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        $result = $this->topUp->reconcilePendingForUser(
+            $request->user(),
+            isset($data['reference']) ? (string) $data['reference'] : null,
+        );
 
         return response()->success($result, 'Pending top-ups reconciled');
     }

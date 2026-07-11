@@ -388,6 +388,29 @@ final class WalletTopUpPaystackTest extends TestCase
         $this->assertSame('success', $tx->fresh()->status);
     }
 
+    public function test_reconcile_pending_with_reference_only_reconciles_that_tx(): void
+    {
+        [$user, $tx] = $this->seedPendingTopUp();
+
+        Http::fake([
+            'api.paystack.co/transaction/verify/*' => Http::response([
+                'status' => true,
+                'data' => [
+                    'status' => 'success',
+                    'amount' => $tx->amount_kobo,
+                    'reference' => $tx->reference,
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/reconcile-pending', [
+            'reference' => $tx->reference,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.reconciled', 1)
+            ->assertJsonPath('data.references.0', $tx->reference);
+    }
+
     /**
      * @return array{0: User, 1: PaymentGatewayTransaction}
      */

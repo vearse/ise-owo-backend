@@ -178,8 +178,22 @@ class TopUpService
      *
      * @return array{reconciled: int, references: list<string>}
      */
-    public function reconcilePendingForUser(User $user): array
+    public function reconcilePendingForUser(User $user, ?string $reference = null): array
     {
+        if ($reference !== null && $reference !== '') {
+            try {
+                $tx = $this->findOwnedTransaction($reference, $user);
+            } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+                return ['reconciled' => 0, 'references' => []];
+            }
+
+            if ($this->reconcilePending($tx)) {
+                return ['reconciled' => 1, 'references' => [(string) $tx->fresh()->reference]];
+            }
+
+            return ['reconciled' => 0, 'references' => []];
+        }
+
         $wallet = $this->wallets->forUser($user);
         $lookbackHours = max(1, (int) config('payments.reconciliation_lookback_hours', 48));
 
@@ -189,10 +203,17 @@ class TopUpService
             ->where('status', 'pending')
             ->where('created_at', '>=', now()->subHours($lookbackHours))
             ->orderByDesc('id')
-            ->limit(10)
+            ->limit(5)
             ->get();
 
         $references = [];
+        if ($pending->isEmpty()) {
+            return [
+                'reconciled' => 0,
+                'references' => $references,
+            ];
+        }
+
         foreach ($pending as $tx) {
             if ($this->reconcilePending($tx)) {
                 $references[] = (string) $tx->fresh()->reference;
