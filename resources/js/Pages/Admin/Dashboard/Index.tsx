@@ -122,6 +122,8 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
 
     const todayIso = new Date().toISOString().slice(0, 10);
     const dailyReviewTodayHref = `/admin/daily-review?date=${todayIso}`;
+    const usersJoinedTodayHref = `/admin/users?date_from=${todayIso}&date_to=${todayIso}`;
+    const jobsTodayHref = `/admin/jobs?date_from=${todayIso}&date_to=${todayIso}`;
 
     const fmtDt = (iso: string | null) =>
         iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
@@ -226,21 +228,31 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                         href="/admin/jobs?status=completed"
                     />
                 ) : null}
-                {metrics.jobs_today != null ? (
-                    <StatsCard
-                        title="Jobs today"
-                        value={String(metrics.jobs_today)}
-                        subtitle="Created · open daily review"
-                        href={dailyReviewTodayHref}
-                    />
-                ) : null}
-                {metrics.users_joined_today != null ? (
-                    <StatsCard
-                        title="Users joined today"
-                        value={String(metrics.users_joined_today)}
-                        subtitle="All account types · open daily review"
-                        href={dailyReviewTodayHref}
-                    />
+                {metrics.users_joined_today != null || metrics.jobs_today != null ? (
+                    <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+                        <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Today</p>
+                        <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
+                            {metrics.users_joined_today != null ? (
+                                <Link href={usersJoinedTodayHref} prefetch className="text-brand hover:underline">
+                                    {String(metrics.users_joined_today)}
+                                </Link>
+                            ) : null}
+                            {metrics.users_joined_today != null && metrics.jobs_today != null ? (
+                                <span className="font-light text-neutral-400">/</span>
+                            ) : null}
+                            {metrics.jobs_today != null ? (
+                                <Link href={jobsTodayHref} prefetch className="text-brand hover:underline">
+                                    {String(metrics.jobs_today)}
+                                </Link>
+                            ) : null}
+                        </p>
+                        <p className="text-xs text-neutral-600">
+                            Users joined / Jobs created ·{' '}
+                            <Link href={dailyReviewTodayHref} prefetch className="text-brand hover:underline">
+                                daily review
+                            </Link>
+                        </p>
+                    </div>
                 ) : null}
                 {metrics.admin_wallet_kobo != null ? (
                     <div className="sm:col-span-2">
