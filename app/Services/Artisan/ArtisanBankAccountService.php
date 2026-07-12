@@ -178,6 +178,47 @@ class ArtisanBankAccountService
         ];
     }
 
+    /**
+     * @return array{account_number: string, bank_code: string, account_name: string, verified: bool, verification_skipped?: bool}
+     */
+    public function resolveAccountName(string $accountNumber, string $bankCode): array
+    {
+        $accountNumber = trim($accountNumber);
+        $bankCode = trim($bankCode);
+
+        if (strlen($accountNumber) !== 10 || ! ctype_digit($accountNumber)) {
+            throw ValidationException::withMessages([
+                'account_number' => ['Enter a valid 10-digit account number.'],
+            ]);
+        }
+
+        if ($bankCode === '') {
+            throw ValidationException::withMessages([
+                'bank_code' => ['Select a valid bank so we can verify your account.'],
+            ]);
+        }
+
+        $secret = (string) config('services.paystack.secret', '');
+        if ($secret === '') {
+            return [
+                'account_number' => $accountNumber,
+                'bank_code' => $bankCode,
+                'account_name' => '',
+                'verified' => false,
+                'verification_skipped' => true,
+            ];
+        }
+
+        $name = $this->fetchPaystackAccountName($accountNumber, $bankCode, $secret);
+
+        return [
+            'account_number' => $accountNumber,
+            'bank_code' => $bankCode,
+            'account_name' => $name,
+            'verified' => true,
+        ];
+    }
+
     private function normalizeLabel(?string $label): string
     {
         $trimmed = trim((string) $label);
@@ -199,17 +240,29 @@ class ArtisanBankAccountService
             ]);
         }
 
+        $name = $this->fetchPaystackAccountName($account->account_number, $code, $secret);
+
+        $account->forceFill([
+            'account_name' => $name,
+            'is_verified' => true,
+            'verified_at' => now(),
+        ])->save();
+    }
+
+    private function fetchPaystackAccountName(string $accountNumber, string $bankCode, string $secret): string
+    {
         try {
             $response = Http::withToken($secret)
                 ->acceptJson()
                 ->timeout(20)
                 ->get('https://api.paystack.co/bank/resolve', [
-                    'account_number' => $account->account_number,
-                    'bank_code' => $code,
+                    'account_number' => $accountNumber,
+                    'bank_code' => $bankCode,
                 ]);
         } catch (ConnectionException $e) {
             Log::warning('Paystack bank resolve connection failed', [
-                'account_id' => $account->id,
+                'account_number' => $accountNumber,
+                'bank_code' => $bankCode,
                 'message' => $e->getMessage(),
             ]);
 
@@ -237,11 +290,7 @@ class ArtisanBankAccountService
             ]);
         }
 
-        $account->forceFill([
-            'account_name' => trim($name),
-            'is_verified' => true,
-            'verified_at' => now(),
-        ])->save();
+        return trim($name);
     }
 
     /**
@@ -255,11 +304,15 @@ class ArtisanBankAccountService
         if ($message !== '') {
             $lower = strtolower($message);
 
-            if (str_contains($lower, 'resolve account name') || str_contains($lower, 'could not resolve')) {
+            if (str_contains($lower, 'resolve account name') || str_contains($lower, 'could not resolve') || str_contains($lower, 'cannot resolve account')) {
                 return 'We could not find that account. Check the account number and bank, then try again.';
             }
 
-            if (str_contains($lower, 'invalid bank code') || str_contains($lower, 'bank code')) {
+            if (
+                str_contains($lower, 'invalid bank code')
+                || str_contains($lower, 'bank_code is required')
+                || str_contains($lower, 'bank code is required')
+            ) {
                 return 'The selected bank could not be verified. Choose the bank again and retry.';
             }
 

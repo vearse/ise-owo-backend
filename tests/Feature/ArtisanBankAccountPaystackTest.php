@@ -89,4 +89,33 @@ class ArtisanBankAccountPaystackTest extends TestCase
 
         $this->assertDatabaseCount('artisan_bank_accounts', 0);
     }
+
+    public function test_resolve_bank_account_returns_name_before_save(): void
+    {
+        Config::set('services.paystack.secret', 'sk_test_paystack');
+
+        Http::fake([
+            'https://api.paystack.co/bank/resolve*' => Http::response([
+                'status' => true,
+                'message' => 'Account number resolved',
+                'data' => [
+                    'account_number' => '0123456789',
+                    'account_name' => 'JANE DOE',
+                ],
+            ], 200),
+        ]);
+
+        $user = User::factory()->create(['user_type' => UserType::Artisan]);
+        $user->artisanProfile()->create(['profile_status' => 'incomplete']);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/artisan/bank-accounts/resolve', [
+            'account_number' => '0123456789',
+            'bank_code' => '058',
+        ])->assertOk()
+            ->assertJsonPath('data.account_name', 'JANE DOE')
+            ->assertJsonPath('data.verified', true);
+
+        $this->assertDatabaseCount('artisan_bank_accounts', 0);
+    }
 }

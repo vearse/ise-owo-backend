@@ -265,6 +265,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('bank-account', [ArtisanBankAccountController::class, 'legacyStore']);
             Route::put('bank-account', [ArtisanBankAccountController::class, 'legacyUpdate']);
             Route::get('bank-accounts', [ArtisanBankAccountController::class, 'index']);
+            Route::post('bank-accounts/resolve', [ArtisanBankAccountController::class, 'resolve']);
             Route::post('bank-accounts', [ArtisanBankAccountController::class, 'store']);
             Route::put('bank-accounts/{id}', [ArtisanBankAccountController::class, 'update'])->whereNumber('id');
             Route::delete('bank-accounts/{id}', [ArtisanBankAccountController::class, 'destroy'])->whereNumber('id');

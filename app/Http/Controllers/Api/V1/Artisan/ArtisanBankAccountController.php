@@ -95,6 +95,21 @@ class ArtisanBankAccountController extends Controller
         return response()->success($this->bank->formatAccount($account));
     }
 
+    public function resolve(Request $request): JsonResponse
+    {
+        $profile = $request->user()->artisanProfile;
+        abort_if(! $profile, 400, 'No artisan profile.');
+
+        $data = $request->validate([
+            'account_number' => ['required', 'string', 'size:10'],
+            'bank_code' => ['required', 'string', 'max:10'],
+        ]);
+
+        return response()->success(
+            $this->bank->resolveAccountName($data['account_number'], $data['bank_code']),
+        );
+    }
+
     /** Legacy single-account create. */
     public function legacyStore(Request $request): JsonResponse
     {
