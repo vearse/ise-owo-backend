@@ -61,6 +61,8 @@ class PaymentPlanOneTest extends TestCase
 
     public function test_payout_request_debits_wallet_and_queues(): void
     {
+        config(['payments.payout_instant_fee_percent' => 5.0]);
+
         $user = User::factory()->create(['pin_hash' => bcrypt('123456'), 'free_withdrawals_used' => 2]);
         $profile = ArtisanProfile::factory()->create(['user_id' => $user->id]);
         $wallet = app(WalletProvisioner::class)->forUser($user);

@@ -31,9 +31,9 @@ return [
         ? (int) env('PAYMENT_EARNING_MATURATION_HOURS')
         : 1,
 
-    'payout_instant_fee_percent' => (float) env('PAYMENT_PAYOUT_INSTANT_FEE_PERCENT', 5.0),
+    'payout_instant_fee_percent' => (float) env('PAYMENT_PAYOUT_INSTANT_FEE_PERCENT', 4.5),
 
-    'payout_standard_fee_percent' => (float) env('PAYMENT_PAYOUT_STANDARD_FEE_PERCENT', 4.5),
+    'payout_standard_fee_percent' => (float) env('PAYMENT_PAYOUT_STANDARD_FEE_PERCENT', 4.0),
 
     'payout_standard_delay_days' => (int) env('PAYMENT_PAYOUT_STANDARD_DELAY_DAYS', 4),
 

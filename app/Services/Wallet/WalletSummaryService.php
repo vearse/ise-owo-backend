@@ -34,8 +34,14 @@ class WalletSummaryService
 
         if ($user) {
             $summary['free_booking_fees_remaining'] = $this->promotions->freeBookingFeesRemaining($user);
+            $summary['free_withdrawals_allowance'] = $this->promotions->freeWithdrawalAllowance($user);
+            $summary['free_withdrawals_used'] = (int) $user->free_withdrawals_used;
             $summary['free_withdrawals_remaining'] = $this->promotions->freeWithdrawalsRemaining($user);
+            $summary['next_withdrawal_fee_type'] = $summary['free_withdrawals_remaining'] > 0 ? 'free' : 'standard';
         }
+
+        $summary['payout_standard_fee_percent'] = (float) config('payments.payout_standard_fee_percent', 4.0);
+        $summary['payout_instant_fee_percent'] = (float) config('payments.payout_instant_fee_percent', 4.5);
 
         return $summary;
     }

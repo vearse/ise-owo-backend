@@ -56,7 +56,7 @@ class ArtisanBankAccountController extends Controller
             'bank_name' => ['sometimes', 'string', 'max:255'],
             'bank_code' => ['nullable', 'string', 'max:10'],
             'account_number' => ['sometimes', 'string', 'size:10'],
-            'account_name' => ['sometimes', 'string', 'max:255'],
+            'account_name' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
 
         $verify = $request->boolean('verify', true);
@@ -103,7 +103,7 @@ class ArtisanBankAccountController extends Controller
             'bank_name' => ['required', 'string', 'max:255'],
             'bank_code' => ['nullable', 'string', 'max:10'],
             'account_number' => ['required', 'string', 'size:10'],
-            'account_name' => ['required', 'string', 'max:255'],
+            'account_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         $account = $this->bank->save($profile, $data, true);
@@ -120,7 +120,7 @@ class ArtisanBankAccountController extends Controller
             'bank_name' => ['required', 'string', 'max:255'],
             'bank_code' => ['nullable', 'string', 'max:10'],
             'account_number' => ['required', 'string', 'size:10'],
-            'account_name' => ['required', 'string', 'max:255'],
+            'account_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         $account = $this->bank->save($profile, $data, $request->boolean('verify', false));
@@ -137,7 +137,7 @@ class ArtisanBankAccountController extends Controller
             'bank_name' => ['required', 'string', 'max:255'],
             'bank_code' => ['nullable', 'string', 'max:10'],
             'account_number' => ['required', 'string', 'size:10'],
-            'account_name' => ['required', 'string', 'max:255'],
+            'account_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         $verify = $request->boolean('verify', $verifyDefault);

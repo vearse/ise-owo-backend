@@ -4,13 +4,19 @@ namespace App\Services\Artisan;
 
 use App\Models\ArtisanBankAccount;
 use App\Models\ArtisanProfile;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class ArtisanBankAccountService
 {
     public const MAX_ACCOUNTS = 6;
+
+    public const DEFAULT_LABEL = 'General';
 
     /**
      * @return Collection<int, ArtisanBankAccount>
@@ -42,9 +48,9 @@ class ArtisanBankAccountService
     }
 
     /**
-     * @param  array{bank_name: string, bank_code?: ?string, account_number: string, account_name: string, label?: ?string}  $data
+     * @param  array{bank_name: string, bank_code?: ?string, account_number: string, account_name?: ?string, label?: ?string}  $data
      */
-    public function create(ArtisanProfile $profile, array $data, bool $verifyWithPaystack): ArtisanBankAccount
+    public function create(ArtisanProfile $profile, array $data, bool $verifyAccount): ArtisanBankAccount
     {
         $count = ArtisanBankAccount::query()->where('artisan_profile_id', $profile->id)->count();
         if ($count >= self::MAX_ACCOUNTS) {
@@ -53,52 +59,57 @@ class ArtisanBankAccountService
             ]);
         }
 
-        $isFirst = $count === 0;
+        return DB::transaction(function () use ($profile, $data, $verifyAccount, $count) {
+            $isFirst = $count === 0;
+            $label = $this->normalizeLabel($data['label'] ?? null);
 
-        $row = ArtisanBankAccount::query()->create([
-            'artisan_profile_id' => $profile->id,
-            'label' => $data['label'] ?? null,
-            'is_default' => $isFirst,
-            'bank_name' => $data['bank_name'],
-            'bank_code' => $data['bank_code'] ?? null,
-            'account_number' => $data['account_number'],
-            'account_name' => $data['account_name'],
-            'is_verified' => false,
-            'verified_at' => null,
-        ]);
+            $row = ArtisanBankAccount::query()->create([
+                'artisan_profile_id' => $profile->id,
+                'label' => $label,
+                'is_default' => $isFirst,
+                'bank_name' => $data['bank_name'],
+                'bank_code' => $data['bank_code'] ?? null,
+                'account_number' => $data['account_number'],
+                'account_name' => trim((string) ($data['account_name'] ?? '')),
+                'is_verified' => false,
+                'verified_at' => null,
+            ]);
 
-        if ($verifyWithPaystack && config('services.paystack.secret')) {
-            $this->verifyWithPaystackApi($row);
-        }
+            if ($verifyAccount) {
+                $this->verifyAccount($row);
+            }
 
-        return $row->fresh();
+            return $row->fresh();
+        });
     }
 
     /**
-     * @param  array{bank_name?: string, bank_code?: ?string, account_number?: string, account_name?: string, label?: ?string}  $data
+     * @param  array{bank_name?: string, bank_code?: ?string, account_number?: string, account_name?: ?string, label?: ?string}  $data
      */
-    public function update(ArtisanBankAccount $account, array $data, bool $verifyWithPaystack): ArtisanBankAccount
+    public function update(ArtisanBankAccount $account, array $data, bool $verifyAccount): ArtisanBankAccount
     {
-        $account->fill(array_filter([
-            'label' => $data['label'] ?? $account->label,
-            'bank_name' => $data['bank_name'] ?? $account->bank_name,
-            'bank_code' => array_key_exists('bank_code', $data) ? $data['bank_code'] : $account->bank_code,
-            'account_number' => $data['account_number'] ?? $account->account_number,
-            'account_name' => $data['account_name'] ?? $account->account_name,
-        ], fn ($v) => $v !== null));
+        return DB::transaction(function () use ($account, $data, $verifyAccount) {
+            $account->fill(array_filter([
+                'label' => array_key_exists('label', $data) ? $this->normalizeLabel($data['label']) : $account->label,
+                'bank_name' => $data['bank_name'] ?? $account->bank_name,
+                'bank_code' => array_key_exists('bank_code', $data) ? $data['bank_code'] : $account->bank_code,
+                'account_number' => $data['account_number'] ?? $account->account_number,
+                'account_name' => $data['account_name'] ?? $account->account_name,
+            ], fn ($v) => $v !== null));
 
-        if ($verifyWithPaystack) {
-            $account->is_verified = false;
-            $account->verified_at = null;
-        }
+            if ($verifyAccount) {
+                $account->is_verified = false;
+                $account->verified_at = null;
+            }
 
-        $account->save();
+            $account->save();
 
-        if ($verifyWithPaystack && config('services.paystack.secret')) {
-            $this->verifyWithPaystackApi($account);
-        }
+            if ($verifyAccount) {
+                $this->verifyAccount($account);
+            }
 
-        return $account->fresh();
+            return $account->fresh();
+        });
     }
 
     public function delete(ArtisanBankAccount $account): void
@@ -134,16 +145,16 @@ class ArtisanBankAccountService
     }
 
     /**
-     * @param  array{bank_name: string, bank_code?: ?string, account_number: string, account_name: string}  $data
+     * @param  array{bank_name: string, bank_code?: ?string, account_number: string, account_name?: ?string, label?: ?string}  $data
      */
-    public function save(ArtisanProfile $profile, array $data, bool $verifyWithPaystack): ArtisanBankAccount
+    public function save(ArtisanProfile $profile, array $data, bool $verifyAccount): ArtisanBankAccount
     {
         $existing = $this->defaultForProfile($profile);
         if ($existing) {
-            return $this->update($existing, $data, $verifyWithPaystack);
+            return $this->update($existing, $data, $verifyAccount);
         }
 
-        return $this->create($profile, $data, $verifyWithPaystack);
+        return $this->create($profile, $data, $verifyAccount);
     }
 
     /**
@@ -167,39 +178,108 @@ class ArtisanBankAccountService
         ];
     }
 
-    private function verifyWithPaystackApi(ArtisanBankAccount $account): void
+    private function normalizeLabel(?string $label): string
     {
-        $secret = config('services.paystack.secret');
-        if (! is_string($secret) || $secret === '') {
+        $trimmed = trim((string) $label);
+
+        return $trimmed !== '' ? $trimmed : self::DEFAULT_LABEL;
+    }
+
+    private function verifyAccount(ArtisanBankAccount $account): void
+    {
+        $secret = (string) config('services.paystack.secret', '');
+        if ($secret === '') {
             return;
         }
 
         $code = $account->bank_code;
-        if (! $code) {
-            throw ValidationException::withMessages(['bank_code' => ['Bank code required for verification.']]);
+        if (! is_string($code) || $code === '') {
+            throw ValidationException::withMessages([
+                'bank_code' => ['Select a valid bank so we can verify your account.'],
+            ]);
         }
 
-        $res = Http::withToken($secret)
-            ->acceptJson()
-            ->get('https://api.paystack.co/bank/resolve', [
-                'account_number' => $account->account_number,
-                'bank_code' => $code,
+        try {
+            $response = Http::withToken($secret)
+                ->acceptJson()
+                ->timeout(20)
+                ->get('https://api.paystack.co/bank/resolve', [
+                    'account_number' => $account->account_number,
+                    'bank_code' => $code,
+                ]);
+        } catch (ConnectionException $e) {
+            Log::warning('Paystack bank resolve connection failed', [
+                'account_id' => $account->id,
+                'message' => $e->getMessage(),
             ]);
 
-        if (! $res->successful()) {
-            throw ValidationException::withMessages(['account' => ['Could not verify account with Paystack.']]);
+            throw ValidationException::withMessages([
+                'account' => ['Bank verification is temporarily unavailable. Please try again shortly.'],
+            ]);
         }
 
-        $body = $res->json('data');
+        $json = $response->json();
+        if (! is_array($json)) {
+            $json = [];
+        }
+
+        if (! $response->successful() || ($json['status'] ?? false) !== true) {
+            throw ValidationException::withMessages([
+                'account' => [$this->paystackFailureMessage($json, $response->status())],
+            ]);
+        }
+
+        $body = $json['data'] ?? null;
         $name = is_array($body) ? ($body['account_name'] ?? null) : null;
-        if (! is_string($name) || $name === '') {
-            throw ValidationException::withMessages(['account' => ['Invalid Paystack response.']]);
+        if (! is_string($name) || trim($name) === '') {
+            throw ValidationException::withMessages([
+                'account' => ['Could not resolve the account name. Check the account number and bank, then try again.'],
+            ]);
         }
 
         $account->forceFill([
-            'account_name' => $name,
+            'account_name' => trim($name),
             'is_verified' => true,
             'verified_at' => now(),
         ])->save();
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     */
+    private function paystackFailureMessage(array $json, int $httpStatus): string
+    {
+        $raw = Arr::get($json, 'message');
+        $message = is_string($raw) ? trim($raw) : '';
+
+        if ($message !== '') {
+            $lower = strtolower($message);
+
+            if (str_contains($lower, 'resolve account name') || str_contains($lower, 'could not resolve')) {
+                return 'We could not find that account. Check the account number and bank, then try again.';
+            }
+
+            if (str_contains($lower, 'invalid bank code') || str_contains($lower, 'bank code')) {
+                return 'The selected bank could not be verified. Choose the bank again and retry.';
+            }
+
+            if (str_contains($lower, 'invalid key') || str_contains($lower, 'authorization')) {
+                Log::error('Paystack bank resolve rejected request — check secret key configuration.');
+
+                return 'Bank verification is temporarily unavailable. Please try again later.';
+            }
+
+            return $message;
+        }
+
+        if ($httpStatus === 429) {
+            return 'Too many verification attempts. Please wait a moment and try again.';
+        }
+
+        if ($httpStatus >= 500) {
+            return 'Bank verification is temporarily unavailable. Please try again shortly.';
+        }
+
+        return 'We could not verify that bank account. Check the details and try again.';
     }
 }
