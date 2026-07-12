@@ -92,7 +92,14 @@ class ArtisanProfile extends Model
 
     public function bankAccount(): HasOne
     {
-        return $this->hasOne(ArtisanBankAccount::class, 'artisan_profile_id');
+        return $this->hasOne(ArtisanBankAccount::class, 'artisan_profile_id')
+            ->orderByDesc('is_default')
+            ->orderByDesc('id');
+    }
+
+    public function bankAccounts(): HasMany
+    {
+        return $this->hasMany(ArtisanBankAccount::class, 'artisan_profile_id');
     }
 
     public function earnings(): HasMany

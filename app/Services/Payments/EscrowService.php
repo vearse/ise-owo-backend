@@ -39,7 +39,7 @@ class EscrowService
     }
 
     /**
-     * Hold booking fee (minimum) and optionally the full offered service amount when balance allows.
+     * Hold booking fee only at publish. Service payment is collected at job completion.
      */
     public function holdBookingFeeAtPublish(Job $job, User $customer, string $idempotencyKey): JobPayment
     {
@@ -62,7 +62,6 @@ class EscrowService
 
             $feeWaived = false;
             $bookingHoldKobo = 0;
-            $serviceHoldKobo = 0;
 
             if ($waiveFee && $bookingFeeKobo > 0) {
                 $this->promotions->consumeFreeBookingFee($customer);
@@ -77,36 +76,19 @@ class EscrowService
                 }
 
                 $bookingHoldKobo = $bookingFeeKobo;
-
-                if ($serviceKobo > 0 && $wallet->available_kobo >= ($bookingFeeKobo + $serviceKobo)) {
-                    $serviceHoldKobo = $serviceKobo;
-                }
             }
 
-            $totalHoldKobo = $bookingHoldKobo + $serviceHoldKobo;
+            $totalHoldKobo = $bookingHoldKobo;
 
-            if ($totalHoldKobo > 0) {
-                if ($bookingHoldKobo > 0) {
-                    $this->ledger->moveToEscrow(
-                        wallet: $wallet,
-                        amountKobo: $bookingHoldKobo,
-                        type: WalletTransactionType::EscrowHold,
-                        reference: null,
-                        idempotencyKey: $idempotencyKey.':booking_fee',
-                        metadata: ['job_id' => $job->id, 'job_uuid' => $job->uuid, 'phase' => 'publish', 'hold_type' => 'booking_fee'],
-                    );
-                }
-
-                if ($serviceHoldKobo > 0) {
-                    $this->ledger->moveToEscrow(
-                        wallet: $wallet,
-                        amountKobo: $serviceHoldKobo,
-                        type: WalletTransactionType::EscrowHold,
-                        reference: null,
-                        idempotencyKey: $idempotencyKey.':service',
-                        metadata: ['job_id' => $job->id, 'job_uuid' => $job->uuid, 'phase' => 'publish', 'hold_type' => 'service'],
-                    );
-                }
+            if ($totalHoldKobo > 0 && $bookingHoldKobo > 0) {
+                $this->ledger->moveToEscrow(
+                    wallet: $wallet,
+                    amountKobo: $bookingHoldKobo,
+                    type: WalletTransactionType::EscrowHold,
+                    reference: null,
+                    idempotencyKey: $idempotencyKey.':booking_fee',
+                    metadata: ['job_id' => $job->id, 'job_uuid' => $job->uuid, 'phase' => 'publish', 'hold_type' => 'booking_fee'],
+                );
             }
 
             $jobPayment = $existing ?? new JobPayment(['job_id' => $job->id]);
@@ -134,18 +116,6 @@ class EscrowService
                     'wallet_id' => $wallet->id,
                     'hold_type' => EscrowHoldType::BookingFee,
                     'amount_kobo' => $bookingHoldKobo,
-                    'status' => 'active',
-                    'release_at' => null,
-                ]);
-            }
-
-            if ($serviceHoldKobo > 0) {
-                EscrowHold::query()->create([
-                    'job_id' => $job->id,
-                    'job_payment_id' => $jobPayment->id,
-                    'wallet_id' => $wallet->id,
-                    'hold_type' => EscrowHoldType::Service,
-                    'amount_kobo' => $serviceHoldKobo,
                     'status' => 'active',
                     'release_at' => null,
                 ]);
@@ -280,8 +250,17 @@ class EscrowService
             $finalQuote = $this->fees->quoteFromServiceAmountNgn($finalPriceNgn);
             $finalServiceKobo = (int) $finalQuote['service_amount_kobo'];
             $lockedBookingFeeKobo = $jobPayment->booking_fee_waived ? 0 : (int) $jobPayment->booking_fee_kobo;
-            $depositKobo = $method === JobPaymentMethod::Wallet ? (int) $finalQuote['deposit_kobo'] : 0;
-            $targetHold = $lockedBookingFeeKobo + $depositKobo;
+            $depositPercent = (float) config('payments.escrow_deposit_percent', 0);
+            $depositKobo = 0;
+            $servicePaymentKobo = 0;
+            if ($method === JobPaymentMethod::Wallet) {
+                if ($depositPercent > 0) {
+                    $depositKobo = (int) $finalQuote['deposit_kobo'];
+                } else {
+                    $servicePaymentKobo = $finalServiceKobo;
+                }
+            }
+            $targetHold = $lockedBookingFeeKobo + $depositKobo + $servicePaymentKobo;
             $alreadyHeld = (int) $jobPayment->deposit_held_kobo;
             $wallet = $this->wallets->forUser($customer);
 
@@ -317,6 +296,22 @@ class EscrowService
                             'amount_kobo' => $depositDelta,
                             'status' => 'active',
                             'release_at' => now()->addHours($autoReleaseHours),
+                        ]);
+                    }
+                }
+
+                if ($servicePaymentKobo > 0) {
+                    $existingServiceHeld = $this->sumActiveHolds($job->id, EscrowHoldType::Service);
+                    $serviceDelta = max(0, $servicePaymentKobo - $existingServiceHeld);
+                    if ($serviceDelta > 0) {
+                        EscrowHold::query()->create([
+                            'job_id' => $job->id,
+                            'job_payment_id' => $jobPayment->id,
+                            'wallet_id' => $wallet->id,
+                            'hold_type' => EscrowHoldType::Service,
+                            'amount_kobo' => $serviceDelta,
+                            'status' => 'active',
+                            'release_at' => null,
                         ]);
                     }
                 }

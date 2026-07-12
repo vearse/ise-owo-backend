@@ -25,6 +25,8 @@ class PaymentPlanOneTest extends TestCase
 
     public function test_earning_maturation_credits_artisan_wallet(): void
     {
+        config(['payments.earning_maturation_hours' => 2]);
+
         $user = User::factory()->create(['free_withdrawals_used' => 2]);
         $customer = User::factory()->create();
         $profile = ArtisanProfile::factory()->create(['user_id' => $user->id]);
@@ -76,6 +78,7 @@ class PaymentPlanOneTest extends TestCase
             'bank_code' => '058',
             'account_number' => '0123456789',
             'account_name' => 'Test Artisan',
+            'is_default' => true,
             'is_verified' => true,
             'verified_at' => now(),
         ]);
@@ -110,6 +113,7 @@ class PaymentPlanOneTest extends TestCase
             'bank_name' => 'Test Bank',
             'account_number' => '0123456789',
             'account_name' => 'Test Artisan',
+            'is_default' => true,
             'is_verified' => true,
         ]);
 
@@ -166,6 +170,7 @@ class PaymentPlanOneTest extends TestCase
             'bank_name' => 'Test Bank',
             'account_number' => '0123456789',
             'account_name' => 'Test Artisan',
+            'is_default' => true,
             'is_verified' => true,
         ]);
 

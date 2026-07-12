@@ -6,7 +6,7 @@ return [
 
     'customer_booking_fee_percent' => (float) env('PAYMENT_BOOKING_FEE_PERCENT', 2.5),
 
-    'escrow_deposit_percent' => (float) env('PAYMENT_ESCROW_DEPOSIT_PERCENT', 30.0),
+    'escrow_deposit_percent' => (float) env('PAYMENT_ESCROW_DEPOSIT_PERCENT', 0.0),
 
     'escrow_auto_release_hours' => (int) env('PAYMENT_ESCROW_AUTO_RELEASE_HOURS', 24),
 
@@ -29,7 +29,7 @@ return [
 
     'earning_maturation_hours' => env('PAYMENT_EARNING_MATURATION_HOURS') !== null
         ? (int) env('PAYMENT_EARNING_MATURATION_HOURS')
-        : null,
+        : 1,
 
     'payout_instant_fee_percent' => (float) env('PAYMENT_PAYOUT_INSTANT_FEE_PERCENT', 5.0),
 

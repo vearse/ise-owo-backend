@@ -50,7 +50,12 @@ class PayoutRequestService
 
         $bank = ArtisanBankAccount::query()
             ->where('artisan_profile_id', $profile->id)
-            ->first();
+            ->where('is_default', true)
+            ->first()
+            ?? ArtisanBankAccount::query()
+                ->where('artisan_profile_id', $profile->id)
+                ->orderByDesc('id')
+                ->first();
 
         if (! $bank) {
             throw ValidationException::withMessages([

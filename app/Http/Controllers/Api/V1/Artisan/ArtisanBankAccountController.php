@@ -20,20 +20,83 @@ class ArtisanBankAccountController extends Controller
         $profile = $request->user()->artisanProfile;
         abort_if(! $profile, 400, 'No artisan profile.');
 
-        return response()->success($profile->bankAccount);
+        $account = $this->bank->defaultForProfile($profile);
+
+        return response()->success($account ? $this->bank->formatAccount($account) : null);
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $profile = $request->user()->artisanProfile;
+        abort_if(! $profile, 400, 'No artisan profile.');
+
+        $accounts = $this->bank->listForProfile($profile)
+            ->map(fn ($row) => $this->bank->formatAccount($row))
+            ->values()
+            ->all();
+
+        return response()->success($accounts);
     }
 
     public function store(Request $request): JsonResponse
     {
-        return $this->save($request, true);
+        return $this->save($request, true, 'create');
     }
 
-    public function update(Request $request): JsonResponse
+    public function update(Request $request, int $id): JsonResponse
     {
-        return $this->save($request, $request->boolean('verify', false));
+        $profile = $request->user()->artisanProfile;
+        abort_if(! $profile, 400, 'No artisan profile.');
+
+        $account = $this->bank->findForProfile($profile, $id);
+        abort_if(! $account, 404);
+
+        $data = $request->validate([
+            'label' => ['nullable', 'string', 'max:100'],
+            'bank_name' => ['sometimes', 'string', 'max:255'],
+            'bank_code' => ['nullable', 'string', 'max:10'],
+            'account_number' => ['sometimes', 'string', 'size:10'],
+            'account_name' => ['sometimes', 'string', 'max:255'],
+        ]);
+
+        $verify = $request->boolean('verify', true);
+        $account = $this->bank->update($account, $data, $verify);
+
+        $this->activityLog->log($request->user(), 'bank_account.updated', $account, null, $request);
+
+        return response()->success($this->bank->formatAccount($account));
     }
 
-    private function save(Request $request, bool $verify): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        $profile = $request->user()->artisanProfile;
+        abort_if(! $profile, 400, 'No artisan profile.');
+
+        $account = $this->bank->findForProfile($profile, $id);
+        abort_if(! $account, 404);
+
+        $this->bank->delete($account);
+        $this->activityLog->log($request->user(), 'bank_account.deleted', $account, null, $request);
+
+        return response()->success(null, 'Bank account removed.');
+    }
+
+    public function setDefault(Request $request, int $id): JsonResponse
+    {
+        $profile = $request->user()->artisanProfile;
+        abort_if(! $profile, 400, 'No artisan profile.');
+
+        $account = $this->bank->findForProfile($profile, $id);
+        abort_if(! $account, 404);
+
+        $account = $this->bank->setDefault($profile, $account);
+        $this->activityLog->log($request->user(), 'bank_account.default_set', $account, null, $request);
+
+        return response()->success($this->bank->formatAccount($account));
+    }
+
+    /** Legacy single-account create. */
+    public function legacyStore(Request $request): JsonResponse
     {
         $profile = $request->user()->artisanProfile ?? $request->user()->artisanProfile()->create(['profile_status' => 'incomplete']);
         $data = $request->validate([
@@ -43,11 +106,46 @@ class ArtisanBankAccountController extends Controller
             'account_name' => ['required', 'string', 'max:255'],
         ]);
 
-        $account = $this->bank->save($profile, $data, $verify);
+        $account = $this->bank->save($profile, $data, true);
+        $this->activityLog->log($request->user(), 'bank_account.created', $account, null, $request);
 
-        $action = $request->isMethod('POST') ? 'bank_account.created' : 'bank_account.updated';
+        return response()->success($this->bank->formatAccount($account));
+    }
+
+    /** Legacy single-account update. */
+    public function legacyUpdate(Request $request): JsonResponse
+    {
+        $profile = $request->user()->artisanProfile ?? $request->user()->artisanProfile()->create(['profile_status' => 'incomplete']);
+        $data = $request->validate([
+            'bank_name' => ['required', 'string', 'max:255'],
+            'bank_code' => ['nullable', 'string', 'max:10'],
+            'account_number' => ['required', 'string', 'size:10'],
+            'account_name' => ['required', 'string', 'max:255'],
+        ]);
+
+        $account = $this->bank->save($profile, $data, $request->boolean('verify', false));
+        $this->activityLog->log($request->user(), 'bank_account.updated', $account, null, $request);
+
+        return response()->success($this->bank->formatAccount($account));
+    }
+
+    private function save(Request $request, bool $verifyDefault, string $mode): JsonResponse
+    {
+        $profile = $request->user()->artisanProfile ?? $request->user()->artisanProfile()->create(['profile_status' => 'incomplete']);
+        $data = $request->validate([
+            'label' => ['nullable', 'string', 'max:100'],
+            'bank_name' => ['required', 'string', 'max:255'],
+            'bank_code' => ['nullable', 'string', 'max:10'],
+            'account_number' => ['required', 'string', 'size:10'],
+            'account_name' => ['required', 'string', 'max:255'],
+        ]);
+
+        $verify = $request->boolean('verify', $verifyDefault);
+        $account = $this->bank->create($profile, $data, $verify);
+
+        $action = $mode === 'legacy_create' ? 'bank_account.created' : 'bank_account.created';
         $this->activityLog->log($request->user(), $action, $account, null, $request);
 
-        return response()->success($account);
+        return response()->success($this->bank->formatAccount($account));
     }
 }

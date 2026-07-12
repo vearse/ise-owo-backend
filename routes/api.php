@@ -7,7 +7,7 @@ use App\Http\Controllers\Api\V1\Artisan\ArtisanEarningsController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanGrowthController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanJobController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanRecurringPlanController;
-use App\Http\Controllers\Api\V1\Artisan\ArtisanPayoutController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanWalletActivityController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanProfileController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanReviewController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanServicesController;
@@ -261,8 +261,16 @@ Route::prefix('v1')->group(function (): void {
             Route::put('availability', [ArtisanAvailabilityController::class, 'update']);
 
             Route::get('bank-account', [ArtisanBankAccountController::class, 'show']);
-            Route::post('bank-account', [ArtisanBankAccountController::class, 'store']);
-            Route::put('bank-account', [ArtisanBankAccountController::class, 'update']);
+            Route::post('bank-account', [ArtisanBankAccountController::class, 'legacyStore']);
+            Route::put('bank-account', [ArtisanBankAccountController::class, 'legacyUpdate']);
+            Route::get('bank-accounts', [ArtisanBankAccountController::class, 'index']);
+            Route::post('bank-accounts', [ArtisanBankAccountController::class, 'store']);
+            Route::put('bank-accounts/{id}', [ArtisanBankAccountController::class, 'update'])->whereNumber('id');
+            Route::delete('bank-accounts/{id}', [ArtisanBankAccountController::class, 'destroy'])->whereNumber('id');
+            Route::post('bank-accounts/{id}/set-default', [ArtisanBankAccountController::class, 'setDefault'])->whereNumber('id');
+
+            Route::get('wallet/activity', [ArtisanWalletActivityController::class, 'index']);
+            Route::get('wallet/activity/recent', [ArtisanWalletActivityController::class, 'recent']);
 
             Route::post('payout/request', [ArtisanPayoutController::class, 'request'])
                 ->middleware(['pin.money', 'throttle:payments']);

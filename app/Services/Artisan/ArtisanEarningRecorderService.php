@@ -2,9 +2,11 @@
 
 namespace App\Services\Artisan;
 
+use App\Enums\JobPaymentMethod;
 use App\Models\ArtisanEarning;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
+use App\Support\Money;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
@@ -70,6 +72,16 @@ class ArtisanEarningRecorderService
 
     private function resolveGrossAmount(Job $job): float
     {
+        $job->loadMissing('jobPayment');
+        $payment = $job->jobPayment;
+        if (
+            $payment
+            && $payment->payment_method === JobPaymentMethod::Wallet
+            && (int) $payment->service_amount_kobo > 0
+        ) {
+            return Money::koboToNgn((int) $payment->service_amount_kobo);
+        }
+
         foreach (['agreed_price', 'offered_price', 'suggested_price'] as $attr) {
             $v = $job->getAttribute($attr);
             if ($v !== null && $v !== '') {

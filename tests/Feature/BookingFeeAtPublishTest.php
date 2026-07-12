@@ -257,7 +257,7 @@ class BookingFeeAtPublishTest extends TestCase
         $this->assertSame(25_000, $payment->booking_fee_kobo);
     }
 
-    public function test_publish_holds_offered_service_when_wallet_allows(): void
+    public function test_publish_holds_booking_fee_only_even_when_wallet_allows_full_service(): void
     {
         $x = $this->seedCatalog();
         $customer = User::factory()->create(['user_type' => UserType::User, 'free_booking_fees_used' => 2]);
@@ -268,7 +268,7 @@ class BookingFeeAtPublishTest extends TestCase
         $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
 
         $payment = JobPayment::query()->whereHas('job', fn ($q) => $q->where('uuid', $uuid))->firstOrFail();
-        $this->assertSame(1_025_000, $payment->deposit_held_kobo);
+        $this->assertSame(25_000, $payment->deposit_held_kobo);
         $this->assertSame(25_000, $payment->booking_fee_kobo);
     }
 
@@ -332,13 +332,13 @@ class BookingFeeAtPublishTest extends TestCase
         $this->assertNotSame(37_500, $payment->booking_fee_kobo);
     }
 
-    public function test_capture_with_wallet_holds_deposit(): void
+    public function test_capture_with_wallet_holds_full_service_amount(): void
     {
         $x = $this->seedCatalog();
         $customer = User::factory()->create(['user_type' => UserType::User, 'free_booking_fees_used' => 2]);
         $customer = $this->customerWithPin($customer);
         $artisan = $this->createArtisan($x['lga'], $x['cat'], $x['service']);
-        $this->fundCustomer($customer, 500_000);
+        $this->fundCustomer($customer, 1_500_000);
 
         $uuid = $this->draftJobPayload($x, $customer);
         $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
@@ -358,7 +358,13 @@ class BookingFeeAtPublishTest extends TestCase
 
         $payment = JobPayment::query()->where('job_id', $job->id)->firstOrFail();
         $this->assertSame(JobPaymentMethod::Wallet, $payment->payment_method);
-        $this->assertSame(300_000, $payment->deposit_kobo);
-        $this->assertSame(325_000, $payment->deposit_held_kobo);
+        $this->assertSame(0, $payment->deposit_kobo);
+        $this->assertSame(1_000_000, $payment->service_amount_kobo);
+        $this->assertSame(1_025_000, $payment->deposit_held_kobo);
+
+        $earning = \App\Models\ArtisanEarning::query()->where('job_id', $job->id)->first();
+        $this->assertNotNull($earning);
+        $this->assertSame('pending', $earning->status);
+        $this->assertSame(10000.0, (float) $earning->gross_amount);
     }
 }

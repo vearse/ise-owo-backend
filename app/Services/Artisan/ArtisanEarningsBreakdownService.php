@@ -28,11 +28,29 @@ class ArtisanEarningsBreakdownService
             ->get()
             ->sum(fn (ArtisanEarning $e) => Money::ngnToKobo((float) $e->net_amount));
 
+        $lifetimeGrossKobo = (int) ArtisanEarning::query()
+            ->where('artisan_profile_id', $profile->id)
+            ->get()
+            ->sum(fn (ArtisanEarning $e) => Money::ngnToKobo((float) $e->gross_amount));
+
+        $lifetimeNetKobo = (int) ArtisanEarning::query()
+            ->where('artisan_profile_id', $profile->id)
+            ->get()
+            ->sum(fn (ArtisanEarning $e) => Money::ngnToKobo((float) $e->net_amount));
+
+        $maturationHours = config('payments.earning_maturation_hours');
+        $maturationHours = $maturationHours !== null && (int) $maturationHours > 0
+            ? (int) $maturationHours
+            : null;
+
         return [
             'pending_kobo' => $pendingKobo,
             'available_kobo' => $availableEarningsKobo,
             'paid_out_kobo' => $paidOutKobo,
+            'lifetime_gross_kobo' => $lifetimeGrossKobo,
+            'lifetime_net_kobo' => $lifetimeNetKobo,
             'maturation_days' => (int) config('payments.earning_maturation_days', 7),
+            'maturation_hours' => $maturationHours,
         ];
     }
 
@@ -42,10 +60,14 @@ class ArtisanEarningsBreakdownService
         $cat = $job?->serviceCategory;
 
         $daysUntil = null;
+        $hoursUntil = null;
         if ($e->status === 'pending' && $e->available_at) {
-            $daysUntil = max(0, (int) now()->diffInDays($e->available_at, false));
             if ($e->available_at->isPast()) {
                 $daysUntil = 0;
+                $hoursUntil = 0;
+            } else {
+                $hoursUntil = max(0, (int) now()->diffInHours($e->available_at, false));
+                $daysUntil = max(0, (int) now()->diffInDays($e->available_at, false));
             }
         }
 
@@ -59,6 +81,7 @@ class ArtisanEarningsBreakdownService
             'platform_fee_kobo' => Money::ngnToKobo((float) $e->platform_fee),
             'available_at' => $e->available_at?->toIso8601String(),
             'days_until_available' => $daysUntil,
+            'hours_until_available' => $hoursUntil,
             'paid_out_at' => $e->paid_out_at?->toIso8601String(),
             'created_at' => $e->created_at?->toIso8601String(),
             'job' => $job ? [
