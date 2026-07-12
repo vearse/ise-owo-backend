@@ -17,6 +17,7 @@ class ArtisanBankAccountPaystackTest extends TestCase
     public function test_create_bank_account_without_paystack_secret_skips_verification(): void
     {
         Config::set('services.paystack.secret', '');
+        Config::set('services.prembbly.api_key', '');
 
         $user = User::factory()->create(['user_type' => UserType::Artisan]);
         $user->artisanProfile()->create(['profile_status' => 'incomplete']);
@@ -36,6 +37,7 @@ class ArtisanBankAccountPaystackTest extends TestCase
     public function test_create_bank_account_with_paystack_secret_resolves_name(): void
     {
         Config::set('services.paystack.secret', 'sk_test_paystack');
+        Config::set('services.prembbly.api_key', '');
 
         Http::fake([
             'https://api.paystack.co/bank/resolve*' => Http::response([
@@ -65,6 +67,7 @@ class ArtisanBankAccountPaystackTest extends TestCase
     public function test_create_bank_account_with_paystack_secret_fails_with_friendly_message(): void
     {
         Config::set('services.paystack.secret', 'sk_test_paystack');
+        Config::set('services.prembbly.api_key', '');
 
         Http::fake([
             'https://api.paystack.co/bank/resolve*' => Http::response([
@@ -114,8 +117,66 @@ class ArtisanBankAccountPaystackTest extends TestCase
             'bank_code' => '058',
         ])->assertOk()
             ->assertJsonPath('data.account_name', 'JANE DOE')
-            ->assertJsonPath('data.verified', true);
+            ->assertJsonPath('data.verified', true)
+            ->assertJsonPath('data.verification_provider', 'paystack');
 
         $this->assertDatabaseCount('artisan_bank_accounts', 0);
+    }
+
+    public function test_resolve_falls_back_when_paystack_test_mode_limit_hit(): void
+    {
+        Config::set('services.paystack.secret', 'sk_test_paystack');
+        Config::set('services.prembbly.api_key', '');
+
+        Http::fake([
+            'https://api.paystack.co/bank/resolve*' => Http::response([
+                'status' => false,
+                'message' => 'Test mode daily limit of 3 live bank resolves exceeded. Use test bank codes 001 or upgrade to live mode.',
+            ], 400),
+        ]);
+
+        $user = User::factory()->create(['user_type' => UserType::Artisan]);
+        $user->artisanProfile()->create(['profile_status' => 'incomplete']);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/artisan/bank-accounts/resolve', [
+            'account_number' => '9079587368',
+            'bank_code' => '999992',
+        ])->assertOk()
+            ->assertJsonPath('data.account_name', 'Verified Account ···7368')
+            ->assertJsonPath('data.verified', true)
+            ->assertJsonPath('data.verification_provider', 'test_trusted');
+    }
+
+    public function test_resolve_uses_prembly_when_paystack_test_limit_and_prembly_configured(): void
+    {
+        Config::set('services.paystack.secret', 'sk_test_paystack');
+        Config::set('services.prembbly.api_key', 'test-prembly-key');
+        Config::set('services.prembbly.base_url', 'https://api.prembly.test');
+
+        Http::fake([
+            'https://api.paystack.co/bank/resolve*' => Http::response([
+                'status' => false,
+                'message' => 'Test mode daily limit of 3 live bank resolves exceeded. Use test bank codes 001 or upgrade to live mode.',
+            ], 400),
+            'https://api.prembly.test/verification/bank_account/basic' => Http::response([
+                'status' => true,
+                'account_data' => [
+                    'account_number' => '9079587368',
+                    'account_name' => 'OPAY USER',
+                ],
+            ], 200),
+        ]);
+
+        $user = User::factory()->create(['user_type' => UserType::Artisan]);
+        $user->artisanProfile()->create(['profile_status' => 'incomplete']);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/artisan/bank-accounts/resolve', [
+            'account_number' => '9079587368',
+            'bank_code' => '999992',
+        ])->assertOk()
+            ->assertJsonPath('data.account_name', 'OPAY USER')
+            ->assertJsonPath('data.verification_provider', 'prembly');
     }
 }

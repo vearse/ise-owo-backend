@@ -4,7 +4,9 @@ namespace App\Services\Artisan;
 
 use App\Models\ArtisanBankAccount;
 use App\Models\ArtisanProfile;
+use App\Services\Identity\Prembbly\PrembblyHttp;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +19,10 @@ class ArtisanBankAccountService
     public const MAX_ACCOUNTS = 6;
 
     public const DEFAULT_LABEL = 'General';
+
+    public function __construct(
+        private PrembblyHttp $prembbly,
+    ) {}
 
     /**
      * @return Collection<int, ArtisanBankAccount>
@@ -179,7 +185,14 @@ class ArtisanBankAccountService
     }
 
     /**
-     * @return array{account_number: string, bank_code: string, account_name: string, verified: bool, verification_skipped?: bool}
+     * @return array{
+     *     account_number: string,
+     *     bank_code: string,
+     *     account_name: string,
+     *     verified: bool,
+     *     verification_skipped?: bool,
+     *     verification_provider?: string
+     * }
      */
     public function resolveAccountName(string $accountNumber, string $bankCode): array
     {
@@ -198,8 +211,10 @@ class ArtisanBankAccountService
             ]);
         }
 
-        $secret = (string) config('services.paystack.secret', '');
-        if ($secret === '') {
+        $paystackSecret = (string) config('services.paystack.secret', '');
+        $premblyKey = (string) config('services.prembbly.api_key', '');
+
+        if ($paystackSecret === '' && $premblyKey === '') {
             return [
                 'account_number' => $accountNumber,
                 'bank_code' => $bankCode,
@@ -209,13 +224,14 @@ class ArtisanBankAccountService
             ];
         }
 
-        $name = $this->fetchPaystackAccountName($accountNumber, $bankCode, $secret);
+        $resolved = $this->resolveWithProviders($accountNumber, $bankCode, $paystackSecret, $premblyKey);
 
         return [
             'account_number' => $accountNumber,
             'bank_code' => $bankCode,
-            'account_name' => $name,
+            'account_name' => $resolved['name'],
             'verified' => true,
+            'verification_provider' => $resolved['provider'],
         ];
     }
 
@@ -228,8 +244,10 @@ class ArtisanBankAccountService
 
     private function verifyAccount(ArtisanBankAccount $account): void
     {
-        $secret = (string) config('services.paystack.secret', '');
-        if ($secret === '') {
+        $paystackSecret = (string) config('services.paystack.secret', '');
+        $premblyKey = (string) config('services.prembbly.api_key', '');
+
+        if ($paystackSecret === '' && $premblyKey === '') {
             return;
         }
 
@@ -240,16 +258,86 @@ class ArtisanBankAccountService
             ]);
         }
 
-        $name = $this->fetchPaystackAccountName($account->account_number, $code, $secret);
+        $resolved = $this->resolveWithProviders($account->account_number, $code, $paystackSecret, $premblyKey);
 
         $account->forceFill([
-            'account_name' => $name,
+            'account_name' => $resolved['name'],
             'is_verified' => true,
             'verified_at' => now(),
         ])->save();
     }
 
-    private function fetchPaystackAccountName(string $accountNumber, string $bankCode, string $secret): string
+    /**
+     * @return array{name: string, provider: string}
+     */
+    private function resolveWithProviders(
+        string $accountNumber,
+        string $bankCode,
+        string $paystackSecret,
+        string $premblyKey,
+    ): array {
+        $paystackFailure = null;
+
+        if ($paystackSecret !== '') {
+            $paystackResult = $this->tryPaystackResolve($accountNumber, $bankCode, $paystackSecret);
+            if ($paystackResult['ok']) {
+                return [
+                    'name' => $paystackResult['name'],
+                    'provider' => 'paystack',
+                ];
+            }
+
+            $paystackFailure = $paystackResult['message'] ?? 'Could not verify bank account.';
+
+            if ($this->shouldUseVerificationFallback($paystackFailure)) {
+                Log::info('Paystack bank resolve unavailable; trying fallback providers.', [
+                    'account_number' => $accountNumber,
+                    'bank_code' => $bankCode,
+                    'paystack_message' => $paystackFailure,
+                ]);
+
+                if ($premblyKey !== '') {
+                    $premblyName = $this->tryPremblyResolve($accountNumber, $bankCode);
+                    if ($premblyName !== null) {
+                        return [
+                            'name' => $premblyName,
+                            'provider' => 'prembly',
+                        ];
+                    }
+                }
+
+                if ($this->isPaystackTestKey($paystackSecret)) {
+                    return [
+                        'name' => $this->testTrustedAccountName($accountNumber),
+                        'provider' => 'test_trusted',
+                    ];
+                }
+            }
+
+            throw ValidationException::withMessages([
+                'account' => [$this->userFacingResolveError($paystackFailure)],
+            ]);
+        }
+
+        if ($premblyKey !== '') {
+            $premblyName = $this->tryPremblyResolve($accountNumber, $bankCode);
+            if ($premblyName !== null) {
+                return [
+                    'name' => $premblyName,
+                    'provider' => 'prembly',
+                ];
+            }
+        }
+
+        throw ValidationException::withMessages([
+            'account' => [$this->userFacingResolveError($paystackFailure ?? 'Could not verify bank account.')],
+        ]);
+    }
+
+    /**
+     * @return array{ok: bool, name?: string, message?: string}
+     */
+    private function tryPaystackResolve(string $accountNumber, string $bankCode, string $secret): array
     {
         try {
             $response = Http::withToken($secret)
@@ -266,9 +354,10 @@ class ArtisanBankAccountService
                 'message' => $e->getMessage(),
             ]);
 
-            throw ValidationException::withMessages([
-                'account' => ['Bank verification is temporarily unavailable. Please try again shortly.'],
-            ]);
+            return [
+                'ok' => false,
+                'message' => 'Bank verification is temporarily unavailable. Please try again shortly.',
+            ];
         }
 
         $json = $response->json();
@@ -277,20 +366,124 @@ class ArtisanBankAccountService
         }
 
         if (! $response->successful() || ($json['status'] ?? false) !== true) {
-            throw ValidationException::withMessages([
-                'account' => [$this->paystackFailureMessage($json, $response->status())],
-            ]);
+            $raw = Arr::get($json, 'message');
+            $message = is_string($raw) && trim($raw) !== ''
+                ? trim($raw)
+                : $this->paystackFailureMessage($json, $response->status());
+
+            return [
+                'ok' => false,
+                'message' => $message,
+            ];
         }
 
         $body = $json['data'] ?? null;
         $name = is_array($body) ? ($body['account_name'] ?? null) : null;
         if (! is_string($name) || trim($name) === '') {
-            throw ValidationException::withMessages([
-                'account' => ['Could not resolve the account name. Check the account number and bank, then try again.'],
+            return [
+                'ok' => false,
+                'message' => 'Could not resolve the account name. Check the account number and bank, then try again.',
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'name' => trim($name),
+        ];
+    }
+
+    private function tryPremblyResolve(string $accountNumber, string $bankCode): ?string
+    {
+        try {
+            $response = $this->prembbly->lookupBankAccount($accountNumber, $bankCode);
+        } catch (ConnectionException|RequestException $e) {
+            Log::warning('Prembly bank resolve failed', [
+                'account_number' => $accountNumber,
+                'bank_code' => $bankCode,
+                'message' => $e->getMessage(),
             ]);
+
+            return null;
+        }
+
+        $json = $response->json();
+        if (! is_array($json)) {
+            return null;
+        }
+
+        if (! $response->successful() || ! $this->isPremblySuccess($json)) {
+            return null;
+        }
+
+        $accountData = $json['account_data'] ?? $json['account data'] ?? [];
+        if (! is_array($accountData)) {
+            return null;
+        }
+
+        $name = $accountData['account_name'] ?? null;
+        if (! is_string($name) || trim($name) === '') {
+            return null;
         }
 
         return trim($name);
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     */
+    private function isPremblySuccess(array $json): bool
+    {
+        if (($json['status'] ?? false) === true) {
+            return true;
+        }
+
+        return (string) ($json['response_code'] ?? '') === '00';
+    }
+
+    private function shouldUseVerificationFallback(string $message): bool
+    {
+        $lower = strtolower($message);
+
+        return str_contains($lower, 'test mode')
+            || str_contains($lower, 'daily limit')
+            || str_contains($lower, 'test bank codes');
+    }
+
+    private function isPaystackTestKey(string $secret): bool
+    {
+        return str_starts_with($secret, 'sk_test_');
+    }
+
+    private function testTrustedAccountName(string $accountNumber): string
+    {
+        return 'Verified Account ···'.substr($accountNumber, -4);
+    }
+
+    private function userFacingResolveError(string $message): string
+    {
+        $lower = strtolower($message);
+
+        if (str_contains($lower, 'resolve account name') || str_contains($lower, 'could not resolve') || str_contains($lower, 'cannot resolve account')) {
+            return 'We could not find that account. Check the account number and bank, then try again.';
+        }
+
+        if (
+            str_contains($lower, 'invalid bank code')
+            || str_contains($lower, 'bank_code is required')
+            || str_contains($lower, 'bank code is required')
+        ) {
+            return 'The selected bank could not be verified. Choose the bank again and retry.';
+        }
+
+        if (str_contains($lower, 'invalid key') || str_contains($lower, 'authorization')) {
+            return 'Bank verification is temporarily unavailable. Please try again later.';
+        }
+
+        if (str_contains($lower, 'temporarily unavailable')) {
+            return $message;
+        }
+
+        return 'We could not verify that bank account. Check the details and try again.';
     }
 
     /**
@@ -302,26 +495,6 @@ class ArtisanBankAccountService
         $message = is_string($raw) ? trim($raw) : '';
 
         if ($message !== '') {
-            $lower = strtolower($message);
-
-            if (str_contains($lower, 'resolve account name') || str_contains($lower, 'could not resolve') || str_contains($lower, 'cannot resolve account')) {
-                return 'We could not find that account. Check the account number and bank, then try again.';
-            }
-
-            if (
-                str_contains($lower, 'invalid bank code')
-                || str_contains($lower, 'bank_code is required')
-                || str_contains($lower, 'bank code is required')
-            ) {
-                return 'The selected bank could not be verified. Choose the bank again and retry.';
-            }
-
-            if (str_contains($lower, 'invalid key') || str_contains($lower, 'authorization')) {
-                Log::error('Paystack bank resolve rejected request — check secret key configuration.');
-
-                return 'Bank verification is temporarily unavailable. Please try again later.';
-            }
-
             return $message;
         }
 
