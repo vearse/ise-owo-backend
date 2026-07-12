@@ -257,6 +257,81 @@ class BookingFeeAtPublishTest extends TestCase
         $this->assertSame(25_000, $payment->booking_fee_kobo);
     }
 
+    public function test_publish_holds_offered_service_when_wallet_allows(): void
+    {
+        $x = $this->seedCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User, 'free_booking_fees_used' => 2]);
+        $this->createArtisan($x['lga'], $x['cat'], $x['service']);
+        $this->fundCustomer($customer, 1_100_000);
+
+        $uuid = $this->draftJobPayload($x, $customer);
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        $payment = JobPayment::query()->whereHas('job', fn ($q) => $q->where('uuid', $uuid))->firstOrFail();
+        $this->assertSame(1_025_000, $payment->deposit_held_kobo);
+        $this->assertSame(25_000, $payment->booking_fee_kobo);
+    }
+
+    public function test_final_price_cannot_go_below_agreed(): void
+    {
+        $x = $this->seedCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User, 'free_booking_fees_used' => 2]);
+        $customer = $this->customerWithPin($customer);
+        $artisan = $this->createArtisan($x['lga'], $x['cat'], $x['service']);
+        $this->fundCustomer($customer, 500_000);
+
+        $uuid = $this->draftJobPayload($x, $customer);
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $job->update([
+            'status' => JobStatus::InProgress,
+            'artisan_id' => $artisan->id,
+            'agreed_price' => 10000,
+        ]);
+
+        $this->postJson("/api/v1/jobs/{$uuid}/payment/capture", [
+            'final_price_ngn' => 9000,
+            'payment_method' => 'cash',
+            'idempotency_key' => 'capture:below:agreed',
+        ])->assertStatus(422)
+            ->assertJsonPath('errors.final_price_ngn.0', fn ($msg) => str_contains((string) $msg, 'below the agreed price'));
+    }
+
+    public function test_capture_keeps_handshake_booking_fee_when_final_price_higher(): void
+    {
+        $x = $this->seedCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User, 'free_booking_fees_used' => 2]);
+        $customer = $this->customerWithPin($customer);
+        $artisan = $this->createArtisan($x['lga'], $x['cat'], $x['service']);
+        $this->fundCustomer($customer, 800_000);
+
+        $uuid = $this->draftJobPayload($x, $customer);
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/escrow/hold", [
+            'agreed_price_ngn' => 10000,
+            'idempotency_key' => 'hold:agreed:10k',
+        ])->assertOk();
+
+        $job = Job::query()->where('uuid', $uuid)->firstOrFail();
+        $job->update([
+            'status' => JobStatus::InProgress,
+            'artisan_id' => $artisan->id,
+            'agreed_price' => 10000,
+        ]);
+
+        $this->postJson("/api/v1/jobs/{$uuid}/payment/capture", [
+            'final_price_ngn' => 15000,
+            'payment_method' => 'cash',
+            'idempotency_key' => 'capture:higher:cash',
+        ])->assertOk();
+
+        $payment = JobPayment::query()->where('job_id', $job->id)->firstOrFail();
+        $this->assertSame(25_000, $payment->booking_fee_kobo);
+        $this->assertNotSame(37_500, $payment->booking_fee_kobo);
+    }
+
     public function test_capture_with_wallet_holds_deposit(): void
     {
         $x = $this->seedCatalog();

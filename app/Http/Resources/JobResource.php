@@ -58,6 +58,7 @@ class JobResource extends JsonResource
                     'escrow_status' => $p->escrow_status?->value,
                     'deposit_held_kobo' => $p->deposit_held_kobo,
                     'booking_fee_kobo' => $p->booking_fee_kobo,
+                    'booking_fee_waived' => (bool) $p->booking_fee_waived,
                 ];
             }),
             'duration_hours' => $this->duration_hours,
