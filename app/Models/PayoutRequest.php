@@ -64,6 +64,6 @@ class PayoutRequest extends Model
 
     public function adminActor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'admin_actor_id');
+        return $this->belongsTo(Admin::class, 'admin_actor_id');
     }
 }

@@ -7,12 +7,14 @@ namespace App\Services\Admin;
 use App\Enums\ArtisanProfileStatus;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
+use App\Enums\PayoutRequestStatus;
 use App\Enums\UserType;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\AuditLog;
 use App\Models\Job;
 use App\Models\JobSosAlert;
+use App\Models\PayoutRequest;
 use App\Models\User;
 use App\Models\UserLocation;
 use App\Support\ApiUserFormatter;
@@ -131,6 +133,9 @@ final class AdminDashboardAggregator
             $metrics['platform_fees_kobo'] = $finance['platform_fees_kobo'];
             $metrics['refunds_issued_kobo'] = $finance['refunds_issued_kobo'];
             $metrics['completed_job_value_kobo'] = $finance['completed_job_value_kobo'];
+            $metrics['pending_payouts'] = PayoutRequest::query()
+                ->whereIn('status', [PayoutRequestStatus::Queued, PayoutRequestStatus::Processing])
+                ->count();
         }
 
         if ($admin->can('artisans.verify')) {

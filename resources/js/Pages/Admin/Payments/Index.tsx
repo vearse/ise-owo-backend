@@ -1,6 +1,6 @@
 import AdminLayout from '@/Layouts/AdminLayout';
 import StatsCard from '@/components/admin/StatsCard';
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
 type LedgerRow = {
@@ -100,10 +100,12 @@ export default function Index({
     transactions,
     filters,
     summary,
+    pending_payouts = 0,
 }: {
     transactions: Paginated<LedgerRow>;
     filters: Filters;
     summary: FinanceSummary;
+    pending_payouts?: number;
 }) {
     const rows = transactions?.data ?? [];
     const period = summaryPeriodLabel(filters);
@@ -138,6 +140,19 @@ export default function Index({
 
     return (
         <AdminLayout title="Payments">
+            {pending_payouts > 0 ? (
+                <div className="mb-8 rounded-xl border border-violet-200 bg-violet-50 p-6 text-sm text-violet-950">
+                    <span className="font-semibold">{pending_payouts}</span> artisan payout
+                    {pending_payouts === 1 ? '' : 's'} awaiting bank transfer —
+                    <Link
+                        href="/admin/payments/payouts"
+                        className="ml-2 font-semibold text-brand underline underline-offset-2"
+                    >
+                        Payout queue
+                    </Link>
+                </div>
+            ) : null}
+
             <div className="mb-8">
                 <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">Finance summary · {period}</p>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

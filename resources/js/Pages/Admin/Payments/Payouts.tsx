@@ -1,4 +1,5 @@
 import AdminLayout from '@/Layouts/AdminLayout';
+import { useAdminCan } from '@/hooks/useAdminCan';
 import { router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 
@@ -32,8 +33,20 @@ export default function Payouts({
     filters: { status?: string };
 }) {
     const rows = payouts?.data ?? [];
+    const canPayout = useAdminCan('payments.payout');
     const [failUuid, setFailUuid] = useState<string | null>(null);
     const [failReason, setFailReason] = useState('');
+    const [actionError, setActionError] = useState<string | null>(null);
+
+    const postPayoutAction = (routeName: 'admin.payments.payouts.complete' | 'admin.payments.payouts.processing', uuid: string) => {
+        setActionError(null);
+        router.post(route(routeName, uuid), {}, {
+            onError: (errors) => {
+                const payoutError = typeof errors.payout === 'string' ? errors.payout : null;
+                setActionError(payoutError ?? 'Could not update payout. Check your permissions or try again.');
+            },
+        });
+    };
 
     const submitFail = (e: FormEvent) => {
         e.preventDefault();
@@ -42,12 +55,26 @@ export default function Payouts({
             onSuccess: () => {
                 setFailUuid(null);
                 setFailReason('');
+                setActionError(null);
+            },
+            onError: (errors) => {
+                const payoutError = typeof errors.payout === 'string' ? errors.payout : null;
+                setActionError(payoutError ?? 'Could not mark payout as failed.');
             },
         });
     };
 
     return (
         <AdminLayout title="Payouts">
+            {!canPayout ? (
+                <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    You can view the payout queue but need the <span className="font-semibold">payments.payout</span> permission to
+                    mark payouts sent or failed.
+                </div>
+            ) : null}
+            {actionError ? (
+                <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">{actionError}</div>
+            ) : null}
             <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -118,18 +145,22 @@ export default function Payouts({
                                             ) : null}
                                         </td>
                                         <td className="px-2 py-2 text-xs text-stone-500">
-                                            {row.created_at ? new Date(row.created_at).toLocaleString() : '—'}
+                                            <div>{row.created_at ? new Date(row.created_at).toLocaleString() : '—'}</div>
+                                            {row.scheduled_for ? (
+                                                <div className="mt-1 text-violet-700">
+                                                    Due {new Date(row.scheduled_for).toLocaleString()}
+                                                </div>
+                                            ) : null}
                                         </td>
                                         <td className="px-2 py-2">
                                             {row.status === 'queued' || row.status === 'processing' ? (
+                                                canPayout ? (
                                                 <div className="flex flex-col gap-1">
                                                     {row.status === 'queued' ? (
                                                         <button
                                                             type="button"
                                                             className="rounded bg-stone-100 px-2 py-1 text-xs font-medium"
-                                                            onClick={() =>
-                                                                router.post(route('admin.payments.payouts.processing', row.uuid))
-                                                            }
+                                                            onClick={() => postPayoutAction('admin.payments.payouts.processing', row.uuid)}
                                                         >
                                                             Processing
                                                         </button>
@@ -137,9 +168,7 @@ export default function Payouts({
                                                     <button
                                                         type="button"
                                                         className="rounded bg-brand px-2 py-1 text-xs font-medium text-white"
-                                                        onClick={() =>
-                                                            router.post(route('admin.payments.payouts.complete', row.uuid))
-                                                        }
+                                                        onClick={() => postPayoutAction('admin.payments.payouts.complete', row.uuid)}
                                                     >
                                                         Mark sent
                                                     </button>
@@ -151,6 +180,9 @@ export default function Payouts({
                                                         Mark failed
                                                     </button>
                                                 </div>
+                                                ) : (
+                                                    <span className="text-xs text-stone-400">No payout permission</span>
+                                                )
                                             ) : (
                                                 <span className="text-xs text-stone-400">—</span>
                                             )}

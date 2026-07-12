@@ -33,6 +33,6 @@ class PaymentAuditLog extends Model
 
     public function actor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'actor_id');
+        return $this->belongsTo(Admin::class, 'actor_id');
     }
 }

@@ -4,8 +4,8 @@ namespace App\Services\Payments;
 
 use App\Enums\PayoutRequestStatus;
 use App\Enums\WalletTransactionType;
+use App\Models\Admin;
 use App\Models\PayoutRequest;
-use App\Models\User;
 use App\Notifications\Payments\PayoutCompletedNotification;
 use App\Notifications\Payments\PayoutFailedNotification;
 use App\Services\Notifications\PersistInboxThenPushNotifier;
@@ -20,14 +20,10 @@ class AdminPayoutService
         private PaymentAuditLogger $audit,
     ) {}
 
-    public function approveAndComplete(PayoutRequest $payout, User $admin): PayoutRequest
+    public function approveAndComplete(PayoutRequest $payout, Admin $admin): PayoutRequest
     {
         if (! in_array($payout->status, [PayoutRequestStatus::Queued, PayoutRequestStatus::Processing], true)) {
             throw ValidationException::withMessages(['payout' => ['Payout is not in a completable state.']]);
-        }
-
-        if ($payout->scheduled_for && $payout->scheduled_for->isFuture()) {
-            throw ValidationException::withMessages(['payout' => ['Standard payout is not yet due.']]);
         }
 
         $payout->update([
@@ -46,7 +42,7 @@ class AdminPayoutService
         return $payout->fresh();
     }
 
-    public function markFailed(PayoutRequest $payout, User $admin, string $reason): PayoutRequest
+    public function markFailed(PayoutRequest $payout, Admin $admin, string $reason): PayoutRequest
     {
         if (! in_array($payout->status, [PayoutRequestStatus::Queued, PayoutRequestStatus::Processing], true)) {
             throw ValidationException::withMessages(['payout' => ['Payout cannot be marked failed.']]);
@@ -83,7 +79,7 @@ class AdminPayoutService
         });
     }
 
-    public function markProcessing(PayoutRequest $payout, User $admin): PayoutRequest
+    public function markProcessing(PayoutRequest $payout, Admin $admin): PayoutRequest
     {
         if ($payout->status !== PayoutRequestStatus::Queued) {
             throw ValidationException::withMessages(['payout' => ['Only queued payouts can be marked processing.']]);

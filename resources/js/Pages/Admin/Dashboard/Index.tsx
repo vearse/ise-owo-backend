@@ -24,6 +24,7 @@ type Metrics = Partial<{
     pending_verification: number;
     open_sos_alerts: number;
     unverified_addresses: number;
+    pending_payouts: number;
 }>;
 
 type RecentUser = {
@@ -103,6 +104,7 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
     const canArtisans = useAdminCan('artisans.view');
     const canActivity = useAdminCan('activity_logs.view');
     const canSeeAddressVerification = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
+    const canPayments = useAdminCan('payments.view');
 
     useEffect(() => {
         const id = window.setInterval(() => {
@@ -177,6 +179,16 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                             value={String(metrics.unverified_addresses)}
                             subtitle="User locations with address not verified · open list"
                             className={metrics.unverified_addresses > 0 ? 'ring-2 ring-sky-400/60' : undefined}
+                        />
+                    </Link>
+                ) : null}
+                {canPayments && metrics.pending_payouts != null ? (
+                    <Link href="/admin/payments/payouts" prefetch className="block">
+                        <StatsCard
+                            title="Pending payouts"
+                            value={String(metrics.pending_payouts)}
+                            subtitle="Queued or processing artisan withdrawals"
+                            className={metrics.pending_payouts > 0 ? 'ring-2 ring-violet-400/60' : undefined}
                         />
                     </Link>
                 ) : null}
@@ -303,6 +315,19 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                         className="ml-2 font-semibold text-brand underline underline-offset-2"
                     >
                         Address verification
+                    </Link>
+                </div>
+            ) : null}
+
+            {canPayments && metrics.pending_payouts != null && metrics.pending_payouts > 0 ? (
+                <div className="mb-8 rounded-xl border border-violet-200 bg-violet-50 p-6 text-sm text-violet-950">
+                    <span className="font-semibold">{metrics.pending_payouts}</span> artisan payout
+                    {metrics.pending_payouts === 1 ? '' : 's'} awaiting bank transfer —
+                    <Link
+                        href="/admin/payments/payouts"
+                        className="ml-2 font-semibold text-brand underline underline-offset-2"
+                    >
+                        Payout queue
                     </Link>
                 </div>
             ) : null}

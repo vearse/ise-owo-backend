@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Payments;
 
 use App\Http\Controllers\Controller;
+use App\Models\PayoutRequest;
+use App\Enums\PayoutRequestStatus;
 use App\Services\Admin\AdminFinanceSummaryService;
 use App\Services\Admin\PaymentLedgerService;
 use Illuminate\Http\Request;
@@ -41,6 +43,9 @@ final class PaymentController extends Controller
             ]),
             'filters' => $filters,
             'summary' => $summary,
+            'pending_payouts' => PayoutRequest::query()
+                ->whereIn('status', [PayoutRequestStatus::Queued, PayoutRequestStatus::Processing])
+                ->count(),
         ]);
     }
 
