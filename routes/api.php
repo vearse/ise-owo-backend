@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Artisan\ArtisanToolController;
 use App\Http\Controllers\Api\V1\Artisan\PublicArtisanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanJobCancelController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanPayoutController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanPortfolioPhotoController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanStrikeController;
 use App\Http\Controllers\Api\V1\JobCancelQuoteController;
