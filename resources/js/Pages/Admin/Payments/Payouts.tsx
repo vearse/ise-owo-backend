@@ -1,4 +1,5 @@
 import AdminLayout from '@/Layouts/AdminLayout';
+import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import { useAdminCan } from '@/hooks/useAdminCan';
 import { router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
@@ -35,23 +36,38 @@ export default function Payouts({
     const rows = payouts?.data ?? [];
     const canPayout = useAdminCan('payments.payout');
     const [failUuid, setFailUuid] = useState<string | null>(null);
+    const [completeUuid, setCompleteUuid] = useState<string | null>(null);
     const [failReason, setFailReason] = useState('');
     const [actionError, setActionError] = useState<string | null>(null);
+    const [processing, setProcessing] = useState(false);
 
-    const postPayoutAction = (routeName: 'admin.payments.payouts.complete' | 'admin.payments.payouts.processing', uuid: string) => {
+    const completeRow = completeUuid ? rows.find((row) => row.uuid === completeUuid) : null;
+
+    const postPayoutAction = (action: 'complete' | 'processing', uuid: string) => {
         setActionError(null);
-        router.post(route(routeName, uuid), {}, {
+        setProcessing(true);
+        const path =
+            action === 'complete'
+                ? `/admin/payments/payouts/${uuid}/complete`
+                : `/admin/payments/payouts/${uuid}/processing`;
+
+        router.post(path, {}, {
+            onSuccess: () => {
+                setCompleteUuid(null);
+            },
             onError: (errors) => {
                 const payoutError = typeof errors.payout === 'string' ? errors.payout : null;
                 setActionError(payoutError ?? 'Could not update payout. Check your permissions or try again.');
             },
+            onFinish: () => setProcessing(false),
         });
     };
 
     const submitFail = (e: FormEvent) => {
         e.preventDefault();
         if (!failUuid || !failReason.trim()) return;
-        router.post(route('admin.payments.payouts.fail', failUuid), { reason: failReason }, {
+        setProcessing(true);
+        router.post(`/admin/payments/payouts/${failUuid}/fail`, { reason: failReason }, {
             onSuccess: () => {
                 setFailUuid(null);
                 setFailReason('');
@@ -61,6 +77,7 @@ export default function Payouts({
                 const payoutError = typeof errors.payout === 'string' ? errors.payout : null;
                 setActionError(payoutError ?? 'Could not mark payout as failed.');
             },
+            onFinish: () => setProcessing(false),
         });
     };
 
@@ -85,7 +102,7 @@ export default function Payouts({
                         className="rounded-lg border border-stone-200 px-3 py-2 text-sm"
                         value={filters.status ?? ''}
                         onChange={(e) =>
-                            router.get(route('admin.payments.payouts'), { status: e.target.value || undefined }, { preserveState: true })
+                            router.get('/admin/payments/payouts', { status: e.target.value || undefined }, { preserveState: true })
                         }
                     >
                         <option value="">All statuses</option>
@@ -160,7 +177,8 @@ export default function Payouts({
                                                         <button
                                                             type="button"
                                                             className="rounded bg-stone-100 px-2 py-1 text-xs font-medium"
-                                                            onClick={() => postPayoutAction('admin.payments.payouts.processing', row.uuid)}
+                                                            onClick={() => postPayoutAction('processing', row.uuid)}
+                                                            disabled={processing}
                                                         >
                                                             Processing
                                                         </button>
@@ -168,7 +186,8 @@ export default function Payouts({
                                                     <button
                                                         type="button"
                                                         className="rounded bg-brand px-2 py-1 text-xs font-medium text-white"
-                                                        onClick={() => postPayoutAction('admin.payments.payouts.complete', row.uuid)}
+                                                        onClick={() => setCompleteUuid(row.uuid)}
+                                                        disabled={processing}
                                                     >
                                                         Mark sent
                                                     </button>
@@ -207,19 +226,56 @@ export default function Payouts({
                         required
                     />
                     <div className="mt-2 flex gap-2">
-                        <button type="submit" className="rounded bg-red-700 px-3 py-1.5 text-sm font-medium text-white">
+                        <button
+                            type="submit"
+                            className="rounded bg-red-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40"
+                            disabled={processing}
+                        >
                             Confirm fail + reverse wallet
                         </button>
                         <button
                             type="button"
                             className="rounded border border-stone-300 px-3 py-1.5 text-sm"
                             onClick={() => setFailUuid(null)}
+                            disabled={processing}
                         >
                             Cancel
                         </button>
                     </div>
                 </form>
             ) : null}
+
+            <ConfirmDialog
+                open={completeUuid != null}
+                title="Mark payout as sent"
+                confirmLabel="Confirm sent"
+                processing={processing}
+                onCancel={() => setCompleteUuid(null)}
+                onConfirm={() => {
+                    if (completeUuid) {
+                        postPayoutAction('complete', completeUuid);
+                    }
+                }}
+            >
+                {completeRow ? (
+                    <>
+                        <p>
+                            Confirm the bank transfer of{' '}
+                            <span className="font-semibold text-neutral-900">
+                                ₦{(completeRow.net_kobo / 100).toLocaleString()}
+                            </span>{' '}
+                            to <span className="font-semibold text-neutral-900">{completeRow.artisan_name ?? 'this artisan'}</span>.
+                        </p>
+                        <p className="mt-2">
+                            {completeRow.bank?.bank_name ?? 'Bank'} · {completeRow.bank?.account_number_masked ?? '—'}
+                            {completeRow.bank?.account_name ? ` · ${completeRow.bank.account_name}` : ''}
+                        </p>
+                        <p className="mt-2 text-xs text-neutral-500">This marks the payout completed and cannot be undone from this screen.</p>
+                    </>
+                ) : (
+                    <p>Confirm this payout has been sent to the artisan&apos;s bank account.</p>
+                )}
+            </ConfirmDialog>
         </AdminLayout>
     );
 }

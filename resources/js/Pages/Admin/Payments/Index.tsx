@@ -127,7 +127,7 @@ export default function Index({
             }
             next[k] = v;
         });
-        router.get(route('admin.payments.index'), next, { preserveState: true });
+        router.get('/admin/payments', next, { preserveState: true });
     };
 
     const exportCsv = () => {
@@ -135,7 +135,7 @@ export default function Index({
         Object.entries(filters).forEach(([k, v]) => {
             if (v) params.set(k, String(v));
         });
-        window.location.href = `${route('admin.payments.export')}?${params.toString()}`;
+        window.location.href = `/admin/payments/export?${params.toString()}`;
     };
 
     return (
