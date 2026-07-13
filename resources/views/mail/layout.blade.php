@@ -30,7 +30,7 @@
                     </td>
                 </tr>
                 <tr>
-                    <td style="padding:24px 32px;background-color:#78716c;color:#fafaf9;font-size:13px;line-height:1.5;text-align:center;">
+                    <td style="padding:24px 32px;background-color:#134F37;color:#fafaf9;font-size:13px;line-height:1.5;text-align:center;">
                         <p style="margin:0 0 8px;font-weight:600;color:#ffffff;">{{ $brandLegal }}</p>
                         <p style="margin:0 0 12px;color:#e7e5e4;">{{ $brandTagline }}</p>
                         <p style="margin:0;font-size:12px;color:#d6d3d1;">
