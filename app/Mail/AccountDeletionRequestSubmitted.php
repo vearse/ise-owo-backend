@@ -30,7 +30,8 @@ final class AccountDeletionRequestSubmitted extends Mailable
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.account-deletion-request',
+            html: 'mail.account-deletion-request',
+            text: 'mail.account-deletion-request-text',
         );
     }
 }
