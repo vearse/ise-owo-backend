@@ -39,8 +39,8 @@ class ExpoPushChannel
                 'body' => $payload['body'] ?? null,
                 'data' => $payload['data'] ?? null,
                 'sound' => $payload['sound'] ?? 'default',
-                'channelId' => 'default',
-                'priority' => 'high',
+                'channelId' => $payload['channelId'] ?? 'default',
+                'priority' => $payload['priority'] ?? 'high',
             ], fn ($v) => $v !== null);
         }
 

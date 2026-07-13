@@ -39,9 +39,11 @@ type FiltersState = Record<string, string | number | null | undefined>;
 export default function Index({
     profilesPaginator,
     filters,
+    filter_labels,
 }: {
     profilesPaginator: LaravelPaginator<Row>;
     filters: FiltersState;
+    filter_labels?: { service_name?: string | null; state_name?: string | null };
 }) {
     const applyFilters = (patch: FiltersState) => {
         const merged = { ...filters, ...patch };
@@ -87,6 +89,23 @@ export default function Index({
                     </div>
                 </FilterToolbar>
             </form>
+
+            {filter_labels?.service_name || filter_labels?.state_name ? (
+                <div className="mb-4 flex flex-wrap gap-2">
+                    {filter_labels.service_name ? (
+                        <ActiveFilterPill
+                            label={`Service: ${filter_labels.service_name}`}
+                            onClear={() => applyFilters({ ...filters, service_id: '' })}
+                        />
+                    ) : null}
+                    {filter_labels.state_name ? (
+                        <ActiveFilterPill
+                            label={`State: ${filter_labels.state_name}`}
+                            onClear={() => applyFilters({ ...filters, base_state_id: '' })}
+                        />
+                    ) : null}
+                </div>
+            ) : null}
 
             <div className="overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
                 <table className="min-w-full divide-y text-sm">
@@ -163,6 +182,17 @@ export default function Index({
             </div>
             <PaginatorControls paginator={profilesPaginator} />
         </AdminLayout>
+    );
+}
+
+function ActiveFilterPill({ label, onClear }: { label: string; onClear: () => void }) {
+    return (
+        <span className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/5 px-3 py-1 text-xs font-medium text-brand">
+            {label}
+            <button type="button" className="text-brand/80 hover:text-brand" onClick={onClear} aria-label={`Clear ${label}`}>
+                ×
+            </button>
+        </span>
     );
 }
 

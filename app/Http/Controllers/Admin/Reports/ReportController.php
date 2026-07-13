@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Reports;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\AdminArtisanReportAggregator;
 use App\Services\Admin\AdminReportExportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -22,6 +23,19 @@ final class ReportController extends Controller
             'defaults' => [
                 'date_from' => Carbon::now()->subMonth()->format('Y-m-d'),
                 'date_to' => Carbon::now()->format('Y-m-d'),
+            ],
+        ]);
+    }
+
+    public function statistics(Request $request, AdminArtisanReportAggregator $artisanReports): Response
+    {
+        $profileStatus = $artisanReports->normalizeProfileStatus($request->input('profile_status'));
+
+        return Inertia::render('Admin/Reports/Statistics', [
+            'artisan_stats' => [
+                'profile_status' => $profileStatus ?? '',
+                'by_service' => $artisanReports->artisansByService($profileStatus),
+                'by_state' => $artisanReports->artisansByState($profileStatus),
             ],
         ]);
     }

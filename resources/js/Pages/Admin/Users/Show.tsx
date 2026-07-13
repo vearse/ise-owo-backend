@@ -5,7 +5,7 @@ import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminDetailProfilePhoto from '@/components/admin/AdminDetailProfilePhoto';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { type AdminMediaItem } from '@/lib/adminMedia';
+import { type AdminMediaItem, buildAdminProfileGallery, indexOfAdminMediaUrl } from '@/lib/adminMedia';
 import { useAdminCan, useAdminCanAny, useIsSuperRole } from '@/hooks/useAdminCan';
 
 function normalizeKycToken(value: string | null | undefined): string {
@@ -148,9 +148,14 @@ export default function Show({
     const [kycModalOpen, setKycModalOpen] = useState(false);
     const approveKycForm = useForm({ note: '' });
     const kycAwaitingApproval = Boolean(user.kyc && user.kyc_awaits_admin_approval);
-    const kycMediaItems = useMemo(
-        (): AdminMediaItem[] => [{ url: user.kyc?.nin_photo_url ?? '', label: 'NIN photo' }],
-        [user.kyc?.nin_photo_url],
+    const galleryMediaItems = useMemo(
+        () =>
+            buildAdminProfileGallery({
+                profileUrl: user.avatar,
+                profileLabel: `${user.name} profile photo`,
+                kyc: [{ url: user.kyc?.nin_photo_url, label: 'NIN photo' }],
+            }),
+        [user.avatar, user.kyc?.nin_photo_url, user.name],
     );
 
     const submitApproveKyc = () => {
@@ -168,7 +173,7 @@ export default function Show({
             <div className="mx-auto max-w-6xl space-y-6">
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,320px)_1fr]">
                     <aside className="space-y-4">
-                        <AdminDetailProfilePhoto name={user.name} url={user.avatar} />
+                        <AdminDetailProfilePhoto name={user.name} url={user.avatar} galleryItems={galleryMediaItems} />
                         <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                             <div className="min-w-0">
                                 <p className="truncate text-lg font-semibold text-neutral-900">{user.name}</p>
@@ -416,8 +421,8 @@ export default function Show({
                                 </dl>
                                 <div className="mt-4 max-w-sm">
                                     <AdminMediaPreview
-                                        items={kycMediaItems}
-                                        index={0}
+                                        items={galleryMediaItems}
+                                        index={indexOfAdminMediaUrl(galleryMediaItems, user.kyc?.nin_photo_url)}
                                         variant="figure"
                                         emptyLabel="NIN photo: not uploaded"
                                     />

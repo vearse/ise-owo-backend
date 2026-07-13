@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
@@ -25,15 +25,20 @@ export default function Index({ defaults }: Props) {
 
     return (
         <AdminLayout title="Reports">
-            {canViewServices ? (
-                <div className="mb-8">
+            <div className="mb-8 grid gap-4 md:grid-cols-2">
+                <ReportNavCard
+                    title="Artisan statistics"
+                    description="Artisan counts by catalog service and base state, with profile status filters."
+                    href="/admin/reports/statistics"
+                />
+                {canViewServices ? (
                     <ReportNavCard
                         title="Marketplace coverage"
                         description="Toggle which states are active for bookings and location pickers."
                         href="/admin/marketplace-coverage"
                     />
-                </div>
-            ) : null}
+                ) : null}
+            </div>
 
             <div className="mb-8 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                 <h2 className="text-lg font-semibold text-neutral-900">Export range</h2>

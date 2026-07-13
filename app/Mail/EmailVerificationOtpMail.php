@@ -32,6 +32,7 @@ final class EmailVerificationOtpMail extends Mailable
         $minuteLabel = $mins === 1 ? 'minute' : 'minutes';
 
         return new Content(
+            html: 'mail.email-verification-otp',
             text: 'mail.email-verification-otp-text',
             with: [
                 'code' => $this->code,

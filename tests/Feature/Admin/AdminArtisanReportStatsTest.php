@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Enums\UserType;
+use App\Models\Admin;
+use App\Models\ArtisanProfile;
+use App\Models\ArtisanService;
+use App\Models\Country;
+use App\Models\Service;
+use App\Models\ServiceCategory;
+use App\Models\State;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+final class AdminArtisanReportStatsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolesAndPermissionsSeeder::class);
+    }
+
+    /** @return array{country: Country, state: State} */
+    private function seedNigeriaState(): array
+    {
+        $country = Country::query()->create([
+            'name' => 'Nigeria',
+            'code' => 'NG',
+            'phone_code' => '+234',
+            'currency_code' => 'NGN',
+            'currency_symbol' => 'N',
+            'is_active' => true,
+            'sort_order' => 0,
+        ]);
+        $state = State::query()->create([
+            'country_id' => $country->id,
+            'name' => 'Lagos',
+            'code' => 'LA',
+            'is_active' => true,
+        ]);
+
+        return ['country' => $country, 'state' => $state];
+    }
+
+    private function superAdmin(): Admin
+    {
+        return Admin::query()->where('email', 'admin@iseowoapp.com')->firstOrFail();
+    }
+
+    #[Test]
+    public function reports_index_page_does_not_include_artisan_stats(): void
+    {
+        $this->actingAs($this->superAdmin(), 'admin')
+            ->get(route('admin.reports.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Reports/Index')
+                ->missing('artisan_stats'));
+    }
+
+    #[Test]
+    public function reports_page_includes_artisan_stats_grouped_by_service_and_state(): void
+    {
+        ['state' => $lagos] = $this->seedNigeriaState();
+        $category = ServiceCategory::query()->create([
+            'name' => 'Plumbing',
+            'slug' => 'plumbing-report-'.uniqid(),
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+        $service = Service::query()->create([
+            'service_category_id' => $category->id,
+            'name' => 'Pipe repair',
+            'slug' => 'pipe-repair-'.uniqid(),
+            'price' => 5000,
+            'avg_hours' => 2,
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $approvedUser = User::factory()->create(['user_type' => UserType::Artisan]);
+        $approvedProfile = ArtisanProfile::query()->create([
+            'user_id' => $approvedUser->id,
+            'profile_status' => 'approved',
+            'base_state_id' => $lagos->id,
+            'is_available' => true,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $approvedProfile->id,
+            'service_id' => $service->id,
+            'service_category_id' => $category->id,
+            'status' => 'active',
+        ]);
+
+        $pendingUser = User::factory()->create(['user_type' => UserType::Artisan]);
+        $pendingProfile = ArtisanProfile::query()->create([
+            'user_id' => $pendingUser->id,
+            'profile_status' => 'pending_review',
+            'base_state_id' => $lagos->id,
+            'is_available' => true,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $pendingProfile->id,
+            'service_id' => $service->id,
+            'service_category_id' => $category->id,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($this->superAdmin(), 'admin')
+            ->get(route('admin.reports.statistics', ['profile_status' => 'approved']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Reports/Statistics')
+                ->where('artisan_stats.profile_status', 'approved')
+                ->has('artisan_stats.by_service', 1)
+                ->where('artisan_stats.by_service.0.id', $service->id)
+                ->where('artisan_stats.by_service.0.total', 1)
+                ->has('artisan_stats.by_state', 1)
+                ->where('artisan_stats.by_state.0.id', $lagos->id)
+                ->where('artisan_stats.by_state.0.total', 1));
+    }
+
+    #[Test]
+    public function artisan_list_can_filter_by_service_and_state_from_report_drill_down(): void
+    {
+        ['state' => $lagos] = $this->seedNigeriaState();
+        $category = ServiceCategory::query()->create([
+            'name' => 'Electrical',
+            'slug' => 'electrical-report-'.uniqid(),
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+        $service = Service::query()->create([
+            'service_category_id' => $category->id,
+            'name' => 'Wiring',
+            'slug' => 'wiring-report-'.uniqid(),
+            'price' => 5000,
+            'avg_hours' => 2,
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $matchUser = User::factory()->create(['user_type' => UserType::Artisan, 'name' => 'Match Artisan']);
+        $matchProfile = ArtisanProfile::query()->create([
+            'user_id' => $matchUser->id,
+            'profile_status' => 'approved',
+            'base_state_id' => $lagos->id,
+            'is_available' => true,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $matchProfile->id,
+            'service_id' => $service->id,
+            'service_category_id' => $category->id,
+            'status' => 'active',
+        ]);
+
+        $otherUser = User::factory()->create(['user_type' => UserType::Artisan, 'name' => 'Other Artisan']);
+        ArtisanProfile::query()->create([
+            'user_id' => $otherUser->id,
+            'profile_status' => 'approved',
+            'base_state_id' => $lagos->id,
+            'is_available' => true,
+        ]);
+
+        $this->actingAs($this->superAdmin(), 'admin')
+            ->get('/admin/artisans?profile_status=approved&service_id='.$service->id.'&base_state_id='.$lagos->id)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Artisans/Index')
+                ->where('filters.service_id', (string) $service->id)
+                ->where('filters.base_state_id', (string) $lagos->id)
+                ->where('filter_labels.service_name', 'Wiring')
+                ->where('filter_labels.state_name', 'Lagos')
+                ->has('profilesPaginator.data', 1)
+                ->where('profilesPaginator.data.0.user.name', 'Match Artisan'));
+    }
+}
