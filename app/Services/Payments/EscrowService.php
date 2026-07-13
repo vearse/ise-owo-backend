@@ -29,6 +29,7 @@ class EscrowService
         private WalletLedgerService $ledger,
         private FeeQuoteService $fees,
         private PromotionalBenefitService $promotions,
+        private PlatformFeesPromoService $feesPromo,
     ) {}
 
     public function quoteForJob(Job $job, ?float $serviceAmountNgn = null): array
@@ -52,9 +53,10 @@ class EscrowService
         $bookingFeeKobo = (int) $quote['booking_fee_kobo'];
         $serviceKobo = (int) $quote['service_amount_kobo'];
         $wallet = $this->wallets->forUser($customer);
-        $waiveFee = $this->promotions->hasFreeBookingFee($customer);
+        $promoWaive = $this->feesPromo->isActive();
+        $waiveFee = $promoWaive || $this->promotions->hasFreeBookingFee($customer);
 
-        return DB::transaction(function () use ($job, $customer, $quote, $wallet, $bookingFeeKobo, $serviceKobo, $idempotencyKey, $offeredPriceNgn, $waiveFee): JobPayment {
+        return DB::transaction(function () use ($job, $customer, $quote, $wallet, $bookingFeeKobo, $serviceKobo, $idempotencyKey, $offeredPriceNgn, $waiveFee, $promoWaive): JobPayment {
             $existing = JobPayment::query()->where('job_id', $job->id)->lockForUpdate()->first();
             if ($existing && in_array($existing->escrow_status, [JobEscrowStatus::DepositHeld, JobEscrowStatus::Captured], true)) {
                 return $existing;
@@ -64,7 +66,9 @@ class EscrowService
             $bookingHoldKobo = 0;
 
             if ($waiveFee && $bookingFeeKobo > 0) {
-                $this->promotions->consumeFreeBookingFee($customer);
+                if (! $promoWaive) {
+                    $this->promotions->consumeFreeBookingFee($customer);
+                }
                 $feeWaived = true;
             } elseif ($bookingFeeKobo > 0) {
                 if ($wallet->available_kobo < $bookingFeeKobo) {
@@ -76,6 +80,8 @@ class EscrowService
                 }
 
                 $bookingHoldKobo = $bookingFeeKobo;
+            } elseif ($promoWaive || $waiveFee) {
+                $feeWaived = true;
             }
 
             $totalHoldKobo = $bookingHoldKobo;
@@ -146,9 +152,10 @@ class EscrowService
         }
 
         $quote = $this->fees->quoteFromServiceAmountNgn($agreedPriceNgn);
-        $targetBookingFeeKobo = $jobPayment->booking_fee_waived ? 0 : (int) $quote['booking_fee_kobo'];
+        $promoWaive = $this->feesPromo->isActive();
+        $targetBookingFeeKobo = ($jobPayment->booking_fee_waived || $promoWaive) ? 0 : (int) $quote['booking_fee_kobo'];
 
-        return DB::transaction(function () use ($job, $customer, $quote, $jobPayment, $targetBookingFeeKobo, $agreedPriceNgn, $idempotencyKey): JobPayment {
+        return DB::transaction(function () use ($job, $customer, $quote, $jobPayment, $targetBookingFeeKobo, $agreedPriceNgn, $idempotencyKey, $promoWaive): JobPayment {
             $locked = JobPayment::query()->whereKey($jobPayment->id)->lockForUpdate()->firstOrFail();
             $wallet = $this->wallets->forUser($customer);
 
@@ -199,6 +206,7 @@ class EscrowService
             $locked->fill([
                 'service_amount_kobo' => (int) $quote['service_amount_kobo'],
                 'booking_fee_kobo' => $targetBookingFeeKobo,
+                'booking_fee_waived' => $locked->booking_fee_waived || $promoWaive,
                 'booking_fee_percent' => $quote['booking_fee_percent'],
                 'deposit_percent' => $quote['deposit_percent'],
                 'platform_fee_percent' => $quote['platform_fee_percent'],

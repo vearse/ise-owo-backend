@@ -6,12 +6,17 @@ use App\Enums\JobPaymentMethod;
 use App\Models\ArtisanEarning;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
+use App\Services\Payments\FeeQuoteService;
 use App\Support\Money;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
 class ArtisanEarningRecorderService
 {
+    public function __construct(
+        private FeeQuoteService $fees,
+    ) {}
+
     /**
      * Create a ledger row for a completed job (idempotent by job_id).
      */
@@ -38,9 +43,15 @@ class ArtisanEarningRecorderService
             return;
         }
 
-        $percent = (float) config('payments.artisan_platform_fee_percent', 4.75);
-        $percent = max(0.0, min(100.0, $percent));
-        $platformFee = round($gross * ($percent / 100), 2);
+        $job->loadMissing('jobPayment');
+        $payment = $job->jobPayment;
+        if ($payment && $payment->platform_fee_kobo !== null) {
+            $platformFee = Money::koboToNgn((int) $payment->platform_fee_kobo);
+        } else {
+            $quote = $this->fees->quoteFromServiceAmountNgn($gross);
+            $platformFee = Money::koboToNgn((int) $quote['platform_fee_kobo']);
+        }
+        $platformFee = max(0.0, round($platformFee, 2));
         $net = round($gross - $platformFee, 2);
 
         $availableAt = $this->resolveAvailableAt();

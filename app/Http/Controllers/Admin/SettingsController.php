@@ -8,6 +8,7 @@ use App\Enums\JobStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
 use App\Services\Audit\AuditService;
+use App\Services\Payments\PlatformFeesPromoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -32,6 +33,11 @@ final class SettingsController extends Controller
                 AppSetting::KEY_CHAT_OPEN_AT_JOB_STATUS,
                 JobStatus::Accepted->value,
             ),
+            'fees_free_until' => AppSetting::getString(
+                AppSetting::KEY_FEES_FREE_UNTIL,
+                PlatformFeesPromoService::DEFAULT_FEES_FREE_UNTIL,
+            ),
+            'fees_promo_active' => app(PlatformFeesPromoService::class)->isActive(),
             'job_status_options' => array_map(
                 static fn (JobStatus $status): array => [
                     'value' => $status->value,
@@ -61,6 +67,7 @@ final class SettingsController extends Controller
         $data = $request->validate([
             'customer_booking_kyc_job_threshold' => ['required', 'integer', 'min:0', 'max:500'],
             'chat_open_at_job_status' => ['required', 'string', 'in:'.$allowedStatuses],
+            'fees_free_until' => ['required', 'date'],
         ]);
 
         AppSetting::putInt(
@@ -71,6 +78,11 @@ final class SettingsController extends Controller
         AppSetting::putString(
             AppSetting::KEY_CHAT_OPEN_AT_JOB_STATUS,
             (string) $data['chat_open_at_job_status'],
+        );
+
+        AppSetting::putString(
+            AppSetting::KEY_FEES_FREE_UNTIL,
+            (string) $data['fees_free_until'],
         );
 
         $admin = $request->user('admin');

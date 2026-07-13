@@ -5,6 +5,7 @@ namespace App\Services\Wallet;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Services\Payments\PromotionalBenefitService;
+use App\Support\FeesPromoFormatter;
 use App\Support\Money;
 
 class WalletSummaryService
@@ -38,6 +39,10 @@ class WalletSummaryService
             $summary['free_withdrawals_used'] = (int) $user->free_withdrawals_used;
             $summary['free_withdrawals_remaining'] = $this->promotions->freeWithdrawalsRemaining($user);
             $summary['next_withdrawal_fee_type'] = $summary['free_withdrawals_remaining'] > 0 ? 'free' : 'standard';
+        }
+
+        if ($user) {
+            $summary['fees_promo'] = app(FeesPromoFormatter::class)->forUser($user);
         }
 
         $summary['payout_standard_fee_percent'] = (float) config('payments.payout_standard_fee_percent', 4.0);

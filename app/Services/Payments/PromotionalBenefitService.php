@@ -59,7 +59,7 @@ class PromotionalBenefitService
         $user->increment('free_withdrawals_used');
     }
 
-    private function isEarlyCustomer(User $user): bool
+    public function isEarlyCustomer(User $user): bool
     {
         if ($user->user_type !== UserType::User) {
             return false;
@@ -79,7 +79,7 @@ class PromotionalBenefitService
         return $thresholdId !== null && (int) $user->id <= (int) $thresholdId;
     }
 
-    private function isEarlyArtisan(User $user): bool
+    public function isEarlyArtisan(User $user): bool
     {
         if ($user->user_type !== UserType::Artisan) {
             return false;

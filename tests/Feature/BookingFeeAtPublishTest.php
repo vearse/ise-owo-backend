@@ -8,6 +8,7 @@ use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
 use App\Enums\UserType;
 use App\Enums\WalletTransactionType;
+use App\Models\AppSetting;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
 use App\Models\Country;
@@ -36,6 +37,7 @@ class BookingFeeAtPublishTest extends TestCase
     {
         parent::setUp();
         $this->withoutMiddleware(ThrottleRequests::class);
+        AppSetting::putString(AppSetting::KEY_FEES_FREE_UNTIL, '2000-01-01');
     }
 
     private function seedCatalog(): array
