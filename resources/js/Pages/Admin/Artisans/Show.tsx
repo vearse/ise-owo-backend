@@ -9,7 +9,7 @@ import ArtisanStrikesPanel, {
 } from '@/components/admin/ArtisanStrikesPanel';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { type AdminMediaItem } from '@/lib/adminMedia';
+import { type AdminMediaItem, buildAdminProfileGallery, indexOfAdminMediaUrl } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
 type UserSlice = {
@@ -125,20 +125,15 @@ export default function Show({
     const flashError = (usePage().props.flash as { error?: string } | undefined)?.error;
     const isStarter = (profile.tier ?? 'starter').toLowerCase() === 'starter';
 
-    const kycMediaItems = useMemo(
-        (): AdminMediaItem[] => [{ url: profile.user?.kyc?.nin_photo_url ?? '', label: 'NIN photo' }],
-        [profile.user?.kyc?.nin_photo_url],
-    );
-
     const portfolioMediaItems = useMemo((): AdminMediaItem[] => {
-        return (profile.portfolio_photos ?? [])
-            .map((photo) => {
-                const url = portfolioPhotoSrc(photo);
-                if (!url) {
-                    return null;
-                }
+        return (profile.portfolio_photos ?? []).flatMap((photo) => {
+            const url = portfolioPhotoSrc(photo);
+            if (!url) {
+                return [];
+            }
 
-                return {
+            return [
+                {
                     url,
                     label: photo.caption ?? 'Portfolio photo',
                     details: [
@@ -148,10 +143,21 @@ export default function Show({
                             value: photo.is_visible === false ? 'Hidden from customers' : 'Visible to customers',
                         },
                     ],
-                } satisfies AdminMediaItem;
-            })
-            .filter((item): item is AdminMediaItem => item !== null);
+                },
+            ];
+        });
     }, [profile.portfolio_photos]);
+
+    const galleryMediaItems = useMemo(
+        () =>
+            buildAdminProfileGallery({
+                profileUrl: profile.user?.avatar_url,
+                profileLabel: `${profile.user?.name ?? 'Artisan'} profile photo`,
+                kyc: [{ url: profile.user?.kyc?.nin_photo_url, label: 'NIN photo' }],
+                portfolio: portfolioMediaItems,
+            }),
+        [portfolioMediaItems, profile.user?.avatar_url, profile.user?.kyc?.nin_photo_url, profile.user?.name],
+    );
 
     const coverage = formatCoverage(profile.coverage_lga_ids);
 
@@ -208,7 +214,14 @@ export default function Show({
             ) : null}
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_1fr]">
+
+                    <AdminDetailProfilePhoto
+                        name={profile.user?.name}
+                        url={profile.user?.avatar_url}
+                        galleryItems={galleryMediaItems}
+                    />
                 <div className="space-y-4">
+
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm shadow-sm">
                         <p className="text-[11px] font-semibold uppercase text-neutral-500">Profile #{profile.id}</p>
                         <div className="mt-3 min-w-0">
@@ -260,7 +273,6 @@ export default function Show({
                         <h3 className="text-sm font-semibold text-neutral-900">Coverage LGAs</h3>
                         <p className="mt-2 whitespace-pre-wrap font-mono text-xs text-neutral-700">{coverage}</p>
                     </div>
-                    <AdminDetailProfilePhoto name={profile.user?.name} url={profile.user?.avatar_url} />
                 </div>
 
                 <div className="space-y-4">
@@ -313,7 +325,12 @@ export default function Show({
                                 ) : null}
                             </dl>
                             <div className="mt-4 max-w-sm">
-                                <AdminMediaPreview items={kycMediaItems} index={0} variant="figure" emptyLabel="NIN photo: not uploaded" />
+                                <AdminMediaPreview
+                                    items={galleryMediaItems}
+                                    index={indexOfAdminMediaUrl(galleryMediaItems, profile.user?.kyc?.nin_photo_url)}
+                                    variant="figure"
+                                    emptyLabel="NIN photo: not uploaded"
+                                />
                             </div>
                         </div>
                     ) : null}
@@ -327,7 +344,7 @@ export default function Show({
                                 if (!src) {
                                     return null;
                                 }
-                                const mediaIndex = portfolioMediaItems.findIndex((item) => item.url === src);
+                                const mediaIndex = galleryMediaItems.findIndex((item) => item.url === src);
                                 if (mediaIndex < 0) {
                                     return null;
                                 }
@@ -335,7 +352,7 @@ export default function Show({
                                 return (
                                     <div key={photo.id} className="overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-100">
                                         <AdminMediaPreview
-                                            items={portfolioMediaItems}
+                                            items={galleryMediaItems}
                                             index={mediaIndex}
                                             variant="tile"
                                             caption={
@@ -382,19 +399,19 @@ export default function Show({
                                         const certItems = certItem ? [certItem] : [];
 
                                         return (
-                                        <tr key={c.id}>
-                                            <td className="max-w-[100px] px-4 py-2 align-top">
-                                                {certItem ? (
-                                                    <AdminMediaPreview items={certItems} index={0} variant="inline" />
-                                                ) : (
-                                                    <span className="text-xs text-neutral-400">—</span>
-                                                )}
-                                            </td>
-                                            <td className="px-4 py-2 align-top">{c.title ?? '—'}</td>
-                                            <td className="px-4 py-2 align-top">{c.issuing_body ?? '—'}</td>
-                                            <td className="px-4 py-2 align-top">{c.service_category?.name ?? '—'}</td>
-                                            <td className="px-4 py-2 align-top">{c.is_visible ? 'Yes' : 'No'}</td>
-                                        </tr>
+                                            <tr key={c.id}>
+                                                <td className="max-w-[100px] px-4 py-2 align-top">
+                                                    {certItem ? (
+                                                        <AdminMediaPreview items={certItems} index={0} variant="inline" />
+                                                    ) : (
+                                                        <span className="text-xs text-neutral-400">—</span>
+                                                    )}
+                                                </td>
+                                                <td className="px-4 py-2 align-top">{c.title ?? '—'}</td>
+                                                <td className="px-4 py-2 align-top">{c.issuing_body ?? '—'}</td>
+                                                <td className="px-4 py-2 align-top">{c.service_category?.name ?? '—'}</td>
+                                                <td className="px-4 py-2 align-top">{c.is_visible ? 'Yes' : 'No'}</td>
+                                            </tr>
                                         );
                                     })
                                 )}
@@ -418,34 +435,34 @@ export default function Show({
                                                 <span className="font-semibold text-neutral-900">
                                                     {svc.service?.name ?? `Service #${svc.id}`}
                                                 </span>
-                                                    {svc.is_primary ? (
-                                                        <span className="rounded bg-neutral-900/5 px-1.5 text-[10px] font-bold uppercase text-neutral-700">
-                                                            Primary
-                                                        </span>
-                                                    ) : null}
-                                                    <span className="text-[10px] font-semibold uppercase text-neutral-500">{svc.status ?? '—'}</span>
-                                                </div>
-                                                <p className="mt-1 text-xs text-neutral-600">{svc.service_category?.name ?? '—'}</p>
-                                                <p className="mt-2 font-mono text-sm text-neutral-800">
-                                                    {svc.price_amount != null ? `₦${svc.price_amount}` : '—'}{' '}
-                                                    <span className="font-sans text-xs text-neutral-500">{svc.price_type ?? ''}</span>
-                                                </p>
-                                                {svc.packages?.length ? (
-                                                    <p className="mt-2 text-xs text-neutral-700">
-                                                        {svc.packages
-                                                            .map((p) => `${p.name ?? p.label ?? 'Pkg'} (${p.price != null ? `₦${p.price}` : '—'})`)
-                                                            .join(' · ')}
-                                                    </p>
+                                                {svc.is_primary ? (
+                                                    <span className="rounded bg-neutral-900/5 px-1.5 text-[10px] font-bold uppercase text-neutral-700">
+                                                        Primary
+                                                    </span>
                                                 ) : null}
-                                                <div className="mt-3">
-                                                    <MarketplaceToggle
-                                                        profileId={profile.id}
-                                                        serviceId={svc.id}
-                                                        hidden={Boolean(svc.is_hidden_from_customers)}
-                                                        canUpdate={canUpdateServices}
-                                                    />
-                                                </div>
+                                                <span className="text-[10px] font-semibold uppercase text-neutral-500">{svc.status ?? '—'}</span>
                                             </div>
+                                            <p className="mt-1 text-xs text-neutral-600">{svc.service_category?.name ?? '—'}</p>
+                                            <p className="mt-2 font-mono text-sm text-neutral-800">
+                                                {svc.price_amount != null ? `₦${svc.price_amount}` : '—'}{' '}
+                                                <span className="font-sans text-xs text-neutral-500">{svc.price_type ?? ''}</span>
+                                            </p>
+                                            {svc.packages?.length ? (
+                                                <p className="mt-2 text-xs text-neutral-700">
+                                                    {svc.packages
+                                                        .map((p) => `${p.name ?? p.label ?? 'Pkg'} (${p.price != null ? `₦${p.price}` : '—'})`)
+                                                        .join(' · ')}
+                                                </p>
+                                            ) : null}
+                                            <div className="mt-3">
+                                                <MarketplaceToggle
+                                                    profileId={profile.id}
+                                                    serviceId={svc.id}
+                                                    hidden={Boolean(svc.is_hidden_from_customers)}
+                                                    canUpdate={canUpdateServices}
+                                                />
+                                            </div>
+                                        </div>
                                     </li>
                                 ))
                             )}
