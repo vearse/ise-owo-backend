@@ -3,6 +3,10 @@ import { useMemo } from 'react';
 
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminDetailProfilePhoto from '@/components/admin/AdminDetailProfilePhoto';
+import ArtisanStrikesPanel, {
+    type StrikeRow,
+    type SuspensionState,
+} from '@/components/admin/ArtisanStrikesPanel';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { type AdminMediaItem } from '@/lib/adminMedia';
@@ -100,6 +104,8 @@ type PortfolioPhotoRow = {
 export default function Show({
     profile,
     tierPromotion,
+    strikes,
+    suspension,
 }: {
     profile: ArtisanProfileShow;
     tierPromotion?: {
@@ -108,6 +114,8 @@ export default function Show({
         verified_certifications: number;
         message: string;
     };
+    strikes: StrikeRow[];
+    suspension: SuspensionState;
 }) {
     const canUpdateServices = useAdminCan('artisans.update');
     const canViewUsers = useAdminCan('users.view');
@@ -260,6 +268,7 @@ export default function Show({
                         whatsappNumber={profile.whatsapp_number}
                         phoneFallback={profile.user?.phone}
                     />
+                    <ArtisanStrikesPanel profileId={profile.id} strikes={strikes} suspension={suspension} />
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                         <h3 className="text-lg font-semibold text-neutral-900">Bio</h3>
                         <p className="mt-2 text-sm text-neutral-700">{profile.bio?.trim() || 'No bio captured yet.'}</p>

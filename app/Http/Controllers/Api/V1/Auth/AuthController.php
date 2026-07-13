@@ -192,6 +192,45 @@ class AuthController extends Controller
         return response()->success(null, 'Password updated.');
     }
 
+    public function forgotPin(Request $request): JsonResponse
+    {
+        $request->validate([
+            'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
+        ]);
+        try {
+            $this->auth->forgotPin($request->string('phone')->toString());
+        } catch (RuntimeException $e) {
+            if ($e instanceof HttpResponseException) {
+                throw $e;
+            }
+
+            return response()->error(
+                $e->getMessage(),
+                Response::HTTP_SERVICE_UNAVAILABLE
+            );
+        }
+
+        return response()->success(null, 'If the phone exists, a PIN reset code was sent.');
+    }
+
+    public function resetPin(Request $request): JsonResponse
+    {
+        $request->validate([
+            'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
+            'code' => ['required', 'string', 'size:6'],
+            'pin' => ['required', 'string'],
+            'pin_confirmation' => ['required', 'string'],
+        ]);
+        $this->auth->resetPin(
+            $request->string('phone')->toString(),
+            $request->string('code')->toString(),
+            $request->string('pin')->toString(),
+            $request->string('pin_confirmation')->toString(),
+        );
+
+        return response()->success(null, 'PIN updated.');
+    }
+
     public function logout(Request $request): JsonResponse
     {
         $data = $request->validate([

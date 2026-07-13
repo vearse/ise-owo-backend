@@ -216,6 +216,13 @@ export function adminNavigationSections(admin: {
             ],
         },
         {
+            title: 'Finance',
+            items: [
+                { label: 'Payments', href: '/admin/payments', Icon: CreditCard, permission: 'payments.view' },
+                { label: 'Payouts', href: '/admin/payments/payouts', Icon: Banknote, permission: 'payments.view' },
+            ],
+        },
+        {
             title: 'Catalog',
             items: [
                 {
@@ -253,13 +260,6 @@ export function adminNavigationSections(admin: {
                     Icon: Globe2,
                     permission: 'services.view',
                 },
-            ],
-        },
-        {
-            title: 'Finance',
-            items: [
-                { label: 'Payments', href: '/admin/payments', Icon: CreditCard, permission: 'payments.view' },
-                { label: 'Payouts', href: '/admin/payments/payouts', Icon: Banknote, permission: 'payments.view' },
             ],
         },
         {

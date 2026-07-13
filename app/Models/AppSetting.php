@@ -15,6 +15,8 @@ class AppSetting extends Model
 
     public const KEY_CODE_OF_CONDUCT_REQUIRED_ACCEPTANCES = 'code_of_conduct_required_acceptances';
 
+    public const KEY_FEES_FREE_UNTIL = 'fees_free_until';
+
     protected $fillable = [
         'key',
         'value',

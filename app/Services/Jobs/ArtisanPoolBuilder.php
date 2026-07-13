@@ -31,10 +31,14 @@ class ArtisanPoolBuilder
                 $job->customer_id,
                 fn ($q, int $customerId) => $q->where('user_id', '!=', $customerId)
             )
-            ->whereHas('services', function ($q) use ($job): void {
-                $q->where('service_category_id', $job->service_category_id)
-                    ->where('status', 'active')
-                    ->where('is_hidden_from_customers', false);
+            ->where(function ($q) use ($job): void {
+                $categoryId = (int) $job->service_category_id;
+                $q->whereHas('preferredCatalogService', fn ($s) => $s->where('service_category_id', $categoryId))
+                    ->orWhereHas('services', function ($sq) use ($categoryId): void {
+                        $sq->where('service_category_id', $categoryId)
+                            ->where('status', 'active')
+                            ->where('is_hidden_from_customers', false);
+                    });
             })
             ->when($job->state_id !== null, fn ($q) => $q->where('base_state_id', $job->state_id))
             ->when($job->scheduled_at !== null, function ($q) use ($job): void {

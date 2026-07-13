@@ -25,6 +25,7 @@ type Row = {
     assigned_jobs_count?: number;
     job_completion_rate_percent?: number;
     is_available?: boolean;
+    suspended_until?: string | null;
     avatar_url?: string | null;
     primary_label?: string | null;
     secondary_line?: string | null;
@@ -85,6 +86,7 @@ export default function Index({
                             <option value="approved">Verified</option>
                             <option value="rejected">Rejected</option>
                             <option value="incomplete">Incomplete</option>
+                            <option value="suspended">Suspended</option>
                         </select>
                     </div>
                 </FilterToolbar>
@@ -113,6 +115,7 @@ export default function Index({
                         <tr>
                             <th className="px-4 py-3">Artisan</th>
                             <th className="px-4 py-3">Status</th>
+                            <th className="px-4 py-3 whitespace-nowrap">Suspended until</th>
                             <th className="px-4 py-3">Stats</th>
                             <th className="px-4 py-3 whitespace-nowrap">Services</th>
                             <th className="px-4 py-3">Dates</th>
@@ -145,6 +148,9 @@ export default function Index({
                                     <p className="mt-1 text-[11px] text-neutral-600">
                                         {row.is_available ? 'available' : 'unavailable'}
                                     </p>
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-3 text-xs text-neutral-700">
+                                    {row.suspended_until ? new Date(row.suspended_until).toLocaleString() : '—'}
                                 </td>
                                 <td className="px-4 py-3 align-top text-xs text-neutral-700">
                                     <p>

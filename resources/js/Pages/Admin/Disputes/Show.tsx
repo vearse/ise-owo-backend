@@ -74,7 +74,14 @@ export default function Show({
 
     const resolveForm = useForm({
         resolution_summary: '',
+        financial_outcome: 'no_action',
+        customer_percent: 50,
+        artisan_percent: 50,
+        apply_dispute_fee: false,
     });
+
+    const outcome = resolveForm.data.financial_outcome;
+    const showSplitFields = outcome === 'split';
 
     const noteForm = useForm({
         body: '',
@@ -194,6 +201,66 @@ export default function Show({
 
                         <form onSubmit={(e) => void onResolve(e)} className="rounded-xl border border-red-100 bg-white p-4 shadow-sm">
                             <h3 className="mb-3 text-[11px] font-semibold uppercase text-red-800">Resolve & reopen job</h3>
+                            <label className="mb-3 block text-xs font-medium text-neutral-700">
+                                Financial outcome
+                                <select
+                                    className="mt-1 block w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                                    value={resolveForm.data.financial_outcome}
+                                    onChange={(e) => resolveForm.setData('financial_outcome', e.target.value)}
+                                >
+                                    <option value="no_action">No financial action</option>
+                                    <option value="full_refund_customer">Full refund to customer</option>
+                                    <option value="release_to_artisan">Release escrow to artisan</option>
+                                    <option value="split">Split escrow</option>
+                                </select>
+                            </label>
+                            {showSplitFields ? (
+                                <div className="mb-3 grid grid-cols-2 gap-2">
+                                    <label className="block text-xs font-medium text-neutral-700">
+                                        Customer %
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            max={100}
+                                            className="mt-1 block w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                                            value={resolveForm.data.customer_percent}
+                                            onChange={(e) => {
+                                                const customer = Math.min(100, Math.max(0, Number(e.target.value) || 0));
+                                                resolveForm.setData({
+                                                    customer_percent: customer,
+                                                    artisan_percent: 100 - customer,
+                                                });
+                                            }}
+                                        />
+                                    </label>
+                                    <label className="block text-xs font-medium text-neutral-700">
+                                        Artisan %
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            max={100}
+                                            className="mt-1 block w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                                            value={resolveForm.data.artisan_percent}
+                                            onChange={(e) => {
+                                                const artisan = Math.min(100, Math.max(0, Number(e.target.value) || 0));
+                                                resolveForm.setData({
+                                                    artisan_percent: artisan,
+                                                    customer_percent: 100 - artisan,
+                                                });
+                                            }}
+                                        />
+                                    </label>
+                                </div>
+                            ) : null}
+                            <label className="mb-3 flex items-center gap-2 text-xs font-medium text-neutral-700">
+                                <input
+                                    type="checkbox"
+                                    className="rounded border-neutral-300"
+                                    checked={resolveForm.data.apply_dispute_fee}
+                                    onChange={(e) => resolveForm.setData('apply_dispute_fee', e.target.checked)}
+                                />
+                                Apply dispute fee (from platform config)
+                            </label>
                             <textarea
                                 required
                                 rows={5}
@@ -211,6 +278,15 @@ export default function Show({
                             </button>
                             {resolveForm.errors.resolution_summary ? (
                                 <p className="mt-2 text-xs text-red-600">{resolveForm.errors.resolution_summary}</p>
+                            ) : null}
+                            {resolveForm.errors.financial_outcome ? (
+                                <p className="mt-2 text-xs text-red-600">{resolveForm.errors.financial_outcome}</p>
+                            ) : null}
+                            {resolveForm.errors.customer_percent ? (
+                                <p className="mt-2 text-xs text-red-600">{resolveForm.errors.customer_percent}</p>
+                            ) : null}
+                            {resolveForm.errors.artisan_percent ? (
+                                <p className="mt-2 text-xs text-red-600">{resolveForm.errors.artisan_percent}</p>
                             ) : null}
                         </form>
 

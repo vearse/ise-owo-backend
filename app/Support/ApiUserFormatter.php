@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserSetting;
 use App\Services\Profile\UsernameService;
 use App\Support\CustomerArtisanTierFilter;
+use App\Support\FeesPromoFormatter;
 use Illuminate\Support\Facades\Storage;
 
 final class ApiUserFormatter
@@ -119,6 +120,8 @@ final class ApiUserFormatter
             'require_pin_for_sensitive_actions' => (bool) ($user->require_pin_for_sensitive_actions ?? false),
             'pin_set_at' => $user->pin_set_at?->toIso8601String(),
         ];
+
+        $data['fees_promo'] = app(FeesPromoFormatter::class)->forUser($user);
 
         UserSetting::initializeUserDefaults((int) $user->id);
         $data['preferences'] = UserSetting::mergedPreferencesForUser((int) $user->id);

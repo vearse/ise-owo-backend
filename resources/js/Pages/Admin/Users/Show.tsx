@@ -2,6 +2,10 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
+import ArtisanStrikesPanel, {
+    type StrikeRow,
+    type SuspensionState,
+} from '@/components/admin/ArtisanStrikesPanel';
 import AdminDetailProfilePhoto from '@/components/admin/AdminDetailProfilePhoto';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
@@ -135,10 +139,16 @@ export default function Show({
     user,
     bookings,
     canViewAudit,
+    strikes,
+    suspension,
+    artisanProfileId,
 }: {
     user: DetailUser;
     bookings: BookingRow[];
     canViewAudit?: boolean;
+    strikes?: StrikeRow[];
+    suspension?: SuspensionState;
+    artisanProfileId?: number;
 }) {
     const canSuspend = useAdminCan('users.suspend');
     const canAddressVerify = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
@@ -287,6 +297,11 @@ export default function Show({
                                     <Link href="/admin/verification" className="mt-2 block font-semibold text-brand hover:underline">
                                         Verification queue →
                                     </Link>
+                                </div>
+                            ) : null}
+                            {artisanProfileId && strikes && suspension ? (
+                                <div className="mt-4">
+                                    <ArtisanStrikesPanel profileId={artisanProfileId} strikes={strikes} suspension={suspension} />
                                 </div>
                             ) : null}
                             <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:gap-3">

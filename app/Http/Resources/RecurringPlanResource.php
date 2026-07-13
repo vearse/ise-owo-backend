@@ -138,6 +138,42 @@ class RecurringPlanResource extends JsonResource
             'billing_frequency' => $this->billing_frequency?->value,
             'billing_frequency_label' => $this->billing_frequency?->label(),
             'billing_amount' => $this->billing_amount,
+            'current_billing_period' => $this->whenLoaded('billingPeriods', function () {
+                $period = $this->billingPeriods->first();
+                if (! $period) {
+                    return null;
+                }
+
+                return [
+                    'id' => $period->id,
+                    'period_start' => $period->period_start?->format('Y-m-d'),
+                    'period_end' => $period->period_end?->format('Y-m-d'),
+                    'period_start_label' => $period->period_start?->format('M j, Y'),
+                    'period_end_label' => $period->period_end?->format('M j, Y'),
+                    'total_amount' => $period->total_amount,
+                    'booking_fee' => $period->booking_fee,
+                    'payment_status' => $period->payment_status?->value,
+                    'billing_frequency' => $this->billing_frequency?->value,
+                ];
+            }),
+            'current_billing_period' => $this->whenLoaded('billingPeriods', function () {
+                $period = $this->billingPeriods->first();
+                if (! $period) {
+                    return null;
+                }
+
+                return [
+                    'id' => $period->id,
+                    'period_start' => $period->period_start?->format('Y-m-d'),
+                    'period_end' => $period->period_end?->format('Y-m-d'),
+                    'period_start_label' => $period->period_start?->format('M j, Y'),
+                    'period_end_label' => $period->period_end?->format('M j, Y'),
+                    'total_amount' => $period->total_amount,
+                    'booking_fee' => $period->booking_fee,
+                    'payment_status' => $period->payment_status?->value,
+                    'billing_frequency' => $this->billing_frequency?->value,
+                ];
+            }),
             'agreed_price' => $this->agreed_price,
             'next_occurrence_date' => $this->next_occurrence_date?->format('Y-m-d'),
             'next_occurrence_label' => $hideOccurrences
