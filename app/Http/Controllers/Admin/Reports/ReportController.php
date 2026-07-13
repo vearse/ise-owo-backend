@@ -15,15 +15,23 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ReportController extends Controller
 {
-    public function index(Request $request, AdminArtisanReportAggregator $artisanReports): Response
+    public function index(Request $request): Response
     {
-        $profileStatus = $artisanReports->normalizeProfileStatus($request->input('profile_status'));
+        unset($request);
 
         return Inertia::render('Admin/Reports/Index', [
             'defaults' => [
                 'date_from' => Carbon::now()->subMonth()->format('Y-m-d'),
                 'date_to' => Carbon::now()->format('Y-m-d'),
             ],
+        ]);
+    }
+
+    public function statistics(Request $request, AdminArtisanReportAggregator $artisanReports): Response
+    {
+        $profileStatus = $artisanReports->normalizeProfileStatus($request->input('profile_status'));
+
+        return Inertia::render('Admin/Reports/Statistics', [
             'artisan_stats' => [
                 'profile_status' => $profileStatus ?? '',
                 'by_service' => $artisanReports->artisansByService($profileStatus),

@@ -57,6 +57,17 @@ final class AdminArtisanReportStatsTest extends TestCase
     }
 
     #[Test]
+    public function reports_index_page_does_not_include_artisan_stats(): void
+    {
+        $this->actingAs($this->superAdmin(), 'admin')
+            ->get(route('admin.reports.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Reports/Index')
+                ->missing('artisan_stats'));
+    }
+
+    #[Test]
     public function reports_page_includes_artisan_stats_grouped_by_service_and_state(): void
     {
         ['state' => $lagos] = $this->seedNigeriaState();
@@ -105,10 +116,10 @@ final class AdminArtisanReportStatsTest extends TestCase
         ]);
 
         $this->actingAs($this->superAdmin(), 'admin')
-            ->get(route('admin.reports.index', ['profile_status' => 'approved']))
+            ->get(route('admin.reports.statistics', ['profile_status' => 'approved']))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Reports/Index')
+                ->component('Admin/Reports/Statistics')
                 ->where('artisan_stats.profile_status', 'approved')
                 ->has('artisan_stats.by_service', 1)
                 ->where('artisan_stats.by_service.0.id', $service->id)
