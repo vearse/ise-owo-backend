@@ -42,6 +42,8 @@ class JobArtisanArrivedNotification extends Notification implements ShouldQueue
             'title' => $p['title'],
             'body' => $p['body'],
             'data' => $p,
+            'sound' => 'default',
+            'channelId' => 'job_lifecycle',
         ];
     }
 
@@ -58,7 +60,7 @@ class JobArtisanArrivedNotification extends Notification implements ShouldQueue
             'title' => 'Artisan arrived',
             'body' => "{$name} has arrived.",
             'job_uuid' => $this->job->uuid,
-            'deep_link' => '/(user)/(tabs)/book-service',
+            'deep_link' => '/(user)/job/'.$this->job->uuid,
         ];
     }
 }

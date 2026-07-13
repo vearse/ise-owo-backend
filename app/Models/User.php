@@ -20,7 +20,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable([
-    'name', 'first_name', 'middle_name', 'last_name', 'username', 'phone', 'email', 'email_verified_at', 'password', 'avatar', 'user_type', 'is_active', 'is_phone_verified',
+    'name', 'first_name', 'middle_name', 'last_name', 'username', 'username_updated_at', 'phone', 'email', 'email_verified_at', 'password', 'avatar', 'user_type', 'is_active', 'is_phone_verified',
     'otp', 'otp_expires_at', 'otp_attempts', 'otp_last_sent_at', 'reset_otp', 'reset_otp_expires_at',
     'pin_hash', 'pin_set_at', 'require_pin_for_sensitive_actions',
     'device_token', 'whatsapp_optin', 'whatsapp_number', 'whatsapp_linked_at',
@@ -74,6 +74,7 @@ class User extends Authenticatable
             'code_of_conduct_artisan_accepted_at' => 'datetime',
             'code_of_conduct_customer_contact_accepted_at' => 'datetime',
             'code_of_conduct_artisan_contact_accepted_at' => 'datetime',
+            'username_updated_at' => 'datetime',
         ];
     }
 

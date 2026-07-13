@@ -9,10 +9,12 @@ use App\Models\AppSetting;
 use App\Models\User;
 use App\Models\UserSetting;
 use App\Rules\StrongPassword;
+use App\Rules\UsernameFormatRule;
 use App\Services\Artisan\ArtisanProfileService;
 use App\Services\Audit\UserActivityLogger;
 use App\Services\Auth\AuthService;
 use App\Services\Auth\EmailVerificationService;
+use App\Services\Profile\UsernameService;
 use App\Services\Media\DirectUploadConfirmationService;
 use App\Support\ApiUserFormatter;
 use App\Support\CustomerArtisanTierFilter;
@@ -28,6 +30,7 @@ class ProfileController extends Controller
         private DirectUploadConfirmationService $directUploads,
         private AuthService $auth,
         private EmailVerificationService $emailVerification,
+        private UsernameService $usernames,
         private UserActivityLogger $activityLog,
     ) {}
 
@@ -53,6 +56,7 @@ class ProfileController extends Controller
             'first_name' => ['sometimes', 'string', 'max:120'],
             'middle_name' => ['nullable', 'string', 'max:120'],
             'last_name' => ['sometimes', 'string', 'max:120'],
+            'username' => ['sometimes', 'string', 'max:30', new UsernameFormatRule],
             'email' => ['nullable', 'email'],
             'avatar' => ['nullable', 'string', 'max:500'],
             'whatsapp_optin' => ['sometimes', 'boolean'],
@@ -141,6 +145,11 @@ class ProfileController extends Controller
                 }
             }
             unset($data['preferences']);
+        }
+
+        if (array_key_exists('username', $data)) {
+            $this->usernames->applyChange($user, (string) $data['username']);
+            unset($data['username']);
         }
 
         if (array_key_exists('email', $data)) {
@@ -435,6 +444,28 @@ class ProfileController extends Controller
             'token_expires_at' => $result['token_expires_at'],
             'user' => ApiUserFormatter::toArray($freshUser->load(['artisanProfile', 'kyc'])),
         ], 'Password updated. Other signed-in devices will need to sign in again.');
+    }
+
+    public function checkUsernameAvailability(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->unauthorized();
+        }
+
+        $data = $request->validate([
+            'username' => ['required', 'string', 'max:30'],
+        ]);
+
+        $result = $this->usernames->checkAvailability((string) $data['username'], $user);
+
+        return response()->success([
+            'available' => $result['available'],
+            'username' => $result['username'],
+            'reason' => $result['reason'] ?? null,
+            'can_change_username' => $this->usernames->canChangeUsername($user),
+            'username_change_allowed_at' => $this->usernames->nextChangeAllowedAt($user)?->toIso8601String(),
+        ]);
     }
 
     public function requestEmailVerification(Request $request): JsonResponse
