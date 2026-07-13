@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\Collections\RecurringPlanController;
 use App\Http\Controllers\Admin\Admins\AdminAccountController;
+use App\Http\Controllers\Admin\Artisans\AdminStrikeController;
 use App\Http\Controllers\Admin\Artisans\ArtisanController;
 use App\Http\Controllers\Admin\Artisans\CertificationVerificationController;
 use App\Http\Controllers\Admin\Artisans\VerificationController;
@@ -18,6 +19,8 @@ use App\Http\Controllers\Admin\Jobs\JobController;
 use App\Http\Controllers\Admin\Jobs\JobSosAlertController;
 use App\Http\Controllers\Admin\JobSosDeskController;
 use App\Http\Controllers\Admin\MarketplaceCoverageController;
+use App\Http\Controllers\Admin\Payments\AdminRefundController;
+use App\Http\Controllers\Admin\Payments\AdminPayoutController;
 use App\Http\Controllers\Admin\Payments\PaymentController;
 use App\Http\Controllers\Admin\ReportedIssuesController;
 use App\Http\Controllers\Admin\Reports\ReportController;
@@ -157,7 +160,22 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::middleware('permission:payments.view,admin')->group(function (): void {
             Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
-            Route::get('payments/payouts', [PaymentController::class, 'payouts'])->name('payments.payouts');
+            Route::get('payments/export', [PaymentController::class, 'export'])->name('payments.export');
+            Route::get('payments/payouts', [AdminPayoutController::class, 'index'])->name('payments.payouts');
+        });
+
+        Route::middleware('permission:payments.payout,admin')->group(function (): void {
+            Route::post('payments/payouts/{uuid}/complete', [AdminPayoutController::class, 'complete'])->name('payments.payouts.complete');
+            Route::post('payments/payouts/{uuid}/processing', [AdminPayoutController::class, 'processing'])->name('payments.payouts.processing');
+            Route::post('payments/payouts/{uuid}/fail', [AdminPayoutController::class, 'fail'])->name('payments.payouts.fail');
+        });
+
+        Route::middleware('permission:payments.override,admin')->group(function (): void {
+            Route::post('jobs/{job}/refund', [AdminRefundController::class, 'manualRefund'])->name('jobs.refund');
+            Route::post('users/{user}/wallet-adjust', [AdminRefundController::class, 'adjustWallet'])->name('users.wallet-adjust');
+            Route::post('artisans/{artisan}/strikes', [AdminStrikeController::class, 'store'])->name('artisans.strikes.store');
+            Route::delete('artisans/{artisan}/strikes/{strike}', [AdminStrikeController::class, 'destroy'])->name('artisans.strikes.destroy');
+            Route::post('artisans/{artisan}/reinstate', [AdminStrikeController::class, 'reinstate'])->name('artisans.reinstate');
         });
 
         Route::middleware('permission:services.view,admin')->group(function (): void {

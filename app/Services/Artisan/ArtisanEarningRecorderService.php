@@ -2,13 +2,21 @@
 
 namespace App\Services\Artisan;
 
+use App\Enums\JobPaymentMethod;
 use App\Models\ArtisanEarning;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
+use App\Services\Payments\FeeQuoteService;
+use App\Support\Money;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
 class ArtisanEarningRecorderService
 {
+    public function __construct(
+        private FeeQuoteService $fees,
+    ) {}
+
     /**
      * Create a ledger row for a completed job (idempotent by job_id).
      */
@@ -35,10 +43,18 @@ class ArtisanEarningRecorderService
             return;
         }
 
-        $percent = (float) config('marketplace.platform_fee_percent', 10);
-        $percent = max(0.0, min(100.0, $percent));
-        $platformFee = round($gross * ($percent / 100), 2);
+        $job->loadMissing('jobPayment');
+        $payment = $job->jobPayment;
+        if ($payment && $payment->platform_fee_kobo !== null) {
+            $platformFee = Money::koboToNgn((int) $payment->platform_fee_kobo);
+        } else {
+            $quote = $this->fees->quoteFromServiceAmountNgn($gross);
+            $platformFee = Money::koboToNgn((int) $quote['platform_fee_kobo']);
+        }
+        $platformFee = max(0.0, round($platformFee, 2));
         $net = round($gross - $platformFee, 2);
+
+        $availableAt = $this->resolveAvailableAt();
 
         ArtisanEarning::query()->firstOrCreate(
             ['job_id' => $job->id],
@@ -48,12 +64,35 @@ class ArtisanEarningRecorderService
                 'platform_fee' => $platformFee,
                 'net_amount' => $net,
                 'status' => 'pending',
+                'available_at' => $availableAt,
             ]
         );
     }
 
+    private function resolveAvailableAt(): Carbon
+    {
+        $hours = config('payments.earning_maturation_hours');
+        if ($hours !== null && (int) $hours > 0) {
+            return now()->addHours((int) $hours);
+        }
+
+        $days = max(0, (int) config('payments.earning_maturation_days', 7));
+
+        return now()->addDays($days);
+    }
+
     private function resolveGrossAmount(Job $job): float
     {
+        $job->loadMissing('jobPayment');
+        $payment = $job->jobPayment;
+        if (
+            $payment
+            && $payment->payment_method === JobPaymentMethod::Wallet
+            && (int) $payment->service_amount_kobo > 0
+        ) {
+            return Money::koboToNgn((int) $payment->service_amount_kobo);
+        }
+
         foreach (['agreed_price', 'offered_price', 'suggested_price'] as $attr) {
             $v = $job->getAttribute($attr);
             if ($v !== null && $v !== '') {

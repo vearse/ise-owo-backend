@@ -84,6 +84,15 @@ class JobPolicy
         return ! in_array($job->status, [JobStatus::Completed, JobStatus::Cancelled, JobStatus::Disputed], true);
     }
 
+    public function cancelAsArtisan(User $user, Job $job): bool
+    {
+        if (! $job->artisan_id || (int) $job->artisan_id !== (int) $user->id) {
+            return false;
+        }
+
+        return ! in_array($job->status, [JobStatus::Completed, JobStatus::Cancelled, JobStatus::Disputed], true);
+    }
+
     public function reschedule(User $user, Job $job): bool
     {
         return (int) $job->customer_id === (int) $user->id

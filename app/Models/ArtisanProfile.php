@@ -17,8 +17,9 @@ class ArtisanProfile extends Model
     protected $fillable = [
         'user_id', 'preferred_catalog_service_id', 'bio', 'years_experience', 'whatsapp_number',
         'whatsapp_verified', 'base_state_id', 'base_lga_id', 'coverage_lga_ids', 'profile_status',
-        'rejection_reason', 'approved_at', 'approved_by', 'is_available', 'average_rating',
+        'rejection_reason', 'approved_at', 'approved_by',         'is_available', 'average_rating',
         'total_jobs', 'total_reviews', 'tier',
+        'suspended_until', 'active_strike_count',
         'verification_submitted_at', 'verification_review_started_at', 'verification_reviewed_at',
         'verification_last_action', 'verification_admin_notes_internal', 'completeness_score',
         'work_address', 'brand_name',
@@ -31,6 +32,7 @@ class ArtisanProfile extends Model
             'is_available' => 'boolean',
             'coverage_lga_ids' => 'array',
             'approved_at' => 'datetime',
+            'suspended_until' => 'datetime',
             'verification_submitted_at' => 'datetime',
             'verification_review_started_at' => 'datetime',
             'verification_reviewed_at' => 'datetime',
@@ -90,7 +92,14 @@ class ArtisanProfile extends Model
 
     public function bankAccount(): HasOne
     {
-        return $this->hasOne(ArtisanBankAccount::class, 'artisan_profile_id');
+        return $this->hasOne(ArtisanBankAccount::class, 'artisan_profile_id')
+            ->orderByDesc('is_default')
+            ->orderByDesc('id');
+    }
+
+    public function bankAccounts(): HasMany
+    {
+        return $this->hasMany(ArtisanBankAccount::class, 'artisan_profile_id');
     }
 
     public function earnings(): HasMany
@@ -107,6 +116,18 @@ class ArtisanProfile extends Model
     public function jobsAsAssignedArtisan(): HasMany
     {
         return $this->hasMany(Job::class, 'artisan_id', 'user_id');
+    }
+
+    public function strikes(): HasMany
+    {
+        return $this->hasMany(ArtisanStrike::class);
+    }
+
+    public function isStrikeSuspended(): bool
+    {
+        return $this->profile_status === 'suspended'
+            && $this->suspended_until
+            && $this->suspended_until->isFuture();
     }
 
     /**

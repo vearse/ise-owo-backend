@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Services\Wallet;
+
+use App\Models\User;
+use App\Models\Wallet;
+use App\Services\Payments\PromotionalBenefitService;
+use App\Support\FeesPromoFormatter;
+use App\Support\Money;
+
+class WalletSummaryService
+{
+    public function __construct(
+        private WalletProvisioner $provisioner,
+        private PromotionalBenefitService $promotions,
+    ) {}
+
+    public function summaryForUser(User $user): array
+    {
+        $wallet = $this->provisioner->forUser($user);
+
+        return $this->formatWallet($wallet, $user);
+    }
+
+    public function formatWallet(Wallet $wallet, ?User $user = null): array
+    {
+        $summary = [
+            'available_kobo' => $wallet->available_kobo,
+            'available_ngn' => Money::koboToNgn($wallet->available_kobo),
+            'payment_protection_kobo' => $wallet->escrow_kobo,
+            'payment_protection_ngn' => Money::koboToNgn($wallet->escrow_kobo),
+            'currency' => $wallet->currency,
+            'status' => $wallet->status,
+        ];
+
+        if ($user) {
+            $summary['free_booking_fees_remaining'] = $this->promotions->freeBookingFeesRemaining($user);
+            $summary['free_withdrawals_allowance'] = $this->promotions->freeWithdrawalAllowance($user);
+            $summary['free_withdrawals_used'] = (int) $user->free_withdrawals_used;
+            $summary['free_withdrawals_remaining'] = $this->promotions->freeWithdrawalsRemaining($user);
+            $summary['next_withdrawal_fee_type'] = $summary['free_withdrawals_remaining'] > 0 ? 'free' : 'standard';
+        }
+
+        if ($user) {
+            $summary['fees_promo'] = app(FeesPromoFormatter::class)->forUser($user);
+        }
+
+        $summary['payout_standard_fee_percent'] = (float) config('payments.payout_standard_fee_percent', 4.0);
+        $summary['payout_instant_fee_percent'] = (float) config('payments.payout_instant_fee_percent', 4.5);
+
+        return $summary;
+    }
+}

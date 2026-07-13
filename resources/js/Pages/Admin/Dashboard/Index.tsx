@@ -16,10 +16,15 @@ type Metrics = Partial<{
     completed_jobs: number;
     jobs_today: number;
     users_joined_today: number;
-    revenue_month: number;
+    admin_wallet_kobo: number;
+    booking_fees_kobo: number;
+    platform_fees_kobo: number;
+    refunds_issued_kobo: number;
+    completed_job_value_kobo: number;
     pending_verification: number;
     open_sos_alerts: number;
     unverified_addresses: number;
+    pending_payouts: number;
 }>;
 
 type RecentUser = {
@@ -99,6 +104,7 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
     const canArtisans = useAdminCan('artisans.view');
     const canActivity = useAdminCan('activity_logs.view');
     const canSeeAddressVerification = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
+    const canPayments = useAdminCan('payments.view');
 
     useEffect(() => {
         const id = window.setInterval(() => {
@@ -112,11 +118,12 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
     }, []);
 
     const ngnFmt = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 });
-    const potentialProfit =
-        metrics.revenue_month != null ? ngnFmt.format((metrics.revenue_month / 100) * 0.05) : null;
+    const koboToNgn = (kobo: number) => ngnFmt.format(kobo / 100);
 
     const todayIso = new Date().toISOString().slice(0, 10);
     const dailyReviewTodayHref = `/admin/daily-review?date=${todayIso}`;
+    const usersJoinedTodayHref = `/admin/users?date_from=${todayIso}&date_to=${todayIso}`;
+    const jobsTodayHref = `/admin/jobs?date_from=${todayIso}&date_to=${todayIso}`;
 
     const fmtDt = (iso: string | null) =>
         iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
@@ -177,6 +184,16 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                         />
                     </Link>
                 ) : null}
+                {canPayments && metrics.pending_payouts != null ? (
+                    <Link href="/admin/payments/payouts" prefetch className="block">
+                        <StatsCard
+                            title="Pending payouts"
+                            value={String(metrics.pending_payouts)}
+                            subtitle="Queued or processing artisan withdrawals"
+                            className={metrics.pending_payouts > 0 ? 'ring-2 ring-violet-400/60' : undefined}
+                        />
+                    </Link>
+                ) : null}
                 {metrics.active_jobs != null ? (
                     <StatsCard
                         title="Active jobs"
@@ -211,28 +228,42 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                         href="/admin/jobs?status=completed"
                     />
                 ) : null}
-                {metrics.jobs_today != null ? (
-                    <StatsCard
-                        title="Jobs today"
-                        value={String(metrics.jobs_today)}
-                        subtitle="Created · open daily review"
-                        href={dailyReviewTodayHref}
-                    />
+                {metrics.users_joined_today != null || metrics.jobs_today != null ? (
+                    <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+                        <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Today</p>
+                        <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
+                            {metrics.users_joined_today != null ? (
+                                <Link href={usersJoinedTodayHref} prefetch className="text-brand hover:underline">
+                                    {String(metrics.users_joined_today)}
+                                </Link>
+                            ) : null}
+                            {metrics.users_joined_today != null && metrics.jobs_today != null ? (
+                                <span className="font-light text-neutral-400">/</span>
+                            ) : null}
+                            {metrics.jobs_today != null ? (
+                                <Link href={jobsTodayHref} prefetch className="text-brand hover:underline">
+                                    {String(metrics.jobs_today)}
+                                </Link>
+                            ) : null}
+                        </p>
+                        <p className="text-xs text-neutral-600">
+                            Users joined / Jobs created ·{' '}
+                            <Link href={dailyReviewTodayHref} prefetch className="text-brand hover:underline">
+                                daily review
+                            </Link>
+                        </p>
+                    </div>
                 ) : null}
-                {metrics.users_joined_today != null ? (
-                    <StatsCard
-                        title="Users joined today"
-                        value={String(metrics.users_joined_today)}
-                        subtitle="All account types · open daily review"
-                        href={dailyReviewTodayHref}
-                    />
-                ) : null}
-                {metrics.revenue_month != null ? (
+                {metrics.admin_wallet_kobo != null ? (
                     <div className="sm:col-span-2">
                         <StatsCard
-                            title="Completed job value"
-                            value={ngnFmt.format(metrics.revenue_month / 100)}
-                            subtitle={`Potential profit: ${potentialProfit ?? '—'}`}
+                            title="Admin wallet"
+                            value={koboToNgn(metrics.admin_wallet_kobo)}
+                            subtitle={
+                                metrics.booking_fees_kobo != null && metrics.platform_fees_kobo != null
+                                    ? `This month · booking ${koboToNgn(metrics.booking_fees_kobo)} + service ${koboToNgn(metrics.platform_fees_kobo)}`
+                                    : 'Platform fees collected this month'
+                            }
                             href="/admin/payments"
                         />
                     </div>
@@ -296,6 +327,19 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                         className="ml-2 font-semibold text-brand underline underline-offset-2"
                     >
                         Address verification
+                    </Link>
+                </div>
+            ) : null}
+
+            {canPayments && metrics.pending_payouts != null && metrics.pending_payouts > 0 ? (
+                <div className="mb-8 rounded-xl border border-violet-200 bg-violet-50 p-6 text-sm text-violet-950">
+                    <span className="font-semibold">{metrics.pending_payouts}</span> artisan payout
+                    {metrics.pending_payouts === 1 ? '' : 's'} awaiting bank transfer —
+                    <Link
+                        href="/admin/payments/payouts"
+                        className="ml-2 font-semibold text-brand underline underline-offset-2"
+                    >
+                        Payout queue
                     </Link>
                 </div>
             ) : null}

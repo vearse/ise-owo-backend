@@ -9,6 +9,8 @@ type JobStatusOption = { value: string; label: string };
 type Props = {
     customer_booking_kyc_job_threshold: number;
     chat_open_at_job_status: string;
+    fees_free_until: string;
+    fees_promo_active: boolean;
     job_status_options: JobStatusOption[];
     canUpdate: boolean;
 };
@@ -16,6 +18,8 @@ type Props = {
 export default function Index({
     customer_booking_kyc_job_threshold,
     chat_open_at_job_status,
+    fees_free_until,
+    fees_promo_active,
     job_status_options,
     canUpdate,
 }: Props) {
@@ -24,12 +28,14 @@ export default function Index({
     const form = useForm({
         customer_booking_kyc_job_threshold: customer_booking_kyc_job_threshold,
         chat_open_at_job_status: chat_open_at_job_status,
+        fees_free_until: fees_free_until,
     });
 
     useEffect(() => {
         form.setData('customer_booking_kyc_job_threshold', customer_booking_kyc_job_threshold);
         form.setData('chat_open_at_job_status', chat_open_at_job_status);
-    }, [customer_booking_kyc_job_threshold, chat_open_at_job_status]);
+        form.setData('fees_free_until', fees_free_until);
+    }, [customer_booking_kyc_job_threshold, chat_open_at_job_status, fees_free_until]);
 
     const onSave = () => {
         form.patch('/admin/settings', { preserveScroll: true });
@@ -97,6 +103,37 @@ export default function Index({
                 </select>
                 {form.errors.chat_open_at_job_status ? (
                     <p className="mt-2 text-sm text-red-600">{form.errors.chat_open_at_job_status}</p>
+                ) : null}
+            </div>
+
+            <div className="mt-8 mb-6 max-w-xl">
+                <h2 className="text-lg font-semibold text-neutral-900">Fees promotion</h2>
+                <p className="mt-1 text-sm text-neutral-600">
+                    Booking fee (customer) and service fee (artisan platform fee) are waived through this date, inclusive.
+                    Normal fees apply from the following day.
+                </p>
+            </div>
+
+            <div className="max-w-md rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+                <label className="block text-xs font-medium uppercase tracking-wide text-neutral-500" htmlFor="fees-free-until">
+                    Fees free until
+                </label>
+                <input
+                    id="fees-free-until"
+                    type="date"
+                    className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900"
+                    value={form.data.fees_free_until}
+                    onChange={(e) => form.setData('fees_free_until', e.target.value)}
+                    disabled={!canEdit}
+                    readOnly={!canEdit}
+                />
+                <p className="mt-2 text-xs text-neutral-500">
+                    {fees_promo_active
+                        ? 'Promotion is currently active — both booking and service fees are waived.'
+                        : 'Promotion has ended — standard fee rates apply.'}
+                </p>
+                {form.errors.fees_free_until ? (
+                    <p className="mt-2 text-sm text-red-600">{form.errors.fees_free_until}</p>
                 ) : null}
             </div>
 

@@ -28,6 +28,7 @@ use App\Services\Artisan\ArtisanTierSyncService;
 use App\Services\Chat\ConversationService;
 use App\Services\Marketplace\MarketplaceCoverageService;
 use App\Services\Notifications\JobLifecycleNotifier;
+use App\Services\Payments\EscrowService;
 use App\Support\CustomerWorkspace;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -48,6 +49,7 @@ class JobBookingService
         private JobStatusTransitionService $statusTransitions,
         private MarketplaceCoverageService $marketplaceCoverage,
         private ConversationService $conversations,
+        private EscrowService $escrow,
     ) {}
 
     /**
@@ -193,7 +195,6 @@ class JobBookingService
         $mode = $job->assignment_mode ?? JobAssignmentMode::Broadcast;
 
         return DB::transaction(function () use ($job, $customer, $service, $mode, $package): Job {
-            //
             $job->publication_status = JobPublicationStatus::Published;
             $job->title = $service->name;
 
@@ -204,6 +205,12 @@ class JobBookingService
             $job->customer_selects_artisan = $mode !== JobAssignmentMode::Direct && ($choosePref || $materials);
 
             $job->save();
+
+            $this->escrow->holdBookingFeeAtPublish(
+                job: $job,
+                customer: $customer,
+                idempotencyKey: 'publish:booking_fee:'.$job->uuid,
+            );
 
             $this->events->log($job, JobEventName::Published, $customer, JobStatus::Pending, JobStatus::Pending, [
                 'assignment_mode' => $mode->value,

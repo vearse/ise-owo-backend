@@ -26,7 +26,7 @@ export default function StatsCard({
         <>
             <p className="text-xs font-medium tracking-wide uppercase text-neutral-500">{title}</p>
             <p className="text-3xl font-bold tracking-tight text-neutral-900">{value}</p>
-            {subtitle ? <p className="text-xs text-neutral-600">{subtitle}</p> : null}
+            {subtitle ? <p className="text-sm leading-5 text-neutral-600">{subtitle}</p> : null}
         </>
     );
 

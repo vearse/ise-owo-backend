@@ -60,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,
             'log.api.activity' => \App\Http\Middleware\LogUserApiActivity::class,
+            'pin.money' => \App\Http\Middleware\RequirePinForMoney::class,
         ]);
     })
     ->withSchedule(function (Schedule $schedule): void {
@@ -69,6 +70,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('media:prune-abandoned-direct-uploads')->daily();
         $schedule->command('jobs:cancel-stale-dispatching')->hourly();
         $schedule->command('recurring:process-daily')->dailyAt('06:00')->timezone('Africa/Lagos');
+        $schedule->command('escrow:release-due')->hourly();
+        $schedule->command('earnings:maturation')->everyFifteenMinutes();
+        $schedule->command('strikes:process-expirations')->everyFifteenMinutes();
+        $schedule->command('recurring:bill-due')->dailyAt('07:00')->timezone('Africa/Lagos');
+        $schedule->command('payments:reconcile')->everyFifteenMinutes();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         RenderInertiaExceptions::register($exceptions);
