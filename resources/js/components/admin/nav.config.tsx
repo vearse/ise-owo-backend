@@ -242,6 +242,12 @@ export function adminNavigationSections(admin: {
                     permission: 'reports.view',
                 },
                 {
+                    label: 'Artisan statistics',
+                    href: '/admin/reports/statistics',
+                    Icon: BarChart3,
+                    permission: 'reports.view',
+                },
+                {
                     label: 'Marketplace coverage',
                     href: '/admin/marketplace-coverage',
                     Icon: Globe2,
