@@ -126,14 +126,14 @@ export default function Show({
     const isStarter = (profile.tier ?? 'starter').toLowerCase() === 'starter';
 
     const portfolioMediaItems = useMemo((): AdminMediaItem[] => {
-        return (profile.portfolio_photos ?? [])
-            .map((photo) => {
-                const url = portfolioPhotoSrc(photo);
-                if (!url) {
-                    return null;
-                }
+        return (profile.portfolio_photos ?? []).flatMap((photo) => {
+            const url = portfolioPhotoSrc(photo);
+            if (!url) {
+                return [];
+            }
 
-                return {
+            return [
+                {
                     url,
                     label: photo.caption ?? 'Portfolio photo',
                     details: [
@@ -143,9 +143,9 @@ export default function Show({
                             value: photo.is_visible === false ? 'Hidden from customers' : 'Visible to customers',
                         },
                     ],
-                } satisfies AdminMediaItem;
-            })
-            .filter((item): item is AdminMediaItem => item !== null);
+                },
+            ];
+        });
     }, [profile.portfolio_photos]);
 
     const galleryMediaItems = useMemo(
