@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Reports;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\AdminArtisanReportAggregator;
 use App\Services\Admin\AdminReportExportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -14,14 +15,19 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ReportController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, AdminArtisanReportAggregator $artisanReports): Response
     {
-        unset($request);
+        $profileStatus = $artisanReports->normalizeProfileStatus($request->input('profile_status'));
 
         return Inertia::render('Admin/Reports/Index', [
             'defaults' => [
                 'date_from' => Carbon::now()->subMonth()->format('Y-m-d'),
                 'date_to' => Carbon::now()->format('Y-m-d'),
+            ],
+            'artisan_stats' => [
+                'profile_status' => $profileStatus ?? '',
+                'by_service' => $artisanReports->artisansByService($profileStatus),
+                'by_state' => $artisanReports->artisansByState($profileStatus),
             ],
         ]);
     }

@@ -91,6 +91,7 @@ Route::prefix('v1')->group(function (): void {
         });
 
         Route::get('profile', [ProfileController::class, 'show']);
+        Route::get('profile/username/check', [ProfileController::class, 'checkUsernameAvailability']);
         Route::put('profile', [ProfileController::class, 'update']);
         Route::put('profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:unlock');
         Route::post('profile/email/request-verification', [ProfileController::class, 'requestEmailVerification'])->middleware('throttle:otp');

@@ -7,6 +7,7 @@ use App\Models\AppSetting;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\UserSetting;
+use App\Services\Profile\UsernameService;
 use App\Support\CustomerArtisanTierFilter;
 use App\Support\FeesPromoFormatter;
 use Illuminate\Support\Facades\Storage;
@@ -83,6 +84,8 @@ final class ApiUserFormatter
             'middle_name' => $user->middle_name,
             'last_name' => $user->last_name,
             'username' => $user->username,
+            'username_updated_at' => $user->username_updated_at?->toIso8601String(),
+            ...UsernameService::changeMeta($user),
             'phone' => $user->phone,
             'email' => $user->email,
             'is_email_verified' => $user->email_verified_at !== null,
