@@ -104,3 +104,61 @@ export function adminMediaFromUrl(url: string, label?: string, mimeType?: string
         fileName: fileNameFromAdminUrl(url),
     };
 }
+
+export function filterAdminMediaItems(items: AdminMediaItem[]): AdminMediaItem[] {
+    const seen = new Set<string>();
+
+    return items.filter((item) => {
+        const url = item.url.trim();
+        if (url === '' || seen.has(url)) {
+            return false;
+        }
+
+        seen.add(url);
+        return true;
+    });
+}
+
+export function indexOfAdminMediaUrl(items: AdminMediaItem[], url?: string | null): number {
+    const trimmed = url?.trim();
+    if (!trimmed) {
+        return 0;
+    }
+
+    const index = items.findIndex((item) => item.url.trim() === trimmed);
+    return index >= 0 ? index : 0;
+}
+
+export function buildAdminProfileGallery(params: {
+    profileUrl?: string | null;
+    profileLabel?: string;
+    kyc?: Array<{ url?: string | null; label: string; details?: AdminMediaItem['details'] }>;
+    portfolio?: AdminMediaItem[];
+}): AdminMediaItem[] {
+    const items: AdminMediaItem[] = [];
+    const profileUrl = params.profileUrl?.trim();
+
+    if (profileUrl) {
+        items.push({
+            url: profileUrl,
+            label: params.profileLabel ?? 'Profile photo',
+        });
+    }
+
+    for (const entry of params.kyc ?? []) {
+        const url = entry.url?.trim();
+        if (!url) {
+            continue;
+        }
+
+        items.push({
+            url,
+            label: entry.label,
+            details: entry.details,
+        });
+    }
+
+    items.push(...(params.portfolio ?? []).filter((item) => item.url.trim() !== ''));
+
+    return filterAdminMediaItems(items);
+}
