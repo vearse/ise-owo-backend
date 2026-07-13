@@ -9,6 +9,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
+use App\Models\Service;
+use App\Models\State;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Services\Artisan\ArtisanTierSyncService;
 use App\Support\Admin\KycAdminFormatter;
@@ -57,6 +59,22 @@ final class ArtisanController extends Controller
             $raw = $request->string('profile_status')->toString();
             if ($raw !== '') {
                 $q->where('profile_status', $raw);
+            }
+        }
+
+        if ($request->filled('service_id')) {
+            $serviceId = (int) $request->input('service_id');
+            if ($serviceId > 0) {
+                $q->whereHas('services', static function ($sq) use ($serviceId): void {
+                    $sq->where('service_id', $serviceId)->where('status', 'active');
+                });
+            }
+        }
+
+        if ($request->filled('base_state_id')) {
+            $stateId = (int) $request->input('base_state_id');
+            if ($stateId > 0) {
+                $q->where('base_state_id', $stateId);
             }
         }
 
@@ -109,9 +127,43 @@ final class ArtisanController extends Controller
             'filters' => [
                 'search' => $request->input('search'),
                 'profile_status' => $request->input('profile_status'),
+                'service_id' => $request->input('service_id'),
+                'base_state_id' => $request->input('base_state_id'),
                 'per_page' => $perPage,
             ],
+            'filter_labels' => [
+                'service_name' => $this->resolveServiceFilterLabel($request),
+                'state_name' => $this->resolveStateFilterLabel($request),
+            ],
         ]);
+    }
+
+    private function resolveServiceFilterLabel(Request $request): ?string
+    {
+        if (! $request->filled('service_id')) {
+            return null;
+        }
+
+        $serviceId = (int) $request->input('service_id');
+        if ($serviceId <= 0) {
+            return null;
+        }
+
+        return Service::query()->whereKey($serviceId)->value('name');
+    }
+
+    private function resolveStateFilterLabel(Request $request): ?string
+    {
+        if (! $request->filled('base_state_id')) {
+            return null;
+        }
+
+        $stateId = (int) $request->input('base_state_id');
+        if ($stateId <= 0) {
+            return null;
+        }
+
+        return State::query()->whereKey($stateId)->value('name');
     }
 
     public function show(ArtisanProfile $artisan): Response
