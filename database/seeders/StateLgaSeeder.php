@@ -14,9 +14,10 @@ class StateLgaSeeder extends Seeder
         'Lagos',
         'Ogun',
         'Federal Capital Territory',
-        // 'Oyo',
-        // 'Rivers',
-        // 'Kwara'
+        'Oyo',
+        'Rivers',
+        'Abia',
+        'Ondo',
     ];
 
     public function run(): void
