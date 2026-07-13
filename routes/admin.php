@@ -207,6 +207,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::middleware('permission:reports.view,admin')->group(function (): void {
             Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('reports/statistics', [ReportController::class, 'statistics'])->name('reports.statistics');
             Route::get('reports/export/{type}', [ReportController::class, 'export'])
                 ->middleware('permission:reports.export,admin')
                 ->name('reports.export');
