@@ -9,7 +9,7 @@ import ArtisanStrikesPanel, {
 } from '@/components/admin/ArtisanStrikesPanel';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { type AdminMediaItem } from '@/lib/adminMedia';
+import { type AdminMediaItem, buildAdminProfileGallery, indexOfAdminMediaUrl } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
 type UserSlice = {
@@ -125,20 +125,15 @@ export default function Show({
     const flashError = (usePage().props.flash as { error?: string } | undefined)?.error;
     const isStarter = (profile.tier ?? 'starter').toLowerCase() === 'starter';
 
-    const kycMediaItems = useMemo(
-        (): AdminMediaItem[] => [{ url: profile.user?.kyc?.nin_photo_url ?? '', label: 'NIN photo' }],
-        [profile.user?.kyc?.nin_photo_url],
-    );
-
     const portfolioMediaItems = useMemo((): AdminMediaItem[] => {
-        return (profile.portfolio_photos ?? [])
-            .map((photo) => {
-                const url = portfolioPhotoSrc(photo);
-                if (!url) {
-                    return null;
-                }
+        return (profile.portfolio_photos ?? []).flatMap((photo) => {
+            const url = portfolioPhotoSrc(photo);
+            if (!url) {
+                return [];
+            }
 
-                return {
+            return [
+                {
                     url,
                     label: photo.caption ?? 'Portfolio photo',
                     details: [
@@ -148,10 +143,21 @@ export default function Show({
                             value: photo.is_visible === false ? 'Hidden from customers' : 'Visible to customers',
                         },
                     ],
-                } satisfies AdminMediaItem;
-            })
-            .filter((item): item is AdminMediaItem => item !== null);
+                },
+            ];
+        });
     }, [profile.portfolio_photos]);
+
+    const galleryMediaItems = useMemo(
+        () =>
+            buildAdminProfileGallery({
+                profileUrl: profile.user?.avatar_url,
+                profileLabel: `${profile.user?.name ?? 'Artisan'} profile photo`,
+                kyc: [{ url: profile.user?.kyc?.nin_photo_url, label: 'NIN photo' }],
+                portfolio: portfolioMediaItems,
+            }),
+        [portfolioMediaItems, profile.user?.avatar_url, profile.user?.kyc?.nin_photo_url, profile.user?.name],
+    );
 
     const coverage = formatCoverage(profile.coverage_lga_ids);
 
@@ -260,7 +266,11 @@ export default function Show({
                         <h3 className="text-sm font-semibold text-neutral-900">Coverage LGAs</h3>
                         <p className="mt-2 whitespace-pre-wrap font-mono text-xs text-neutral-700">{coverage}</p>
                     </div>
-                    <AdminDetailProfilePhoto name={profile.user?.name} url={profile.user?.avatar_url} />
+                    <AdminDetailProfilePhoto
+                        name={profile.user?.name}
+                        url={profile.user?.avatar_url}
+                        galleryItems={galleryMediaItems}
+                    />
                 </div>
 
                 <div className="space-y-4">
@@ -313,7 +323,12 @@ export default function Show({
                                 ) : null}
                             </dl>
                             <div className="mt-4 max-w-sm">
-                                <AdminMediaPreview items={kycMediaItems} index={0} variant="figure" emptyLabel="NIN photo: not uploaded" />
+                                <AdminMediaPreview
+                                    items={galleryMediaItems}
+                                    index={indexOfAdminMediaUrl(galleryMediaItems, profile.user?.kyc?.nin_photo_url)}
+                                    variant="figure"
+                                    emptyLabel="NIN photo: not uploaded"
+                                />
                             </div>
                         </div>
                     ) : null}
@@ -327,7 +342,7 @@ export default function Show({
                                 if (!src) {
                                     return null;
                                 }
-                                const mediaIndex = portfolioMediaItems.findIndex((item) => item.url === src);
+                                const mediaIndex = galleryMediaItems.findIndex((item) => item.url === src);
                                 if (mediaIndex < 0) {
                                     return null;
                                 }
@@ -335,7 +350,7 @@ export default function Show({
                                 return (
                                     <div key={photo.id} className="overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-100">
                                         <AdminMediaPreview
-                                            items={portfolioMediaItems}
+                                            items={galleryMediaItems}
                                             index={mediaIndex}
                                             variant="tile"
                                             caption={

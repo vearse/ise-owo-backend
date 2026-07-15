@@ -9,7 +9,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
-use App\Models\ArtisanStrike;
 use App\Models\Service;
 use App\Models\State;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;

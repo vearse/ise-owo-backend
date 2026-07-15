@@ -1,11 +1,12 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
+import { AdminClickableAvatar } from '@/components/admin/AdminClickableAvatar';
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { verificationWhatsAppPresets } from '@/lib/adminWhatsApp';
-import { type AdminMediaItem } from '@/lib/adminMedia';
+import { type AdminMediaItem, buildAdminProfileGallery, indexOfAdminMediaUrl } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
 type LaravelPaginator<T> = {
@@ -144,23 +145,6 @@ export default function Verification({
     const [showReject, setShowReject] = useState(false);
     const [showNin, setShowNin] = useState(false);
 
-    const kycMediaItems = useMemo((): AdminMediaItem[] => {
-        return [
-            { url: detail?.user?.kyc?.nin_photo_url ?? '', label: 'NIN photo' },
-            { url: detail?.user?.kyc?.face_photo ?? '', label: 'Face photo' },
-        ];
-    }, [detail?.user?.kyc?.face_photo, detail?.user?.kyc?.nin_photo_url]);
-
-    const verificationPresets = useMemo(
-        () =>
-            verificationWhatsAppPresets(
-                detail?.readiness?.steps,
-                detail?.profile_completion_percent ?? detail?.readiness?.completion,
-                detail?.rejection_reason,
-            ),
-        [detail?.readiness?.steps, detail?.profile_completion_percent, detail?.readiness?.completion, detail?.rejection_reason],
-    );
-
     const portfolioMediaItems = useMemo((): AdminMediaItem[] => {
         return (detail?.portfolio_photos ?? [])
             .filter((photo) => Boolean(photo.photo_url))
@@ -177,6 +161,36 @@ export default function Verification({
                 ],
             }));
     }, [detail?.portfolio_photos]);
+
+    const galleryMediaItems = useMemo(
+        () =>
+            buildAdminProfileGallery({
+                profileUrl: detail?.user?.avatar_url,
+                profileLabel: `${detail?.user?.name ?? 'Artisan'} profile photo`,
+                kyc: [
+                    { url: detail?.user?.kyc?.nin_photo_url, label: 'NIN photo' },
+                    { url: detail?.user?.kyc?.face_photo, label: 'Face photo' },
+                ],
+                portfolio: portfolioMediaItems,
+            }),
+        [
+            detail?.user?.avatar_url,
+            detail?.user?.kyc?.face_photo,
+            detail?.user?.kyc?.nin_photo_url,
+            detail?.user?.name,
+            portfolioMediaItems,
+        ],
+    );
+
+    const verificationPresets = useMemo(
+        () =>
+            verificationWhatsAppPresets(
+                detail?.readiness?.steps,
+                detail?.profile_completion_percent ?? detail?.readiness?.completion,
+                detail?.rejection_reason,
+            ),
+        [detail?.readiness?.steps, detail?.profile_completion_percent, detail?.readiness?.completion, detail?.rejection_reason],
+    );
 
     const selectProfile = useMemo(() => profilesPaginator.data, [profilesPaginator.data]);
 
@@ -246,7 +260,23 @@ export default function Verification({
                                             selected ? 'border-l-4 border-brand bg-brand-light/35' : ''
                                         }`}
                                     >
-                                        <QueueAvatar avatarUrl={profile.user?.avatar_url} initials={profile.user?.name?.slice(0, 2)} />
+                                        <AdminClickableAvatar
+                                            name={profile.user?.name}
+                                            url={profile.user?.avatar_url}
+                                            galleryItems={
+                                                profile.user?.avatar_url?.trim()
+                                                    ? [
+                                                          {
+                                                              url: profile.user.avatar_url.trim(),
+                                                              label: `${profile.user?.name ?? 'Artisan'} profile photo`,
+                                                          },
+                                                      ]
+                                                    : undefined
+                                            }
+                                            size="sm"
+                                            shape="circle"
+                                            stopPropagation
+                                        />
                                         <span className="min-w-0 flex-1">
                                             <span className="flex items-center justify-between gap-2">
                                                 <span className="font-semibold text-neutral-900">{profile.user?.name ?? 'Unknown'}</span>
@@ -312,7 +342,13 @@ export default function Verification({
                     ) : (
                         <>
                             <div className="flex flex-wrap items-start gap-4 border-b border-neutral-100 pb-4">
-                                <AvatarLarge avatarUrl={detail.user?.avatar_url} initials={detail.user?.name?.slice(0, 2)} />
+                                <AdminClickableAvatar
+                                    name={detail.user?.name}
+                                    url={detail.user?.avatar_url}
+                                    galleryItems={galleryMediaItems}
+                                    size="lg"
+                                    shape="rounded"
+                                />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-xs uppercase text-neutral-500">Artisan #{detail.id}</p>
                                     <h2 className="text-xl font-semibold">{detail.user?.name ?? 'Profile'}</h2>
@@ -401,8 +437,18 @@ export default function Verification({
                                         ) : null}
                                     </dl>
                                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                                        <AdminMediaPreview items={kycMediaItems} index={0} variant="figure" emptyLabel="NIN photo: not uploaded" />
-                                        <AdminMediaPreview items={kycMediaItems} index={1} variant="figure" emptyLabel="Face photo: not uploaded" />
+                                        <AdminMediaPreview
+                                            items={galleryMediaItems}
+                                            index={indexOfAdminMediaUrl(galleryMediaItems, detail.user?.kyc?.nin_photo_url)}
+                                            variant="figure"
+                                            emptyLabel="NIN photo: not uploaded"
+                                        />
+                                        <AdminMediaPreview
+                                            items={galleryMediaItems}
+                                            index={indexOfAdminMediaUrl(galleryMediaItems, detail.user?.kyc?.face_photo)}
+                                            variant="figure"
+                                            emptyLabel="Face photo: not uploaded"
+                                        />
                                     </div>
                                     {detail.user?.kyc?.nin_admin_verification_detail?.trim() ? (
                                         <p className="mt-4 whitespace-pre-wrap text-xs text-neutral-600">
@@ -458,7 +504,7 @@ export default function Verification({
                                         if (!photo.photo_url) {
                                             return null;
                                         }
-                                        const mediaIndex = portfolioMediaItems.findIndex((item) => item.url === photo.photo_url);
+                                        const mediaIndex = galleryMediaItems.findIndex((item) => item.url === photo.photo_url);
                                         if (mediaIndex < 0) {
                                             return null;
                                         }
@@ -466,7 +512,7 @@ export default function Verification({
                                         return (
                                             <div key={photo.id} className="relative overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-100">
                                                 <AdminMediaPreview
-                                                    items={portfolioMediaItems}
+                                                    items={galleryMediaItems}
                                                     index={mediaIndex}
                                                     variant="tile"
                                                     caption={
@@ -641,41 +687,6 @@ export default function Verification({
                 ) : null}
             </div>
         </AdminLayout>
-    );
-}
-
-function QueueAvatar({ avatarUrl, initials }: { avatarUrl?: string | null; initials?: string | null }) {
-    const safe = initials?.toUpperCase() ?? '?';
-
-    const [fallback, setFallback] = useState(false);
-
-    if (!avatarUrl || fallback) {
-        return (
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-xs font-semibold text-neutral-600">
-                {safe.slice(0, 2)}
-            </span>
-        );
-    }
-
-    return (
-        <span className="relative flex h-9 w-9 shrink-0 overflow-hidden rounded-full bg-neutral-100">
-            <img src={avatarUrl} alt="" className="h-full w-full object-cover" onError={() => setFallback(true)} />
-        </span>
-    );
-}
-
-function AvatarLarge({ avatarUrl, initials }: { avatarUrl?: string | null; initials?: string | null }) {
-    const safe = initials?.toUpperCase() ?? '#';
-    const [fallback, setFallback] = useState(false);
-
-    return (
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 text-lg font-semibold text-neutral-600">
-            {avatarUrl && !fallback ? (
-                <img src={avatarUrl} alt="" className="h-full w-full object-cover" onError={() => setFallback(true)} />
-            ) : (
-                safe.slice(0, 2)
-            )}
-        </span>
     );
 }
 
