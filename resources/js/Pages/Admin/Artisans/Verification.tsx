@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { AdminClickableAvatar } from '@/components/admin/AdminClickableAvatar';
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
+import AuditLogTimeline from '@/components/admin/AuditLogTimeline';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { verificationWhatsAppPresets } from '@/lib/adminWhatsApp';
 import { type AdminMediaItem, buildAdminProfileGallery, indexOfAdminMediaUrl } from '@/lib/adminMedia';
@@ -115,23 +116,40 @@ type ArtisanServiceVerificationRow = {
 type FiltersShape = {
     detail: number | null;
     per_page: number;
-    bucket: 'incomplete' | 'submitted' | 'verified';
+    bucket: 'incomplete' | 'submitted' | 'verified' | 'rejected';
+};
+
+type AuditLogRow = {
+    id: number;
+    action: string;
+    actor_label: string | null;
+    actor_user_id?: number | null;
+    actor_admin_id?: number | null;
+    auditable_label: string | null;
+    old_values?: Record<string, unknown>;
+    new_values?: Record<string, unknown>;
+    metadata?: Record<string, unknown>;
+    ip_address?: string | null;
+    created_at?: string | null;
 };
 
 const bucketLabels: Record<FiltersShape['bucket'], string> = {
     incomplete: 'Incomplete drafts',
     submitted: 'Submitted for review',
     verified: 'Verified',
+    rejected: 'Rejected / Suspended',
 };
 
 export default function Verification({
     profilesPaginator,
     detail,
     filters,
+    auditLogs = [],
 }: {
     profilesPaginator: LaravelPaginator<QueueRow>;
     detail: ArtisanDetail;
     filters: FiltersShape;
+    auditLogs?: AuditLogRow[];
 }) {
     const canOverrideNin = useAdminCan('artisans.nin_override');
     const isSuperAdmin = useIsSuperRole();
@@ -570,25 +588,35 @@ export default function Verification({
                                 </div>
                             </div>
 
-                            <div className="mt-8 sticky bottom-0 flex flex-wrap justify-end gap-3 border-t border-neutral-100 bg-white px-0 py-4">
-                                <button
-                                    type="button"
-                                    className="rounded-full border border-red-200 px-5 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
-                                    onClick={() => setShowReject(true)}
-                                >
-                                    Reject
-                                </button>
-                                <button
-                                    type="button"
-                                    className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand-dark"
-                                    onClick={() => {
-                                        if (window.confirm(`Verify ${detail.user?.name ?? 'this artisan'} for listing?`)) {
-                                            router.patch(`/admin/verification/${detail.id}/approve`, {}, { preserveScroll: true });
-                                        }
-                                    }}
-                                >
-                                    Verify
-                                </button>
+                            <div className="mt-8 space-y-6">
+                                <div className="rounded-xl border border-neutral-200 p-5">
+                                    <h3 className="text-base font-semibold text-neutral-900">Audit log</h3>
+                                    <p className="mt-1 text-xs text-neutral-600">Recent verification decisions and profile updates for this artisan.</p>
+                                    <div className="mt-4">
+                                        <AuditLogTimeline rows={auditLogs} title="Artisan verification audit log" />
+                                    </div>
+                                </div>
+
+                                <div className="sticky bottom-0 flex flex-wrap justify-end gap-3 border-t border-neutral-100 bg-white px-0 py-4">
+                                    <button
+                                        type="button"
+                                        className="rounded-full border border-red-200 px-5 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
+                                        onClick={() => setShowReject(true)}
+                                    >
+                                        Reject
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand-dark"
+                                        onClick={() => {
+                                            if (window.confirm(`Verify ${detail.user?.name ?? 'this artisan'} for listing?`)) {
+                                                router.patch(`/admin/verification/${detail.id}/approve`, {}, { preserveScroll: true });
+                                            }
+                                        }}
+                                    >
+                                        Verify
+                                    </button>
+                                </div>
                             </div>
                         </>
                     )}

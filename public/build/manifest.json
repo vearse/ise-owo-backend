@@ -268,7 +268,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Verification.tsx": {
-    "file": "assets/Verification-vr886xE3.js",
+    "file": "assets/Verification-C0TAekci.js",
     "name": "Verification",
     "src": "resources/js/Pages/Admin/Artisans/Verification.tsx",
     "isDynamicEntry": true,
@@ -277,6 +277,7 @@
       "_AdminLayout-CMh8_ZF9.js",
       "_AdminWhatsAppOutreachCard-DasCl9Zj.js",
       "_AdminMediaLightbox-El6gZAnM.js",
+      "_AuditLogTimeline-C3lNjFiv.js",
       "_useAdminCan-xr05XQrJ.js"
     ]
   },
@@ -770,7 +771,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-BLp-wsDs.js",
+    "file": "assets/app-LAKycrbR.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,

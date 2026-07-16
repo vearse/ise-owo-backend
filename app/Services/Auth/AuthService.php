@@ -216,7 +216,7 @@ class AuthService
         }
 
         $plain = (string) random_int(100000, 999999);
-        $message = "Your Ise Owo password reset code is: {$plain}. Expires in 15 minutes. Do not share this code with anyone.";
+        $message = "Your Ise Owo password reset code is: {$plain}. Expires in 20 minutes. Do not share this code with anyone.";
         $sent = false;
 
         if ($this->shouldSendSms()) {
@@ -245,7 +245,7 @@ class AuthService
         if ($sent) {
             $user->forceFill([
                 'reset_otp' => $plain,
-                'reset_otp_expires_at' => now()->addMinutes(15),
+                'reset_otp_expires_at' => now()->addMinutes(20),
             ])->save();
             $this->otpSendRateLimiter->recordSuccessfulSend($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
         }

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Admin\VerificationService;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Services\Artisan\ArtisanReadinessService;
+use App\Services\Audit\AuditLogQueryService;
 use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,7 @@ final class VerificationController extends Controller
         private VerificationService $verification,
         private ArtisanJobCompletionStatsService $jobCompletionStats,
         private ArtisanReadinessService $readiness,
+        private AuditLogQueryService $auditQuery,
     ) {}
 
     public function index(Request $request): Response
@@ -36,7 +38,7 @@ final class VerificationController extends Controller
         $perPage = max(10, min(80, $perPage));
 
         $bucketRaw = (string) $request->input('bucket', 'submitted');
-        $bucket = in_array($bucketRaw, ['incomplete', 'submitted', 'verified'], true)
+        $bucket = in_array($bucketRaw, ['incomplete', 'submitted', 'verified', 'rejected'], true)
             ? $bucketRaw
             : 'submitted';
 
@@ -50,7 +52,7 @@ final class VerificationController extends Controller
             : null;
 
         /** @var ArtisanProfile|null $firstInPage */
-        $firstInPage = $paginatorRaw->getCollection()->first();
+        $firstInPage = collect($paginatorRaw->items())->first();
 
         if ($detailModel === null && $firstInPage instanceof ArtisanProfile) {
             $detailModel = $firstInPage;
@@ -64,6 +66,10 @@ final class VerificationController extends Controller
 
         $filtersDetailId = $detail !== null ? $detail['id'] : ($firstInPage instanceof ArtisanProfile ? $firstInPage->id : null);
 
+        $auditLogs = $detailModel instanceof ArtisanProfile
+            ? $this->auditQuery->forAuditable($detailModel)->with(['actor', 'auditable'])->latest('created_at')->limit(50)->get()
+            : collect();
+
         return Inertia::render('Admin/Artisans/Verification', [
             'profilesPaginator' => $profilesPaginator,
             'filters' => [
@@ -72,6 +78,7 @@ final class VerificationController extends Controller
                 'bucket' => $bucket,
             ],
             'detail' => $detail,
+            'auditLogs' => $this->auditQuery->formatForAdminUi($auditLogs),
         ]);
     }
 
