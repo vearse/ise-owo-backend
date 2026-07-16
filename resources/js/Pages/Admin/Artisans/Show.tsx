@@ -207,6 +207,11 @@ export default function Show({
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_1fr]">
                 <div className="space-y-4">
+                    <AdminDetailProfilePhoto
+                        name={profile.user?.name}
+                        url={profile.user?.avatar_url}
+                        galleryItems={galleryMediaItems}
+                    />
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm shadow-sm">
                         <p className="text-[11px] font-semibold uppercase text-neutral-500">Profile #{profile.id}</p>
                         <div className="mt-3 min-w-0">
@@ -258,11 +263,6 @@ export default function Show({
                         <h3 className="text-sm font-semibold text-neutral-900">Coverage LGAs</h3>
                         <p className="mt-2 whitespace-pre-wrap font-mono text-xs text-neutral-700">{coverage}</p>
                     </div>
-                    <AdminDetailProfilePhoto
-                        name={profile.user?.name}
-                        url={profile.user?.avatar_url}
-                        galleryItems={galleryMediaItems}
-                    />
                 </div>
 
                 <div className="space-y-4">

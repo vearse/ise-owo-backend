@@ -10,6 +10,7 @@ use App\Models\Lga;
 use App\Models\State;
 use App\Models\User;
 use App\Models\UserLocation;
+use App\Notifications\AddressVerificationNeedsReviewNotification;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -114,10 +115,15 @@ final class AdminAddressVerificationFlowTest extends TestCase
 
         $fresh = $location->fresh();
         $this->assertFalse((bool) $fresh?->address_verified);
-        $this->assertSame('needs_update', $fresh?->address_verification_status);
+        $this->assertSame('need_review', $fresh?->address_verification_status);
         $this->assertNotNull($fresh?->address_manual_verification_note);
         $this->assertStringContainsString('NO', (string) $fresh?->address_manual_verification_note);
         $this->assertStringContainsString('Customer should update saved address details.', (string) $fresh?->address_manual_verification_note);
+        $this->assertDatabaseHas('notifications', [
+            'type' => AddressVerificationNeedsReviewNotification::class,
+            'notifiable_type' => User::class,
+            'notifiable_id' => $location->user_id,
+        ]);
     }
 
     #[Test]

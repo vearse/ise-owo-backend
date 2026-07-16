@@ -6,7 +6,9 @@ namespace App\Services\Admin;
 
 use App\Models\Admin;
 use App\Models\UserLocation;
+use App\Notifications\AddressVerificationNeedsReviewNotification;
 use App\Services\Audit\AuditService;
+use App\Services\Notifications\PersistInboxThenPushNotifier;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -98,7 +100,7 @@ final class AdminAddressVerificationService
                 $location->forceFill([
                     'address_verified' => false,
                     'address_verified_at' => null,
-                    'address_verification_status' => 'needs_update',
+                    'address_verification_status' => 'need_review',
                     'address_manual_verified_at' => now(),
                     'address_manual_verified_by_admin_id' => $admin->id,
                     'address_manual_verification_note' => $finalNote,
@@ -116,6 +118,18 @@ final class AdminAddressVerificationService
                     'note' => $finalNote,
                 ],
             );
+
+            if (! $decision) {
+                $user = $location->user()->first();
+                if ($user !== null) {
+                    PersistInboxThenPushNotifier::send(
+                        $user,
+                        new AddressVerificationNeedsReviewNotification(
+                            'Your saved address needs a review. Please update it so we can continue verification.'
+                        ),
+                    );
+                }
+            }
 
             return $location->fresh() ?? $location;
         });

@@ -254,7 +254,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Show.tsx": {
-    "file": "assets/Show-DBH48D6e.js",
+    "file": "assets/Show-Uy9hXCNH.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Artisans/Show.tsx",
     "isDynamicEntry": true,
@@ -268,7 +268,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Verification.tsx": {
-    "file": "assets/Verification-C0TAekci.js",
+    "file": "assets/Verification-_YXCsU90.js",
     "name": "Verification",
     "src": "resources/js/Pages/Admin/Artisans/Verification.tsx",
     "isDynamicEntry": true,
@@ -277,7 +277,6 @@
       "_AdminLayout-CMh8_ZF9.js",
       "_AdminWhatsAppOutreachCard-DasCl9Zj.js",
       "_AdminMediaLightbox-El6gZAnM.js",
-      "_AuditLogTimeline-C3lNjFiv.js",
       "_useAdminCan-xr05XQrJ.js"
     ]
   },
@@ -771,7 +770,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-LAKycrbR.js",
+    "file": "assets/app-Dl2E_zch.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,

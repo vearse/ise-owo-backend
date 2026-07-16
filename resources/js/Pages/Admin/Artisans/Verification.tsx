@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { AdminClickableAvatar } from '@/components/admin/AdminClickableAvatar';
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
-import AuditLogTimeline from '@/components/admin/AuditLogTimeline';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { verificationWhatsAppPresets } from '@/lib/adminWhatsApp';
 import { type AdminMediaItem, buildAdminProfileGallery, indexOfAdminMediaUrl } from '@/lib/adminMedia';
@@ -369,7 +368,22 @@ export default function Verification({
                                 />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-xs uppercase text-neutral-500">Artisan #{detail.id}</p>
-                                    <h2 className="text-xl font-semibold">{detail.user?.name ?? 'Profile'}</h2>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Link
+                                            href={detail.user?.id ? `/admin/users/${detail.user.id}` : '#'}
+                                            className="text-xl font-semibold text-brand hover:underline"
+                                        >
+                                            {detail.user?.name ?? 'Profile'}
+                                        </Link>
+                                        {detail.user?.id ? (
+                                            <Link
+                                                href={`/admin/users/${detail.user.id}/audit`}
+                                                className="text-xs font-semibold uppercase tracking-wide text-neutral-500 hover:text-brand"
+                                            >
+                                                View audit log
+                                            </Link>
+                                        ) : null}
+                                    </div>
                                     {detail.brand_name ? (
                                         <p className="text-sm font-medium text-neutral-700">{detail.brand_name}</p>
                                     ) : null}
@@ -589,14 +603,6 @@ export default function Verification({
                             </div>
 
                             <div className="mt-8 space-y-6">
-                                <div className="rounded-xl border border-neutral-200 p-5">
-                                    <h3 className="text-base font-semibold text-neutral-900">Audit log</h3>
-                                    <p className="mt-1 text-xs text-neutral-600">Recent verification decisions and profile updates for this artisan.</p>
-                                    <div className="mt-4">
-                                        <AuditLogTimeline rows={auditLogs} title="Artisan verification audit log" />
-                                    </div>
-                                </div>
-
                                 <div className="sticky bottom-0 flex flex-wrap justify-end gap-3 border-t border-neutral-100 bg-white px-0 py-4">
                                     <button
                                         type="button"
