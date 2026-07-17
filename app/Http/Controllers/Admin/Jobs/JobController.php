@@ -124,6 +124,9 @@ final class JobController extends Controller
             'canAdminCancel' => $admin !== null
                 && $admin->can('jobs.override')
                 && $this->cancellations->canAdminCancel($job),
+            'canAdminRestore' => $admin !== null
+                && $admin->can('jobs.override')
+                && $this->cancellations->canAdminRestore($job),
         ];
 
         if ($admin !== null && $admin->can('activity_logs.view')) {
@@ -154,6 +157,22 @@ final class JobController extends Controller
         return redirect()
             ->route('admin.jobs.show', $job)
             ->with('success', 'Booking cancelled. Customer and artisan have been notified where applicable.');
+    }
+
+    public function restore(Request $request, Job $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'note' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        /** @var Admin $admin */
+        $admin = Auth::guard('admin')->user();
+
+        $this->cancellations->restoreCancelledByAdmin($job, $admin, $data['note'] ?? null);
+
+        return redirect()
+            ->route('admin.jobs.show', $job)
+            ->with('success', 'Booking restored silently. No customer or artisan notifications were sent.');
     }
 
     /**

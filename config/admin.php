@@ -14,7 +14,7 @@ return [
     | idle logout (server session lifetime still applies).
     |
     */
-    'idle_minutes' => (int) env('ADMIN_IDLE_MINUTES', 30),
+    'idle_minutes' => (int) env('ADMIN_IDLE_MINUTES', 150),
 
     /*
     | Minutes before idle logout to show a warning banner.

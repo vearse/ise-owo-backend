@@ -48,7 +48,7 @@ class AdminJobCancelTest extends TestCase
     public function test_stale_dispatch_command_cancels_old_dispatching_jobs(): void
     {
         $job = $this->createPublishedDispatchingJob();
-        $job->forceFill(['updated_at' => now()->subHours(30)])->saveQuietly();
+        $job->forceFill(['updated_at' => now()->subHours(90)])->saveQuietly();
 
         Artisan::call('jobs:cancel-stale-dispatching');
 
@@ -57,7 +57,19 @@ class AdminJobCancelTest extends TestCase
         $this->assertSame('dispatch_timeout', $job->cancellation?->cancellation_reason_code?->value);
         $this->assertSame('system', $job->cancellation?->cancellation_party?->value);
     }
+    public function test_admin_can_restore_cancelled_job_silently(): void
+    {
+        $job = $this->createPublishedDispatchingJob();
+        $admin = $this->operationsAdmin();
 
+        app(AdminJobCancellationService::class)->cancelByAdmin($job, $admin, 'Ops test cancel');
+        $restored = app(AdminJobCancellationService::class)->restoreCancelledByAdmin($job, $admin, 'Restore due to mistake');
+
+        $job->refresh();
+        $this->assertSame(JobStatus::Dispatching, $job->status);
+        $this->assertNull($job->cancellation);
+        $this->assertSame($job->id, $restored->id);
+    }
     private function createPublishedDispatchingJob(): Job
     {
         $country = Country::query()->create([

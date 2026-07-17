@@ -24,11 +24,13 @@ final class AddressVerificationController extends Controller
     public function index(Request $request): Response
     {
         $tab = $request->string('tab')->toString();
-        $tab = in_array($tab, ['pending', 'verified'], true) ? $tab : 'pending';
+        $tab = in_array($tab, ['pending', 'need_review', 'verified'], true) ? $tab : 'pending';
         $perPage = (int) $request->input('per_page', 25);
-        $paginator = $tab === 'verified'
-            ? $this->addressVerification->paginateVerified($perPage)
-            : $this->addressVerification->paginatePending($perPage);
+        $paginator = match ($tab) {
+            'verified' => $this->addressVerification->paginateVerified($perPage),
+            'need_review' => $this->addressVerification->paginateNeedReview($perPage),
+            default => $this->addressVerification->paginatePending($perPage),
+        };
 
         $rows = collect($paginator->items())->map(function (UserLocation $loc): array {
             $user = $loc->user;

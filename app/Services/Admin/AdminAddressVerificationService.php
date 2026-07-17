@@ -22,7 +22,19 @@ final class AdminAddressVerificationService
     /** All saved user locations where address is not verified yet. */
     private function unverifiedAddressesQuery(): Builder
     {
-        return UserLocation::query()->where('address_verified', false);
+        return UserLocation::query()
+            ->where('address_verified', false)
+            ->where(function (Builder $query): void {
+                $query->whereNull('address_verification_status')
+                    ->orWhere('address_verification_status', '!=', 'need_review');
+            });
+    }
+
+    private function needReviewAddressesQuery(): Builder
+    {
+        return UserLocation::query()
+            ->where('address_verified', false)
+            ->where('address_verification_status', 'need_review');
     }
 
     public function totalUnverifiedAddressesCount(): int
@@ -52,6 +64,22 @@ final class AdminAddressVerificationService
     /**
      * @return LengthAwarePaginator<int, UserLocation>
      */
+    public function paginateNeedReview(int $perPage = 25): LengthAwarePaginator
+    {
+        $perPage = max(5, min(100, $perPage));
+
+        return $this->needReviewAddressesQuery()
+            ->with([
+                'user:id,name,phone,email,user_type',
+                'state:id,name',
+                'lga:id,name',
+                'country:id,name',
+            ])
+            ->orderByDesc('updated_at')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
     public function paginateVerified(int $perPage = 25): LengthAwarePaginator
     {
         $perPage = max(5, min(100, $perPage));

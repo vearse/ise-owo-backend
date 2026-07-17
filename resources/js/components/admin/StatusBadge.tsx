@@ -14,6 +14,7 @@ const palette: Record<string, string> = {
     draft: 'bg-neutral-100 text-neutral-800',
     active: 'bg-emerald-50 text-emerald-900',
     suspended: 'bg-red-50 text-red-950',
+    need_review: 'bg-amber-50 text-amber-950',
     open: 'bg-sky-50 text-sky-950',
     under_review: 'bg-amber-50 text-amber-950',
     escalated: 'bg-red-50 text-red-900',
