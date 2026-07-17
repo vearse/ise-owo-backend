@@ -30,23 +30,33 @@ final class AdminAuthService
         return $user instanceof Admin ? $user : null;
     }
 
-    public function loginAndTouch(string $email, string $password, bool $remember): bool
+    public function validateCredentials(string $email, string $password): ?Admin
     {
-        $authenticated = $this->guard()->attempt(
-            ['email' => strtolower($email), 'password' => $password],
-            $remember,
-        );
+        $normalizedEmail = strtolower(trim($email));
+        if ($normalizedEmail === '') {
+            return null;
+        }
+
+        $authenticated = $this->guard()->validate([
+            'email' => $normalizedEmail,
+            'password' => $password,
+        ]);
 
         if (! $authenticated) {
-            return false;
+            return null;
         }
 
-        $admin = $this->guard()->user();
+        $admin = Admin::query()->where('email', $normalizedEmail)->first();
         if (! ($admin instanceof Admin) || ! $admin->is_active) {
-            $this->guard()->logout();
-
-            return false;
+            return null;
         }
+
+        return $admin;
+    }
+
+    public function finalizeLogin(Admin $admin, bool $remember): void
+    {
+        $this->guard()->login($admin, $remember);
 
         $admin->forceFill(['last_login_at' => now()])->saveQuietly();
 
@@ -54,6 +64,16 @@ final class AdminAuthService
             action: 'admin.login',
             actor: $admin,
         );
+    }
+
+    public function loginAndTouch(string $email, string $password, bool $remember): bool
+    {
+        $admin = $this->validateCredentials($email, $password);
+        if (! ($admin instanceof Admin)) {
+            return false;
+        }
+
+        $this->finalizeLogin($admin, $remember);
 
         return true;
     }

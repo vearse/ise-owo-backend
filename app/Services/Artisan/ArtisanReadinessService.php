@@ -17,6 +17,7 @@ class ArtisanReadinessService
         return new ReadinessReport(
             steps: [
                 'profile_photo' => $this->hasProfilePhoto($profile),
+                'email_verified' => $this->hasVerifiedEmail($profile),
                 'bio' => $this->hasBio($profile),
                 'whatsapp' => $this->hasVerifiedWhatsapp($profile),
                 'nin_verified' => $this->hasVerifiedNin($profile),
@@ -39,6 +40,7 @@ class ArtisanReadinessService
     public function isReadyForListing(ArtisanProfile $profile): bool
     {
         return $this->hasProfilePhoto($profile)
+            && $this->hasVerifiedEmail($profile)
             && $this->hasVerifiedNin($profile)
             && $this->hasVerifiedWhatsapp($profile)
             && $this->hasAtLeastOneService($profile)
@@ -50,7 +52,10 @@ class ArtisanReadinessService
     {
         $score = 0;
         if ($this->hasProfilePhoto($profile)) {
-            $score += 20;
+            $score += 15;
+        }
+        if ($this->hasVerifiedEmail($profile)) {
+            $score += 10;
         }
         if ($this->hasVerifiedNin($profile)) {
             $score += 25;
@@ -79,6 +84,13 @@ class ArtisanReadinessService
         $user = User::query()->find($profile->user_id);
 
         return $user && $user->avatar && $user->avatar !== '';
+    }
+
+    public function hasVerifiedEmail(ArtisanProfile $profile): bool
+    {
+        $user = User::query()->find($profile->user_id);
+
+        return $user !== null && $user->email_verified_at !== null;
     }
 
     public function hasBio(ArtisanProfile $profile): bool

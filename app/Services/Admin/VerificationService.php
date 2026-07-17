@@ -161,6 +161,8 @@ final class VerificationService
         $profile->verification_submitted_at = null;
         $profile->verification_reviewed_at = Carbon::now();
         $profile->verification_last_action = ArtisanVerificationDecisionAction::Reject->value;
+        $profile->profile_submit_nudge_count = 0;
+        $profile->last_profile_submit_nudge_at = null;
         $profile->save();
 
         ArtisanRejected::dispatch($profile);
@@ -186,6 +188,8 @@ final class VerificationService
         $profile->verification_submitted_at = null;
         $profile->verification_reviewed_at = Carbon::now();
         $profile->verification_last_action = ArtisanVerificationDecisionAction::RequestChanges->value;
+        $profile->profile_submit_nudge_count = 0;
+        $profile->last_profile_submit_nudge_at = null;
         $profile->save();
 
         ArtisanRejected::dispatch($profile);

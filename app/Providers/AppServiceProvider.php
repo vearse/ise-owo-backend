@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Events\ArtisanApproved;
+use App\Events\Auth\NewDeviceLoginDetected;
+use App\Events\Auth\TrustedDeviceAdded;
+use App\Listeners\Auth\SendTrustedDeviceAlerts;
 use App\Listeners\SendArtisanApprovedPushNotification;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
@@ -59,6 +62,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Event::listen(ArtisanApproved::class, SendArtisanApprovedPushNotification::class);
+        Event::listen(NewDeviceLoginDetected::class, [SendTrustedDeviceAlerts::class, 'handleNewDeviceLogin']);
+        Event::listen(TrustedDeviceAdded::class, [SendTrustedDeviceAlerts::class, 'handleTrustedDeviceAdded']);
 
         JobReview::observe(JobReviewObserver::class);
         RateLimiter::for('otp', function (Request $request) {

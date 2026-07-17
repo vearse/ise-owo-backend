@@ -22,7 +22,7 @@ class ArtisanPayoutController extends Controller
         abort_if(! $profile, 400, 'No artisan profile.');
 
         $validated = $request->validate([
-            'amount_kobo' => ['required', 'integer', 'min:10000'],
+            'amount_kobo' => ['required', 'integer', 'min:'.(int) config('payments.payout_min_kobo', 100000)],
             'speed' => ['sometimes', 'string', Rule::in(['instant', 'standard'])],
             'idempotency_key' => ['nullable', 'string', 'max:128'],
         ]);

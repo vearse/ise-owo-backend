@@ -67,6 +67,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('plans:send-due')->everyFiveMinutes();
         $schedule->command('chat:close-expired-wind-downs')->everyFiveMinutes();
         $schedule->command('reengagement:dispatch')->daily();
+        $schedule->command('artisan-profile-nudge:dispatch')->daily();
         $schedule->command('media:prune-abandoned-direct-uploads')->daily();
         $schedule->command('jobs:cancel-stale-dispatching')->hourly();
         $schedule->command('recurring:process-daily')->dailyAt('06:00')->timezone('Africa/Lagos');

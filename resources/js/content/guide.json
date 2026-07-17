@@ -101,6 +101,21 @@
     }
   ],
   "artisanGuide": [
+    
+    {
+      "id": 1,
+      "category": "Profile",
+      "icon": "user",
+      "title": "Build trust with a complete profile",
+      "description": "Complete your profile with your correct name, clear profile photo, contact details, skills, and portfolio. A complete profile helps customers trust you and increases your chances of getting hired."
+    },
+    {
+      "id": 2,
+      "category": "Professionalism",
+      "icon": "briefcase",
+      "title": "Dress professionally and come prepared",
+      "description": "Always arrive neatly dressed and carry the right tools for the job. A professional appearance and proper equipment build customer confidence and can lead to more jobs and positive reviews."
+    },
     {
       "id": 3,
       "category": "Services & Pricing",
@@ -163,6 +178,13 @@
       "icon": "child",
       "title": "Working with children/elderly",
       "description": "Caregiving roles require extra care. Background checks apply. Any report of inappropriate conduct with vulnerable persons triggers immediate investigation and potential police referral."
+    },
+    {
+      "id": 13,
+      "category": "Job Management",
+      "icon": "comments",
+      "title": "Communicate professionally",
+      "description": "Use the in-app chat for all communication. Keep conversations respectful and job-focused. Do not solicit customers outside the platform for direct jobs."
     },
     {
       "id": 14,

@@ -22,6 +22,7 @@ class ArtisanProfile extends Model
         'suspended_until', 'active_strike_count',
         'verification_submitted_at', 'verification_review_started_at', 'verification_reviewed_at',
         'verification_last_action', 'verification_admin_notes_internal', 'completeness_score',
+        'profile_submit_nudge_count', 'last_profile_submit_nudge_at',
         'work_address', 'brand_name',
     ];
 
@@ -36,6 +37,7 @@ class ArtisanProfile extends Model
             'verification_submitted_at' => 'datetime',
             'verification_review_started_at' => 'datetime',
             'verification_reviewed_at' => 'datetime',
+            'last_profile_submit_nudge_at' => 'datetime',
             'average_rating' => 'decimal:2',
         ];
     }

@@ -162,6 +162,11 @@ class User extends Authenticatable
         return $this->hasMany(UserPushToken::class);
     }
 
+    public function trustedDevices(): HasMany
+    {
+        return $this->hasMany(TrustedDevice::class);
+    }
+
     public function supportTickets(): HasMany
     {
         return $this->hasMany(SupportTicket::class);

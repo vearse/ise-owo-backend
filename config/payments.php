@@ -37,7 +37,7 @@ return [
 
     'payout_standard_delay_days' => (int) env('PAYMENT_PAYOUT_STANDARD_DELAY_DAYS', 4),
 
-    'payout_min_kobo' => (int) env('PAYMENT_PAYOUT_MIN_KOBO', 10000),
+    'payout_min_kobo' => (int) env('PAYMENT_PAYOUT_MIN_KOBO', 100000),
 
     'customer_free_booking_fees' => (int) env('PAYMENT_CUSTOMER_FREE_BOOKING_FEES', 2),
 

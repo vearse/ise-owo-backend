@@ -8,6 +8,10 @@ type DayRow = {
     users_joined: number;
 };
 
+type SelectedDayRow = DayRow & {
+    rebookings: number;
+};
+
 type Props = {
     month: string;
     month_label: string;
@@ -16,9 +20,9 @@ type Props = {
     first_weekday: number;
     days_in_month: number;
     days: DayRow[];
-    month_totals: { jobs: number; users_joined: number };
+    month_totals: { jobs: number; users_joined: number; rebookings: number };
     selected_date: string;
-    selected_day: DayRow;
+    selected_day: SelectedDayRow;
     can_jobs: boolean;
     can_users: boolean;
 };
@@ -53,6 +57,7 @@ export default function Index({
 
     const jobsDrillHref = `/admin/jobs?date_from=${selected_date}&date_to=${selected_date}`;
     const usersDrillHref = `/admin/users?date_from=${selected_date}&date_to=${selected_date}`;
+    const rebookingsDrillHref = `/admin/collections/recurring-bookings?date_from=${selected_date}&date_to=${selected_date}`;
 
     const blanks = Array.from({ length: first_weekday }, (_, i) => (
         <div key={`blank-${i}`} className="min-h-[5.5rem] rounded-lg border border-transparent bg-neutral-50/40" />
@@ -94,7 +99,8 @@ export default function Index({
     return (
         <AdminLayout title="Daily review">
             <p className="mb-6 max-w-2xl text-sm text-neutral-700">
-                Month-at-a-glance for operational jobs created and new user signups. Select a day for details and drill-down lists.
+                Month-at-a-glance for operational jobs created and new user signups. Rebooking counts appear in the day
+                summary below — not on the calendar grid.
             </p>
 
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -144,6 +150,11 @@ export default function Index({
 
             <section className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                 <h3 className="text-base font-semibold text-neutral-900">{formatDayLabel(selected_date)}</h3>
+                {can_jobs ? (
+                    <p className="mt-1 text-sm text-neutral-600">
+                        {month_totals.rebookings} rebooking{month_totals.rebookings === 1 ? '' : 's'} published this month
+                    </p>
+                ) : null}
                 <dl className="mt-4 flex flex-wrap gap-8">
                     {can_jobs ? (
                         <div>
@@ -155,6 +166,12 @@ export default function Index({
                         <div>
                             <dt className="text-xs font-semibold uppercase text-neutral-500">Users joined</dt>
                             <dd className="mt-1 text-2xl font-bold text-neutral-900">{selected_day.users_joined}</dd>
+                        </div>
+                    ) : null}
+                    {can_jobs ? (
+                        <div>
+                            <dt className="text-xs font-semibold uppercase text-neutral-500">Rebookings published</dt>
+                            <dd className="mt-1 text-2xl font-bold text-neutral-900">{selected_day.rebookings}</dd>
                         </div>
                     ) : null}
                 </dl>
@@ -184,6 +201,15 @@ export default function Index({
                             className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50"
                         >
                             View signups
+                        </Link>
+                    ) : null}
+                    {can_jobs ? (
+                        <Link
+                            href={rebookingsDrillHref}
+                            prefetch
+                            className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50"
+                        >
+                            View rebookings
                         </Link>
                     ) : null}
                 </div>

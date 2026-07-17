@@ -6,12 +6,18 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
+use App\Enums\RecurringPlanStatus;
 use App\Enums\UserType;
 use App\Models\Admin;
+use App\Models\Country;
 use App\Models\Job;
+use App\Models\Lga;
+use App\Models\RecurringPlan;
 use App\Models\Service;
 use App\Models\ServiceCategory;
+use App\Models\State;
 use App\Models\User;
+use App\Models\UserLocation;
 use Carbon\Carbon;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -73,6 +79,65 @@ final class AdminDailyReviewTest extends TestCase
         $u2 = User::factory()->create(['user_type' => UserType::Artisan]);
         $u2->forceFill(['created_at' => '2026-05-10 10:00:00', 'updated_at' => '2026-05-10 10:00:00'])->saveQuietly();
 
+        $country = Country::query()->create([
+            'name' => 'Nigeria', 'code' => 'NG', 'phone_code' => '+234',
+            'currency_code' => 'NGN', 'currency_symbol' => 'N', 'is_active' => true, 'sort_order' => 0,
+        ]);
+        $state = State::query()->create([
+            'country_id' => $country->id, 'name' => 'Lagos', 'code' => 'LA', 'is_active' => true,
+        ]);
+        $lga = Lga::query()->create(['state_id' => $state->id, 'name' => 'Ikeja', 'is_active' => true]);
+        $location = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'country_id' => $country->id,
+            'state_id' => $state->id,
+            'lga_id' => $lga->id,
+            'label' => 'Home',
+            'street_address' => '12 Demo Street',
+            'is_default' => true,
+        ]);
+        $originalJob = Job::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'title' => 'Recurring source',
+            'customer_id' => $customer->id,
+            'service_id' => $service->id,
+            'service_category_id' => $cat->id,
+            'country_id' => $country->id,
+            'state_id' => $state->id,
+            'lga_id' => $lga->id,
+            'user_location_id' => $location->id,
+            'street_address' => '12 Demo Street',
+            'publication_status' => JobPublicationStatus::Published,
+            'status' => JobStatus::Completed,
+            'agreed_price' => 5000,
+            'offered_price' => 5000,
+            'scheduled_date' => '2026-05-10',
+            'scheduled_time' => '09:00',
+            'price_type' => 'fixed',
+        ]);
+        $plan = RecurringPlan::query()->create([
+            'customer_id' => $customer->id,
+            'original_job_id' => $originalJob->id,
+            'service_id' => $service->id,
+            'service_category_id' => $cat->id,
+            'country_id' => $country->id,
+            'state_id' => $state->id,
+            'lga_id' => $lga->id,
+            'user_location_id' => $location->id,
+            'street_address' => '12 Demo Street',
+            'agreed_price' => 5000,
+            'frequency' => 'weekly',
+            'days_of_week' => [1],
+            'preferred_time' => '09:00:00',
+            'remind_before_days' => 1,
+            'billing_frequency' => 'per_occurrence',
+            'allow_artisan_replacement' => true,
+            'status' => RecurringPlanStatus::PendingArtisan,
+            'anchor_date' => '2026-05-10',
+            'next_occurrence_date' => '2026-05-17',
+        ]);
+        $plan->forceFill(['created_at' => '2026-05-10 11:00:00', 'updated_at' => '2026-05-10 11:00:00'])->saveQuietly();
+
         $this->actingAs($admin, 'admin')
             ->get(route('admin.daily-review.index', ['month' => '2026-05', 'date' => '2026-05-10']))
             ->assertOk()
@@ -82,6 +147,8 @@ final class AdminDailyReviewTest extends TestCase
                 ->where('selected_date', '2026-05-10')
                 ->where('selected_day.jobs', 2)
                 ->where('selected_day.users_joined', 2)
+                ->where('selected_day.rebookings', 1)
+                ->where('month_totals.rebookings', 1)
             );
 
         Carbon::setTestNow();
@@ -130,6 +197,112 @@ final class AdminDailyReviewTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->has('jobsPaginator.data', 1)
                 ->where('jobsPaginator.data.0.primary_label', 'In range')
+            );
+    }
+
+    #[Test]
+    public function recurring_bookings_index_filters_by_created_date_range(): void
+    {
+        $admin = Admin::query()->where('email', 'admin@iseowoapp.com')->firstOrFail();
+        $country = Country::query()->create([
+            'name' => 'Nigeria', 'code' => 'NG', 'phone_code' => '+234',
+            'currency_code' => 'NGN', 'currency_symbol' => 'N', 'is_active' => true, 'sort_order' => 0,
+        ]);
+        $state = State::query()->create([
+            'country_id' => $country->id, 'name' => 'Lagos', 'code' => 'LA', 'is_active' => true,
+        ]);
+        $lga = Lga::query()->create(['state_id' => $state->id, 'name' => 'Ikeja', 'is_active' => true]);
+        $cat = ServiceCategory::query()->create(['name' => 'Test', 'slug' => 'test-cat-3', 'is_active' => true, 'sort_order' => 1]);
+        $service = Service::query()->create([
+            'service_category_id' => $cat->id,
+            'name' => 'Svc',
+            'slug' => 'svc-3',
+            'price' => 1000,
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $location = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'country_id' => $country->id,
+            'state_id' => $state->id,
+            'lga_id' => $lga->id,
+            'label' => 'Home',
+            'street_address' => '12 Demo Street',
+            'is_default' => true,
+        ]);
+        $job = Job::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'title' => 'Source job',
+            'customer_id' => $customer->id,
+            'service_id' => $service->id,
+            'service_category_id' => $cat->id,
+            'country_id' => $country->id,
+            'state_id' => $state->id,
+            'lga_id' => $lga->id,
+            'user_location_id' => $location->id,
+            'street_address' => '12 Demo Street',
+            'publication_status' => JobPublicationStatus::Published,
+            'status' => JobStatus::Completed,
+            'agreed_price' => 1000,
+            'offered_price' => 1000,
+            'scheduled_date' => '2026-06-01',
+            'scheduled_time' => '09:00',
+            'price_type' => 'fixed',
+        ]);
+
+        $inRange = RecurringPlan::query()->create([
+            'customer_id' => $customer->id,
+            'original_job_id' => $job->id,
+            'service_id' => $service->id,
+            'service_category_id' => $cat->id,
+            'country_id' => $country->id,
+            'state_id' => $state->id,
+            'lga_id' => $lga->id,
+            'user_location_id' => $location->id,
+            'street_address' => '12 Demo Street',
+            'agreed_price' => 1000,
+            'frequency' => 'weekly',
+            'days_of_week' => [1],
+            'preferred_time' => '09:00:00',
+            'remind_before_days' => 1,
+            'billing_frequency' => 'per_occurrence',
+            'allow_artisan_replacement' => true,
+            'status' => RecurringPlanStatus::PendingArtisan,
+            'anchor_date' => '2026-06-01',
+            'next_occurrence_date' => '2026-06-08',
+        ]);
+        $inRange->forceFill(['created_at' => '2026-06-01 10:00:00', 'updated_at' => '2026-06-01 10:00:00'])->saveQuietly();
+
+        $outOfRange = RecurringPlan::query()->create([
+            'customer_id' => $customer->id,
+            'original_job_id' => $job->id,
+            'service_id' => $service->id,
+            'service_category_id' => $cat->id,
+            'country_id' => $country->id,
+            'state_id' => $state->id,
+            'lga_id' => $lga->id,
+            'user_location_id' => $location->id,
+            'street_address' => '12 Demo Street',
+            'agreed_price' => 1000,
+            'frequency' => 'weekly',
+            'days_of_week' => [1],
+            'preferred_time' => '09:00:00',
+            'remind_before_days' => 1,
+            'billing_frequency' => 'per_occurrence',
+            'allow_artisan_replacement' => true,
+            'status' => RecurringPlanStatus::PendingArtisan,
+            'anchor_date' => '2026-06-05',
+            'next_occurrence_date' => '2026-06-12',
+        ]);
+        $outOfRange->forceFill(['created_at' => '2026-06-05 10:00:00', 'updated_at' => '2026-06-05 10:00:00'])->saveQuietly();
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.collections.recurring.index', ['date_from' => '2026-06-01', 'date_to' => '2026-06-01']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('plansPaginator.data', 1)
+                ->where('plansPaginator.data.0.uuid', $inRange->uuid)
             );
     }
 }

@@ -6,6 +6,7 @@ namespace App\Services\Admin;
 
 use App\Models\Admin;
 use App\Models\Job;
+use App\Models\RecurringPlan;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,18 +27,22 @@ final class AdminDailyReviewService
 
         $jobsByDay = $canJobs ? $this->countJobsByDay($monthStart, $monthEnd) : [];
         $usersByDay = $canUsers ? $this->countUsersJoinedByDay($monthStart, $monthEnd) : [];
+        $rebookingsByDay = $canJobs ? $this->countRebookingsByDay($monthStart, $monthEnd) : [];
 
         $days = [];
         $cursor = $monthStart->copy();
         $totalJobs = 0;
         $totalUsersJoined = 0;
+        $totalRebookings = 0;
 
         while ($cursor->lte($monthEnd)) {
             $dateKey = $cursor->format('Y-m-d');
             $jobs = $jobsByDay[$dateKey] ?? 0;
             $usersJoined = $usersByDay[$dateKey] ?? 0;
+            $rebookings = $rebookingsByDay[$dateKey] ?? 0;
             $totalJobs += $jobs;
             $totalUsersJoined += $usersJoined;
+            $totalRebookings += $rebookings;
 
             $days[] = [
                 'date' => $dateKey,
@@ -53,6 +58,7 @@ final class AdminDailyReviewService
             'jobs' => $jobsByDay[$selectedDate] ?? 0,
             'users_joined' => $usersByDay[$selectedDate] ?? 0,
         ];
+        $selected['rebookings'] = $rebookingsByDay[$selectedDate] ?? 0;
 
         $firstWeekday = (int) $monthStart->dayOfWeek;
 
@@ -67,6 +73,7 @@ final class AdminDailyReviewService
             'month_totals' => [
                 'jobs' => $totalJobs,
                 'users_joined' => $totalUsersJoined,
+                'rebookings' => $totalRebookings,
             ],
             'selected_date' => $selectedDate,
             'selected_day' => $selected,
@@ -127,6 +134,27 @@ final class AdminDailyReviewService
     private function countUsersJoinedByDay(Carbon $monthStart, Carbon $monthEnd): array
     {
         $rows = User::query()
+            ->whereBetween('created_at', [$monthStart->copy()->startOfDay(), $monthEnd->copy()->endOfDay()])
+            ->select(DB::raw('DATE(created_at) as day'), DB::raw('COUNT(*) as total'))
+            ->groupBy('day')
+            ->pluck('total', 'day');
+
+        $out = [];
+        foreach ($rows as $day => $total) {
+            $out[(string) $day] = (int) $total;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Recurring bookings published (rebookings) grouped by plan created date.
+     *
+     * @return array<string, int>
+     */
+    private function countRebookingsByDay(Carbon $monthStart, Carbon $monthEnd): array
+    {
+        $rows = RecurringPlan::query()
             ->whereBetween('created_at', [$monthStart->copy()->startOfDay(), $monthEnd->copy()->endOfDay()])
             ->select(DB::raw('DATE(created_at) as day'), DB::raw('COUNT(*) as total'))
             ->groupBy('day')

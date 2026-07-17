@@ -33,6 +33,7 @@ class ArtisanReadinessTest extends TestCase
         $user = User::factory()->create([
             'user_type' => UserType::Artisan,
             'avatar' => 'https://example.com/a.jpg',
+            'email_verified_at' => now(),
         ]);
         $profile = ArtisanProfile::query()->create([
             'user_id' => $user->id,
@@ -81,6 +82,7 @@ class ArtisanReadinessTest extends TestCase
         $profile->forceFill(['base_lga_id' => $lga->id, 'base_state_id' => $state->id])->save();
 
         $res2 = $this->getJson('/api/v1/artisan/profile/readiness')->assertOk();
+        $this->assertTrue($res2->json('data.steps.email_verified'));
         $this->assertTrue($res2->json('data.steps.nin_verified'));
         $this->assertTrue($res2->json('data.steps.service_selected'));
         $this->assertTrue($res2->json('data.steps.preferred_service'));

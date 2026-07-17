@@ -14,6 +14,8 @@ class OtpService
 {
     private const CACHE_PREFIX = 'auth_otp:';
 
+    private const DEVICE_LOGIN_PREFIX = 'auth_otp:device_login:';
+
     public function __construct(
         private SmsService $sms,
         private OtpSendRateLimiter $otpSendRateLimiter,
@@ -93,6 +95,98 @@ class OtpService
         }
 
         return $phone;
+    }
+
+    public static function deviceLoginCacheKeyForNormalizedPhone(string $normalizedE164): string
+    {
+        return self::DEVICE_LOGIN_PREFIX.hash('sha256', $normalizedE164);
+    }
+
+    /**
+     * OTP for untrusted-device login (separate cache from registration OTP).
+     */
+    public function sendDeviceLoginOtp(string $rawPhone): string
+    {
+        $phone = $this->normalizePhone($rawPhone);
+        $this->otpSendRateLimiter->validateBeforeSend($phone, OtpSendRateLimiter::PURPOSE_DEVICE_LOGIN);
+
+        $ttl = max(60, (int) config('otp.login_ttl_seconds', 900));
+
+        $plain = (string) random_int(100000, 999999);
+        $key = self::deviceLoginCacheKeyForNormalizedPhone($phone);
+        Cache::put($key, password_hash($plain, PASSWORD_BCRYPT), now()->addSeconds($ttl));
+
+        $mins = max(1, (int) ceil($ttl / 60));
+        $minuteLabel = $mins === 1 ? 'minute' : 'minutes';
+        $message = "Your Ise Owo login code is: {$plain}. Expires in {$mins} {$minuteLabel}. Do not share this code with anyone.";
+        if (! app()->environment('production')) {
+            Log::info('OTP generated (non-production)', [
+                'phone' => $this->maskPhone($phone),
+                'plain' => $plain,
+                'purpose' => OtpSendRateLimiter::PURPOSE_DEVICE_LOGIN,
+            ]);
+        }
+
+        $sent = false;
+
+        if ($this->shouldSendSms()) {
+            try {
+                $this->sms->sendMessage(new SmsMessageContext($phone, $message));
+                $sent = true;
+            } catch (\Throwable $e) {
+                Log::warning('Device login OTP SMS failed', [
+                    'phone' => $this->maskPhone($phone),
+                    'error' => $e->getMessage(),
+                ]);
+                if (app()->environment('production')) {
+                    Cache::forget($key);
+                    throw new RuntimeException('Could not send verification SMS. Try again shortly.');
+                }
+            }
+        } else {
+            if (app()->environment('production')) {
+                Cache::forget($key);
+                throw new RuntimeException('Could not send verification SMS. Try again shortly.');
+            }
+
+            Log::info('Device login OTP SMS skipped (SMS provider not configured)', [
+                'phone' => $this->maskPhone($phone),
+                'purpose' => OtpSendRateLimiter::PURPOSE_DEVICE_LOGIN,
+                'provider' => SmsConfig::defaultProvider(),
+            ]);
+            $sent = true;
+        }
+
+        if ($sent) {
+            $this->otpSendRateLimiter->recordSuccessfulSend($phone, OtpSendRateLimiter::PURPOSE_DEVICE_LOGIN);
+        }
+
+        return $phone;
+    }
+
+    public function matchesDeviceLogin(string $rawPhone, string $plainOtp): bool
+    {
+        $phone = $this->normalizePhone($rawPhone);
+        $hash = Cache::get(self::deviceLoginCacheKeyForNormalizedPhone($phone));
+        if (! is_string($hash) || $hash === '') {
+            return false;
+        }
+
+        return password_verify($plainOtp, $hash);
+    }
+
+    public function forgetDeviceLogin(string $rawPhone): void
+    {
+        $phone = $this->normalizePhone($rawPhone);
+        Cache::forget(self::deviceLoginCacheKeyForNormalizedPhone($phone));
+    }
+
+    public function clearDeviceLoginRateLimit(string $rawPhone): void
+    {
+        $this->otpSendRateLimiter->clear(
+            $this->normalizePhone($rawPhone),
+            OtpSendRateLimiter::PURPOSE_DEVICE_LOGIN,
+        );
     }
 
     public function matches(string $rawPhone, string $plainOtp): bool

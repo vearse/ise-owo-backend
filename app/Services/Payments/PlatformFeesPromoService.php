@@ -10,7 +10,7 @@ use Carbon\CarbonInterface;
 
 class PlatformFeesPromoService
 {
-    public const DEFAULT_FEES_FREE_UNTIL = '2026-08-15';
+    public const DEFAULT_FEES_FREE_UNTIL = '2026-07-17';
 
     public function feesFreeUntilDate(): string
     {

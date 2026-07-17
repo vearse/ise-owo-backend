@@ -12,6 +12,7 @@ interface PaymentGatewayDriver
         int $amountKobo,
         string $reference,
         array $metadata = [],
+        ?string $callbackUrl = null,
     ): array;
 
     /**

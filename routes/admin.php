@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\Artisans\ArtisanController;
 use App\Http\Controllers\Admin\Artisans\CertificationVerificationController;
 use App\Http\Controllers\Admin\Artisans\VerificationController;
 use App\Http\Controllers\Admin\Auth\AdminLoginController;
+use App\Http\Controllers\Admin\Auth\AdminLoginOtpController;
 use App\Http\Controllers\Admin\Auth\AdminLogoutController;
 use App\Http\Controllers\Admin\DailyReviewController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -44,6 +45,14 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('login', [AdminLoginController::class, 'store'])
             ->middleware('throttle:admin-login')
             ->name('login.submit');
+        Route::post('login/verify-otp', [AdminLoginOtpController::class, 'verify'])
+            ->middleware('throttle:admin-login')
+            ->name('login.verify-otp');
+        Route::post('login/resend-otp', [AdminLoginOtpController::class, 'resend'])
+            ->middleware('throttle:admin-login')
+            ->name('login.resend-otp');
+        Route::post('login/cancel-otp', [AdminLoginOtpController::class, 'cancel'])
+            ->name('login.cancel-otp');
     });
 
     Route::middleware(['auth:admin', 'ensure.admin'])->group(function (): void {

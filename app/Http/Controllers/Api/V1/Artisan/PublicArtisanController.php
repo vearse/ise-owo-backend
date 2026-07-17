@@ -26,17 +26,19 @@ class PublicArtisanController extends Controller
             'state_id' => ['nullable', 'integer', 'exists:states,id'],
             'lga_id' => ['nullable', 'integer', 'exists:lgas,id'],
             'available' => ['nullable', 'boolean'],
-            'sort' => ['nullable', 'in:rating,jobs,distance'],
+            'sort' => ['nullable', 'in:rating,jobs,distance,completion'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
         $hiddenFromDiscovery = UserSetting::userIdsHiddenFromDiscovery();
 
-        $q = ArtisanProfile::query()
-            ->with(['user', 'preferredCatalogService', 'baseLga'])
-            ->where('profile_status', 'approved')
-            ->when($hiddenFromDiscovery !== [], fn ($query) => $query->whereNotIn('user_id', $hiddenFromDiscovery));
+        $q = $this->jobCompletionStats->applyCountsQuery(
+            ArtisanProfile::query()
+                ->with(['user', 'preferredCatalogService', 'baseLga'])
+                ->where('profile_status', 'approved')
+                ->when($hiddenFromDiscovery !== [], fn ($query) => $query->whereNotIn('user_id', $hiddenFromDiscovery))
+        );
 
         $viewer = $request->user();
         if ($viewer instanceof User) {
@@ -80,6 +82,18 @@ class PublicArtisanController extends Controller
         $sort = $request->query('sort', 'rating');
         if ($sort === 'jobs') {
             $q->orderByDesc('total_jobs');
+        } elseif ($sort === 'completion') {
+            $driver = $q->getConnection()->getDriverName();
+            if ($driver === 'sqlite') {
+                $q->orderByRaw(
+                    'CASE WHEN assigned_jobs_count = 0 THEN 100 ELSE (completed_jobs_count * 100 / assigned_jobs_count) END DESC'
+                );
+            } else {
+                $q->orderByRaw(
+                    'CASE WHEN assigned_jobs_count = 0 THEN 100 ELSE (completed_jobs_count * 100.0 / assigned_jobs_count) END DESC'
+                );
+            }
+            $q->orderByDesc('total_jobs');
         } else {
             $q->orderByDesc('average_rating')->orderByDesc('total_jobs');
         }
@@ -87,6 +101,12 @@ class PublicArtisanController extends Controller
         $perPage = min(50, max(1, (int) $request->query('per_page', 15)));
 
         $paginator = $q->paginate($perPage);
+
+        $paginator->getCollection()->load([
+            'services' => fn ($q) => $q->where('status', 'active')
+                ->where('is_hidden_from_customers', false)
+                ->with(['packages' => fn ($p) => $p->where('is_active', true)]),
+        ]);
 
         $paginator->getCollection()->transform(function (ArtisanProfile $profile): array {
             $profile->loadMissing(['baseLga', 'user']);
@@ -105,6 +125,13 @@ class PublicArtisanController extends Controller
                     'name' => $profile->baseLga->name,
                 ] : null,
                 'base_lga_name' => $profile->baseLga?->name,
+                'starting_price_ngn' => $this->startingPriceNgn($profile),
+                'job_completion_rate_percent' => $this->jobCompletionStats->ratePercent(
+                    (int) ($profile->completed_jobs_count ?? 0),
+                    (int) ($profile->assigned_jobs_count ?? 0),
+                ),
+                'completed_jobs_count' => (int) ($profile->completed_jobs_count ?? 0),
+                'assigned_jobs_count' => (int) ($profile->assigned_jobs_count ?? 0),
             ]);
         });
 
@@ -225,5 +252,27 @@ class PublicArtisanController extends Controller
         return $query
             ->whereHas('user', fn ($q) => $q->whereRaw('LOWER(username) = ?', [$slug]))
             ->firstOrFail();
+    }
+
+    private function startingPriceNgn(ArtisanProfile $profile): ?float
+    {
+        $min = null;
+
+        foreach ($profile->services as $service) {
+            if ($service->price_type !== 'negotiable' && $service->price_amount !== null) {
+                $amount = (float) $service->price_amount;
+                $min = $min === null ? $amount : min($min, $amount);
+            }
+
+            foreach ($service->packages as $package) {
+                if ($package->price === null) {
+                    continue;
+                }
+                $amount = (float) $package->price;
+                $min = $min === null ? $amount : min($min, $amount);
+            }
+        }
+
+        return $min;
     }
 }

@@ -160,6 +160,16 @@ final class AdminRecurringPlanQuery
                 });
             }
         }
+
+        $dateFrom = $request->string('date_from')->toString();
+        if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+            $q->whereDate('created_at', '>=', $dateFrom);
+        }
+
+        $dateTo = $request->string('date_to')->toString();
+        if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+            $q->whereDate('created_at', '<=', $dateTo);
+        }
     }
 
     /**

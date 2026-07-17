@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Rules\StrongPassword;
 use App\Services\Auth\AuthService;
 use App\Support\ApiUserFormatter;
+use App\Support\Auth\DeviceContext;
+use App\Support\Auth\DeviceRequestParser;
 use App\Support\PhoneValidation;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -111,6 +113,10 @@ class AuthController extends Controller
                 'max:500',
             ],
             'brand_name' => ['nullable', 'string', 'max:120'],
+            'device_id' => ['nullable', 'string', 'max:128'],
+            'platform' => ['nullable', 'string', 'max:16'],
+            'device_name' => ['nullable', 'string', 'max:120'],
+            'app_version' => ['nullable', 'string', 'max:32'],
         ]);
 
         $otp = preg_replace('/[^0-9]/', '', (string) ($data['otp'] ?? '')) ?? '';
@@ -138,12 +144,82 @@ class AuthController extends Controller
         $request->validate([
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
             'password' => ['required', 'string'],
+            'device_id' => ['nullable', 'string', 'max:128'],
+            'platform' => ['nullable', 'string', 'max:16'],
+            'device_name' => ['nullable', 'string', 'max:120'],
+            'app_version' => ['nullable', 'string', 'max:32'],
         ]);
+
+        $device = DeviceRequestParser::fromRequest($request);
+        $this->assertDeviceIdIfRequired($device);
 
         $result = $this->auth->login(
             $request->string('phone')->toString(),
             $request->string('password')->toString(),
+            $device,
         );
+
+        if (($result['otp_required'] ?? false) === true) {
+            return response()->success([
+                'otp_required' => true,
+                'login_session_token' => $result['login_session_token'],
+                'phone' => $result['phone'],
+            ], 'Verification code sent.');
+        }
+
+        /** @var User $user */
+        $user = $result['user'];
+
+        return response()->success([
+            'otp_required' => false,
+            'access_token' => $result['token'],
+            'token_type' => $result['token_type'],
+            'token_expires_at' => $result['token_expires_at'] ?? null,
+            'user' => ApiUserFormatter::toArray($user),
+        ], 'Logged in.');
+    }
+
+    public function verifyLoginOtp(Request $request): JsonResponse
+    {
+        $request->validate([
+            'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
+            'code' => ['required', 'string'],
+            'login_session_token' => ['required', 'string', 'uuid'],
+            'remember_device' => ['sometimes', 'boolean'],
+            'device_id' => ['nullable', 'string', 'max:128'],
+            'platform' => ['nullable', 'string', 'max:16'],
+            'device_name' => ['nullable', 'string', 'max:120'],
+            'app_version' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        $code = preg_replace('/[^0-9]/', '', $request->string('code')->toString()) ?? '';
+        if (strlen($code) !== 6) {
+            throw ValidationException::withMessages([
+                'code' => ['Enter a valid 6-digit code.'],
+            ]);
+        }
+
+        $device = DeviceRequestParser::fromRequest($request);
+
+        try {
+            $result = $this->auth->verifyLoginOtp(
+                $request->string('phone')->toString(),
+                $code,
+                $request->string('login_session_token')->toString(),
+                $request->boolean('remember_device'),
+                $device,
+            );
+        } catch (RuntimeException $e) {
+            if ($e instanceof HttpResponseException) {
+                throw $e;
+            }
+
+            return response()->error(
+                $e->getMessage(),
+                Response::HTTP_SERVICE_UNAVAILABLE
+            );
+        }
+
         /** @var User $user */
         $user = $result['user'];
 
@@ -153,6 +229,28 @@ class AuthController extends Controller
             'token_expires_at' => $result['token_expires_at'] ?? null,
             'user' => ApiUserFormatter::toArray($user),
         ], 'Logged in.');
+    }
+
+    public function resendLoginOtp(Request $request): JsonResponse
+    {
+        $request->validate([
+            'login_session_token' => ['required', 'string', 'uuid'],
+        ]);
+
+        try {
+            $phone = $this->auth->resendLoginOtp($request->string('login_session_token')->toString());
+        } catch (RuntimeException $e) {
+            if ($e instanceof HttpResponseException) {
+                throw $e;
+            }
+
+            return response()->error(
+                $e->getMessage(),
+                Response::HTTP_SERVICE_UNAVAILABLE
+            );
+        }
+
+        return response()->success(['phone' => $phone], 'Verification code sent.');
     }
 
     public function forgotPassword(Request $request): JsonResponse
@@ -353,5 +451,18 @@ class AuthController extends Controller
             ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])),
             'Preferences updated.'
         );
+    }
+
+    private function assertDeviceIdIfRequired(DeviceContext $device): void
+    {
+        if (! config('trusted_devices.require_device_id', false)) {
+            return;
+        }
+
+        if (! $device->hasDeviceId()) {
+            throw ValidationException::withMessages([
+                'device_id' => ['Device identifier is required. Please update the app.'],
+            ]);
+        }
     }
 }

@@ -54,9 +54,10 @@ class EscrowService
         $serviceKobo = (int) $quote['service_amount_kobo'];
         $wallet = $this->wallets->forUser($customer);
         $promoWaive = $this->feesPromo->isActive();
-        $waiveFee = $promoWaive || $this->promotions->hasFreeBookingFee($customer);
+        $isRecurringVisit = $job->recurring_plan_id !== null;
+        $waiveFee = $promoWaive || (! $isRecurringVisit && $this->promotions->hasFreeBookingFee($customer));
 
-        return DB::transaction(function () use ($job, $customer, $quote, $wallet, $bookingFeeKobo, $serviceKobo, $idempotencyKey, $offeredPriceNgn, $waiveFee, $promoWaive): JobPayment {
+        return DB::transaction(function () use ($job, $customer, $quote, $wallet, $bookingFeeKobo, $serviceKobo, $idempotencyKey, $offeredPriceNgn, $waiveFee, $promoWaive, $isRecurringVisit): JobPayment {
             $existing = JobPayment::query()->where('job_id', $job->id)->lockForUpdate()->first();
             if ($existing && in_array($existing->escrow_status, [JobEscrowStatus::DepositHeld, JobEscrowStatus::Captured], true)) {
                 return $existing;
@@ -66,7 +67,7 @@ class EscrowService
             $bookingHoldKobo = 0;
 
             if ($waiveFee && $bookingFeeKobo > 0) {
-                if (! $promoWaive) {
+                if (! $promoWaive && ! $isRecurringVisit) {
                     $this->promotions->consumeFreeBookingFee($customer);
                 }
                 $feeWaived = true;

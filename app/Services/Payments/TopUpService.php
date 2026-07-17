@@ -24,7 +24,7 @@ class TopUpService
         private WalletLedgerService $ledger,
     ) {}
 
-    public function initialize(User $user, int $amountKobo, string $idempotencyKey): array
+    public function initialize(User $user, int $amountKobo, string $idempotencyKey, ?string $callbackUrl = null): array
     {
         $min = (int) config('payments.min_top_up_kobo', 50000);
         $max = (int) config('payments.max_top_up_kobo', 500000000);
@@ -51,6 +51,7 @@ class TopUpService
 
         $reference = 'TU-'.Str::upper(Str::random(16));
         $driver = (string) config('payments.default_driver', 'paystack');
+        $resolvedCallback = $this->resolveCallbackUrl($callbackUrl);
         $init = $this->gateways->driver($driver)->initializeTopUp(
             email: $this->paystackEmailFor($user),
             amountKobo: $amountKobo,
@@ -60,6 +61,7 @@ class TopUpService
                 'wallet_id' => $wallet->id,
                 'idempotency_key' => $idempotencyKey,
             ],
+            callbackUrl: $resolvedCallback,
         );
 
         $tx = PaymentGatewayTransaction::query()->create([
@@ -385,5 +387,30 @@ class TopUpService
         }
 
         return 'wallet.'.$user->id.'@iseowoapp.com';
+    }
+
+    private function resolveCallbackUrl(?string $callbackUrl): ?string
+    {
+        if ($callbackUrl === null || trim($callbackUrl) === '') {
+            return null;
+        }
+
+        $trimmed = trim($callbackUrl);
+        if (! $this->isAllowedCallbackUrl($trimmed)) {
+            throw ValidationException::withMessages([
+                'callback_url' => ['Invalid payment callback URL.'],
+            ]);
+        }
+
+        return $trimmed;
+    }
+
+    private function isAllowedCallbackUrl(string $url): bool
+    {
+        if (preg_match('#^iseowomobile(?:-beta)?://wallet/top-up/callback(?:\?|$|/)#i', $url)) {
+            return true;
+        }
+
+        return (bool) preg_match('#^https://(?:www\.)?iseowoapp\.com/wallet/top-up/callback(?:\?|$|/)#i', $url);
     }
 }

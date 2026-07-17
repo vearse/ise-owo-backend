@@ -98,6 +98,8 @@ class AuthApiTest extends TestCase
             'password_confirmation' => 'Password123',
             'user_type' => 'user',
             'referral_code' => 'FRIEND123',
+            'device_id' => 'legacy-test-device',
+            'platform' => 'android',
         ])->assertCreated()
             ->assertJsonPath('data.user.first_name', 'Test')
             ->assertJsonPath('data.user.middle_name', 'Middle')
@@ -112,7 +114,10 @@ class AuthApiTest extends TestCase
         $this->postJson('/api/v1/auth/login', [
             'phone' => $phone,
             'password' => 'Password123',
+            'device_id' => 'legacy-test-device',
+            'platform' => 'android',
         ])->assertOk()
+            ->assertJsonPath('data.otp_required', false)
             ->assertJsonStructure(['data' => ['access_token', 'user']]);
     }
 

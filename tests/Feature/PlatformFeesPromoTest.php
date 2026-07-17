@@ -31,21 +31,21 @@ class PlatformFeesPromoTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_default_fees_free_until_is_august_15_2026(): void
+    public function test_default_fees_free_until_is_july_17_2026(): void
     {
         $service = app(PlatformFeesPromoService::class);
 
-        $this->assertSame('2026-08-15', $service->feesFreeUntilDate());
+        $this->assertSame('2026-07-17', $service->feesFreeUntilDate());
     }
 
     public function test_fee_quote_zeros_booking_and_platform_fees_during_promo(): void
     {
-        Carbon::setTestNow('2026-08-01 12:00:00');
+        Carbon::setTestNow('2026-07-10 12:00:00');
 
         $quote = app(FeeQuoteService::class)->quoteFromServiceAmountNgn(100_000.0);
 
         $this->assertTrue($quote['fees_promo_active']);
-        $this->assertSame('2026-08-15', $quote['fees_free_until']);
+        $this->assertSame('2026-07-17', $quote['fees_free_until']);
         $this->assertSame(0, $quote['booking_fee_kobo']);
         $this->assertSame(0, $quote['platform_fee_kobo']);
         $this->assertSame(0.0, $quote['booking_fee_percent']);
@@ -54,7 +54,7 @@ class PlatformFeesPromoTest extends TestCase
 
     public function test_fee_quote_applies_normal_fees_after_promo_end_date(): void
     {
-        Carbon::setTestNow('2026-08-16 12:00:00');
+        Carbon::setTestNow('2026-07-18 12:00:00');
 
         $quote = app(FeeQuoteService::class)->quoteFromServiceAmountNgn(100_000.0);
 
@@ -65,7 +65,7 @@ class PlatformFeesPromoTest extends TestCase
 
     public function test_fee_quote_stays_free_on_last_day_of_promo(): void
     {
-        Carbon::setTestNow('2026-08-15 23:59:00');
+        Carbon::setTestNow('2026-07-17 23:59:00');
 
         $quote = app(FeeQuoteService::class)->quoteFromServiceAmountNgn(50_000.0);
 
@@ -85,7 +85,7 @@ class PlatformFeesPromoTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Settings/Index')
-                ->where('fees_free_until', '2026-08-15')
+                ->where('fees_free_until', '2026-07-17')
                 ->where('fees_promo_active', true));
 
         $this->actingAs($admin, 'admin')
@@ -115,7 +115,7 @@ class PlatformFeesPromoTest extends TestCase
         $this->getJson('/api/v1/auth/me')
             ->assertOk()
             ->assertJsonPath('data.fees_promo.launch_promo.active', true)
-            ->assertJsonPath('data.fees_promo.launch_promo.free_until', '2026-08-15')
+            ->assertJsonPath('data.fees_promo.launch_promo.free_until', '2026-07-17')
             ->assertJsonPath('data.fees_promo.launch_promo.label', 'Launch promo')
             ->assertJsonPath('data.fees_promo.welcome_credits.label', 'Welcome credits')
             ->assertJsonStructure([

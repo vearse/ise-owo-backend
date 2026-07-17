@@ -21,4 +21,16 @@ class WalletBalanceNotifier
             new LowWalletBalanceNotification($wallet->available_kobo),
         );
     }
+
+    public function notifyInsufficientForCharge(User $user, Wallet $wallet, int $requiredKobo): void
+    {
+        if ($wallet->available_kobo >= $requiredKobo) {
+            return;
+        }
+
+        PersistInboxThenPushNotifier::send(
+            $user,
+            new LowWalletBalanceNotification($wallet->available_kobo, $requiredKobo),
+        );
+    }
 }

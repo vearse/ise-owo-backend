@@ -30,6 +30,8 @@ final class RecurringPlanController extends Controller
             'filters' => [
                 'status' => $request->string('status')->toString(),
                 'search' => $request->string('search')->toString(),
+                'date_from' => $request->string('date_from')->toString(),
+                'date_to' => $request->string('date_to')->toString(),
             ],
             'statusOptions' => collect(RecurringPlanStatus::cases())
                 ->map(fn (RecurringPlanStatus $s) => ['value' => $s->value, 'label' => $s->label()])

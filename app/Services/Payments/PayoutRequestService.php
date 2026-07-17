@@ -33,7 +33,7 @@ class PayoutRequestService
      */
     public function request(User $user, ArtisanProfile $profile, int $amountKobo, PayoutSpeed $speed, string $idempotencyKey): array
     {
-        $min = (int) config('payments.payout_min_kobo', 10000);
+        $min = (int) config('payments.payout_min_kobo', 100000);
         if ($amountKobo < $min) {
             throw ValidationException::withMessages([
                 'amount_kobo' => ["Minimum payout is {$min} kobo."],

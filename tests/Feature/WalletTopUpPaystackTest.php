@@ -135,6 +135,47 @@ final class WalletTopUpPaystackTest extends TestCase
         });
     }
 
+    public function test_initialize_accepts_mobile_deeplink_callback_url(): void
+    {
+        $user = User::factory()->create(['pin_hash' => '123456']);
+        app(WalletProvisioner::class)->forUser($user);
+
+        Http::fake([
+            'api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'reference' => 'TU-MOBILECBTEST1',
+                    'authorization_url' => 'https://checkout.paystack.com/mobile',
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', [
+            'amount_kobo' => 100_000,
+            'idempotency_key' => 'mobile-cb-key',
+            'callback_url' => 'iseowomobile://wallet/top-up/callback',
+        ])->assertCreated();
+
+        Http::assertSent(function ($request): bool {
+            $body = $request->data();
+
+            return str_starts_with((string) ($body['callback_url'] ?? ''), 'iseowomobile://wallet/top-up/callback?reference=');
+        });
+    }
+
+    public function test_initialize_rejects_untrusted_callback_url(): void
+    {
+        $user = User::factory()->create(['pin_hash' => '123456']);
+        app(WalletProvisioner::class)->forUser($user);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', [
+            'amount_kobo' => 100_000,
+            'idempotency_key' => 'bad-cb-key',
+            'callback_url' => 'https://evil.example/wallet/top-up/callback',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['callback_url']);
+    }
+
     public function test_verify_success_credits_wallet_once(): void
     {
         [$user, $tx] = $this->seedPendingTopUp();

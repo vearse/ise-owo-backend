@@ -15,6 +15,7 @@ class PaystackDriver implements PaymentGatewayDriver
         int $amountKobo,
         string $reference,
         array $metadata = [],
+        ?string $callbackUrl = null,
     ): array {
         $secret = (string) config('services.paystack.secret');
         if ($secret === '') {
@@ -29,7 +30,9 @@ class PaystackDriver implements PaymentGatewayDriver
             'metadata' => $metadata,
         ];
 
-        $callbackBase = (string) config('payments.top_up_callback_url', '');
+        $callbackBase = $callbackUrl !== null && trim($callbackUrl) !== ''
+            ? trim($callbackUrl)
+            : (string) config('payments.top_up_callback_url', '');
         if ($callbackBase !== '') {
             $body['callback_url'] = rtrim($callbackBase, '/').'?reference='.urlencode($reference);
         }

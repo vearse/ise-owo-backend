@@ -21,6 +21,7 @@ class WalletTopUpController extends Controller
         $validated = $request->validate([
             'amount_kobo' => ['required', 'integer', 'min:'.$minKobo],
             'idempotency_key' => ['required', 'string', 'max:128'],
+            'callback_url' => ['nullable', 'string', 'max:512'],
         ]);
 
         $idempotencyKey = (string) ($request->header('Idempotency-Key') ?? $validated['idempotency_key'] ?? '');
@@ -34,6 +35,7 @@ class WalletTopUpController extends Controller
             user: $request->user(),
             amountKobo: (int) $validated['amount_kobo'],
             idempotencyKey: $idempotencyKey,
+            callbackUrl: isset($validated['callback_url']) ? (string) $validated['callback_url'] : null,
         );
 
         return response()->success($result, 'Top-up initialized', 201);

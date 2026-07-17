@@ -9,7 +9,7 @@ use App\Enums\ArtisanGrowthTier;
  * Keep in sync with plans/PHASES_4_TO_8.md — ARTISAN TIERS.
  *
  * Experience tier (dual path):
- * - Path A: 5+ completed platform jobs (no certificate required).
+ * - Path A: 15+ completed platform jobs (no certificate required).
  * - Path B: 4+ years experience + 1 admin-verified certification (for veterans new to the platform).
  *
  * @see ArtisanGrowthTier
@@ -18,7 +18,7 @@ return [
     'schema_version' => 1,
 
     'experience' => [
-        'jobs_path' => 5,
+        'jobs_path' => 15,
         'years_path' => 4,
         'verified_certifications_path' => 1,
     ],
@@ -88,7 +88,7 @@ return [
             'summary'              => 'Established reliability; stronger placement than Experience.',
             'roadmap_description'  => null,
             'requirements'         => [
-                ['type' => 'min_jobs',                    'value' => 25],
+                ['type' => 'min_jobs',                    'value' => 50],
                 ['type' => 'min_rating',                  'value' => 4.0],
                 ['type' => 'min_verified_certifications', 'value' => 0],
             ],
@@ -111,7 +111,7 @@ return [
             'summary'              => 'High volume and quality; certificates required.',
             'roadmap_description'  => null,
             'requirements'         => [
-                ['type' => 'min_jobs',                    'value' => 100],
+                ['type' => 'min_jobs',                    'value' => 150],
                 ['type' => 'min_rating',                  'value' => 4.5],
                 ['type' => 'min_verified_certifications', 'value' => 2],
             ],
@@ -134,14 +134,14 @@ return [
             'roadmap_description'  => null,
             'requirements'         => [
                 ['type' => 'min_jobs',                    'value' => 500],
-                ['type' => 'min_rating',                  'value' => 4.8],
+                ['type' => 'min_rating',                  'value' => 4.5],
                 ['type' => 'min_verified_certifications', 'value' => 2],
             ],
             'benefits'             => [
                 'Top placement & premium badge (when enabled)',
             ],
             'hints'                => [
-                'Protect your 4.8 rating by never accepting jobs you cannot complete to a high standard.',
+                'Protect your 4.5 rating by never accepting jobs you cannot complete to a high standard.',
                 'Keep certifications current and add new ones as they become available.',
                 'Mentor newer artisans — a strong community brings more customers to the platform.',
             ],

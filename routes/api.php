@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\Artisan\ArtisanServicesController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanToolController;
 use App\Http\Controllers\Api\V1\Artisan\PublicArtisanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\Auth\TrustedDeviceController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanJobCancelController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanPayoutController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanPortfolioPhotoController;
@@ -55,6 +56,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp_verify');
         Route::post('register', [AuthController::class, 'register'])->middleware('throttle:auth');
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:auth');
+        Route::post('verify-login-otp', [AuthController::class, 'verifyLoginOtp'])->middleware('throttle:otp_verify');
+        Route::post('resend-login-otp', [AuthController::class, 'resendLoginOtp'])->middleware('throttle:otp');
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:otp');
         Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth');
         Route::post('pin/forgot', [AuthController::class, 'forgotPin'])->middleware('throttle:otp');
@@ -67,6 +70,9 @@ Route::prefix('v1')->group(function (): void {
             Route::put('pin', [AuthController::class, 'changePin'])->middleware('throttle:unlock');
             Route::post('unlock', [AuthController::class, 'unlock'])->middleware('throttle:unlock');
             Route::patch('pin-preferences', [AuthController::class, 'patchPinPreferences']);
+            Route::get('trusted-devices', [TrustedDeviceController::class, 'index']);
+            Route::delete('trusted-devices/{trustedDevice}', [TrustedDeviceController::class, 'destroy']);
+            Route::post('trusted-devices/revoke-others', [TrustedDeviceController::class, 'revokeOthers']);
         });
     });
 

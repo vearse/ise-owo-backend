@@ -14,7 +14,7 @@ class RecurringBillDueCommand extends Command
     public function handle(RecurringPaymentService $payments): int
     {
         $charged = $payments->processDuePeriods();
-        $notified = $payments->notifyDuePeriods(3);
+        $notified = $payments->notifyDuePeriods(1);
 
         $this->info("Charged {$charged} period(s); notified {$notified} upcoming due period(s).");
 
