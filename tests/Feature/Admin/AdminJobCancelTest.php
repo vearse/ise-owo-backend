@@ -86,6 +86,19 @@ class AdminJobCancelTest extends TestCase
         $this->assertSame($job->id, $redispatched->id);
     }
 
+    public function test_admin_can_redispatch_dispatching_job_for_new_artisans(): void
+    {
+        $job = $this->createPublishedDispatchingJob();
+        $admin = $this->operationsAdmin();
+
+        $redispatched = app(JobManualDispatchService::class)->redispatch($job, $admin);
+
+        $job->refresh();
+        $this->assertSame(JobStatus::Dispatching, $job->status);
+        $this->assertTrue($job->dispatches()->where('status', 'sent')->exists());
+        $this->assertSame($job->id, $redispatched->id);
+    }
+
     private function createPublishedDispatchingJob(): Job
     {
         $country = Country::query()->create([

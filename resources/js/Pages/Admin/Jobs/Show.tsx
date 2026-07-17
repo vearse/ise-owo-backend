@@ -567,7 +567,11 @@ export default function Show({
                         jobId={jobId}
                         statusLabel={statusLabel}
                         isCancelled={stringifyStatus(job.status) === 'cancelled'}
-                        canRedispatch={canDispatch && stringifyStatus(job.publication_status) === 'published' && stringifyStatus(job.status) === 'pending'}
+                        canRedispatch={
+                            canDispatch
+                            && stringifyStatus(job.publication_status) === 'published'
+                            && ['pending', 'dispatching'].includes(stringifyStatus(job.status))
+                        }
                     />
                 </div>
             ) : null}
