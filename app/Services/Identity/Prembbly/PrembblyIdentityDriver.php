@@ -8,6 +8,7 @@ use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Models\UserKyc;
 use App\Services\Audit\AuditService;
+use App\Support\Identity\NinGenderExtractor;
 use App\Support\Identity\NinNameMatch;
 use App\Support\Identity\NinVerificationUserMessage;
 use Carbon\Carbon;
@@ -132,6 +133,7 @@ class PrembblyIdentityDriver implements IdentityVerificationDriverInterface
         if (is_string($photo) && str_starts_with($photo, 'http')) {
             $photoUrl = $photo;
         }
+        $gender = NinGenderExtractor::fromEntity($entity);
 
         $match = NinNameMatch::matchesProfile($user, $first, $last);
         $verified = $match['verified'];
@@ -144,6 +146,7 @@ class PrembblyIdentityDriver implements IdentityVerificationDriverInterface
             'nin_first_name' => $first !== '' ? $first : null,
             'nin_last_name' => $last !== '' ? $last : null,
             'nin_date_of_birth' => $dob,
+            'nin_gender' => $gender,
             'nin_photo_url' => $photoUrl,
             'nin_verified_at' => $verified ? now() : null,
             'nin_failure_reason' => $verified ? null : 'Name mismatch with NIN record',

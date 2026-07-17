@@ -31,6 +31,7 @@ class KycNinMockTest extends TestCase
             'https://api.qoreid.test/*' => Http::response([
                 'firstname' => 'John',
                 'lastname' => 'Doe',
+                'gender' => 'Male',
             ], 200),
         ]);
 
@@ -49,6 +50,7 @@ class KycNinMockTest extends TestCase
             ->assertJsonPath('data.success', true);
 
         $this->assertTrue($user->fresh()->kyc->nin_verified);
+        $this->assertSame('Male', $user->fresh()->kyc->nin_gender);
     }
 
     public function test_nin_verify_with_mocked_prembbly(): void
@@ -70,6 +72,7 @@ class KycNinMockTest extends TestCase
                         'firstname' => 'Grace',
                         'surname' => 'Amanda',
                         'birthdate' => '23-05-1999',
+                        'gender' => 'Female',
                     ],
                 ], 200);
             },
@@ -90,6 +93,7 @@ class KycNinMockTest extends TestCase
             ->assertJsonPath('data.success', true);
 
         $this->assertTrue($user->fresh()->kyc->nin_verified);
+        $this->assertSame('Female', $user->fresh()->kyc->nin_gender);
     }
 
     public function test_save_nin_calls_real_identity_verification(): void
@@ -102,6 +106,7 @@ class KycNinMockTest extends TestCase
             'https://api.qoreid.test/*' => Http::response([
                 'firstname' => 'John',
                 'lastname' => 'Doe',
+                'gender' => 'Male',
             ], 200),
         ]);
 

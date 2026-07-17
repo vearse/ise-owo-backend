@@ -96,9 +96,10 @@ type CancellationPayload = {
     admin_cancelled_by_name?: string | null;
 };
 
-function AdminCancelJobSection({ jobId, statusLabel, isCancelled }: { jobId: number; statusLabel: string; isCancelled: boolean }) {
+function AdminJobActionSection({ jobId, statusLabel, isCancelled, canRedispatch }: { jobId: number; statusLabel: string; isCancelled: boolean; canRedispatch: boolean }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ note: '' });
+    const redispatchForm = useForm({});
 
     const submit = () => {
         const url = isCancelled ? `/admin/jobs/${jobId}/restore` : `/admin/jobs/${jobId}/cancel`;
@@ -128,6 +129,22 @@ function AdminCancelJobSection({ jobId, statusLabel, isCancelled }: { jobId: num
                     {isCancelled ? 'Restore booking…' : 'Cancel booking…'}
                 </button>
             </section>
+
+            {canRedispatch ? (
+                <section className="rounded-xl border border-sky-200 bg-sky-50/40 p-5 shadow-sm">
+                    <h2 className="text-sm font-bold uppercase tracking-wide text-sky-900">Redispatch for new artisans</h2>
+                    <p className="mt-2 text-sm text-neutral-700">
+                        Reopen this published booking for fresh dispatch offers so a new artisan can pick it up.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => redispatchForm.post(`/admin/jobs/${jobId}/redispatch`, { preserveScroll: true })}
+                        className="mt-4 inline-flex rounded-lg border border-sky-300 bg-white px-4 py-2 text-sm font-semibold text-sky-800 hover:bg-sky-50"
+                    >
+                        {redispatchForm.processing ? 'Reopening…' : 'Reopen for dispatch'}
+                    </button>
+                </section>
+            ) : null}
 
             {open ? (
                 <div
@@ -544,9 +561,14 @@ export default function Show({
                 </div>
             ) : null}
 
-            {(canAdminCancel || canAdminRestore) ? (
+            {(canAdminCancel || canAdminRestore || canDispatch) ? (
                 <div className="mt-8">
-                    <AdminCancelJobSection jobId={jobId} statusLabel={statusLabel} isCancelled={stringifyStatus(job.status) === 'cancelled'} />
+                    <AdminJobActionSection
+                        jobId={jobId}
+                        statusLabel={statusLabel}
+                        isCancelled={stringifyStatus(job.status) === 'cancelled'}
+                        canRedispatch={canDispatch && stringifyStatus(job.publication_status) === 'published' && stringifyStatus(job.status) === 'pending'}
+                    />
                 </div>
             ) : null}
 

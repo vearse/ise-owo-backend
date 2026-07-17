@@ -24,6 +24,7 @@ type KycSlice = {
     nin_verified_at?: string | null;
     nin_first_name?: string | null;
     nin_last_name?: string | null;
+    nin_gender?: string | null;
     nin_age?: number | null;
     nin_date_of_birth?: string | null;
     nin_failure_reason?: string | null;
@@ -288,6 +289,7 @@ export default function Show({
                                         [profile.user.kyc.nin_first_name, profile.user.kyc.nin_last_name].filter(Boolean).join(' ') || '—'
                                     }
                                 />
+                                <Row label="Gender" value={profile.user.kyc.nin_gender ?? '—'} />
                                 <Row
                                     label="Age"
                                     value={

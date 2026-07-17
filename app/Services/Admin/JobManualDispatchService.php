@@ -16,6 +16,7 @@ use App\Models\JobDispatchEvent;
 use App\Models\User;
 use App\Services\Audit\AuditService;
 use App\Services\Jobs\ArtisanPoolBuilder;
+use App\Services\Jobs\BroadcastDispatcher;
 use App\Services\Jobs\JobStatusTransitionService;
 use App\Support\ApiUserFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -29,6 +30,7 @@ final class JobManualDispatchService
         private ArtisanDispatchScorer $scorer,
         private JobStatusTransitionService $transitions,
         private AuditService $audit,
+        private BroadcastDispatcher $broadcaster,
     ) {}
 
     /**
@@ -88,6 +90,52 @@ final class JobManualDispatchService
                 ];
             })
             ->values();
+    }
+
+    public function redispatch(Job $job, Admin|User $actor): Job
+    {
+        if ($job->publication_status !== JobPublicationStatus::Published) {
+            abort(422, 'Job is not published.');
+        }
+
+        if ($job->artisan_id !== null) {
+            abort(422, 'Job already has an assigned artisan.');
+        }
+
+        if (in_array($job->status, [JobStatus::Completed, JobStatus::Cancelled, JobStatus::Disputed], true)) {
+            abort(422, 'Job cannot be redispatched in this state.');
+        }
+
+        abort_unless(
+            in_array($job->status, [JobStatus::Pending, JobStatus::Dispatching], true),
+            422,
+            'Job can only be reopened for dispatch while queued.'
+        );
+
+        $customer = $job->customer()->first();
+        abort_if(! $customer, 422, 'Job customer is missing.');
+
+        $profiles = $this->pool->eligibleProfiles($job)->take(80);
+
+        DB::transaction(function () use ($job, $customer, $actor, $profiles): void {
+            $current = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
+            $this->transitions->assertTransition($job, $current, JobStatus::Dispatching, true);
+            $job->status = JobStatus::Dispatching;
+            $job->save();
+
+            if ($profiles->isNotEmpty()) {
+                $this->broadcaster->dispatchToPool($job, $profiles, $customer);
+            }
+
+            $this->audit->log(
+                action: 'job.admin_redispatched',
+                auditable: $job,
+                actor: $actor,
+                metadata: ['from_status' => $current->value],
+            );
+        });
+
+        return $job->fresh(['customer:id,name', 'service:id,name', 'serviceCategory:id,name', 'dispatches.artisan']);
     }
 
     public function assignArtisan(Job $job, User $artisanUser, Admin|User $actor): Job

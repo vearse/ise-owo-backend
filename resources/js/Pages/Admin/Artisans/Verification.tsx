@@ -74,6 +74,7 @@ type KycSlice = {
     face_verified?: boolean;
     nin_first_name?: string | null;
     nin_last_name?: string | null;
+    nin_gender?: string | null;
     nin_age?: number | null;
     nin_date_of_birth?: string | null;
     nin_failure_reason?: string | null;
@@ -453,6 +454,7 @@ export default function Verification({
                                                 [detail.user?.kyc?.nin_first_name, detail.user?.kyc?.nin_last_name].filter(Boolean).join(' ') || '—'
                                             }
                                         />
+                                        <MiniRow label="Gender" value={detail.user?.kyc?.nin_gender ?? '—'} />
                                         <MiniRow
                                             label="Age"
                                             value={

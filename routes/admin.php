@@ -128,6 +128,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('jobs/{job}/restore', [JobController::class, 'restore'])
                 ->middleware('permission:jobs.override,admin')
                 ->name('jobs.restore');
+            Route::post('jobs/{job}/redispatch', [JobController::class, 'redispatch'])
+                ->middleware('permission:jobs.override,admin')
+                ->name('jobs.redispatch');
         });
 
         Route::middleware('permission:jobs.resolve_dispute,admin')->group(function (): void {

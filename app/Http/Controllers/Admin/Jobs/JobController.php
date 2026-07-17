@@ -14,6 +14,7 @@ use App\Models\JobSosAlert;
 use App\Models\ServiceCategory;
 use App\Services\Admin\AdminJobCancellationService;
 use App\Services\Admin\AdminJobIndexQuery;
+use App\Services\Admin\JobManualDispatchService;
 use App\Services\Audit\AuditLogQueryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,7 @@ final class JobController extends Controller
     public function __construct(
         private AdminJobCancellationService $cancellations,
         private AuditLogQueryService $auditQuery,
+        private JobManualDispatchService $dispatches,
     ) {}
 
     public function index(Request $request, AdminJobIndexQuery $queries): Response
@@ -173,6 +175,18 @@ final class JobController extends Controller
         return redirect()
             ->route('admin.jobs.show', $job)
             ->with('success', 'Booking restored silently. No customer or artisan notifications were sent.');
+    }
+
+    public function redispatch(Job $job): RedirectResponse
+    {
+        /** @var Admin $admin */
+        $admin = Auth::guard('admin')->user();
+
+        $this->dispatches->redispatch($job, $admin);
+
+        return redirect()
+            ->route('admin.jobs.show', $job)
+            ->with('success', 'Booking reopened for fresh dispatch offers.');
     }
 
     /**

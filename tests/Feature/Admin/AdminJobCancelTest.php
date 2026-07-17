@@ -7,10 +7,12 @@ use App\Enums\JobStatus;
 use App\Enums\UserType;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
+use App\Models\ArtisanService;
 use App\Models\Country;
 use App\Models\Job;
 use App\Models\Lga;
 use App\Services\Admin\AdminJobCancellationService;
+use App\Services\Admin\JobManualDispatchService;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\State;
@@ -70,6 +72,20 @@ class AdminJobCancelTest extends TestCase
         $this->assertNull($job->cancellation);
         $this->assertSame($job->id, $restored->id);
     }
+
+    public function test_admin_can_redispatch_pending_job_for_new_artisans(): void
+    {
+        $job = $this->createPublishedPendingJob();
+        $admin = $this->operationsAdmin();
+
+        $redispatched = app(JobManualDispatchService::class)->redispatch($job, $admin);
+
+        $job->refresh();
+        $this->assertSame(JobStatus::Dispatching, $job->status);
+        $this->assertTrue($job->dispatches()->where('status', 'sent')->exists());
+        $this->assertSame($job->id, $redispatched->id);
+    }
+
     private function createPublishedDispatchingJob(): Job
     {
         $country = Country::query()->create([
@@ -90,11 +106,20 @@ class AdminJobCancelTest extends TestCase
         ]);
         $customer = User::factory()->create(['user_type' => UserType::User]);
         $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
-        ArtisanProfile::query()->create([
+        $profile = ArtisanProfile::query()->create([
             'user_id' => $artisan->id,
             'profile_status' => 'approved',
             'base_lga_id' => $lga->id,
             'base_state_id' => $lga->state_id,
+            'is_available' => true,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'service_id' => $service->id,
+            'service_category_id' => $cat->id,
+            'status' => 'active',
+            'is_hidden_from_customers' => false,
+            'is_primary' => true,
         ]);
 
         return Job::query()->create([
@@ -106,6 +131,54 @@ class AdminJobCancelTest extends TestCase
             'status' => JobStatus::Dispatching,
             'publication_status' => JobPublicationStatus::Published,
             'description' => 'Kitchen tap leaking badly and needs urgent repair today.',
+        ]);
+    }
+
+    private function createPublishedPendingJob(): Job
+    {
+        $country = Country::query()->create([
+            'name' => 'Nigeria', 'code' => 'NG', 'phone_code' => '+234',
+            'currency_code' => 'NGN', 'currency_symbol' => 'N', 'is_active' => true, 'sort_order' => 0,
+        ]);
+        $state = State::query()->create(['country_id' => $country->id, 'name' => 'Lagos', 'code' => 'LA', 'is_active' => true]);
+        $lga = Lga::query()->create(['state_id' => $state->id, 'name' => 'Ikeja', 'is_active' => true]);
+        $cat = ServiceCategory::query()->create(['name' => 'Plumbing', 'slug' => 'plumb-pending', 'is_active' => true, 'sort_order' => 2]);
+        $service = Service::query()->create([
+            'service_category_id' => $cat->id,
+            'name' => 'Fix sink',
+            'slug' => 'fix-sink',
+            'price' => 5000,
+            'avg_hours' => 1,
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $artisan->id,
+            'profile_status' => 'approved',
+            'base_lga_id' => $lga->id,
+            'base_state_id' => $lga->state_id,
+            'is_available' => true,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'service_id' => $service->id,
+            'service_category_id' => $cat->id,
+            'status' => 'active',
+            'is_hidden_from_customers' => false,
+            'is_primary' => true,
+        ]);
+
+        return Job::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'customer_id' => $customer->id,
+            'service_id' => $service->id,
+            'service_category_id' => $cat->id,
+            'title' => 'Sink is clogged',
+            'status' => JobStatus::Pending,
+            'publication_status' => JobPublicationStatus::Published,
+            'description' => 'Need a plumber at home today.',
         ]);
     }
 
