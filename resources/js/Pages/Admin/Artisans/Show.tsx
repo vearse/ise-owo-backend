@@ -28,6 +28,7 @@ type KycSlice = {
     nin_verified_at?: string | null;
     nin_first_name?: string | null;
     nin_last_name?: string | null;
+    nin_gender?: string | null;
     nin_age?: number | null;
     nin_date_of_birth?: string | null;
     nin_failure_reason?: string | null;
@@ -215,13 +216,17 @@ export default function Show({
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_1fr]">
 
+                <AdminDetailProfilePhoto
+                    name={profile.user?.name}
+                    url={profile.user?.avatar_url}
+                    galleryItems={galleryMediaItems}
+                />
+                <div className="space-y-4">
                     <AdminDetailProfilePhoto
                         name={profile.user?.name}
                         url={profile.user?.avatar_url}
                         galleryItems={galleryMediaItems}
                     />
-                <div className="space-y-4">
-
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm shadow-sm">
                         <p className="text-[11px] font-semibold uppercase text-neutral-500">Profile #{profile.id}</p>
                         <div className="mt-3 min-w-0">
@@ -299,6 +304,7 @@ export default function Show({
                                         [profile.user.kyc.nin_first_name, profile.user.kyc.nin_last_name].filter(Boolean).join(' ') || '—'
                                     }
                                 />
+                                <Row label="Gender" value={profile.user.kyc.nin_gender ?? '—'} />
                                 <Row
                                     label="Age"
                                     value={

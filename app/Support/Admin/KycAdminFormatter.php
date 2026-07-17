@@ -6,6 +6,7 @@ namespace App\Support\Admin;
 
 use App\Models\UserKyc;
 use App\Support\ApiUserFormatter;
+use App\Support\Identity\NinGenderExtractor;
 use Carbon\CarbonInterface;
 
 final class KycAdminFormatter
@@ -21,6 +22,7 @@ final class KycAdminFormatter
             'nin_verified_at' => $kyc->nin_verified_at?->toIso8601String(),
             'nin_first_name' => $kyc->nin_first_name,
             'nin_last_name' => $kyc->nin_last_name,
+            'nin_gender' => $kyc->nin_gender ?? NinGenderExtractor::fromProviderResponse($kyc->identity_provider_response),
             'nin_failure_reason' => $kyc->nin_failure_reason,
             'nin_admin_verification_detail' => $kyc->nin_admin_verification_detail,
             'nin_photo_url' => ApiUserFormatter::publicJobMediaUrl($kyc->nin_photo_url),

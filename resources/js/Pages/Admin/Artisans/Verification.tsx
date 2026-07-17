@@ -74,6 +74,7 @@ type KycSlice = {
     face_verified?: boolean;
     nin_first_name?: string | null;
     nin_last_name?: string | null;
+    nin_gender?: string | null;
     nin_age?: number | null;
     nin_date_of_birth?: string | null;
     nin_failure_reason?: string | null;
@@ -115,23 +116,40 @@ type ArtisanServiceVerificationRow = {
 type FiltersShape = {
     detail: number | null;
     per_page: number;
-    bucket: 'incomplete' | 'submitted' | 'verified';
+    bucket: 'incomplete' | 'submitted' | 'verified' | 'rejected';
+};
+
+type AuditLogRow = {
+    id: number;
+    action: string;
+    actor_label: string | null;
+    actor_user_id?: number | null;
+    actor_admin_id?: number | null;
+    auditable_label: string | null;
+    old_values?: Record<string, unknown>;
+    new_values?: Record<string, unknown>;
+    metadata?: Record<string, unknown>;
+    ip_address?: string | null;
+    created_at?: string | null;
 };
 
 const bucketLabels: Record<FiltersShape['bucket'], string> = {
     incomplete: 'Incomplete drafts',
     submitted: 'Submitted for review',
     verified: 'Verified',
+    rejected: 'Rejected / Suspended',
 };
 
 export default function Verification({
     profilesPaginator,
     detail,
     filters,
+    auditLogs = [],
 }: {
     profilesPaginator: LaravelPaginator<QueueRow>;
     detail: ArtisanDetail;
     filters: FiltersShape;
+    auditLogs?: AuditLogRow[];
 }) {
     const canOverrideNin = useAdminCan('artisans.nin_override');
     const isSuperAdmin = useIsSuperRole();
@@ -351,7 +369,22 @@ export default function Verification({
                                 />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-xs uppercase text-neutral-500">Artisan #{detail.id}</p>
-                                    <h2 className="text-xl font-semibold">{detail.user?.name ?? 'Profile'}</h2>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Link
+                                            href={detail.user?.id ? `/admin/users/${detail.user.id}` : '#'}
+                                            className="text-xl font-semibold text-brand hover:underline"
+                                        >
+                                            {detail.user?.name ?? 'Profile'}
+                                        </Link>
+                                        {detail.user?.id ? (
+                                            <Link
+                                                href={`/admin/users/${detail.user.id}/audit`}
+                                                className="text-xs font-semibold uppercase tracking-wide text-neutral-500 hover:text-brand"
+                                            >
+                                                View audit log
+                                            </Link>
+                                        ) : null}
+                                    </div>
                                     {detail.brand_name ? (
                                         <p className="text-sm font-medium text-neutral-700">{detail.brand_name}</p>
                                     ) : null}
@@ -421,6 +454,7 @@ export default function Verification({
                                                 [detail.user?.kyc?.nin_first_name, detail.user?.kyc?.nin_last_name].filter(Boolean).join(' ') || '—'
                                             }
                                         />
+                                        <MiniRow label="Gender" value={detail.user?.kyc?.nin_gender ?? '—'} />
                                         <MiniRow
                                             label="Age"
                                             value={
@@ -570,25 +604,27 @@ export default function Verification({
                                 </div>
                             </div>
 
-                            <div className="mt-8 sticky bottom-0 flex flex-wrap justify-end gap-3 border-t border-neutral-100 bg-white px-0 py-4">
-                                <button
-                                    type="button"
-                                    className="rounded-full border border-red-200 px-5 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
-                                    onClick={() => setShowReject(true)}
-                                >
-                                    Reject
-                                </button>
-                                <button
-                                    type="button"
-                                    className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand-dark"
-                                    onClick={() => {
-                                        if (window.confirm(`Verify ${detail.user?.name ?? 'this artisan'} for listing?`)) {
-                                            router.patch(`/admin/verification/${detail.id}/approve`, {}, { preserveScroll: true });
-                                        }
-                                    }}
-                                >
-                                    Verify
-                                </button>
+                            <div className="mt-8 space-y-6">
+                                <div className="sticky bottom-0 flex flex-wrap justify-end gap-3 border-t border-neutral-100 bg-white px-0 py-4">
+                                    <button
+                                        type="button"
+                                        className="rounded-full border border-red-200 px-5 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
+                                        onClick={() => setShowReject(true)}
+                                    >
+                                        Reject
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand-dark"
+                                        onClick={() => {
+                                            if (window.confirm(`Verify ${detail.user?.name ?? 'this artisan'} for listing?`)) {
+                                                router.patch(`/admin/verification/${detail.id}/approve`, {}, { preserveScroll: true });
+                                            }
+                                        }}
+                                    >
+                                        Verify
+                                    </button>
+                                </div>
                             </div>
                         </>
                     )}

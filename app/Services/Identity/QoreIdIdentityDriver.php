@@ -8,6 +8,7 @@ use App\Models\ArtisanProfile;
 use App\Models\User;
 use App\Models\UserKyc;
 use App\Services\Audit\AuditService;
+use App\Support\Identity\NinGenderExtractor;
 use App\Support\Identity\NinNameMatch;
 use App\Support\Identity\NinVerificationUserMessage;
 use Illuminate\Support\Facades\Http;
@@ -84,6 +85,7 @@ class QoreIdIdentityDriver implements IdentityVerificationDriverInterface
     {
         $first = isset($payload['firstname']) ? (string) $payload['firstname'] : (string) ($payload['firstName'] ?? '');
         $last = isset($payload['lastname']) ? (string) $payload['lastname'] : (string) ($payload['lastName'] ?? '');
+        $gender = NinGenderExtractor::fromEntity($payload);
         $match = NinNameMatch::matchesProfile($user, $first, $last);
         $verified = $match['verified'];
         $pct = $match['percent'];
@@ -95,6 +97,7 @@ class QoreIdIdentityDriver implements IdentityVerificationDriverInterface
             'nin_verified' => $verified,
             'nin_first_name' => $first !== '' ? $first : null,
             'nin_last_name' => $last !== '' ? $last : null,
+            'nin_gender' => $gender,
             'nin_verified_at' => $verified ? now() : null,
             'nin_failure_reason' => $verified ? null : 'Name mismatch with NIN record',
             'qoreid_response' => $payload !== [] ? $payload : null,

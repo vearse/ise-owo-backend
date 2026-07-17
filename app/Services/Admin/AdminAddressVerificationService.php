@@ -6,7 +6,9 @@ namespace App\Services\Admin;
 
 use App\Models\Admin;
 use App\Models\UserLocation;
+use App\Notifications\AddressVerificationNeedsReviewNotification;
 use App\Services\Audit\AuditService;
+use App\Services\Notifications\PersistInboxThenPushNotifier;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +22,19 @@ final class AdminAddressVerificationService
     /** All saved user locations where address is not verified yet. */
     private function unverifiedAddressesQuery(): Builder
     {
-        return UserLocation::query()->where('address_verified', false);
+        return UserLocation::query()
+            ->where('address_verified', false)
+            ->where(function (Builder $query): void {
+                $query->whereNull('address_verification_status')
+                    ->orWhere('address_verification_status', '!=', 'need_review');
+            });
+    }
+
+    private function needReviewAddressesQuery(): Builder
+    {
+        return UserLocation::query()
+            ->where('address_verified', false)
+            ->where('address_verification_status', 'need_review');
     }
 
     public function totalUnverifiedAddressesCount(): int
@@ -50,6 +64,22 @@ final class AdminAddressVerificationService
     /**
      * @return LengthAwarePaginator<int, UserLocation>
      */
+    public function paginateNeedReview(int $perPage = 25): LengthAwarePaginator
+    {
+        $perPage = max(5, min(100, $perPage));
+
+        return $this->needReviewAddressesQuery()
+            ->with([
+                'user:id,name,phone,email,user_type',
+                'state:id,name',
+                'lga:id,name',
+                'country:id,name',
+            ])
+            ->orderByDesc('updated_at')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
     public function paginateVerified(int $perPage = 25): LengthAwarePaginator
     {
         $perPage = max(5, min(100, $perPage));
@@ -98,7 +128,7 @@ final class AdminAddressVerificationService
                 $location->forceFill([
                     'address_verified' => false,
                     'address_verified_at' => null,
-                    'address_verification_status' => 'needs_update',
+                    'address_verification_status' => 'need_review',
                     'address_manual_verified_at' => now(),
                     'address_manual_verified_by_admin_id' => $admin->id,
                     'address_manual_verification_note' => $finalNote,
@@ -116,6 +146,18 @@ final class AdminAddressVerificationService
                     'note' => $finalNote,
                 ],
             );
+
+            if (! $decision) {
+                $user = $location->user()->first();
+                if ($user !== null) {
+                    PersistInboxThenPushNotifier::send(
+                        $user,
+                        new AddressVerificationNeedsReviewNotification(
+                            'Your saved address needs a review. Please update it so we can continue verification.'
+                        ),
+                    );
+                }
+            }
 
             return $location->fresh() ?? $location;
         });

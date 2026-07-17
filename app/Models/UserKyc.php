@@ -11,7 +11,7 @@ class UserKyc extends Model
 
     protected $fillable = [
         'user_id', 'nin', 'nin_verified', 'nin_status', 'nin_first_name', 'nin_last_name',
-        'nin_date_of_birth', 'nin_photo_url', 'nin_verified_at', 'nin_failure_reason',
+        'nin_date_of_birth', 'nin_gender', 'nin_photo_url', 'nin_verified_at', 'nin_failure_reason',
         'qoreid_response', 'identity_provider_response', 'nin_attempts', 'alt_id_type', 'alt_id_number', 'alt_id_photo',
         'alt_id_verified', 'face_photo', 'face_verified',         'kyc_status', 'kyc_rejection_reason',
         'kyc_approved_at', 'approved_by', 'nin_admin_verification_detail',

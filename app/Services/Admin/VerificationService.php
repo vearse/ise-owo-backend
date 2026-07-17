@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Audit\AuditService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -43,7 +44,7 @@ final class VerificationService
     }
 
     /**
-     * @param  non-empty-string  $bucket  incomplete | submitted | verified
+     * @param  non-empty-string  $bucket  incomplete | submitted | verified | rejected
      */
     public function verificationQueueBucket(string $bucket, int $perPage = 25): LengthAwarePaginator
     {
@@ -56,6 +57,8 @@ final class VerificationService
             $query->where('profile_status', ArtisanProfileStatus::Approved->value);
         } elseif ($b === 'incomplete') {
             $query->whereIn('profile_status', ['incomplete', ArtisanProfileStatus::Draft->value]);
+        } elseif ($b === 'rejected') {
+            $query->whereIn('profile_status', [ArtisanProfileStatus::Rejected->value, 'suspended']);
         } else {
             $query->where(function (Builder $w): void {
                 $w->where('profile_status', ArtisanProfileStatus::PendingReview->value)
@@ -91,7 +94,7 @@ final class VerificationService
             $shouldStamp = $stampReviewStarted ?? true;
 
             if ($shouldStamp === true && $profile->verification_submitted_at !== null && $profile->verification_review_started_at === null) {
-                $profile->verification_review_started_at = now();
+                $profile->verification_review_started_at = Carbon::now();
                 $profile->save();
                 $profile->refresh();
             }
@@ -120,10 +123,10 @@ final class VerificationService
     private function applyApprove(ArtisanProfile $profile, Admin|User $admin): void
     {
         $profile->profile_status = ArtisanProfileStatus::Approved;
-        $profile->approved_at = now();
+        $profile->approved_at = Carbon::now();
         $profile->approved_by = $this->approverUserId($admin);
         $profile->rejection_reason = null;
-        $profile->verification_reviewed_at = now();
+        $profile->verification_reviewed_at = Carbon::now();
         $profile->verification_last_action = ArtisanVerificationDecisionAction::Approve->value;
         $profile->save();
 
@@ -156,7 +159,7 @@ final class VerificationService
         $profile->approved_at = null;
         $profile->approved_by = null;
         $profile->verification_submitted_at = null;
-        $profile->verification_reviewed_at = now();
+        $profile->verification_reviewed_at = Carbon::now();
         $profile->verification_last_action = ArtisanVerificationDecisionAction::Reject->value;
         $profile->save();
 
@@ -181,7 +184,7 @@ final class VerificationService
         $profile->approved_at = null;
         $profile->approved_by = null;
         $profile->verification_submitted_at = null;
-        $profile->verification_reviewed_at = now();
+        $profile->verification_reviewed_at = Carbon::now();
         $profile->verification_last_action = ArtisanVerificationDecisionAction::RequestChanges->value;
         $profile->save();
 

@@ -49,7 +49,7 @@ return [
 
     'whatsapp_group_url' => env(
         'MARKETING_WHATSAPP_GROUP_URL',
-        'https://chat.whatsapp.com/C8laUBPEI8hJeOG8V3aFCq',
+        'https://chat.whatsapp.com/F6orWl2rQLXDYXeUh3p7QK',
     ),
 
     'app_store_url' => env('MARKETING_APP_STORE_URL', '#'),

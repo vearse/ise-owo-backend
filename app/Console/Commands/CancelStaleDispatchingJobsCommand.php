@@ -11,7 +11,7 @@ class CancelStaleDispatchingJobsCommand extends Command
 {
     protected $signature = 'jobs:cancel-stale-dispatching';
 
-    protected $description = 'Cancel published jobs stuck in dispatching longer than JOB_STALE_DISPATCH_CANCEL_HOURS (default 24)';
+    protected $description = 'Cancel published jobs stuck in dispatching longer than JOB_STALE_DISPATCH_CANCEL_HOURS (default 72)';
 
     public function handle(AdminJobCancellationService $cancellations): int
     {

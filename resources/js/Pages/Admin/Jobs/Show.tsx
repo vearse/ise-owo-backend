@@ -96,12 +96,14 @@ type CancellationPayload = {
     admin_cancelled_by_name?: string | null;
 };
 
-function AdminCancelJobSection({ jobId, statusLabel }: { jobId: number; statusLabel: string }) {
+function AdminJobActionSection({ jobId, statusLabel, isCancelled, canRedispatch }: { jobId: number; statusLabel: string; isCancelled: boolean; canRedispatch: boolean }) {
     const [open, setOpen] = useState(false);
     const form = useForm({ note: '' });
+    const redispatchForm = useForm({});
 
     const submit = () => {
-        form.post(`/admin/jobs/${jobId}/cancel`, {
+        const url = isCancelled ? `/admin/jobs/${jobId}/restore` : `/admin/jobs/${jobId}/cancel`;
+        form.post(url, {
             preserveScroll: true,
             onSuccess: () => {
                 setOpen(false);
@@ -113,19 +115,36 @@ function AdminCancelJobSection({ jobId, statusLabel }: { jobId: number; statusLa
     return (
         <>
             <section className="rounded-xl border border-red-200 bg-red-50/40 p-5 shadow-sm">
-                <h2 className="text-sm font-bold uppercase tracking-wide text-red-900">Cancel booking</h2>
+                <h2 className="text-sm font-bold uppercase tracking-wide text-red-900">{isCancelled ? 'Restore booking' : 'Cancel booking'}</h2>
                 <p className="mt-2 text-sm text-neutral-700">
-                    Ends this booking immediately for dispatching or active fulfillment states ({statusLabel}). Customer and artisan
-                    receive cancellation notifications when applicable.
+                    {isCancelled
+                        ? 'Reopen this booking silently from the cancelled state without notifying the customer or artisan.'
+                        : `Ends this booking immediately for dispatching or active fulfillment states (${statusLabel}). Customer and artisan receive cancellation notifications when applicable.`}
                 </p>
                 <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="mt-4 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"
+                    className={`mt-4 rounded-lg border px-4 py-2 text-sm font-semibold ${isCancelled ? 'border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50' : 'border-red-300 bg-white text-red-800 hover:bg-red-50'}`}
                 >
-                    Cancel booking…
+                    {isCancelled ? 'Restore booking…' : 'Cancel booking…'}
                 </button>
             </section>
+
+            {canRedispatch ? (
+                <section className="rounded-xl border border-sky-200 bg-sky-50/40 p-5 shadow-sm">
+                    <h2 className="text-sm font-bold uppercase tracking-wide text-sky-900">Redispatch for new artisans</h2>
+                    <p className="mt-2 text-sm text-neutral-700">
+                        Reopen this published booking for fresh dispatch offers so a new artisan can pick it up.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => redispatchForm.post(`/admin/jobs/${jobId}/redispatch`, { preserveScroll: true })}
+                        className="mt-4 inline-flex rounded-lg border border-sky-300 bg-white px-4 py-2 text-sm font-semibold text-sky-800 hover:bg-sky-50"
+                    >
+                        {redispatchForm.processing ? 'Reopening…' : 'Reopen for dispatch'}
+                    </button>
+                </section>
+            ) : null}
 
             {open ? (
                 <div
@@ -136,10 +155,12 @@ function AdminCancelJobSection({ jobId, statusLabel }: { jobId: number; statusLa
                 >
                     <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
                         <h3 id="admin-cancel-job-title" className="text-lg font-semibold text-neutral-900">
-                            Cancel this booking?
+                            {isCancelled ? 'Restore this booking?' : 'Cancel this booking?'}
                         </h3>
                         <p className="mt-2 text-sm text-neutral-600">
-                            This cannot be undone. Both parties will be notified that the platform cancelled the job.
+                            {isCancelled
+                                ? 'This will restore the booking silently and will not send customer or artisan notifications.'
+                                : 'This cannot be undone. Both parties will be notified that the platform cancelled the job.'}
                         </p>
                         <label className="mt-4 block text-xs font-semibold uppercase text-neutral-500">
                             Internal note (optional)
@@ -166,10 +187,10 @@ function AdminCancelJobSection({ jobId, statusLabel }: { jobId: number; statusLa
                             <button
                                 type="button"
                                 disabled={form.processing}
-                                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700 disabled:opacity-60"
+                                className={`rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-sm disabled:opacity-60 ${isCancelled ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'}`}
                                 onClick={() => submit()}
                             >
-                                {form.processing ? 'Cancelling…' : 'Confirm cancellation'}
+                                {form.processing ? (isCancelled ? 'Restoring…' : 'Cancelling…') : isCancelled ? 'Confirm restore' : 'Confirm cancellation'}
                             </button>
                         </div>
                     </div>
@@ -366,6 +387,7 @@ export default function Show({
     dispatchOffers = [],
     auditLogs,
     canAdminCancel = false,
+    canAdminRestore = false,
 }: {
     job: Record<string, unknown>;
     sosAlerts?: SosAlert[];
@@ -376,6 +398,7 @@ export default function Show({
     dispatchOffers?: DispatchOfferBrief[];
     auditLogs?: AuditLogRow[];
     canAdminCancel?: boolean;
+    canAdminRestore?: boolean;
 }) {
     const jobId = job.id as number;
     const uuid = (job.uuid as string) ?? '';
@@ -538,9 +561,18 @@ export default function Show({
                 </div>
             ) : null}
 
-            {canAdminCancel ? (
+            {(canAdminCancel || canAdminRestore || canDispatch) ? (
                 <div className="mt-8">
-                    <AdminCancelJobSection jobId={jobId} statusLabel={statusLabel} />
+                    <AdminJobActionSection
+                        jobId={jobId}
+                        statusLabel={statusLabel}
+                        isCancelled={stringifyStatus(job.status) === 'cancelled'}
+                        canRedispatch={
+                            canDispatch
+                            && stringifyStatus(job.publication_status) === 'published'
+                            && ['pending', 'dispatching'].includes(stringifyStatus(job.status))
+                        }
+                    />
                 </div>
             ) : null}
 

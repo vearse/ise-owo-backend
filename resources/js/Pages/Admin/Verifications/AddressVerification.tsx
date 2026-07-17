@@ -41,7 +41,7 @@ export default function AddressVerification({
     activeTab,
 }: {
     locationsPaginator: LaravelPaginator<LocationRow>;
-    activeTab: 'pending' | 'verified';
+    activeTab: 'pending' | 'need_review' | 'verified';
 }) {
     const [notes, setNotes] = useState<Record<number, string>>({});
     const [busyId, setBusyId] = useState<number | null>(null);
@@ -81,6 +81,14 @@ export default function AddressVerification({
                     Pending
                 </Link>
                 <Link
+                    href="/admin/verification/addresses?tab=need_review"
+                    className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
+                        activeTab === 'need_review' ? 'bg-brand text-white' : 'border border-neutral-300 text-neutral-700 hover:bg-neutral-50'
+                    }`}
+                >
+                    Need review
+                </Link>
+                <Link
                     href="/admin/verification/addresses?tab=verified"
                     className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
                         activeTab === 'verified' ? 'bg-brand text-white' : 'border border-neutral-300 text-neutral-700 hover:bg-neutral-50'
@@ -106,7 +114,9 @@ export default function AddressVerification({
                                 <td colSpan={4} className="px-4 py-10 text-center text-neutral-500">
                                     {activeTab === 'pending'
                                         ? 'No unverified addresses — all saved locations are verified.'
-                                        : 'No verified addresses yet.'}
+                                        : activeTab === 'need_review'
+                                          ? 'No addresses currently flagged for review.'
+                                          : 'No verified addresses yet.'}
                                 </td>
                             </tr>
                         ) : (

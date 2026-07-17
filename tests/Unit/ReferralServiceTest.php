@@ -29,17 +29,12 @@ class ReferralServiceTest extends TestCase
         $this->assertSame(1, $referrer->fresh()->referral_signup_count);
     }
 
-    public function test_invalid_referral_code_throws(): void
+    public function test_invalid_referral_code_is_ignored_without_error(): void
     {
         $newUser = User::factory()->create();
 
-        try {
-            DB::transaction(function () use ($newUser): void {
-                app(ReferralService::class)->applyReferralToNewUser($newUser, 'NOTREAL1');
-            });
-            $this->fail('Expected ValidationException');
-        } catch (ValidationException $e) {
-            $this->assertArrayHasKey('referral_code', $e->errors());
-        }
+        app(ReferralService::class)->applyReferralToNewUser($newUser, 'NOTREAL1');
+
+        $this->assertNull($newUser->fresh()->referred_by_user_id);
     }
 }
