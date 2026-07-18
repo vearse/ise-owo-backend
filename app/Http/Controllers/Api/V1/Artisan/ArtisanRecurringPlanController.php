@@ -129,7 +129,11 @@ class ArtisanRecurringPlanController extends Controller
     public function decline(Request $request, string $uuid): JsonResponse
     {
         $plan = $this->findArtisanPlan($request, $uuid);
-        $plan = $this->dispatch->declineDispatch($plan, $request->user());
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:1000'],
+        ]);
+
+        $plan = $this->dispatch->declineDispatch($plan, $request->user(), $data['reason']);
 
         return response()->success([
             'plan' => (new RecurringPlanResource($plan->load(['service', 'customer'])))->resolve($request),

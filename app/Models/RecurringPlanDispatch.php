@@ -15,6 +15,7 @@ class RecurringPlanDispatch extends Model
         'sent_at',
         'expires_at',
         'responded_at',
+        'rejection_reason',
     ];
 
     protected function casts(): array

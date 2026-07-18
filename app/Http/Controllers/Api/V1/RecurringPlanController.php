@@ -157,6 +157,16 @@ class RecurringPlanController extends Controller
         ]);
     }
 
+    public function redispatch(Request $request, string $uuid): JsonResponse
+    {
+        $plan = $this->findOwnedPlan($request, $uuid);
+        $plan = $this->plans->redispatchAfterDecline($plan, $request->user());
+
+        return response()->success([
+            'plan' => (new RecurringPlanResource($plan->load(['service', 'preferredArtisan', 'originalJob'])))->resolve($request),
+        ]);
+    }
+
     public function previewDates(Request $request): JsonResponse
     {
         $data = $this->validatePlanPayload($request, partial: true);

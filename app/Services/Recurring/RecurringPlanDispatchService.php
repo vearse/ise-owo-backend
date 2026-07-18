@@ -27,7 +27,7 @@ class RecurringPlanDispatchService
      * @param  list<int>  $excludeArtisanIds
      * @return list<int>
      */
-    public function dispatchPlan(RecurringPlan $plan, User $customer, array $excludeArtisanIds = []): array
+    public function dispatchPlan(RecurringPlan $plan, User $customer, array $excludeArtisanIds = [], bool $forcePool = false): array
     {
         $this->cancelOpenDispatches($plan);
 
@@ -39,7 +39,7 @@ class RecurringPlanDispatchService
             }
         }
 
-        if (! $plan->allow_artisan_replacement) {
+        if (! $forcePool && ! $plan->allow_artisan_replacement) {
             return [];
         }
 
@@ -84,17 +84,18 @@ class RecurringPlanDispatchService
         });
     }
 
-    public function declineDispatch(RecurringPlan $plan, User $artisan): RecurringPlan
+    public function declineDispatch(RecurringPlan $plan, User $artisan, ?string $reason = null): RecurringPlan
     {
         $dispatch = $this->openDispatchForArtisan($plan, $artisan);
         if (! $dispatch) {
             abort(422, 'No open recurring offer for you.');
         }
 
-        return DB::transaction(function () use ($plan, $dispatch, $artisan): RecurringPlan {
+        return DB::transaction(function () use ($plan, $dispatch, $artisan, $reason): RecurringPlan {
             $dispatch->update([
                 'status' => RecurringPlanDispatchStatus::Rejected,
                 'responded_at' => now(),
+                'rejection_reason' => $reason,
             ]);
 
             $plan->loadMissing('customer');
@@ -143,6 +144,56 @@ class RecurringPlanDispatchService
                 $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
             })
             ->exists();
+    }
+
+    /**
+     * Customer-facing dispatch state while a plan is pending artisan acceptance.
+     *
+     * @return array{
+     *     artisan_declined: bool,
+     *     finding_replacement: bool,
+     *     can_redispatch: bool,
+     *     declined_artisan_name: string|null
+     * }
+     */
+    public function customerPendingDispatchState(RecurringPlan $plan): array
+    {
+        $base = [
+            'artisan_declined' => false,
+            'finding_replacement' => false,
+            'can_redispatch' => false,
+            'declined_artisan_name' => null,
+        ];
+
+        if ($plan->status !== \App\Enums\RecurringPlanStatus::PendingArtisan) {
+            return $base;
+        }
+
+        $hasOpen = RecurringPlanDispatch::query()
+            ->where('recurring_plan_id', $plan->id)
+            ->where('status', RecurringPlanDispatchStatus::Sent)
+            ->where(function ($q): void {
+                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->exists();
+
+        $latestRejected = RecurringPlanDispatch::query()
+            ->where('recurring_plan_id', $plan->id)
+            ->where('status', RecurringPlanDispatchStatus::Rejected)
+            ->with('artisan:id,name')
+            ->orderByDesc('responded_at')
+            ->first();
+
+        if (! $latestRejected) {
+            return $base;
+        }
+
+        $base['artisan_declined'] = true;
+        $base['finding_replacement'] = $hasOpen;
+        $base['can_redispatch'] = ! $hasOpen;
+        $base['declined_artisan_name'] = $latestRejected->artisan?->name;
+
+        return $base;
     }
 
     private function cancelOpenDispatches(RecurringPlan $plan): void

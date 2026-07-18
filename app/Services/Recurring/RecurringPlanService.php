@@ -327,6 +327,35 @@ class RecurringPlanService
         });
     }
 
+    public function redispatchAfterDecline(RecurringPlan $plan, User $customer): RecurringPlan
+    {
+        $this->assertOwner($plan, $customer);
+        if ($plan->status !== RecurringPlanStatus::PendingArtisan) {
+            abort(422, 'Only pending recurring bookings can be redispatched.');
+        }
+
+        $state = $this->dispatch->customerPendingDispatchState($plan);
+        if (! $state['can_redispatch']) {
+            abort(422, 'Redispatch is not available while artisans are being contacted.');
+        }
+
+        $exclude = \App\Models\RecurringPlanDispatch::query()
+            ->where('recurring_plan_id', $plan->id)
+            ->where('status', \App\Enums\RecurringPlanDispatchStatus::Rejected)
+            ->pluck('artisan_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $notified = $this->dispatch->dispatchPlan($plan->fresh(), $customer, $exclude, forcePool: true);
+        if ($notified === []) {
+            throw ValidationException::withMessages([
+                'plan' => ['No artisans are available for this recurring booking right now. Please try again later.'],
+            ]);
+        }
+
+        return $plan->fresh(['service', 'preferredArtisan', 'originalJob']);
+    }
+
     public function markOccurrenceUnavailable(
         RecurringOccurrence $occurrence,
         User $artisan,

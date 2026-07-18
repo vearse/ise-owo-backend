@@ -125,6 +125,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('recurring-plans/{uuid}/resume', [RecurringPlanController::class, 'resume']);
         Route::post('recurring-plans/{uuid}/cancel', [RecurringPlanController::class, 'cancel']);
         Route::post('recurring-plans/{uuid}/continue-with-replacement', [RecurringPlanController::class, 'continueWithReplacement']);
+        Route::post('recurring-plans/{uuid}/redispatch', [RecurringPlanController::class, 'redispatch']);
         Route::get('recurring-plans/{uuid}/occurrences', [RecurringPlanController::class, 'occurrences']);
         Route::post('recurring-occurrences/{id}/confirm', [RecurringPlanController::class, 'confirmOccurrence'])->whereNumber('id');
         Route::post('recurring-occurrences/{id}/confirm-complete', [RecurringPlanController::class, 'confirmCompleteOccurrence'])->whereNumber('id');

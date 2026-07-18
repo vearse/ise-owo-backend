@@ -8,6 +8,7 @@ use App\Enums\UserType;
 use App\Models\RecurringPlan;
 use App\Services\Recurring\RecurringDateCalculator;
 use App\Services\Recurring\RecurringOccurrenceWindowService;
+use App\Services\Recurring\RecurringPlanDispatchService;
 use App\Services\Recurring\RecurringPlanService;
 use App\Support\ApiUserFormatter;
 use Carbon\Carbon;
@@ -90,6 +91,15 @@ class RecurringPlanResource extends JsonResource
 
         $monthlySpend = app(RecurringPlanService::class)->computeMonthlySummaryAmount($this->resource);
         $schedulePermissions = app(RecurringPlanService::class)->scheduleActionPermissions($this->resource);
+
+        $pendingDispatchState = $isCustomerView && $this->status === RecurringPlanStatus::PendingArtisan
+            ? app(RecurringPlanDispatchService::class)->customerPendingDispatchState($this->resource)
+            : [
+                'artisan_declined' => false,
+                'finding_replacement' => false,
+                'can_redispatch' => false,
+                'declined_artisan_name' => null,
+            ];
 
         $windowService = app(RecurringOccurrenceWindowService::class);
         $activeVisitOccurrence = $hideOccurrences
@@ -254,6 +264,10 @@ class RecurringPlanResource extends JsonResource
                 : null,
             'active_visit_job_uuid' => $activeVisitOccurrence?->job?->uuid,
             'can_contact_counterparty' => (bool) ($activeVisitFlags['can_contact'] ?? false),
+            'artisan_declined' => (bool) ($pendingDispatchState['artisan_declined'] ?? false),
+            'finding_replacement_artisan' => (bool) ($pendingDispatchState['finding_replacement'] ?? false),
+            'can_redispatch' => (bool) ($pendingDispatchState['can_redispatch'] ?? false),
+            'declined_artisan_name' => $pendingDispatchState['declined_artisan_name'] ?? null,
         ];
     }
 }
