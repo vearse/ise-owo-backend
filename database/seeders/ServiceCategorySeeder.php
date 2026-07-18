@@ -269,6 +269,19 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Fumigation', 'slug' => 'fumigation', 'price' => 2500, 'icon' => 'MaterialIcons/pest-control', 'avg_hours' => 3],
                     ],
                 ],
+                [
+                    'name' => 'Casual Support',
+                    'slug' => 'casual-support',
+                    'icon' => 'MaterialIcons/support-agent',
+                    'services' => [
+                        // Moved from Moving & Labour
+                        ['name' => 'Market errands', 'slug' => 'market-errands', 'price' => 1300, 'icon' => 'MaterialIcons/shopping-bag', 'avg_hours' => 2],
+                        // New
+                        ['name' => 'Security guard (event/compound)', 'slug' => 'security-guard', 'price' => 2000, 'icon' => 'MaterialIcons/security', 'avg_hours' => 8],
+                        ['name' => 'Errand services', 'slug' => 'errand-services', 'price' => 1300, 'icon' => 'MaterialIcons/directions-run', 'avg_hours' => 2],
+                        ['name' => 'Home assistance', 'slug' => 'home-assistance-casual', 'price' => 1500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 3],
+                    ],
+                ],
             ],
         ],
 
@@ -443,20 +456,6 @@ class ServiceCategorySeeder extends Seeder
                         // ⚠️ HIGH TRUST: Access to home security system
                         ['name' => 'CCTV installation', 'slug' => 'cctv-installation', 'price' => 3000, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 4],
                         ['name' => 'Satellite/DSTV installation', 'slug' => 'satellite-dstv-installation', 'price' => 2300, 'icon' => 'MaterialIcons/satellite-alt', 'avg_hours' => 3],
-                    ],
-                ],
-
-                [
-                    'name' => 'Casual Support',
-                    'slug' => 'casual-support',
-                    'icon' => 'MaterialIcons/support-agent',
-                    'services' => [
-                        // Moved from Moving & Labour
-                        ['name' => 'Market errands', 'slug' => 'market-errands', 'price' => 1300, 'icon' => 'MaterialIcons/shopping-bag', 'avg_hours' => 2],
-                        // New
-                        ['name' => 'Security guard (event/compound)', 'slug' => 'security-guard', 'price' => 2000, 'icon' => 'MaterialIcons/security', 'avg_hours' => 8],
-                        ['name' => 'Errand services', 'slug' => 'errand-services', 'price' => 1300, 'icon' => 'MaterialIcons/directions-run', 'avg_hours' => 2],
-                        ['name' => 'Home assistance', 'slug' => 'home-assistance-casual', 'price' => 1500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 3],
                     ],
                 ],
             ],
