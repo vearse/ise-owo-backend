@@ -13,11 +13,16 @@ class StateLgaSeeder extends Seeder
     private const ACTIVE_STATES = [
         'Lagos',
         'Ogun',
+        'Anambra',
         'Federal Capital Territory',
         'Oyo',
         'Rivers',
         'Abia',
         'Ondo',
+        'Enugu',
+        'Osun',
+        'Kwara',
+        'Edo',
     ];
 
     public function run(): void

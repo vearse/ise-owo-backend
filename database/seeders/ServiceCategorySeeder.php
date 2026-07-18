@@ -172,10 +172,11 @@ class ServiceCategorySeeder extends Seeder
                     ],
                 ],
                 [
-                    'name' => 'Welding & Fabrication',
+                    'name' => 'Welding & Aluminum Fabrication',
                     'slug' => 'welding-fabrication',
                     'icon' => 'MaterialIcons/precision-manufacturing',
                     'services' => [
+                        // ['name' => 'Aluminum fabrication & installation', 'slug' => 'aluminum-fabrication-installation', 'price' => 3000, 'icon' => 'MaterialIcons/build', 'avg_hours' => 6],
                         ['name' => 'Gate fabrication', 'slug' => 'gate-fabrication', 'price' => 3000, 'icon' => 'MaterialIcons/gate', 'avg_hours' => 10],
                         ['name' => 'Window burglar proof', 'slug' => 'window-burglar-proof', 'price' => 2500, 'icon' => 'MaterialIcons/security', 'avg_hours' => 6],
                         ['name' => 'Staircase railing', 'slug' => 'staircase-railing', 'price' => 2500, 'icon' => 'MaterialIcons/stairs', 'avg_hours' => 8],
@@ -362,7 +363,7 @@ class ServiceCategorySeeder extends Seeder
                     'services' => [
                         ['name' => 'Graphic design for print', 'slug' => 'graphic-design', 'price' => 5000, 'icon' => 'MaterialIcons/design-services', 'avg_hours' => 2],
                         ['name' => 'Voice‑over recording', 'slug' => 'voice-over-recording', 'price' => 5000, 'icon' => 'MaterialIcons/mic', 'avg_hours' => 1],
-                        ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
+                        // ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
                         // ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 10000, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 3],
                         ['name' => 'Custom illustration & portrait', 'slug' => 'custom-illustration-portrait', 'price' => 8000, 'icon' => 'MaterialIcons/palette', 'avg_hours' => 3],
                         ['name' => 'Calligraphy & hand lettering', 'slug' => 'calligraphy-hand-lettering', 'price' => 3000, 'icon' => 'MaterialIcons/format-paint', 'avg_hours' => 1.5],
