@@ -172,10 +172,12 @@ class ServiceCategorySeeder extends Seeder
                     ],
                 ],
                 [
-                    'name' => 'Welding & Fabrication',
+                    'name' => 'Welding & Aluminum',
+                    'description' => 'Welding & Aluminum Fabrication',
                     'slug' => 'welding-fabrication',
                     'icon' => 'MaterialIcons/precision-manufacturing',
                     'services' => [
+                        // ['name' => 'Aluminum fabrication & installation', 'slug' => 'aluminum-fabrication-installation', 'price' => 3000, 'icon' => 'MaterialIcons/build', 'avg_hours' => 6],
                         ['name' => 'Gate fabrication', 'slug' => 'gate-fabrication', 'price' => 3000, 'icon' => 'MaterialIcons/gate', 'avg_hours' => 10],
                         ['name' => 'Window burglar proof', 'slug' => 'window-burglar-proof', 'price' => 2500, 'icon' => 'MaterialIcons/security', 'avg_hours' => 6],
                         ['name' => 'Staircase railing', 'slug' => 'staircase-railing', 'price' => 2500, 'icon' => 'MaterialIcons/stairs', 'avg_hours' => 8],
@@ -265,6 +267,19 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Gutter cleaning', 'slug' => 'gutter-cleaning', 'price' => 2000, 'icon' => 'MaterialIcons/waterfall-chart', 'avg_hours' => 2],
                         // ⚠️ HIGH TRUST: Chemical handling
                         ['name' => 'Fumigation', 'slug' => 'fumigation', 'price' => 2500, 'icon' => 'MaterialIcons/pest-control', 'avg_hours' => 3],
+                    ],
+                ],
+                [
+                    'name' => 'Casual Support',
+                    'slug' => 'casual-support',
+                    'icon' => 'MaterialIcons/support-agent',
+                    'services' => [
+                        // Moved from Moving & Labour
+                        ['name' => 'Market errands', 'slug' => 'market-errands', 'price' => 1300, 'icon' => 'MaterialIcons/shopping-bag', 'avg_hours' => 2],
+                        // New
+                        ['name' => 'Security guard (event/compound)', 'slug' => 'security-guard', 'price' => 2000, 'icon' => 'MaterialIcons/security', 'avg_hours' => 8],
+                        ['name' => 'Errand services', 'slug' => 'errand-services', 'price' => 1300, 'icon' => 'MaterialIcons/directions-run', 'avg_hours' => 2],
+                        ['name' => 'Home assistance', 'slug' => 'home-assistance-casual', 'price' => 1500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 3],
                     ],
                 ],
             ],
@@ -362,7 +377,7 @@ class ServiceCategorySeeder extends Seeder
                     'services' => [
                         ['name' => 'Graphic design for print', 'slug' => 'graphic-design', 'price' => 5000, 'icon' => 'MaterialIcons/design-services', 'avg_hours' => 2],
                         ['name' => 'Voice‑over recording', 'slug' => 'voice-over-recording', 'price' => 5000, 'icon' => 'MaterialIcons/mic', 'avg_hours' => 1],
-                        ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
+                        // ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
                         // ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 10000, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 3],
                         ['name' => 'Custom illustration & portrait', 'slug' => 'custom-illustration-portrait', 'price' => 8000, 'icon' => 'MaterialIcons/palette', 'avg_hours' => 3],
                         ['name' => 'Calligraphy & hand lettering', 'slug' => 'calligraphy-hand-lettering', 'price' => 3000, 'icon' => 'MaterialIcons/format-paint', 'avg_hours' => 1.5],
@@ -441,20 +456,6 @@ class ServiceCategorySeeder extends Seeder
                         // ⚠️ HIGH TRUST: Access to home security system
                         ['name' => 'CCTV installation', 'slug' => 'cctv-installation', 'price' => 3000, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 4],
                         ['name' => 'Satellite/DSTV installation', 'slug' => 'satellite-dstv-installation', 'price' => 2300, 'icon' => 'MaterialIcons/satellite-alt', 'avg_hours' => 3],
-                    ],
-                ],
-
-                [
-                    'name' => 'Casual Support',
-                    'slug' => 'casual-support',
-                    'icon' => 'MaterialIcons/support-agent',
-                    'services' => [
-                        // Moved from Moving & Labour
-                        ['name' => 'Market errands', 'slug' => 'market-errands', 'price' => 1300, 'icon' => 'MaterialIcons/shopping-bag', 'avg_hours' => 2],
-                        // New
-                        ['name' => 'Security guard (event/compound)', 'slug' => 'security-guard', 'price' => 2000, 'icon' => 'MaterialIcons/security', 'avg_hours' => 8],
-                        ['name' => 'Errand services', 'slug' => 'errand-services', 'price' => 1300, 'icon' => 'MaterialIcons/directions-run', 'avg_hours' => 2],
-                        ['name' => 'Home assistance', 'slug' => 'home-assistance-casual', 'price' => 1500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 3],
                     ],
                 ],
             ],
