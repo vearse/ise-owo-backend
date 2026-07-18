@@ -1,13 +1,20 @@
 import AdminLayout from '@/Layouts/AdminLayout';
+import AdminDetailDrawer, { AdminDetailJson, AdminDetailSection } from '@/components/admin/AdminDetailDrawer';
 import StatsCard from '@/components/admin/StatsCard';
 import { Link, router } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent, useState } from 'react';
 
 type LedgerRow = {
     id: number;
+    wallet_id?: number | null;
+    user_id?: number | null;
     type: string;
     direction: string;
     amount_kobo: number;
+    available_after_kobo?: number | null;
+    escrow_after_kobo?: number | null;
+    reference_type?: string | null;
+    reference_id?: number | null;
     user_name?: string | null;
     user_phone?: string | null;
     user_email?: string | null;
@@ -109,6 +116,7 @@ export default function Index({
 }) {
     const rows = transactions?.data ?? [];
     const period = summaryPeriodLabel(filters);
+    const [activeRow, setActiveRow] = useState<LedgerRow | null>(null);
 
     const applyFilters = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -204,7 +212,9 @@ export default function Index({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h2 className="text-xl font-semibold text-stone-900">Wallet transaction ledger</h2>
-                        <p className="mt-1 text-base text-stone-500">Immutable wallet movements across customers and artisans.</p>
+                        <p className="mt-1 text-base text-stone-500">
+                            Immutable wallet movements across customers and artisans. Click a row for full details.
+                        </p>
                     </div>
                     <button
                         type="button"
@@ -284,7 +294,11 @@ export default function Index({
                                 </tr>
                             ) : (
                                 rows.map((row) => (
-                                    <tr key={row.id} className="border-b border-stone-100 align-top">
+                                    <tr
+                                        key={row.id}
+                                        className="cursor-pointer border-b border-stone-100 align-top hover:bg-stone-50"
+                                        onClick={() => setActiveRow(row)}
+                                    >
                                         <td className="px-3 py-3 font-medium text-stone-800">{row.id}</td>
                                         <td className="px-3 py-3">
                                             <div className="font-semibold text-stone-900">{row.user_name ?? '—'}</div>
@@ -311,6 +325,85 @@ export default function Index({
                     </table>
                 </div>
             </div>
+
+            <AdminDetailDrawer
+                open={activeRow != null}
+                eyebrow="Wallet transaction"
+                title={
+                    activeRow
+                        ? `${activeRow.type.replace(/_/g, ' ')} · ${koboToNgn(activeRow.amount_kobo)}`
+                        : 'Details'
+                }
+                onClose={() => setActiveRow(null)}
+                widthClassName="max-w-md"
+            >
+                {activeRow ? (
+                    <>
+                        <AdminDetailSection title="ID">
+                            <AdminDetailJson value={activeRow.id} />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="User">
+                            <p className="font-medium text-neutral-900">{activeRow.user_name ?? '—'}</p>
+                            <p className="mt-1 text-xs text-neutral-600">{activeRow.user_phone ?? activeRow.user_email ?? '—'}</p>
+                            {activeRow.user_id ? (
+                                <Link
+                                    href={`/admin/users/${activeRow.user_id}`}
+                                    className="mt-2 inline-block text-xs font-semibold text-brand hover:underline"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    Open user profile →
+                                </Link>
+                            ) : null}
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Type / direction">
+                            <AdminDetailJson
+                                value={`${activeRow.type.replace(/_/g, ' ')} · ${activeRow.direction}`}
+                            />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Amount">
+                            <AdminDetailJson value={koboToNgn(activeRow.amount_kobo)} />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Balances after">
+                            <AdminDetailJson
+                                value={{
+                                    available:
+                                        activeRow.available_after_kobo != null
+                                            ? koboToNgn(activeRow.available_after_kobo)
+                                            : null,
+                                    escrow:
+                                        activeRow.escrow_after_kobo != null
+                                            ? koboToNgn(activeRow.escrow_after_kobo)
+                                            : null,
+                                }}
+                            />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Reference">
+                            <AdminDetailJson
+                                value={{
+                                    type: activeRow.reference_type,
+                                    id: activeRow.reference_id,
+                                    wallet_id: activeRow.wallet_id,
+                                }}
+                            />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Idempotency key">
+                            <AdminDetailJson value={activeRow.idempotency_key} />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Created at">
+                            <AdminDetailJson
+                                value={
+                                    activeRow.created_at
+                                        ? new Date(activeRow.created_at).toLocaleString()
+                                        : null
+                                }
+                            />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Metadata">
+                            <AdminDetailJson value={activeRow.metadata ?? {}} />
+                        </AdminDetailSection>
+                    </>
+                ) : null}
+            </AdminDetailDrawer>
         </AdminLayout>
     );
 }

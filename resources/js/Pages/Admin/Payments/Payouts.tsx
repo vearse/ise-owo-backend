@@ -1,7 +1,8 @@
 import AdminLayout from '@/Layouts/AdminLayout';
+import AdminDetailDrawer, { AdminDetailJson, AdminDetailSection } from '@/components/admin/AdminDetailDrawer';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
 import { useAdminCan } from '@/hooks/useAdminCan';
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 
 type PayoutRow = {
@@ -14,17 +15,23 @@ type PayoutRow = {
     bank?: { bank_name?: string; account_number_masked?: string; account_name?: string } | null;
     failure_reason?: string | null;
     requires_review: boolean;
+    idempotency_key?: string | null;
+    admin_actor_id?: number | null;
     scheduled_for?: string | null;
     processed_at?: string | null;
     created_at?: string | null;
     artisan_name?: string | null;
     artisan_phone?: string | null;
+    artisan_user_id?: number | null;
 };
 
 type Paginated<T> = {
     data: T[];
     links?: { url: string | null; label: string; active: boolean }[];
 };
+
+const ngnFmt = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 });
+const koboToNgn = (kobo: number) => ngnFmt.format(kobo / 100);
 
 export default function Payouts({
     payouts,
@@ -40,6 +47,7 @@ export default function Payouts({
     const [failReason, setFailReason] = useState('');
     const [actionError, setActionError] = useState<string | null>(null);
     const [processing, setProcessing] = useState(false);
+    const [activeRow, setActiveRow] = useState<PayoutRow | null>(null);
 
     const completeRow = completeUuid ? rows.find((row) => row.uuid === completeUuid) : null;
 
@@ -96,7 +104,9 @@ export default function Payouts({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h2 className="text-lg font-semibold text-stone-900">Artisan payout queue</h2>
-                        <p className="mt-1 text-sm text-stone-500">Approve manual bank transfers and mark payouts sent or failed.</p>
+                        <p className="mt-1 text-sm text-stone-500">
+                            Approve manual bank transfers and mark payouts sent or failed. Click a row for full details.
+                        </p>
                     </div>
                     <select
                         className="rounded-lg border border-stone-200 px-3 py-2 text-sm"
@@ -137,7 +147,11 @@ export default function Payouts({
                                 </tr>
                             ) : (
                                 rows.map((row) => (
-                                    <tr key={row.uuid} className="border-b border-stone-100 align-top">
+                                    <tr
+                                        key={row.uuid}
+                                        className="cursor-pointer border-b border-stone-100 align-top hover:bg-stone-50"
+                                        onClick={() => setActiveRow(row)}
+                                    >
                                         <td className="px-2 py-2">
                                             <div className="font-medium text-stone-900">{row.artisan_name ?? '—'}</div>
                                             <div className="text-xs text-stone-500">{row.artisan_phone ?? ''}</div>
@@ -169,7 +183,10 @@ export default function Payouts({
                                                 </div>
                                             ) : null}
                                         </td>
-                                        <td className="px-2 py-2">
+                                        <td
+                                            className="px-2 py-2"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
                                             {row.status === 'queued' || row.status === 'processing' ? (
                                                 canPayout ? (
                                                 <div className="flex flex-col gap-1">
@@ -276,6 +293,85 @@ export default function Payouts({
                     <p>Confirm this payout has been sent to the artisan&apos;s bank account.</p>
                 )}
             </ConfirmDialog>
+
+            <AdminDetailDrawer
+                open={activeRow != null}
+                eyebrow="Payout request"
+                title={
+                    activeRow
+                        ? `${activeRow.artisan_name ?? 'Artisan'} · ${koboToNgn(activeRow.net_kobo)}`
+                        : 'Details'
+                }
+                onClose={() => setActiveRow(null)}
+                widthClassName="max-w-md"
+            >
+                {activeRow ? (
+                    <>
+                        <AdminDetailSection title="UUID">
+                            <AdminDetailJson value={activeRow.uuid} />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Artisan">
+                            <p className="font-medium text-neutral-900">{activeRow.artisan_name ?? '—'}</p>
+                            <p className="mt-1 text-xs text-neutral-600">{activeRow.artisan_phone ?? '—'}</p>
+                            {activeRow.artisan_user_id ? (
+                                <Link
+                                    href={`/admin/users/${activeRow.artisan_user_id}`}
+                                    className="mt-2 inline-block text-xs font-semibold text-brand hover:underline"
+                                >
+                                    Open user profile →
+                                </Link>
+                            ) : null}
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Amounts">
+                            <AdminDetailJson
+                                value={{
+                                    amount: koboToNgn(activeRow.amount_kobo),
+                                    fee: koboToNgn(activeRow.fee_kobo),
+                                    net: koboToNgn(activeRow.net_kobo),
+                                }}
+                            />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Status / speed">
+                            <AdminDetailJson
+                                value={{
+                                    status: activeRow.status,
+                                    speed: activeRow.speed,
+                                    requires_review: activeRow.requires_review,
+                                }}
+                            />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Bank snapshot">
+                            <AdminDetailJson value={activeRow.bank ?? {}} />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Failure reason">
+                            <AdminDetailJson value={activeRow.failure_reason} />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Timing">
+                            <AdminDetailJson
+                                value={{
+                                    created_at: activeRow.created_at
+                                        ? new Date(activeRow.created_at).toLocaleString()
+                                        : null,
+                                    scheduled_for: activeRow.scheduled_for
+                                        ? new Date(activeRow.scheduled_for).toLocaleString()
+                                        : null,
+                                    processed_at: activeRow.processed_at
+                                        ? new Date(activeRow.processed_at).toLocaleString()
+                                        : null,
+                                }}
+                            />
+                        </AdminDetailSection>
+                        <AdminDetailSection title="Ids">
+                            <AdminDetailJson
+                                value={{
+                                    idempotency_key: activeRow.idempotency_key,
+                                    admin_actor_id: activeRow.admin_actor_id,
+                                }}
+                            />
+                        </AdminDetailSection>
+                    </>
+                ) : null}
+            </AdminDetailDrawer>
         </AdminLayout>
     );
 }

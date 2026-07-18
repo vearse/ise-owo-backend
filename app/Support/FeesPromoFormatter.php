@@ -23,8 +23,8 @@ final class FeesPromoFormatter
     {
         $launchActive = $this->feesPromo->isActive();
         $feesFreeUntil = $this->feesPromo->feesFreeUntilDate();
-        $bookingFeePercent = (float) config('payments.customer_booking_fee_percent', 2.5);
-        $platformFeePercent = (float) config('payments.artisan_platform_fee_percent', 4.75);
+        $bookingFeePercent = (float) config('payments.customer_booking_fee_percent', 2.75);
+        $platformFeePercent = (float) config('payments.artisan_platform_fee_percent', 5.75);
 
         $payload = [
             'launch_promo' => [

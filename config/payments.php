@@ -4,13 +4,13 @@ return [
 
     'default_driver' => env('PAYMENT_DEFAULT_DRIVER', 'paystack'),
 
-    'customer_booking_fee_percent' => (float) env('PAYMENT_BOOKING_FEE_PERCENT', 2.5),
+    'customer_booking_fee_percent' => (float) env('PAYMENT_BOOKING_FEE_PERCENT', 2.75),
 
     'escrow_deposit_percent' => (float) env('PAYMENT_ESCROW_DEPOSIT_PERCENT', 0.0),
 
-    'escrow_auto_release_hours' => (int) env('PAYMENT_ESCROW_AUTO_RELEASE_HOURS', 24),
+    'escrow_auto_release_hours' => (int) env('PAYMENT_ESCROW_AUTO_RELEASE_HOURS', 6),
 
-    'artisan_platform_fee_percent' => (float) env('PAYMENT_ARTISAN_PLATFORM_FEE_PERCENT', 4.75),
+    'artisan_platform_fee_percent' => (float) env('PAYMENT_ARTISAN_PLATFORM_FEE_PERCENT', 5.75),
 
     'withdrawal_fee_kobo' => (int) env('PAYMENT_WITHDRAWAL_FEE_KOBO', 10000),
 
@@ -25,23 +25,23 @@ return [
 
     'fee_config_version' => env('PAYMENT_FEE_CONFIG_VERSION', 'v1'),
 
-    'earning_maturation_days' => (int) env('PAYMENT_EARNING_MATURATION_DAYS', 7),
+    'earning_maturation_days' => (int) env('PAYMENT_EARNING_MATURATION_DAYS', 3),
 
     'earning_maturation_hours' => env('PAYMENT_EARNING_MATURATION_HOURS') !== null
         ? (int) env('PAYMENT_EARNING_MATURATION_HOURS')
         : 1,
 
-    'payout_instant_fee_percent' => (float) env('PAYMENT_PAYOUT_INSTANT_FEE_PERCENT', 4.5),
+    'payout_instant_fee_percent' => (float) env('PAYMENT_PAYOUT_INSTANT_FEE_PERCENT', 5.75),
 
-    'payout_standard_fee_percent' => (float) env('PAYMENT_PAYOUT_STANDARD_FEE_PERCENT', 4.0),
+    'payout_standard_fee_percent' => (float) env('PAYMENT_PAYOUT_STANDARD_FEE_PERCENT', 5.0),
 
-    'payout_standard_delay_days' => (int) env('PAYMENT_PAYOUT_STANDARD_DELAY_DAYS', 4),
+    'payout_standard_delay_days' => (int) env('PAYMENT_PAYOUT_STANDARD_DELAY_DAYS', 5),
 
     'payout_min_kobo' => (int) env('PAYMENT_PAYOUT_MIN_KOBO', 100000),
 
-    'customer_free_booking_fees' => (int) env('PAYMENT_CUSTOMER_FREE_BOOKING_FEES', 2),
+    'customer_free_booking_fees' => (int) env('PAYMENT_CUSTOMER_FREE_BOOKING_FEES', 2.25),
 
-    'artisan_free_withdrawals' => (int) env('PAYMENT_ARTISAN_FREE_WITHDRAWALS', 2),
+    'artisan_free_withdrawals' => (int) env('PAYMENT_ARTISAN_FREE_WITHDRAWALS', 5.25),
 
     /** First N customers / artisans (by account id) receive one extra free booking fee or withdrawal. */
     'early_customer_promo_limit' => (int) env('PAYMENT_EARLY_CUSTOMER_PROMO_LIMIT', 100),

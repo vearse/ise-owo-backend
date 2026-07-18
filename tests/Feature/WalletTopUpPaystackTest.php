@@ -176,6 +176,63 @@ final class WalletTopUpPaystackTest extends TestCase
             ->assertJsonValidationErrors(['callback_url']);
     }
 
+    public function test_initialize_rejects_expo_dev_callback_url(): void
+    {
+        $user = User::factory()->create(['pin_hash' => '123456']);
+        app(WalletProvisioner::class)->forUser($user);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', [
+            'amount_kobo' => 100_000,
+            'idempotency_key' => 'exp-cb-key',
+            'callback_url' => 'exp://127.0.0.1:8081/--/wallet/top-up/callback',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['callback_url']);
+    }
+
+    public function test_initialize_accepts_staging_https_callback_url(): void
+    {
+        $user = User::factory()->create(['pin_hash' => '123456']);
+        app(WalletProvisioner::class)->forUser($user);
+
+        Http::fake([
+            'api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'reference' => 'TU-STAGINGCBTEST',
+                    'authorization_url' => 'https://checkout.paystack.com/staging',
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', [
+            'amount_kobo' => 100_000,
+            'idempotency_key' => 'staging-cb-key',
+            'callback_url' => 'https://test.iseowoapp.com/wallet/top-up/callback',
+        ])->assertCreated();
+    }
+
+    public function test_initialize_accepts_beta_deeplink_callback_url(): void
+    {
+        $user = User::factory()->create(['pin_hash' => '123456']);
+        app(WalletProvisioner::class)->forUser($user);
+
+        Http::fake([
+            'api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'reference' => 'TU-BETACBTEST01',
+                    'authorization_url' => 'https://checkout.paystack.com/beta',
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', [
+            'amount_kobo' => 100_000,
+            'idempotency_key' => 'beta-cb-key',
+            'callback_url' => 'iseowomobile-beta://wallet/top-up/callback',
+        ])->assertCreated();
+    }
+
     public function test_verify_success_credits_wallet_once(): void
     {
         [$user, $tx] = $this->seedPendingTopUp();

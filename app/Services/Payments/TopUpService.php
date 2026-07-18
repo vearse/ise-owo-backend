@@ -411,6 +411,34 @@ class TopUpService
             return true;
         }
 
-        return (bool) preg_match('#^https://(?:www\.)?iseowoapp\.com/wallet/top-up/callback(?:\?|$|/)#i', $url);
+        foreach ($this->allowedHttpsCallbackHosts() as $host) {
+            $quoted = preg_quote($host, '#');
+            if (preg_match('#^https://'.$quoted.'/wallet/top-up/callback(?:\?|$|/)#i', $url)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function allowedHttpsCallbackHosts(): array
+    {
+        $fromConfig = array_map(
+            static fn ($host): string => strtolower(trim((string) $host)),
+            (array) config('deeplink.hosts', []),
+        );
+
+        $fromDefaultCallback = parse_url((string) config('payments.top_up_callback_url', ''), PHP_URL_HOST);
+        $defaults = [
+            'iseowoapp.com',
+            'www.iseowoapp.com',
+            'test.iseowoapp.com',
+            is_string($fromDefaultCallback) ? strtolower($fromDefaultCallback) : '',
+        ];
+
+        return array_values(array_unique(array_filter([...$fromConfig, ...$defaults])));
     }
 }

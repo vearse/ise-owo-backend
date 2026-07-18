@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
+import AdminDetailDrawer, { AdminDetailJson, AdminDetailSection } from '@/components/admin/AdminDetailDrawer';
 import AuditLogActorLink from '@/components/admin/AuditLogActorLink';
 
 export type AuditLogRow = {
@@ -107,43 +108,25 @@ export default function AuditLogTimeline({
                                 onClick={() => setActiveRow(row)}
                                 className="mt-2 text-[11px] font-semibold text-brand hover:underline"
                             >
-                                View full details →
+                                {hasPayload(row) ? 'View full details →' : 'View details →'}
                             </button>
                         </li>
                     ))}
                 </ul>
             )}
-            {activeRow ? (
-                <div className="fixed inset-0 z-[60] flex justify-end bg-black/40">
-                    <div className="h-full w-full max-w-xl overflow-y-auto bg-white p-6 shadow-2xl">
-                        <div className="flex items-start justify-between gap-3">
-                            <div>
-                                <p className="text-[11px] font-semibold uppercase text-neutral-500">Audit entry</p>
-                                <h3 className="mt-1 text-lg font-semibold text-neutral-900">{activeRow.action}</h3>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setActiveRow(null)}
-                                className="rounded border border-neutral-200 px-3 py-1 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
-                            >
-                                Close
-                            </button>
-                        </div>
-                        <div className="mt-4 space-y-4 text-sm text-neutral-700">
-                            {detailSections.map((section) => (
-                                <div key={section.title} className="rounded-lg border border-neutral-100 bg-neutral-50/70 p-3">
-                                    <p className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500">{section.title}</p>
-                                    <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] text-neutral-800">
-                                        {section.value === null || section.value === undefined || section.value === ''
-                                            ? '—'
-                                            : JSON.stringify(section.value, null, 2)}
-                                    </pre>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            ) : null}
+            <AdminDetailDrawer
+                open={activeRow != null}
+                eyebrow="Audit entry"
+                title={activeRow?.action ?? 'Details'}
+                onClose={() => setActiveRow(null)}
+                widthClassName="max-w-md"
+            >
+                {detailSections.map((section) => (
+                    <AdminDetailSection key={section.title} title={section.title}>
+                        <AdminDetailJson value={section.value} />
+                    </AdminDetailSection>
+                ))}
+            </AdminDetailDrawer>
         </section>
     );
 }

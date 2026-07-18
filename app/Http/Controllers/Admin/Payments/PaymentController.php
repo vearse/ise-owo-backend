@@ -31,9 +31,15 @@ final class PaymentController extends Controller
         return Inertia::render('Admin/Payments/Index', [
             'transactions' => $paginator->through(fn ($tx) => [
                 'id' => $tx->id,
+                'wallet_id' => $tx->wallet_id,
+                'user_id' => $tx->wallet?->user?->id,
                 'type' => $tx->type instanceof \BackedEnum ? $tx->type->value : (string) $tx->type,
                 'direction' => $tx->direction,
                 'amount_kobo' => $tx->amount_kobo,
+                'available_after_kobo' => $tx->available_after_kobo,
+                'escrow_after_kobo' => $tx->escrow_after_kobo,
+                'reference_type' => $tx->reference_type,
+                'reference_id' => $tx->reference_id,
                 'user_name' => $tx->wallet?->user?->name,
                 'user_phone' => $tx->wallet?->user?->phone,
                 'user_email' => $tx->wallet?->user?->email,
