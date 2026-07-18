@@ -8,6 +8,7 @@ use App\Models\Job;
 use App\Models\User;
 use App\Models\UserSetting;
 use App\Services\Profile\UsernameService;
+use App\Services\Artisan\ArtisanCashLimitService;
 use App\Support\CustomerArtisanTierFilter;
 use App\Support\FeesPromoFormatter;
 use Illuminate\Support\Facades\Storage;
@@ -156,6 +157,7 @@ final class ApiUserFormatter
                 'work_address' => $p->work_address,
                 'brand_name' => $p->brand_name,
             ];
+            $data['cash_limit'] = app(ArtisanCashLimitService::class)->summaryForProfile($p);
         } else {
             $data['artisan_profile'] = null;
         }

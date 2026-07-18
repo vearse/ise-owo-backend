@@ -17,4 +17,5 @@ enum WalletTransactionType: string
     case PlatformCredit = 'platform_credit';
     case RecurringBilling = 'recurring_billing';
     case CancellationFee = 'cancellation_fee';
+    case CashServiceFeeSettlement = 'cash_service_fee_settlement';
 }

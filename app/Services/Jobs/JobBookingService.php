@@ -29,6 +29,7 @@ use App\Services\Chat\ConversationService;
 use App\Services\Marketplace\MarketplaceCoverageService;
 use App\Services\Notifications\JobLifecycleNotifier;
 use App\Services\Payments\EscrowService;
+use App\Services\PreBooking\PreBookingInquiryService;
 use App\Support\CustomerWorkspace;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -50,6 +51,7 @@ class JobBookingService
         private MarketplaceCoverageService $marketplaceCoverage,
         private ConversationService $conversations,
         private EscrowService $escrow,
+        private PreBookingInquiryService $preBookingInquiries,
     ) {}
 
     /**
@@ -194,7 +196,7 @@ class JobBookingService
 
         $mode = $job->assignment_mode ?? JobAssignmentMode::Broadcast;
 
-        return DB::transaction(function () use ($job, $customer, $service, $mode, $package): Job {
+        $published = DB::transaction(function () use ($job, $customer, $service, $mode, $package): Job {
             $job->publication_status = JobPublicationStatus::Published;
             $job->title = $service->name;
 
@@ -256,6 +258,12 @@ class JobBookingService
 
             return $job->fresh();
         });
+
+        if ($published->target_artisan_id || ($published->assignment_mode === JobAssignmentMode::Direct)) {
+            $this->preBookingInquiries->convertMatchingForJob($published);
+        }
+
+        return $published;
     }
 
     public function cancel(
@@ -540,6 +548,7 @@ class JobBookingService
         });
 
         $this->conversations->openForJob($out);
+        $this->preBookingInquiries->convertMatchingForJob($out);
 
         return $out;
     }

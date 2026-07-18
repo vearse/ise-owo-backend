@@ -66,6 +66,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('plans:send-due')->everyFiveMinutes();
         $schedule->command('chat:close-expired-wind-downs')->everyFiveMinutes();
+        $schedule->command('pre-booking:expire-stale')->hourly();
+        $schedule->command('pre-booking:expiry-nudge')->hourly();
         $schedule->command('reengagement:dispatch')->daily();
         $schedule->command('artisan-profile-nudge:dispatch')->daily();
         $schedule->command('media:prune-abandoned-direct-uploads')->daily();

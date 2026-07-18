@@ -6,6 +6,7 @@ namespace App\Services\Chat;
 
 use App\Enums\ChatSystemMessageKey;
 use App\Enums\ConversationStatus;
+use App\Enums\ConversationType;
 use App\Enums\MessageType;
 use App\Jobs\BroadcastChatMessage;
 use App\Events\Chat\MessagesRead;
@@ -183,6 +184,7 @@ final class MessageService
             30,
             fn (): int => (int) Conversation::query()
                 ->where(fn ($q) => $q->where('customer_id', $userId)->orWhere('artisan_id', $userId))
+                ->where('type', \App\Enums\ConversationType::Job->value)
                 ->where('status', ConversationStatus::Active->value)
                 ->get()
                 ->sum(fn (Conversation $c) => $c->unreadForUser($userId)),
@@ -230,6 +232,11 @@ final class MessageService
 
             DB::afterCommit(function () use ($conversation, $message, $recipientId): void {
                 BroadcastChatMessage::dispatchAfterResponse($message->id);
+
+                // Pre-booking inquiries notify via PreBookingInquiryService.
+                if ($conversation->isPreBooking()) {
+                    return;
+                }
 
                 $recipient = User::query()->find($recipientId);
                 if ($recipient instanceof User) {

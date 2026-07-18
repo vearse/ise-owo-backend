@@ -4,6 +4,7 @@ namespace App\Services\Wallet;
 
 use App\Models\User;
 use App\Models\Wallet;
+use App\Services\Artisan\ArtisanCashLimitService;
 use App\Services\Payments\PromotionalBenefitService;
 use App\Support\FeesPromoFormatter;
 use App\Support\Money;
@@ -13,6 +14,7 @@ class WalletSummaryService
     public function __construct(
         private WalletProvisioner $provisioner,
         private PromotionalBenefitService $promotions,
+        private ArtisanCashLimitService $cashLimit,
     ) {}
 
     public function summaryForUser(User $user): array
@@ -43,6 +45,9 @@ class WalletSummaryService
 
         if ($user) {
             $summary['fees_promo'] = app(FeesPromoFormatter::class)->forUser($user);
+            if ($user->artisanProfile) {
+                $summary['cash_limit'] = $this->cashLimit->summaryForProfile($user->artisanProfile);
+            }
         }
 
         $summary['payout_standard_fee_percent'] = (float) config('payments.payout_standard_fee_percent', 4.0);

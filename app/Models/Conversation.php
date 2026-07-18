@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\ConversationStatus;
+use App\Enums\ConversationType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +17,9 @@ class Conversation extends Model
 {
     protected $fillable = [
         'uuid',
+        'type',
         'job_id',
+        'pre_booking_inquiry_id',
         'recurring_occurrence_id',
         'customer_id',
         'artisan_id',
@@ -31,6 +34,7 @@ class Conversation extends Model
     protected function casts(): array
     {
         return [
+            'type' => ConversationType::class,
             'status' => ConversationStatus::class,
             'customer_unread' => 'integer',
             'artisan_unread' => 'integer',
@@ -54,9 +58,23 @@ class Conversation extends Model
         return $this->belongsTo(Job::class);
     }
 
+    public function preBookingInquiry(): BelongsTo
+    {
+        return $this->belongsTo(PreBookingInquiry::class, 'pre_booking_inquiry_id');
+    }
+
     public function recurringOccurrence(): BelongsTo
     {
         return $this->belongsTo(RecurringOccurrence::class, 'recurring_occurrence_id');
+    }
+
+    public function isPreBooking(): bool
+    {
+        $type = $this->type instanceof ConversationType
+            ? $this->type
+            : ConversationType::tryFrom((string) $this->type);
+
+        return $type === ConversationType::PreBooking;
     }
 
     public function customer(): BelongsTo

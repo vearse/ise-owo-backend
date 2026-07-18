@@ -8,6 +8,7 @@ use App\Enums\JobDispatchStatus;
 use App\Enums\JobStatus;
 use App\Models\Job;
 use App\Models\JobDispatch;
+use App\Services\Artisan\ArtisanCashLimitService;
 use App\Services\Artisan\StrikeService;
 use App\Services\Jobs\JobBookingService;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +28,7 @@ class ArtisanJobController extends Controller
         private BroadcastDispatcher $broadcaster,
         private UserActivityLogger $activityLog,
         private StrikeService $strikes,
+        private ArtisanCashLimitService $cashLimit,
     ) {}
 
     public function offers(Request $request): JsonResponse
@@ -151,6 +153,10 @@ class ArtisanJobController extends Controller
                 'message' => 'Your account is suspended.',
                 'suspended_until' => $profile->suspended_until?->toIso8601String(),
             ], 403);
+        }
+
+        if ($profile) {
+            $this->cashLimit->assertCanAccept($profile);
         }
 
         $job = $this->bookings->acceptDispatch($job, $request->user());

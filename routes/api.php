@@ -6,7 +6,7 @@ use App\Http\Controllers\Api\V1\Artisan\ArtisanBankAccountController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanCertificationController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanEarningsController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanGrowthController;
-use App\Http\Controllers\Api\V1\Artisan\ArtisanJobController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanCashLimitController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanRecurringPlanController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanWalletActivityController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanProfileController;
@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\KycController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PlanController;
+use App\Http\Controllers\Api\V1\PreBookingInquiryController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PushTokenController;
 use App\Http\Controllers\Api\V1\ConversationController;
@@ -160,6 +161,17 @@ Route::prefix('v1')->group(function (): void {
         Route::post('conversations/{uuid}/messages', [ConversationMessageController::class, 'store'])
             ->middleware('throttle:chat_send');
         Route::post('conversations/{uuid}/read', [ConversationMessageController::class, 'markRead']);
+
+        // Pre-booking inquiries (capped Q&A before booking)
+        Route::get('pre-booking-inquiries', [PreBookingInquiryController::class, 'index']);
+        Route::post('pre-booking-inquiries', [PreBookingInquiryController::class, 'store'])
+            ->middleware('throttle:chat_send');
+        Route::get('pre-booking-inquiries/{uuid}', [PreBookingInquiryController::class, 'show']);
+        Route::get('pre-booking-inquiries/{uuid}/messages', [PreBookingInquiryController::class, 'messages']);
+        Route::post('pre-booking-inquiries/{uuid}/messages', [PreBookingInquiryController::class, 'sendMessage'])
+            ->middleware('throttle:chat_send');
+        Route::post('pre-booking-inquiries/{uuid}/read', [PreBookingInquiryController::class, 'markRead']);
+        Route::post('pre-booking-inquiries/{uuid}/convert', [PreBookingInquiryController::class, 'convert']);
 
         // Media uploads
         Route::get('uploads/config', [UploadController::class, 'config'])->middleware('throttle:upload_config');
@@ -316,6 +328,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('reviews/{id}/reply', [ArtisanReviewController::class, 'reply']);
 
             Route::get('strikes', [ArtisanStrikeController::class, 'index']);
+            Route::get('cash-limit', [ArtisanCashLimitController::class, 'show']);
+            Route::post('cash-limit/settle', [ArtisanCashLimitController::class, 'settle']);
             Route::get('recurring-plans', [ArtisanRecurringPlanController::class, 'index']);
             Route::get('recurring-plans/{uuid}', [ArtisanRecurringPlanController::class, 'show']);
             Route::post('recurring-plans/{uuid}/accept', [ArtisanRecurringPlanController::class, 'accept']);

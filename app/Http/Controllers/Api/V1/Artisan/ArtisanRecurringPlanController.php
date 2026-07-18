@@ -11,6 +11,7 @@ use App\Http\Resources\RecurringPlanResource;
 use App\Models\RecurringOccurrence;
 use App\Models\RecurringPlan;
 use App\Models\RecurringPlanDispatch;
+use App\Services\Artisan\ArtisanCashLimitService;
 use App\Services\Recurring\RecurringPlanDispatchService;
 use App\Services\Recurring\RecurringPlanService;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,7 @@ class ArtisanRecurringPlanController extends Controller
     public function __construct(
         private RecurringPlanService $plans,
         private RecurringPlanDispatchService $dispatch,
+        private ArtisanCashLimitService $cashLimit,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -116,6 +118,11 @@ class ArtisanRecurringPlanController extends Controller
         $plan = $this->findArtisanPlan($request, $uuid);
         if (! $this->dispatch->artisanHasOpenDispatch($plan, (int) $request->user()->id)) {
             abort(422, 'No open recurring offer.');
+        }
+
+        $profile = $request->user()->artisanProfile;
+        if ($profile) {
+            $this->cashLimit->assertCanAccept($profile);
         }
 
         $this->dispatch->acceptDispatch($plan, $request->user());

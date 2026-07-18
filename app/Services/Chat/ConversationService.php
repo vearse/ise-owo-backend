@@ -6,6 +6,7 @@ namespace App\Services\Chat;
 
 use App\Enums\ChatSystemMessageKey;
 use App\Enums\ConversationStatus;
+use App\Enums\ConversationType;
 use App\Enums\MessageType;
 use App\Models\Conversation;
 use App\Models\ConversationKey;
@@ -49,6 +50,7 @@ final class ConversationService
             }
 
             $conversation = Conversation::query()->create([
+                'type' => ConversationType::Job,
                 'job_id' => $job->id,
                 'recurring_occurrence_id' => $recurringOccurrenceId,
                 'customer_id' => $job->customer_id,

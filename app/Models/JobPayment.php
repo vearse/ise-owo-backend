@@ -29,6 +29,8 @@ class JobPayment extends Model
         'held_at',
         'captured_at',
         'released_at',
+        'cash_service_fee_settled_at',
+        'cash_service_fee_settlement_id',
     ];
 
     protected function casts(): array
@@ -49,7 +51,13 @@ class JobPayment extends Model
             'held_at' => 'datetime',
             'captured_at' => 'datetime',
             'released_at' => 'datetime',
+            'cash_service_fee_settled_at' => 'datetime',
         ];
+    }
+
+    public function cashServiceFeeSettlement(): BelongsTo
+    {
+        return $this->belongsTo(ArtisanCashFeeSettlement::class, 'cash_service_fee_settlement_id');
     }
 
     public function job(): BelongsTo

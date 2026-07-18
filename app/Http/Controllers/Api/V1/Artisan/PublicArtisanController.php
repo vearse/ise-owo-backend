@@ -26,7 +26,7 @@ class PublicArtisanController extends Controller
             'state_id' => ['nullable', 'integer', 'exists:states,id'],
             'lga_id' => ['nullable', 'integer', 'exists:lgas,id'],
             'available' => ['nullable', 'boolean'],
-            'sort' => ['nullable', 'in:rating,jobs,distance,completion'],
+            'sort' => ['nullable', 'in:rating,jobs,distance,completion,last_seen'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
@@ -79,7 +79,7 @@ class PublicArtisanController extends Controller
             });
         }
 
-        $sort = $request->query('sort', 'rating');
+        $sort = $request->query('sort', 'last_seen');
         if ($sort === 'jobs') {
             $q->orderByDesc('total_jobs');
         } elseif ($sort === 'completion') {
@@ -94,6 +94,13 @@ class PublicArtisanController extends Controller
                 );
             }
             $q->orderByDesc('total_jobs');
+        } elseif ($sort === 'last_seen') {
+            $q->leftJoin('users', 'users.id', '=', 'artisan_profiles.user_id')
+                ->orderByRaw('users.last_seen_at IS NULL ASC')
+                ->orderByDesc('users.last_seen_at')
+                ->orderByDesc('artisan_profiles.average_rating')
+                ->orderByDesc('artisan_profiles.total_jobs')
+                ->select('artisan_profiles.*');
         } else {
             $q->orderByDesc('average_rating')->orderByDesc('total_jobs');
         }

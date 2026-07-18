@@ -7,12 +7,17 @@ use App\Models\ArtisanProfile;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\UserSetting;
+use App\Services\Artisan\ArtisanCashLimitService;
 use App\Support\CustomerArtisanTierFilter;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 class ArtisanPoolBuilder
 {
+    public function __construct(
+        private ArtisanCashLimitService $cashLimit,
+    ) {}
+
     public function eligibleProfiles(Job $job): Collection
     {
         // || ! $job->lga_id
@@ -60,6 +65,10 @@ class ArtisanPoolBuilder
             // })
             ->get()
             ->filter(function (ArtisanProfile $profile) use ($job): bool {
+                if ($this->cashLimit->isAcceptanceBlocked($profile)) {
+                    return false;
+                }
+
                 if (! $job->customer_id) {
                     return true;
                 }
