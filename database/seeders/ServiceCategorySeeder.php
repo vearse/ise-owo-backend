@@ -172,7 +172,8 @@ class ServiceCategorySeeder extends Seeder
                     ],
                 ],
                 [
-                    'name' => 'Welding & Aluminum Fabrication',
+                    'name' => 'Welding & Aluminum',
+                    'description' => 'Welding & Aluminum Fabrication',
                     'slug' => 'welding-fabrication',
                     'icon' => 'MaterialIcons/precision-manufacturing',
                     'services' => [
