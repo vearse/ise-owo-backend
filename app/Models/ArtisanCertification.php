@@ -25,6 +25,7 @@ class ArtisanCertification extends Model
         'file_type',
         'verification_status',
         'rejection_reason',
+        'admin_review_note',
         'is_visible',
     ];
 

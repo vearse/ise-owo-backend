@@ -15,11 +15,16 @@ class WalletSummaryService
         private WalletProvisioner $provisioner,
         private PromotionalBenefitService $promotions,
         private ArtisanCashLimitService $cashLimit,
+        private ArtisanServiceFeeReserveService $serviceFeeReserve,
     ) {}
 
     public function summaryForUser(User $user): array
     {
         $wallet = $this->provisioner->forUser($user);
+        if ($user->artisanProfile) {
+            $this->serviceFeeReserve->syncForUser($user);
+            $wallet = $wallet->fresh() ?? $wallet;
+        }
 
         return $this->formatWallet($wallet, $user);
     }
@@ -47,6 +52,10 @@ class WalletSummaryService
             $summary['fees_promo'] = app(FeesPromoFormatter::class)->forUser($user);
             if ($user->artisanProfile) {
                 $summary['cash_limit'] = $this->cashLimit->summaryForProfile($user->artisanProfile);
+                if (($wallet->service_fee_reserved_kobo ?? 0) > 0) {
+                    $summary['service_fee_reserved_kobo'] = (int) $wallet->service_fee_reserved_kobo;
+                    $summary['service_fee_reserved_ngn'] = Money::koboToNgn((int) $wallet->service_fee_reserved_kobo);
+                }
             }
         }
 

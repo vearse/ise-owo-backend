@@ -105,6 +105,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('verification/certifications', [CertificationVerificationController::class, 'index'])->name('verification.certifications.index');
             Route::patch('verification/certifications/{certification}/approve', [CertificationVerificationController::class, 'approve'])->name('verification.certifications.approve');
             Route::patch('verification/certifications/{certification}/reject', [CertificationVerificationController::class, 'reject'])->name('verification.certifications.reject');
+            Route::patch('verification/certifications/{certification}/need-review', [CertificationVerificationController::class, 'needReview'])->name('verification.certifications.need_review');
             Route::patch('verification/{artisan}/approve', [VerificationController::class, 'approve'])->name('verification.approve');
             Route::patch('verification/{artisan}/reject', [VerificationController::class, 'reject'])->name('verification.reject');
             Route::patch('verification/{artisan}/nin-override', [VerificationController::class, 'ninOverride'])

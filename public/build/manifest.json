@@ -247,7 +247,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/CertificationVerification.tsx": {
-    "file": "assets/CertificationVerification-CQ-ea5I8.js",
+    "file": "assets/CertificationVerification-CFGvZgrk.js",
     "name": "CertificationVerification",
     "src": "resources/js/Pages/Admin/Artisans/CertificationVerification.tsx",
     "isDynamicEntry": true,
@@ -681,7 +681,7 @@
     ]
   },
   "resources/js/Pages/CodeOfConduct.tsx": {
-    "file": "assets/CodeOfConduct-BzkYZeoD.js",
+    "file": "assets/CodeOfConduct-BM9PpP0n.js",
     "name": "CodeOfConduct",
     "src": "resources/js/Pages/CodeOfConduct.tsx",
     "isDynamicEntry": true,
@@ -793,7 +793,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-D1DP3vpQ.js",
+    "file": "assets/app-5ohzbgL4.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -853,7 +853,7 @@
       "resources/js/Pages/Welcome.tsx"
     ],
     "css": [
-      "assets/app-BdqumNb-.css"
+      "assets/app-WavHShRC.css"
     ]
   }
 }

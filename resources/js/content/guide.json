@@ -48,7 +48,7 @@
       "category": "Communication",
       "icon": "comments",
       "title": "Communicate with the artisan",
-      "description": "Use the in-app chat or WhatsApp number from the job screen to discuss details. Keep all communication within the app for dispute evidence."
+      "description": "Use in-app chat from the job screen to discuss details. Keep all communication within the app for dispute evidence."
     },
     {
       "id": 14,
@@ -89,15 +89,15 @@
       "id": 24,
       "category": "Code of Conduct",
       "icon": "phone",
-      "title": "Before you call or WhatsApp on a job",
-      "description": "The first two times you use Call or WhatsApp from an active job, you must agree to our contact Code of Conduct. Keep messages respectful, job-focused, and report issues in-app."
+      "title": "Before you call or message in-app on a job",
+      "description": "The first two times you use Call or in-app chat from an active job, you must agree to our contact Code of Conduct. Keep messages respectful, job-focused, and report issues in-app."
     },
     {
       "id": 25,
       "category": "Communication",
-      "icon": "whatsapp",
+      "icon": "comments",
       "title": "Messaging an artisan from their profile",
-      "description": "Each time you open WhatsApp from an artisan's profile, you'll see a short Code of Conduct reminder. Book and pay through Ise Owo for your protection."
+      "description": "Each time you open in-app chat from an artisan's profile, you'll see a short Code of Conduct reminder. Book and pay through Ise Owo for your protection."
     }
   ],
   "artisanGuide": [
@@ -267,8 +267,8 @@
       "id": 26,
       "category": "Code of Conduct",
       "icon": "phone",
-      "title": "Before you call or WhatsApp a customer",
-      "description": "The first two times you use Call or WhatsApp from a job, agree to our contact Code of Conduct. Contact customers only about the active job — no off-platform solicitation."
+      "title": "Before you call or message in-app with a customer",
+      "description": "The first two times you use Call or in-app chat from a job, agree to our contact Code of Conduct. Contact customers only about the active job — no off-platform solicitation."
     }
   ]
 }

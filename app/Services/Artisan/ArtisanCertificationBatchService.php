@@ -40,8 +40,8 @@ final class ArtisanCertificationBatchService
 
         $data = Validator::make($input, [
             'artisan_service_id' => ['required', 'integer', 'exists:artisan_services,id'],
-            'title' => ['required', 'string', 'max:255'],
-            'issuing_body' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'min:5', 'max:255'],
+            'issuing_body' => ['required', 'string', 'min:5', 'max:255'],
             'issued_date' => ['required', 'date'],
             'files' => ['required', 'array', 'min:'.ArtisanPortfolioAssetService::MIN_CERTIFICATION_FILES, 'max:'.ArtisanPortfolioAssetService::MAX_CERTIFICATION_FILES],
             'files.*.public_id' => ['required', 'string', 'max:512'],

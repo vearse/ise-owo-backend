@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\WebhookEvent;
 use App\Services\Payments\Gateway\PaymentGatewayManager;
 use App\Services\Payments\Gateway\PaystackDriver;
+use App\Services\Wallet\ArtisanServiceFeeReserveService;
 use App\Services\Wallet\WalletLedgerService;
 use App\Services\Wallet\WalletProvisioner;
 use Carbon\Carbon;
@@ -22,6 +23,7 @@ class TopUpService
         private WalletProvisioner $wallets,
         private PaymentGatewayManager $gateways,
         private WalletLedgerService $ledger,
+        private ArtisanServiceFeeReserveService $serviceFeeReserve,
     ) {}
 
     public function initialize(User $user, int $amountKobo, string $idempotencyKey, ?string $callbackUrl = null): array
@@ -302,6 +304,11 @@ class TopUpService
             $locked->paid_at = isset($verified['paid_at']) ? Carbon::parse($verified['paid_at']) : now();
             $locked->save();
         });
+
+        $wallet = $tx->fresh(['wallet.user.artisanProfile'])?->wallet;
+        if ($wallet?->user) {
+            $this->serviceFeeReserve->syncForUser($wallet->user);
+        }
 
         return $this->formatGatewayTx($tx->fresh());
     }

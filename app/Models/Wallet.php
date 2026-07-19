@@ -12,6 +12,7 @@ class Wallet extends Model
         'user_id',
         'available_kobo',
         'escrow_kobo',
+        'service_fee_reserved_kobo',
         'currency',
         'status',
     ];
@@ -21,6 +22,7 @@ class Wallet extends Model
         return [
             'available_kobo' => 'integer',
             'escrow_kobo' => 'integer',
+            'service_fee_reserved_kobo' => 'integer',
         ];
     }
 

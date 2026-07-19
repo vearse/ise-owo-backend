@@ -94,7 +94,7 @@ class EscrowService
                     type: WalletTransactionType::EscrowHold,
                     reference: null,
                     idempotencyKey: $idempotencyKey.':booking_fee',
-                    metadata: ['job_id' => $job->id, 'job_uuid' => $job->uuid, 'phase' => 'publish', 'hold_type' => 'booking_fee'],
+                    metadata: ['job_id' => $job->id, 'job_uuid' => $job->uuid, 'phase' => 'publish', 'hold_type' => 'booking_fee', 'payment_protection' => true, 'label' => 'Booking fee — payment protection'],
                 );
             }
 

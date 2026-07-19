@@ -80,4 +80,18 @@ final class CertificationVerificationController extends Controller
 
         return back()->with('success', 'Certification rejected.');
     }
+
+    public function needReview(Request $request, ArtisanCertification $certification): RedirectResponse
+    {
+        $admin = Auth::guard('admin')->user();
+        abort_if($admin === null, 403);
+
+        $data = $request->validate([
+            'admin_review_note' => ['required', 'string', 'max:80'],
+        ]);
+
+        $this->certifications->needReview($certification, $admin, (string) $data['admin_review_note']);
+
+        return back()->with('success', 'Sent back to artisan with note.');
+    }
 }

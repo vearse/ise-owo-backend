@@ -7,6 +7,7 @@ use App\Models\ArtisanCashFeeSettlement;
 use App\Models\ArtisanProfile;
 use App\Models\JobPayment;
 use App\Models\User;
+use App\Services\Wallet\ArtisanServiceFeeReserveService;
 use App\Services\Wallet\WalletLedgerService;
 use App\Services\Wallet\WalletProvisioner;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ class ArtisanCashFeeSettlementService
         private ArtisanCashLimitService $cashLimit,
         private WalletProvisioner $walletProvisioner,
         private WalletLedgerService $ledger,
+        private ArtisanServiceFeeReserveService $serviceFeeReserve,
     ) {}
 
     /**
@@ -64,7 +66,9 @@ class ArtisanCashFeeSettlementService
             }
 
             $wallet = $this->walletProvisioner->forUser($actor);
+            $this->serviceFeeReserve->releaseAllForSettlement($wallet, $lockedProfile);
             $lockedWallet = $wallet->fresh();
+            abort_if($lockedWallet === null, 500, 'Wallet unavailable.');
             if ($lockedWallet->available_kobo < $payableKobo) {
                 throw ValidationException::withMessages([
                     'wallet' => ['Insufficient wallet balance. Top up and try again.'],
