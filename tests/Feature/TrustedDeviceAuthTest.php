@@ -154,6 +154,8 @@ class TrustedDeviceAuthTest extends TestCase
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\DeviceLoginOtpMail::class);
 
         $token = $response->json('data.login_session_token');
+        app(OtpService::class)->clearDeviceLoginRateLimit($phone);
+
         $this->postJson('/api/v1/auth/resend-login-otp', [
             'login_session_token' => $token,
             'channel' => 'sms',
