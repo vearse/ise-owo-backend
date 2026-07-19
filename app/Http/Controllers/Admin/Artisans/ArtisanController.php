@@ -10,6 +10,7 @@ use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
 use App\Models\Service;
+use App\Models\ServiceCategory;
 use App\Models\State;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Services\Artisan\ArtisanTierSyncService;
@@ -73,6 +74,15 @@ final class ArtisanController extends Controller
             }
         }
 
+        if ($request->filled('service_category_id')) {
+            $categoryId = (int) $request->input('service_category_id');
+            if ($categoryId > 0) {
+                $q->whereHas('services', static function ($sq) use ($categoryId): void {
+                    $sq->where('service_category_id', $categoryId)->where('status', 'active');
+                });
+            }
+        }
+
         if ($request->filled('base_state_id')) {
             $stateId = (int) $request->input('base_state_id');
             if ($stateId > 0) {
@@ -131,11 +141,13 @@ final class ArtisanController extends Controller
                 'search' => $request->input('search'),
                 'profile_status' => $request->input('profile_status'),
                 'service_id' => $request->input('service_id'),
+                'service_category_id' => $request->input('service_category_id'),
                 'base_state_id' => $request->input('base_state_id'),
                 'per_page' => $perPage,
             ],
             'filter_labels' => [
                 'service_name' => $this->resolveServiceFilterLabel($request),
+                'service_category_name' => $this->resolveCategoryFilterLabel($request),
                 'state_name' => $this->resolveStateFilterLabel($request),
             ],
         ]);
@@ -153,6 +165,20 @@ final class ArtisanController extends Controller
         }
 
         return Service::query()->whereKey($serviceId)->value('name');
+    }
+
+    private function resolveCategoryFilterLabel(Request $request): ?string
+    {
+        if (! $request->filled('service_category_id')) {
+            return null;
+        }
+
+        $categoryId = (int) $request->input('service_category_id');
+        if ($categoryId <= 0) {
+            return null;
+        }
+
+        return ServiceCategory::query()->whereKey($categoryId)->value('name');
     }
 
     private function resolveStateFilterLabel(Request $request): ?string

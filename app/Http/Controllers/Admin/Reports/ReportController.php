@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Reports;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\AdminArtisanReportAggregator;
 use App\Services\Admin\AdminReportExportService;
+use App\Services\Admin\AdminReportSummaryService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,26 +16,39 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ReportController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, AdminReportSummaryService $summary): Response
     {
-        unset($request);
+        $validated = $request->validate([
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
+        $from = isset($validated['date_from'])
+            ? Carbon::parse($validated['date_from'])->startOfDay()
+            : Carbon::now()->subMonth()->startOfDay();
+        $to = isset($validated['date_to'])
+            ? Carbon::parse($validated['date_to'])->endOfDay()
+            : Carbon::now()->endOfDay();
 
         return Inertia::render('Admin/Reports/Index', [
             'defaults' => [
-                'date_from' => Carbon::now()->subMonth()->format('Y-m-d'),
-                'date_to' => Carbon::now()->format('Y-m-d'),
+                'date_from' => $from->format('Y-m-d'),
+                'date_to' => $to->format('Y-m-d'),
             ],
+            'summary' => $summary->countsForRange($from, $to),
         ]);
     }
 
     public function statistics(Request $request, AdminArtisanReportAggregator $artisanReports): Response
     {
         $profileStatus = $artisanReports->normalizeProfileStatus($request->input('profile_status'));
+        $services = $artisanReports->artisanServicesWithCategory($profileStatus);
 
         return Inertia::render('Admin/Reports/Statistics', [
             'artisan_stats' => [
                 'profile_status' => $profileStatus ?? '',
-                'by_service' => $artisanReports->artisansByService($profileStatus),
+                'by_category' => $artisanReports->artisansByCategory($profileStatus),
+                'by_service' => $services,
                 'by_state' => $artisanReports->artisansByState($profileStatus),
             ],
         ]);

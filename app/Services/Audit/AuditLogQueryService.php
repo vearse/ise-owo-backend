@@ -126,6 +126,7 @@ final class AuditLogQueryService
             'new_values' => $log->new_values ?? [],
             'metadata' => $log->metadata ?? [],
             'ip_address' => $log->ip_address,
+            'user_agent' => $log->user_agent,
             'created_at' => $log->created_at?->toIso8601String(),
         ];
     }

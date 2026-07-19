@@ -13,19 +13,52 @@ final class DeviceRequestParser
         $deviceId = $request->input('device_id');
         $deviceId = is_string($deviceId) && trim($deviceId) !== '' ? trim($deviceId) : null;
 
-        $platform = $request->input('platform');
-        $platform = is_string($platform) && trim($platform) !== '' ? trim($platform) : null;
+        $platform = self::readString($request->input('platform'))
+            ?? self::readString($request->header('X-Ise-Platform'))
+            ?? self::readString($request->header('X-Platform'));
 
-        $deviceName = $request->input('device_name');
-        $deviceName = is_string($deviceName) && trim($deviceName) !== ''
-            ? mb_substr(trim($deviceName), 0, 120)
-            : null;
+        $deviceName = self::readString($request->input('device_name'))
+            ?? self::readString($request->header('X-Ise-Device-Name'));
 
-        $appVersion = $request->input('app_version');
-        $appVersion = is_string($appVersion) && trim($appVersion) !== ''
-            ? mb_substr(trim($appVersion), 0, 32)
-            : null;
+        $appVersion = self::readString($request->input('app_version'))
+            ?? self::readString($request->header('X-Ise-App-Version'))
+            ?? self::readString($request->header('X-App-Version'));
+
+        if ($deviceName !== null) {
+            $deviceName = mb_substr($deviceName, 0, 120);
+        }
+
+        if ($appVersion !== null) {
+            $appVersion = mb_substr($appVersion, 0, 32);
+        }
 
         return new DeviceContext($deviceId, $platform, $deviceName, $appVersion);
+    }
+
+    /**
+     * Client device metadata for audit logs (body fields or mobile headers).
+     *
+     * @return array<string, string>
+     */
+    public static function auditMetadataFromRequest(Request $request): array
+    {
+        $device = self::fromRequest($request);
+
+        return array_filter([
+            'platform' => $device->platform,
+            'device_name' => $device->deviceName,
+            'app_version' => $device->appVersion,
+        ], static fn (?string $value): bool => $value !== null && $value !== '');
+    }
+
+    private static function readString(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed !== '' ? $trimmed : null;
     }
 }

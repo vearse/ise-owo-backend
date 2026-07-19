@@ -15,6 +15,7 @@ export type AuditLogRow = {
     new_values: Record<string, unknown>;
     metadata: Record<string, unknown>;
     ip_address: string | null;
+    user_agent?: string | null;
     created_at: string | null;
 };
 
@@ -26,6 +27,20 @@ type AuditLogTimelineProps = {
     emptyMessage?: string;
     viewAllHref?: string;
 };
+
+function clientMetaFromRow(row: AuditLogRow): Record<string, string> {
+    const meta = row.metadata ?? {};
+    const out: Record<string, string> = {};
+
+    for (const key of ['platform', 'device_name', 'app_version'] as const) {
+        const value = meta[key];
+        if (typeof value === 'string' && value.trim() !== '') {
+            out[key] = value;
+        }
+    }
+
+    return out;
+}
 
 function hasPayload(row: AuditLogRow): boolean {
     return (
@@ -54,6 +69,10 @@ export default function AuditLogTimeline({
             { title: 'Actor', value: activeRow.actor_label },
             { title: 'Target', value: activeRow.auditable_label },
             { title: 'IP address', value: activeRow.ip_address },
+            { title: 'User agent', value: activeRow.user_agent },
+            { title: 'Platform', value: clientMetaFromRow(activeRow).platform },
+            { title: 'Device', value: clientMetaFromRow(activeRow).device_name },
+            { title: 'App version', value: clientMetaFromRow(activeRow).app_version },
             { title: 'Created at', value: activeRow.created_at },
             { title: 'Old values', value: activeRow.old_values },
             { title: 'New values', value: activeRow.new_values },
@@ -103,6 +122,13 @@ export default function AuditLogTimeline({
                             {row.ip_address ? (
                                 <p className="text-[10px] text-neutral-500">IP {row.ip_address}</p>
                             ) : null}
+                            {(() => {
+                                const client = clientMetaFromRow(row);
+                                const bits = [client.platform, client.device_name, client.app_version ? `v${client.app_version}` : null].filter(Boolean);
+                                return bits.length ? (
+                                    <p className="text-[10px] text-neutral-500">{bits.join(' · ')}</p>
+                                ) : null;
+                            })()}
                             <button
                                 type="button"
                                 onClick={() => setActiveRow(row)}

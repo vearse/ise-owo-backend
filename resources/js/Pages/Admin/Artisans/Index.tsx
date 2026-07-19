@@ -44,7 +44,7 @@ export default function Index({
 }: {
     profilesPaginator: LaravelPaginator<Row>;
     filters: FiltersState;
-    filter_labels?: { service_name?: string | null; state_name?: string | null };
+    filter_labels?: { service_name?: string | null; service_category_name?: string | null; state_name?: string | null };
 }) {
     const applyFilters = (patch: FiltersState) => {
         const merged = { ...filters, ...patch };
@@ -92,8 +92,14 @@ export default function Index({
                 </FilterToolbar>
             </form>
 
-            {filter_labels?.service_name || filter_labels?.state_name ? (
+            {filter_labels?.service_name || filter_labels?.service_category_name || filter_labels?.state_name ? (
                 <div className="mb-4 flex flex-wrap gap-2">
+                    {filter_labels.service_category_name ? (
+                        <ActiveFilterPill
+                            label={`Category: ${filter_labels.service_category_name}`}
+                            onClear={() => applyFilters({ ...filters, service_category_id: '' })}
+                        />
+                    ) : null}
                     {filter_labels.service_name ? (
                         <ActiveFilterPill
                             label={`Service: ${filter_labels.service_name}`}
