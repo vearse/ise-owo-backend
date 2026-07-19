@@ -165,9 +165,63 @@ class AuthApiTest extends TestCase
             'phone' => '+2348099999999',
         ])
             ->assertOk()
-            ->assertJsonPath('message', 'If the phone exists, a reset code was sent.');
+            ->assertJsonPath('message', 'If the phone exists, a reset code was sent.')
+            ->assertJsonPath('data.otp_channel', 'sms');
 
         $this->assertDatabaseMissing('users', ['phone' => '+2348099999999']);
+    }
+
+    public function test_forgot_password_prefers_verified_email(): void
+    {
+        $phone = '+2348033333344';
+        User::factory()->create([
+            'phone' => $phone,
+            'password' => 'Password123',
+            'email' => 'reset@example.com',
+            'email_verified_at' => now(),
+        ]);
+
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $this->postJson('/api/v1/auth/forgot-password', ['phone' => $phone])
+            ->assertOk()
+            ->assertJsonPath('data.otp_channel', 'email')
+            ->assertJsonPath('data.otp_destination_masked', 'r****@example.com');
+
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\PasswordResetOtpMail::class);
+
+        app(\App\Services\Auth\OtpService::class)->clearLoginRateLimit($phone);
+        // clear password reset limiter
+        app(\App\Services\Auth\OtpSendRateLimiter::class)->clear(
+            $phone,
+            \App\Services\Auth\OtpSendRateLimiter::PURPOSE_PASSWORD_RESET,
+        );
+
+        $this->postJson('/api/v1/auth/forgot-password', [
+            'phone' => $phone,
+            'channel' => 'sms',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.otp_channel', 'sms');
+    }
+
+    public function test_forgot_pin_prefers_verified_email(): void
+    {
+        $phone = '+2348033333355';
+        User::factory()->create([
+            'phone' => $phone,
+            'password' => 'Password123',
+            'email' => 'pinreset@example.com',
+            'email_verified_at' => now(),
+        ]);
+
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $this->postJson('/api/v1/auth/pin/forgot', ['phone' => $phone])
+            ->assertOk()
+            ->assertJsonPath('data.otp_channel', 'email');
+
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\PinResetOtpMail::class);
     }
 
     public function test_register_rejects_weak_password(): void

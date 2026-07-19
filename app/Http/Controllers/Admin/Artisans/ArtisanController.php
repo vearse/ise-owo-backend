@@ -210,6 +210,7 @@ final class ArtisanController extends Controller
             'services' => fn ($q) => $q->with(['service:id,name,icon', 'serviceCategory:id,name', 'packages'])
                 ->orderByDesc('is_primary')
                 ->orderBy('id'),
+            'artisanTools' => fn ($q) => $q->with('tool:id,name,category')->orderBy('status')->orderBy('name'),
         ]);
         $artisan->loadCount([
             'jobsAsAssignedArtisan as assigned_jobs_count',
@@ -317,6 +318,26 @@ final class ArtisanController extends Controller
                     ])->values()->all(),
                 ];
             })->values()->all(),
+            'owned_tools' => $artisan->artisanTools
+                ->filter(static fn ($row) => ($row->status?->value ?? (string) $row->status) === 'owned')
+                ->map(static function ($row): array {
+                    return [
+                        'id' => $row->id,
+                        'name' => $row->name ?: ($row->tool?->name ?? 'Tool'),
+                        'category' => $row->tool?->category,
+                        'status' => 'owned',
+                    ];
+                })->values()->all(),
+            'planned_tools' => $artisan->artisanTools
+                ->filter(static fn ($row) => ($row->status?->value ?? (string) $row->status) === 'planned')
+                ->map(static function ($row): array {
+                    return [
+                        'id' => $row->id,
+                        'name' => $row->name ?: ($row->tool?->name ?? 'Tool'),
+                        'category' => $row->tool?->category,
+                        'status' => 'planned',
+                    ];
+                })->values()->all(),
         ];
     }
 

@@ -272,7 +272,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Show.tsx": {
-    "file": "assets/Show-lnQbHBes.js",
+    "file": "assets/Show-BamcUg2s.js",
     "name": "Show",
     "src": "resources/js/Pages/Admin/Artisans/Show.tsx",
     "isDynamicEntry": true,
@@ -353,7 +353,7 @@
     ]
   },
   "resources/js/Pages/Admin/Dashboard/Index.tsx": {
-    "file": "assets/Index-DPnOq2bi.js",
+    "file": "assets/Index-CZPxe261.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Dashboard/Index.tsx",
     "isDynamicEntry": true,
@@ -530,7 +530,7 @@
     ]
   },
   "resources/js/Pages/Admin/Settings/Index.tsx": {
-    "file": "assets/Index-DTQPwGnw.js",
+    "file": "assets/Index-B_GpiZkz.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Settings/Index.tsx",
     "isDynamicEntry": true,
@@ -793,7 +793,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-Bv8ysSsa.js",
+    "file": "assets/app-D1DP3vpQ.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -853,7 +853,7 @@
       "resources/js/Pages/Welcome.tsx"
     ],
     "css": [
-      "assets/app-xqJiQPy6.css"
+      "assets/app-BdqumNb-.css"
     ]
   }
 }

@@ -25,6 +25,8 @@ type Metrics = Partial<{
     open_sos_alerts: number;
     unverified_addresses: number;
     pending_payouts: number;
+    open_support_tickets?: number;
+    open_support_suggestions?: number;
 }>;
 
 type RecentUser = {
@@ -105,6 +107,8 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
     const canActivity = useAdminCan('activity_logs.view');
     const canSeeAddressVerification = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
     const canPayments = useAdminCan('payments.view');
+    const canTickets = useAdminCan('support.tickets.view');
+    const canSuggestions = useAdminCan('support.suggestions.view');
 
     useEffect(() => {
         const id = window.setInterval(() => {
@@ -287,6 +291,26 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                                     href="/admin/payments"
                                 />
                             </div>
+                        ) : null}
+                        {(canTickets || canSuggestions) &&
+                        (metrics.open_support_tickets != null || metrics.open_support_suggestions != null) ? (
+                            <StatsCard
+                                title="Open tickets / suggestions"
+                                value={`${metrics.open_support_tickets ?? 0} / ${metrics.open_support_suggestions ?? 0}`}
+                                subtitle="Needs admin response (open only)"
+                                href={
+                                    canTickets && (metrics.open_support_tickets ?? 0) > 0
+                                        ? '/admin/support/tickets?status=open'
+                                        : canSuggestions
+                                          ? '/admin/support/suggestions?status=submitted'
+                                          : '/admin/support/tickets?status=open'
+                                }
+                                className={
+                                    (metrics.open_support_tickets ?? 0) + (metrics.open_support_suggestions ?? 0) > 0
+                                        ? 'ring-2 ring-amber-400/60'
+                                        : undefined
+                                }
+                            />
                         ) : null}
                     </div>
                 </section>

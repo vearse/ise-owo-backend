@@ -17,6 +17,10 @@ class AppSetting extends Model
 
     public const KEY_FEES_FREE_UNTIL = 'fees_free_until';
 
+    public const KEY_PRE_BOOKING_INACTIVITY_HOURS = 'pre_booking_inactivity_hours';
+
+    public const KEY_PRE_BOOKING_EXPIRY_NUDGE_HOURS = 'pre_booking_expiry_nudge_hours';
+
     protected $fillable = [
         'key',
         'value',

@@ -23,4 +23,9 @@ class PreBookingInquiryPolicy
     {
         return (int) $inquiry->customer_id === (int) $user->id;
     }
+
+    public function close(User $user, PreBookingInquiry $inquiry): bool
+    {
+        return $inquiry->isParticipant((int) $user->id);
+    }
 }

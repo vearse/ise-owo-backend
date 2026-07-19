@@ -7,6 +7,7 @@ namespace Tests\Feature\PreBooking;
 use App\Enums\ConversationType;
 use App\Enums\PreBookingInquiryStatus;
 use App\Enums\UserType;
+use App\Models\AppSetting;
 use App\Models\ArtisanProfile;
 use App\Models\Conversation;
 use App\Models\Job;
@@ -172,6 +173,47 @@ class PreBookingInquiryTest extends TestCase
         $this->postJson("/api/v1/pre-booking-inquiries/{$inquiry->uuid}/convert", [
             'job_uuid' => $job->uuid,
         ])->assertOk();
+    }
+
+    public function test_participant_can_close_active_inquiry(): void
+    {
+        [$customer, $artisan, $service] = $this->seedParticipants();
+
+        Sanctum::actingAs($customer);
+
+        $uuid = $this->postJson('/api/v1/pre-booking-inquiries', [
+            'artisan_id' => $artisan->id,
+            'service_id' => $service->id,
+        ])->json('data.uuid');
+
+        $this->postJson("/api/v1/pre-booking-inquiries/{$uuid}/close")
+            ->assertOk()
+            ->assertJsonPath('data.status', PreBookingInquiryStatus::Closed->value);
+
+        $inquiry = PreBookingInquiry::query()->where('uuid', $uuid)->firstOrFail();
+        $this->assertSame(PreBookingInquiryStatus::Closed, $inquiry->status);
+
+        $conversation = Conversation::query()->find($inquiry->conversation_id);
+        $this->assertNotNull($conversation);
+        $this->assertSame('closed', $conversation->status->value ?? (string) $conversation->status);
+    }
+
+    public function test_app_setting_overrides_pre_booking_inactivity_hours(): void
+    {
+        AppSetting::query()->updateOrCreate(
+            ['key' => AppSetting::KEY_PRE_BOOKING_INACTIVITY_HOURS],
+            ['value' => '24'],
+        );
+
+        [$customer, $artisan, $service] = $this->seedParticipants();
+
+        $inquiry = app(PreBookingInquiryService::class)->startOrResume($customer, [
+            'artisan_id' => $artisan->id,
+            'service_id' => $service->id,
+        ]);
+
+        $this->assertTrue($inquiry->expires_at->lte(now()->addHours(25)));
+        $this->assertTrue($inquiry->expires_at->gte(now()->addHours(23)));
     }
 
     public function test_artisans_default_sort_last_seen(): void

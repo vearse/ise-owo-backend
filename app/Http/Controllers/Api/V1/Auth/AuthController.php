@@ -267,9 +267,13 @@ class AuthController extends Controller
     {
         $request->validate([
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
+            'channel' => ['nullable', 'string', 'in:email,sms'],
         ]);
         try {
-            $this->auth->forgotPassword($request->string('phone')->toString());
+            $delivery = $this->auth->forgotPassword(
+                $request->string('phone')->toString(),
+                $request->filled('channel') ? $request->string('channel')->toString() : null,
+            );
         } catch (RuntimeException $e) {
             if ($e instanceof HttpResponseException) {
                 throw $e;
@@ -281,7 +285,11 @@ class AuthController extends Controller
             );
         }
 
-        return response()->success(null, 'If the phone exists, a reset code was sent.');
+        return response()->success([
+            'phone' => $delivery['phone'],
+            'otp_channel' => $delivery['otp_channel'],
+            'otp_destination_masked' => $delivery['otp_destination_masked'],
+        ], 'If the phone exists, a reset code was sent.');
     }
 
     public function resetPassword(Request $request): JsonResponse
@@ -304,9 +312,13 @@ class AuthController extends Controller
     {
         $request->validate([
             'phone' => ['required', 'string', PhoneValidation::mobileInternational()],
+            'channel' => ['nullable', 'string', 'in:email,sms'],
         ]);
         try {
-            $this->auth->forgotPin($request->string('phone')->toString());
+            $delivery = $this->auth->forgotPin(
+                $request->string('phone')->toString(),
+                $request->filled('channel') ? $request->string('channel')->toString() : null,
+            );
         } catch (RuntimeException $e) {
             if ($e instanceof HttpResponseException) {
                 throw $e;
@@ -318,7 +330,11 @@ class AuthController extends Controller
             );
         }
 
-        return response()->success(null, 'If the phone exists, a PIN reset code was sent.');
+        return response()->success([
+            'phone' => $delivery['phone'],
+            'otp_channel' => $delivery['otp_channel'],
+            'otp_destination_masked' => $delivery['otp_destination_masked'],
+        ], 'If the phone exists, a PIN reset code was sent.');
     }
 
     public function resetPin(Request $request): JsonResponse

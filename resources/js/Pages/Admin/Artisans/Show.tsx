@@ -66,6 +66,13 @@ type ServiceRow = {
     packages?: PackageRow[];
 };
 
+type ArtisanToolRow = {
+    id: number;
+    name: string;
+    category?: string | null;
+    status: 'owned' | 'planned';
+};
+
 type ArtisanProfileShow = {
     id: number;
     profile_status: string | null;
@@ -88,6 +95,8 @@ type ArtisanProfileShow = {
     base_lga?: GeoSlice;
     certifications?: CertRow[];
     services?: ServiceRow[];
+    owned_tools?: ArtisanToolRow[];
+    planned_tools?: ArtisanToolRow[];
     preferred_catalog_service?: { name?: string | null } | null;
     portfolio_photos?: PortfolioPhotoRow[];
 };
@@ -473,6 +482,49 @@ export default function Show({
                                 ))
                             )}
                         </ul>
+                    </div>
+
+                    <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+                        <h3 className="text-sm font-semibold text-neutral-900">Tools (artisan-owned)</h3>
+                        <p className="mt-1 text-xs text-neutral-500">
+                            Equipment the artisan marked as owned or planned in the mobile app.
+                        </p>
+                        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-wide text-neutral-500">Owned</p>
+                                <ul className="mt-2 space-y-2">
+                                    {(profile.owned_tools ?? []).length === 0 ? (
+                                        <li className="text-sm text-neutral-500">None listed</li>
+                                    ) : (
+                                        (profile.owned_tools ?? []).map((tool) => (
+                                            <li key={tool.id} className="rounded-lg bg-neutral-50 px-3 py-2 text-sm text-neutral-800">
+                                                <span className="font-medium">{tool.name}</span>
+                                                {tool.category ? (
+                                                    <span className="text-neutral-500"> · {tool.category}</span>
+                                                ) : null}
+                                            </li>
+                                        ))
+                                    )}
+                                </ul>
+                            </div>
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-wide text-neutral-500">Planned</p>
+                                <ul className="mt-2 space-y-2">
+                                    {(profile.planned_tools ?? []).length === 0 ? (
+                                        <li className="text-sm text-neutral-500">None listed</li>
+                                    ) : (
+                                        (profile.planned_tools ?? []).map((tool) => (
+                                            <li key={tool.id} className="rounded-lg bg-neutral-50 px-3 py-2 text-sm text-neutral-800">
+                                                <span className="font-medium">{tool.name}</span>
+                                                {tool.category ? (
+                                                    <span className="text-neutral-500"> · {tool.category}</span>
+                                                ) : null}
+                                            </li>
+                                        ))
+                                    )}
+                                </ul>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

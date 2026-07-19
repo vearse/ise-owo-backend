@@ -162,4 +162,17 @@ class PreBookingInquiryController extends Controller
 
         return response()->success(new PreBookingInquiryResource($inquiry), 'Inquiry linked to booking.');
     }
+
+    public function close(Request $request, string $uuid): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        $inquiry = $this->inquiries->findForUser($user, $uuid);
+        $this->authorize('close', $inquiry);
+
+        $inquiry = $this->inquiries->closeByParticipant($inquiry, $user);
+
+        return response()->success(new PreBookingInquiryResource($inquiry), 'Conversation closed.');
+    }
 }

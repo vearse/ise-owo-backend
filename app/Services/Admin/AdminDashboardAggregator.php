@@ -9,6 +9,10 @@ use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
 use App\Enums\PayoutRequestStatus;
 use App\Enums\UserType;
+use App\Enums\SupportSuggestionStatus;
+use App\Enums\SupportTicketStatus;
+use App\Models\SupportSuggestion;
+use App\Models\SupportTicket;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\AuditLog;
@@ -146,6 +150,21 @@ final class AdminDashboardAggregator
 
         if ($admin->can('identity.address_verify') || $admin->can('artisans.verify')) {
             $metrics['unverified_addresses'] = $this->addressVerification->totalUnverifiedAddressesCount();
+        }
+
+        if ($admin->can('support.tickets.view')) {
+            $metrics['open_support_tickets'] = SupportTicket::query()
+                ->whereIn('status', [
+                    SupportTicketStatus::Open->value,
+                    SupportTicketStatus::InProgress->value,
+                ])
+                ->count();
+        }
+
+        if ($admin->can('support.suggestions.view')) {
+            $metrics['open_support_suggestions'] = SupportSuggestion::query()
+                ->where('status', SupportSuggestionStatus::Submitted->value)
+                ->count();
         }
 
         return $metrics;

@@ -8,6 +8,7 @@ use App\Enums\ConversationStatus;
 use App\Enums\ConversationType;
 use App\Enums\PreBookingInquiryStatus;
 use App\Enums\UserType;
+use App\Models\AppSetting;
 use App\Models\Conversation;
 use App\Models\ConversationKey;
 use App\Models\Job;
@@ -94,7 +95,7 @@ final class PreBookingInquiryService
         $this->assertCustomerOpenCap((int) $customer->id);
 
         $now = now();
-        $hours = (int) config('pre_booking_chat.inactivity_hours', 72);
+        $hours = $this->inactivityHours();
 
         $inquiry = DB::transaction(function () use ($customer, $artisan, $serviceId, $categoryId, $input, $now, $hours): PreBookingInquiry {
             $inquiry = PreBookingInquiry::query()->create([
@@ -196,7 +197,7 @@ final class PreBookingInquiryService
         $message = $this->messages->sendText($conversation, $sender, $body);
 
         $now = now();
-        $hours = (int) config('pre_booking_chat.inactivity_hours', 72);
+        $hours = $this->inactivityHours();
 
         $updates = [
             'last_activity_at' => $now,
@@ -379,7 +380,7 @@ final class PreBookingInquiryService
 
     public function sendExpiryNudges(): int
     {
-        $hoursBefore = (int) config('pre_booking_chat.expiry_nudge_hours_before', 12);
+        $hoursBefore = $this->expiryNudgeHoursBefore();
         $windowStart = now();
         $windowEnd = now()->addHours($hoursBefore);
 
@@ -506,6 +507,54 @@ final class PreBookingInquiryService
             'body_hash' => hash('sha256', $body),
             'body_snippet' => $snippet,
         ]);
+    }
+
+    public function closeByParticipant(PreBookingInquiry $inquiry, User $actor): PreBookingInquiry
+    {
+        if (! $inquiry->isParticipant((int) $actor->id)) {
+            throw new HttpException(403, 'You cannot close this conversation.');
+        }
+
+        $status = $inquiry->status instanceof PreBookingInquiryStatus
+            ? $inquiry->status
+            : PreBookingInquiryStatus::from((string) $inquiry->status);
+
+        if (! in_array($status, [PreBookingInquiryStatus::Active, PreBookingInquiryStatus::Exhausted], true)) {
+            throw ValidationException::withMessages([
+                'inquiry' => ['This conversation cannot be closed in its current state.'],
+            ]);
+        }
+
+        $inquiry->update(['status' => PreBookingInquiryStatus::Closed]);
+
+        if ($inquiry->conversation_id) {
+            Conversation::query()->whereKey($inquiry->conversation_id)->update([
+                'status' => ConversationStatus::Closed,
+                'closed_at' => now(),
+            ]);
+        }
+
+        return $inquiry->fresh($this->defaultRelations());
+    }
+
+    private function inactivityHours(): int
+    {
+        $fromSetting = AppSetting::getInt(AppSetting::KEY_PRE_BOOKING_INACTIVITY_HOURS, 0);
+        if ($fromSetting > 0) {
+            return $fromSetting;
+        }
+
+        return max(1, (int) config('pre_booking_chat.inactivity_hours', 72));
+    }
+
+    private function expiryNudgeHoursBefore(): int
+    {
+        $fromSetting = AppSetting::getInt(AppSetting::KEY_PRE_BOOKING_EXPIRY_NUDGE_HOURS, 0);
+        if ($fromSetting > 0) {
+            return $fromSetting;
+        }
+
+        return max(1, (int) config('pre_booking_chat.expiry_nudge_hours_before', 12));
     }
 
     /**

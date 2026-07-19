@@ -117,7 +117,7 @@ class OtpService
         $phone = $this->normalizePhone((string) $user->phone);
         $this->otpSendRateLimiter->validateBeforeSend($phone, OtpSendRateLimiter::PURPOSE_DEVICE_LOGIN);
 
-        $resolvedChannel = $this->resolveDeviceLoginChannel($user, $channel);
+        $resolvedChannel = $this->resolvePreferredOtpChannel($user, $channel);
         $ttl = max(60, (int) config('otp.login_ttl_seconds', 900));
 
         $plain = (string) random_int(100000, 999999);
@@ -175,7 +175,7 @@ class OtpService
      * @param  'email'|'sms'|null  $channel
      * @return 'email'|'sms'
      */
-    private function resolveDeviceLoginChannel(User $user, ?string $channel): string
+    public function resolvePreferredOtpChannel(User $user, ?string $channel): string
     {
         $requested = $channel !== null ? strtolower(trim($channel)) : null;
         if ($requested === 'sms') {
@@ -191,7 +191,7 @@ class OtpService
         return 'sms';
     }
 
-    private function userHasVerifiedEmail(User $user): bool
+    public function userHasVerifiedEmail(User $user): bool
     {
         $email = $user->email !== null ? strtolower(trim((string) $user->email)) : '';
         if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -199,6 +199,16 @@ class OtpService
         }
 
         return $user->email_verified_at !== null;
+    }
+
+    public function maskDestinationEmail(string $email): string
+    {
+        return $this->maskEmail($email);
+    }
+
+    public function maskDestinationPhone(string $e164): string
+    {
+        return $this->maskPhone($e164);
     }
 
     private function dispatchDeviceLoginSms(string $phone, string $message, string $cacheKey): bool

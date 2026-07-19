@@ -173,6 +173,7 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('throttle:chat_send');
         Route::post('pre-booking-inquiries/{uuid}/read', [PreBookingInquiryController::class, 'markRead']);
         Route::post('pre-booking-inquiries/{uuid}/convert', [PreBookingInquiryController::class, 'convert']);
+        Route::post('pre-booking-inquiries/{uuid}/close', [PreBookingInquiryController::class, 'close']);
 
         // Media uploads
         Route::get('uploads/config', [UploadController::class, 'config'])->middleware('throttle:upload_config');

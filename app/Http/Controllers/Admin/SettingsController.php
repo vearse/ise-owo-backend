@@ -38,6 +38,14 @@ final class SettingsController extends Controller
                 PlatformFeesPromoService::DEFAULT_FEES_FREE_UNTIL,
             ),
             'fees_promo_active' => app(PlatformFeesPromoService::class)->isActive(),
+            'pre_booking_inactivity_hours' => AppSetting::getInt(
+                AppSetting::KEY_PRE_BOOKING_INACTIVITY_HOURS,
+                (int) config('pre_booking_chat.inactivity_hours', 72),
+            ),
+            'pre_booking_expiry_nudge_hours' => AppSetting::getInt(
+                AppSetting::KEY_PRE_BOOKING_EXPIRY_NUDGE_HOURS,
+                (int) config('pre_booking_chat.expiry_nudge_hours_before', 12),
+            ),
             'job_status_options' => array_map(
                 static fn (JobStatus $status): array => [
                     'value' => $status->value,
@@ -68,6 +76,8 @@ final class SettingsController extends Controller
             'customer_booking_kyc_job_threshold' => ['required', 'integer', 'min:0', 'max:500'],
             'chat_open_at_job_status' => ['required', 'string', 'in:'.$allowedStatuses],
             'fees_free_until' => ['required', 'date'],
+            'pre_booking_inactivity_hours' => ['required', 'integer', 'min:1', 'max:720'],
+            'pre_booking_expiry_nudge_hours' => ['required', 'integer', 'min:1', 'max:168'],
         ]);
 
         AppSetting::putInt(
@@ -83,6 +93,16 @@ final class SettingsController extends Controller
         AppSetting::putString(
             AppSetting::KEY_FEES_FREE_UNTIL,
             (string) $data['fees_free_until'],
+        );
+
+        AppSetting::putInt(
+            AppSetting::KEY_PRE_BOOKING_INACTIVITY_HOURS,
+            (int) $data['pre_booking_inactivity_hours'],
+        );
+
+        AppSetting::putInt(
+            AppSetting::KEY_PRE_BOOKING_EXPIRY_NUDGE_HOURS,
+            (int) $data['pre_booking_expiry_nudge_hours'],
         );
 
         $admin = $request->user('admin');

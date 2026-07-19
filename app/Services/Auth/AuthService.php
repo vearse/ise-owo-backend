@@ -2,6 +2,8 @@
 
 namespace App\Services\Auth;
 
+use App\Mail\PasswordResetOtpMail;
+use App\Mail\PinResetOtpMail;
 use App\Enums\UserType;
 use App\Events\Auth\NewDeviceLoginDetected;
 use App\Events\Auth\TrustedDeviceAdded;
@@ -19,9 +21,11 @@ use App\Support\Auth\DeviceContext;
 use App\Support\NigerianPhoneNormalizer;
 use App\Support\Sms\SmsConfig;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -363,7 +367,10 @@ class AuthService
         $this->audit->logAuth(action: 'auth.logout', actor: $user);
     }
 
-    public function forgotPassword(string $phone): string
+    /**
+     * @return array{phone: string, otp_channel: string, otp_destination_masked: string}
+     */
+    public function forgotPassword(string $phone, ?string $channel = null): array
     {
         $normalized = NigerianPhoneNormalizer::normalize($phone);
 
@@ -374,50 +381,47 @@ class AuthService
             // Same API response as a successful send; do not reveal whether the phone is registered.
             $this->otpSendRateLimiter->recordSuccessfulSend($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
 
-            return $normalized;
+            return [
+                'phone' => $normalized,
+                'otp_channel' => 'sms',
+                'otp_destination_masked' => $this->otp->maskDestinationPhone($normalized),
+            ];
         }
 
+        $ttlMinutes = 20;
         $plain = (string) random_int(100000, 999999);
-        $message = "Your Ise Owo password reset code is: {$plain}. Expires in 20 minutes. Do not share this code with anyone.";
-        $sent = false;
+        $message = "Your Ise Owo password reset code is: {$plain}. Expires in {$ttlMinutes} minutes. Do not share this code with anyone.";
+        $delivery = $this->deliverResetOtp(
+            user: $user,
+            plain: $plain,
+            smsBody: $message,
+            purpose: OtpSendRateLimiter::PURPOSE_PASSWORD_RESET,
+            channel: $channel,
+            mail: new PasswordResetOtpMail($plain, $ttlMinutes),
+            logLabel: 'Password reset',
+        );
 
-        if ($this->shouldSendSms()) {
-            try {
-                $this->sms->sendMessage(new SmsMessageContext($normalized, $message));
-                $sent = true;
-            } catch (\Throwable $e) {
-                Log::warning('Password reset SMS failed', [
-                    'phone' => $this->maskPhone($normalized),
-                    'error' => $e->getMessage(),
-                ]);
-                if (app()->environment('production')) {
-                    throw new RuntimeException('Could not send reset SMS. Try again shortly.');
-                }
-            }
-        } else {
-            Log::info('Password reset SMS skipped (SMS provider not configured)', [
-                'phone' => $this->maskPhone($normalized),
-                'code' => $plain,
-                'provider' => SmsConfig::defaultProvider(),
-                'environment' => app()->environment(),
-            ]);
-            $sent = true;
-        }
-
-        if ($sent) {
+        if ($delivery['sent']) {
             $user->forceFill([
                 'reset_otp' => $plain,
-                'reset_otp_expires_at' => now()->addMinutes(20),
+                'reset_otp_expires_at' => now()->addMinutes($ttlMinutes),
             ])->save();
             $this->otpSendRateLimiter->recordSuccessfulSend($normalized, OtpSendRateLimiter::PURPOSE_PASSWORD_RESET);
         }
 
         $this->audit->log(
             action: 'auth.password_reset_requested',
-            metadata: ['phone' => $this->maskPhone($normalized)],
+            metadata: [
+                'phone' => $this->maskPhone($normalized),
+                'otp_channel' => $delivery['channel'],
+            ],
         );
 
-        return $normalized;
+        return [
+            'phone' => $normalized,
+            'otp_channel' => $delivery['channel'],
+            'otp_destination_masked' => $delivery['destination_masked'],
+        ];
     }
 
     public function resetPassword(string $phone, string $code, string $password): void
@@ -454,7 +458,10 @@ class AuthService
         $this->audit->logAuth(action: 'auth.password_reset', actor: $user);
     }
 
-    public function forgotPin(string $phone): string
+    /**
+     * @return array{phone: string, otp_channel: string, otp_destination_masked: string}
+     */
+    public function forgotPin(string $phone, ?string $channel = null): array
     {
         $normalized = NigerianPhoneNormalizer::normalize($phone);
 
@@ -464,50 +471,47 @@ class AuthService
         if (! $user) {
             $this->otpSendRateLimiter->recordSuccessfulSend($normalized, OtpSendRateLimiter::PURPOSE_PIN_RESET);
 
-            return $normalized;
+            return [
+                'phone' => $normalized,
+                'otp_channel' => 'sms',
+                'otp_destination_masked' => $this->otp->maskDestinationPhone($normalized),
+            ];
         }
 
+        $ttlMinutes = 15;
         $plain = (string) random_int(100000, 999999);
-        $message = "Your Ise Owo PIN reset code is: {$plain}. Expires in 15 minutes. Do not share this code with anyone.";
-        $sent = false;
+        $message = "Your Ise Owo PIN reset code is: {$plain}. Expires in {$ttlMinutes} minutes. Do not share this code with anyone.";
+        $delivery = $this->deliverResetOtp(
+            user: $user,
+            plain: $plain,
+            smsBody: $message,
+            purpose: OtpSendRateLimiter::PURPOSE_PIN_RESET,
+            channel: $channel,
+            mail: new PinResetOtpMail($plain, $ttlMinutes),
+            logLabel: 'PIN reset',
+        );
 
-        if ($this->shouldSendSms()) {
-            try {
-                $this->sms->sendMessage(new SmsMessageContext($normalized, $message));
-                $sent = true;
-            } catch (\Throwable $e) {
-                Log::warning('PIN reset SMS failed', [
-                    'phone' => $this->maskPhone($normalized),
-                    'error' => $e->getMessage(),
-                ]);
-                if (app()->environment('production')) {
-                    throw new RuntimeException('Could not send reset SMS. Try again shortly.');
-                }
-            }
-        } else {
-            Log::info('PIN reset SMS skipped (SMS provider not configured)', [
-                'phone' => $this->maskPhone($normalized),
-                'code' => $plain,
-                'provider' => SmsConfig::defaultProvider(),
-                'environment' => app()->environment(),
-            ]);
-            $sent = true;
-        }
-
-        if ($sent) {
+        if ($delivery['sent']) {
             $user->forceFill([
                 'pin_reset_otp' => $plain,
-                'pin_reset_otp_expires_at' => now()->addMinutes(15),
+                'pin_reset_otp_expires_at' => now()->addMinutes($ttlMinutes),
             ])->save();
             $this->otpSendRateLimiter->recordSuccessfulSend($normalized, OtpSendRateLimiter::PURPOSE_PIN_RESET);
         }
 
         $this->audit->log(
             action: 'auth.pin_reset_requested',
-            metadata: ['phone' => $this->maskPhone($normalized)],
+            metadata: [
+                'phone' => $this->maskPhone($normalized),
+                'otp_channel' => $delivery['channel'],
+            ],
         );
 
-        return $normalized;
+        return [
+            'phone' => $normalized,
+            'otp_channel' => $delivery['channel'],
+            'otp_destination_masked' => $delivery['destination_masked'],
+        ];
     }
 
     public function resetPin(string $phone, string $code, string $pin, string $pinConfirmation): void
@@ -742,6 +746,75 @@ class AuthService
     private function normalizePinDigits(string $pin): string
     {
         return preg_replace('/\D/', '', $pin) ?? '';
+    }
+
+    /**
+     * Prefers verified email; falls back to SMS. Pass `$channel = 'sms'` to force phone.
+     *
+     * @return array{channel: 'email'|'sms', destination_masked: string, sent: bool}
+     */
+    private function deliverResetOtp(
+        User $user,
+        string $plain,
+        string $smsBody,
+        string $purpose,
+        ?string $channel,
+        Mailable $mail,
+        string $logLabel,
+    ): array {
+        $phone = NigerianPhoneNormalizer::normalize((string) $user->phone);
+        $resolvedChannel = $this->otp->resolvePreferredOtpChannel($user, $channel);
+        $sent = false;
+
+        if ($resolvedChannel === 'email') {
+            $email = strtolower(trim((string) $user->email));
+            try {
+                Mail::to($email)->send($mail);
+                $sent = true;
+            } catch (\Throwable $e) {
+                Log::warning("{$logLabel} OTP email failed; falling back to SMS", [
+                    'phone' => $this->maskPhone($phone),
+                    'email' => $this->otp->maskDestinationEmail($email),
+                    'error' => $e->getMessage(),
+                ]);
+                $resolvedChannel = 'sms';
+            }
+        }
+
+        if ($resolvedChannel === 'sms') {
+            if ($this->shouldSendSms()) {
+                try {
+                    $this->sms->sendMessage(new SmsMessageContext($phone, $smsBody));
+                    $sent = true;
+                } catch (\Throwable $e) {
+                    Log::warning("{$logLabel} SMS failed", [
+                        'phone' => $this->maskPhone($phone),
+                        'error' => $e->getMessage(),
+                    ]);
+                    if (app()->environment('production')) {
+                        throw new RuntimeException('Could not send reset SMS. Try again shortly.');
+                    }
+                    $sent = true;
+                }
+            } else {
+                Log::info("{$logLabel} SMS skipped (SMS provider not configured)", [
+                    'phone' => $this->maskPhone($phone),
+                    'code' => $plain,
+                    'purpose' => $purpose,
+                    'provider' => SmsConfig::defaultProvider(),
+                    'environment' => app()->environment(),
+                ]);
+                $sent = true;
+            }
+        }
+
+        return [
+            'channel' => $resolvedChannel,
+            'destination_masked' => $resolvedChannel === 'email'
+                ? $this->otp->maskDestinationEmail(strtolower(trim((string) $user->email)))
+                : $this->otp->maskDestinationPhone($phone),
+            'sent' => $sent,
+        ];
     }
 
     private function shouldSendSms(): bool
