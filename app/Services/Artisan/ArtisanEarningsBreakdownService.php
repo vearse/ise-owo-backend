@@ -2,6 +2,7 @@
 
 namespace App\Services\Artisan;
 
+use App\Enums\JobPaymentMethod;
 use App\Models\ArtisanEarning;
 use App\Models\ArtisanProfile;
 use App\Support\Money;
@@ -13,12 +14,14 @@ class ArtisanEarningsBreakdownService
         $pendingKobo = (int) ArtisanEarning::query()
             ->where('artisan_profile_id', $profile->id)
             ->where('status', 'pending')
+            ->whereHas('job.jobPayment', fn ($q) => $q->where('payment_method', JobPaymentMethod::Wallet->value))
             ->get()
             ->sum(fn (ArtisanEarning $e) => Money::ngnToKobo((float) $e->net_amount));
 
         $availableEarningsKobo = (int) ArtisanEarning::query()
             ->where('artisan_profile_id', $profile->id)
             ->where('status', 'available')
+            ->whereHas('job.jobPayment', fn ($q) => $q->where('payment_method', JobPaymentMethod::Wallet->value))
             ->get()
             ->sum(fn (ArtisanEarning $e) => Money::ngnToKobo((float) $e->net_amount));
 
@@ -58,6 +61,11 @@ class ArtisanEarningsBreakdownService
     {
         $job = $e->relationLoaded('job') ? $e->job : $e->job()->first();
         $cat = $job?->serviceCategory;
+        $job?->loadMissing('jobPayment');
+        $paymentMethod = $job?->jobPayment?->payment_method;
+        $paymentMethodValue = $paymentMethod instanceof JobPaymentMethod
+            ? $paymentMethod->value
+            : ($paymentMethod !== null ? (string) $paymentMethod : JobPaymentMethod::Cash->value);
 
         $daysUntil = null;
         $hoursUntil = null;
@@ -74,6 +82,7 @@ class ArtisanEarningsBreakdownService
         return [
             'id' => $e->id,
             'status' => $e->status,
+            'payment_method' => $paymentMethodValue,
             'net_amount' => number_format((float) $e->net_amount, 2, '.', ''),
             'net_kobo' => Money::ngnToKobo((float) $e->net_amount),
             'gross_amount' => number_format((float) $e->gross_amount, 2, '.', ''),
@@ -104,7 +113,7 @@ class ArtisanEarningsBreakdownService
         $earning = ArtisanEarning::query()
             ->where('artisan_profile_id', $profile->id)
             ->whereKey($id)
-            ->with(['job.serviceCategory'])
+            ->with(['job.serviceCategory', 'job.jobPayment'])
             ->first();
 
         return $earning ? $this->formatEarning($earning) : null;

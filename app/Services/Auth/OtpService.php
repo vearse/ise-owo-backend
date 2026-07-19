@@ -2,12 +2,15 @@
 
 namespace App\Services\Auth;
 
+use App\Mail\DeviceLoginOtpMail;
+use App\Models\User;
 use App\Services\Sms\SmsMessageContext;
 use App\Services\Sms\SmsService;
 use App\Support\NigerianPhoneNormalizer;
 use App\Support\Sms\SmsConfig;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 
 class OtpService
@@ -104,12 +107,17 @@ class OtpService
 
     /**
      * OTP for untrusted-device login (separate cache from registration OTP).
+     *
+     * Prefers verified email when available; pass `$channel = 'sms'` to force phone.
+     *
+     * @return array{phone: string, channel: 'email'|'sms', destination_masked: string}
      */
-    public function sendDeviceLoginOtp(string $rawPhone): string
+    public function sendDeviceLoginOtp(User $user, ?string $channel = null): array
     {
-        $phone = $this->normalizePhone($rawPhone);
+        $phone = $this->normalizePhone((string) $user->phone);
         $this->otpSendRateLimiter->validateBeforeSend($phone, OtpSendRateLimiter::PURPOSE_DEVICE_LOGIN);
 
+        $resolvedChannel = $this->resolveDeviceLoginChannel($user, $channel);
         $ttl = max(60, (int) config('otp.login_ttl_seconds', 900));
 
         $plain = (string) random_int(100000, 999999);
@@ -118,50 +126,128 @@ class OtpService
 
         $mins = max(1, (int) ceil($ttl / 60));
         $minuteLabel = $mins === 1 ? 'minute' : 'minutes';
-        $message = "Your Ise Owo login code is: {$plain}. Expires in {$mins} {$minuteLabel}. Do not share this code with anyone.";
+        $smsBody = "Your Ise Owo login code is: {$plain}. Expires in {$mins} {$minuteLabel}. Do not share this code with anyone.";
+
         if (! app()->environment('production')) {
             Log::info('OTP generated (non-production)', [
                 'phone' => $this->maskPhone($phone),
                 'plain' => $plain,
                 'purpose' => OtpSendRateLimiter::PURPOSE_DEVICE_LOGIN,
+                'channel' => $resolvedChannel,
             ]);
         }
 
         $sent = false;
 
-        if ($this->shouldSendSms()) {
+        if ($resolvedChannel === 'email') {
+            $email = strtolower(trim((string) $user->email));
             try {
-                $this->sms->sendMessage(new SmsMessageContext($phone, $message));
+                Mail::to($email)->send(new DeviceLoginOtpMail($plain, $ttl));
                 $sent = true;
             } catch (\Throwable $e) {
-                Log::warning('Device login OTP SMS failed', [
+                Log::warning('Device login OTP email failed; falling back to SMS', [
                     'phone' => $this->maskPhone($phone),
+                    'email' => $this->maskEmail($email),
                     'error' => $e->getMessage(),
                 ]);
-                if (app()->environment('production')) {
-                    Cache::forget($key);
-                    throw new RuntimeException('Could not send verification SMS. Try again shortly.');
-                }
+                $resolvedChannel = 'sms';
             }
-        } else {
-            if (app()->environment('production')) {
-                Cache::forget($key);
-                throw new RuntimeException('Could not send verification SMS. Try again shortly.');
-            }
+        }
 
-            Log::info('Device login OTP SMS skipped (SMS provider not configured)', [
-                'phone' => $this->maskPhone($phone),
-                'purpose' => OtpSendRateLimiter::PURPOSE_DEVICE_LOGIN,
-                'provider' => SmsConfig::defaultProvider(),
-            ]);
-            $sent = true;
+        if ($resolvedChannel === 'sms') {
+            $sent = $this->dispatchDeviceLoginSms($phone, $smsBody, $key);
         }
 
         if ($sent) {
             $this->otpSendRateLimiter->recordSuccessfulSend($phone, OtpSendRateLimiter::PURPOSE_DEVICE_LOGIN);
         }
 
-        return $phone;
+        return [
+            'phone' => $phone,
+            'channel' => $resolvedChannel,
+            'destination_masked' => $resolvedChannel === 'email'
+                ? $this->maskEmail(strtolower(trim((string) $user->email)))
+                : $this->maskPhone($phone),
+        ];
+    }
+
+    /**
+     * @param  'email'|'sms'|null  $channel
+     * @return 'email'|'sms'
+     */
+    private function resolveDeviceLoginChannel(User $user, ?string $channel): string
+    {
+        $requested = $channel !== null ? strtolower(trim($channel)) : null;
+        if ($requested === 'sms') {
+            return 'sms';
+        }
+        if ($requested === 'email' && $this->userHasVerifiedEmail($user)) {
+            return 'email';
+        }
+        if ($this->userHasVerifiedEmail($user)) {
+            return 'email';
+        }
+
+        return 'sms';
+    }
+
+    private function userHasVerifiedEmail(User $user): bool
+    {
+        $email = $user->email !== null ? strtolower(trim((string) $user->email)) : '';
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+
+        return $user->email_verified_at !== null;
+    }
+
+    private function dispatchDeviceLoginSms(string $phone, string $message, string $cacheKey): bool
+    {
+        if ($this->shouldSendSms()) {
+            try {
+                $this->sms->sendMessage(new SmsMessageContext($phone, $message));
+
+                return true;
+            } catch (\Throwable $e) {
+                Log::warning('Device login OTP SMS failed', [
+                    'phone' => $this->maskPhone($phone),
+                    'error' => $e->getMessage(),
+                ]);
+                if (app()->environment('production')) {
+                    Cache::forget($cacheKey);
+                    throw new RuntimeException('Could not send verification SMS. Try again shortly.');
+                }
+
+                return true;
+            }
+        }
+
+        if (app()->environment('production')) {
+            Cache::forget($cacheKey);
+            throw new RuntimeException('Could not send verification SMS. Try again shortly.');
+        }
+
+        Log::info('Device login OTP SMS skipped (SMS provider not configured)', [
+            'phone' => $this->maskPhone($phone),
+            'purpose' => OtpSendRateLimiter::PURPOSE_DEVICE_LOGIN,
+            'provider' => SmsConfig::defaultProvider(),
+        ]);
+
+        return true;
+    }
+
+    private function maskEmail(string $email): string
+    {
+        $parts = explode('@', $email, 2);
+        if (count($parts) !== 2) {
+            return '***';
+        }
+        $local = $parts[0];
+        $domain = $parts[1];
+        $keep = min(2, max(1, (int) floor(strlen($local) / 3)));
+        $maskedLocal = substr($local, 0, $keep).str_repeat('*', max(3, strlen($local) - $keep));
+
+        return $maskedLocal.'@'.$domain;
     }
 
     public function matchesDeviceLogin(string $rawPhone, string $plainOtp): bool

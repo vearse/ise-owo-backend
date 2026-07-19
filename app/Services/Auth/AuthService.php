@@ -189,7 +189,7 @@ class AuthService
     }
 
     /**
-     * @return array{user?: User, token?: string, token_type?: string, token_expires_at?: string, otp_required?: bool, login_session_token?: string, phone?: string}
+     * @return array{user?: User, token?: string, token_type?: string, token_expires_at?: string, otp_required?: bool, login_session_token?: string, phone?: string, otp_channel?: string, otp_destination_masked?: string}
      */
     public function login(string $phone, string $password, ?DeviceContext $device = null): array
     {
@@ -228,7 +228,7 @@ class AuthService
         $loginSessionToken = $this->trustedDevices->createLoginChallenge($user->id, $deviceHash);
 
         try {
-            $this->otp->sendDeviceLoginOtp($normalized);
+            $delivery = $this->otp->sendDeviceLoginOtp($user);
         } catch (RuntimeException $e) {
             throw $e;
         }
@@ -236,13 +236,15 @@ class AuthService
         $this->audit->logAuth(
             action: 'auth.login.otp_required',
             actor: $user,
-            metadata: ['method' => 'password'],
+            metadata: ['method' => 'password', 'otp_channel' => $delivery['channel']],
         );
 
         return [
             'otp_required' => true,
             'login_session_token' => $loginSessionToken,
-            'phone' => $normalized,
+            'phone' => $delivery['phone'],
+            'otp_channel' => $delivery['channel'],
+            'otp_destination_masked' => $delivery['destination_masked'],
         ];
     }
 
@@ -316,7 +318,10 @@ class AuthService
         return $this->issueToken($user);
     }
 
-    public function resendLoginOtp(string $loginSessionToken): string
+    /**
+     * @return array{phone: string, otp_channel: string, otp_destination_masked: string}
+     */
+    public function resendLoginOtp(string $loginSessionToken, ?string $channel = null): array
     {
         $challenge = $this->trustedDevices->peekLoginChallenge($loginSessionToken);
         if ($challenge === null) {
@@ -336,7 +341,13 @@ class AuthService
 
         $this->trustedDevices->refreshLoginChallenge($loginSessionToken);
 
-        return $this->otp->sendDeviceLoginOtp($user->phone);
+        $delivery = $this->otp->sendDeviceLoginOtp($user, $channel);
+
+        return [
+            'phone' => $delivery['phone'],
+            'otp_channel' => $delivery['channel'],
+            'otp_destination_masked' => $delivery['destination_masked'],
+        ];
     }
 
     public function logout(User $user, ?string $expoPushToken = null): void

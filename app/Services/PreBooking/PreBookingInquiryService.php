@@ -416,9 +416,15 @@ final class PreBookingInquiryService
         if (! empty($input['artisan_id'])) {
             $user = User::query()->find((int) $input['artisan_id']);
         } elseif (! empty($input['artisan_username'])) {
-            $user = User::query()
-                ->where('username', (string) $input['artisan_username'])
-                ->first();
+            $raw = trim((string) $input['artisan_username']);
+            // Numeric identifiers may be user id (profile routes accept either).
+            if ($raw !== '' && ctype_digit($raw)) {
+                $user = User::query()->find((int) $raw);
+            } else {
+                $user = User::query()
+                    ->whereRaw('LOWER(username) = ?', [mb_strtolower($raw)])
+                    ->first();
+            }
         } else {
             throw ValidationException::withMessages([
                 'artisan_id' => ['An artisan is required.'],

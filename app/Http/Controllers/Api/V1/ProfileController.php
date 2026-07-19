@@ -21,6 +21,7 @@ use App\Support\CustomerArtisanTierFilter;
 use App\Support\PhoneValidation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ProfileController extends Controller
@@ -51,13 +52,25 @@ class ProfileController extends Controller
             return response()->unauthorized();
         }
 
+        if ($request->filled('email') && is_string($request->input('email'))) {
+            $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+        }
+        if ($request->filled('username') && is_string($request->input('username'))) {
+            $request->merge(['username' => strtolower(trim((string) $request->input('username')))]);
+        }
+
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'first_name' => ['sometimes', 'string', 'max:120'],
             'middle_name' => ['nullable', 'string', 'max:120'],
             'last_name' => ['sometimes', 'string', 'max:120'],
             'username' => ['sometimes', 'string', 'max:30', new UsernameFormatRule],
-            'email' => ['nullable', 'email'],
+            'email' => [
+                'nullable',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
             'avatar' => ['nullable', 'string', 'max:500'],
             'whatsapp_optin' => ['sometimes', 'boolean'],
             'whatsapp_number' => ['nullable', 'string', PhoneValidation::mobileInternational()],
@@ -154,7 +167,21 @@ class ProfileController extends Controller
 
         if (array_key_exists('email', $data)) {
             $incoming = $data['email'] !== null ? strtolower(trim((string) $data['email'])) : null;
+            if ($incoming === '') {
+                $incoming = null;
+            }
             $current = $user->email !== null ? strtolower(trim((string) $user->email)) : null;
+            if ($incoming !== null && $incoming !== $current) {
+                $taken = User::query()
+                    ->whereRaw('LOWER(email) = ?', [$incoming])
+                    ->where('id', '!=', $user->id)
+                    ->exists();
+                if ($taken) {
+                    throw ValidationException::withMessages([
+                        'email' => ['This email is already in use.'],
+                    ]);
+                }
+            }
             if ($incoming !== $current) {
                 $data['email_verified_at'] = null;
             }

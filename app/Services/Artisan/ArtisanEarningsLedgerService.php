@@ -24,6 +24,7 @@ class ArtisanEarningsLedgerService
             ->with([
                 'job:id,uuid,title,area,street_address,service_category_id',
                 'job.serviceCategory:id,name,icon',
+                'job.jobPayment:id,job_id,payment_method',
             ])
             ->orderByDesc('created_at')
             ->limit($limit)
@@ -41,6 +42,7 @@ class ArtisanEarningsLedgerService
             ->with([
                 'job:id,uuid,title,area,street_address,service_category_id',
                 'job.serviceCategory:id,name,icon',
+                'job.jobPayment:id,job_id,payment_method',
             ])
             ->orderByDesc('created_at')
             ->paginate($perPage)

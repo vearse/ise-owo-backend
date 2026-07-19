@@ -123,8 +123,42 @@ class TrustedDeviceAuthTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.otp_required', true)
-            ->assertJsonStructure(['data' => ['login_session_token', 'phone']])
+            ->assertJsonPath('data.otp_channel', 'sms')
+            ->assertJsonStructure(['data' => ['login_session_token', 'phone', 'otp_channel', 'otp_destination_masked']])
             ->assertJsonMissing(['data' => ['access_token']]);
+    }
+
+    public function test_untrusted_device_login_prefers_verified_email_for_otp(): void
+    {
+        $phone = '+2348099665500';
+        User::factory()->create([
+            'phone' => $phone,
+            'password' => 'Password123',
+            'email' => 'owner@example.com',
+            'email_verified_at' => now(),
+        ]);
+
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $response = $this->postJson('/api/v1/auth/login', [
+            'phone' => $phone,
+            'password' => 'Password123',
+            ...$this->devicePayload('email-otp-device'),
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.otp_required', true)
+            ->assertJsonPath('data.otp_channel', 'email')
+            ->assertJsonPath('data.otp_destination_masked', 'o****@example.com');
+
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\DeviceLoginOtpMail::class);
+
+        $token = $response->json('data.login_session_token');
+        $this->postJson('/api/v1/auth/resend-login-otp', [
+            'login_session_token' => $token,
+            'channel' => 'sms',
+        ])->assertOk()
+            ->assertJsonPath('data.otp_channel', 'sms');
     }
 
     public function test_verify_login_otp_without_remember_does_not_trust_device(): void

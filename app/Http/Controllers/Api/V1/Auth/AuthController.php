@@ -164,6 +164,8 @@ class AuthController extends Controller
                 'otp_required' => true,
                 'login_session_token' => $result['login_session_token'],
                 'phone' => $result['phone'],
+                'otp_channel' => $result['otp_channel'] ?? 'sms',
+                'otp_destination_masked' => $result['otp_destination_masked'] ?? $result['phone'],
             ], 'Verification code sent.');
         }
 
@@ -235,10 +237,14 @@ class AuthController extends Controller
     {
         $request->validate([
             'login_session_token' => ['required', 'string', 'uuid'],
+            'channel' => ['nullable', 'string', 'in:email,sms'],
         ]);
 
         try {
-            $phone = $this->auth->resendLoginOtp($request->string('login_session_token')->toString());
+            $delivery = $this->auth->resendLoginOtp(
+                $request->string('login_session_token')->toString(),
+                $request->filled('channel') ? $request->string('channel')->toString() : null,
+            );
         } catch (RuntimeException $e) {
             if ($e instanceof HttpResponseException) {
                 throw $e;
@@ -250,7 +256,11 @@ class AuthController extends Controller
             );
         }
 
-        return response()->success(['phone' => $phone], 'Verification code sent.');
+        return response()->success([
+            'phone' => $delivery['phone'],
+            'otp_channel' => $delivery['otp_channel'],
+            'otp_destination_masked' => $delivery['otp_destination_masked'],
+        ], 'Verification code sent.');
     }
 
     public function forgotPassword(Request $request): JsonResponse

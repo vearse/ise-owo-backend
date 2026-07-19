@@ -56,6 +56,28 @@ class ArtisanEarningRecorderService
 
         $availableAt = $this->resolveAvailableAt();
 
+        $paymentMethod = $job->jobPayment?->payment_method;
+        $isWallet = $paymentMethod === JobPaymentMethod::Wallet;
+
+        // Cash is the default offline path — no wallet maturation / pending hold.
+        // Only wallet jobs enter the pending → available → wallet credit pipeline.
+        if (! $isWallet) {
+            ArtisanEarning::query()->firstOrCreate(
+                ['job_id' => $job->id],
+                [
+                    'artisan_profile_id' => $profile->id,
+                    'gross_amount' => $gross,
+                    'platform_fee' => $platformFee,
+                    'net_amount' => $net,
+                    'status' => 'paid_out',
+                    'available_at' => now(),
+                    'paid_out_at' => now(),
+                ]
+            );
+
+            return;
+        }
+
         ArtisanEarning::query()->firstOrCreate(
             ['job_id' => $job->id],
             [

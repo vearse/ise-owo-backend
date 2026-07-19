@@ -42,6 +42,7 @@ class ArtisanEarningsSummaryService
         $pending = ArtisanEarning::query()
             ->where('artisan_profile_id', $profile->id)
             ->whereIn('status', ['pending', 'available'])
+            ->whereHas('job.jobPayment', fn ($q) => $q->where('payment_method', 'wallet'))
             ->sum('net_amount');
 
         $monthNetFloat = (float) $monthNet;
