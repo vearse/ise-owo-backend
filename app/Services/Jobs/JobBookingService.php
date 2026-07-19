@@ -239,10 +239,10 @@ class JobBookingService
                     throw ValidationException::withMessages(['target_artisan_id' => 'Selected user is not an artisan.']);
                 }
 
-                $profile = $profiles->firstWhere('user_id', $targetId);
+                $profile = $this->poolBuilder->resolveDirectTargetProfile($job, $target);
 
                 if (! $profile) {
-                    throw ValidationException::withMessages(['target_artisan_id' => 'Artisan is not available for this service.']);
+                    throw ValidationException::withMessages(['target_artisan_id' => 'This artisan does not offer this service or is unavailable.']);
                 }
 
                 $slice = collect([$profile]);

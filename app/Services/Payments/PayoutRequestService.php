@@ -11,8 +11,10 @@ use App\Models\PayoutRequest;
 use App\Models\User;
 use App\Notifications\Payments\PayoutFailedNotification;
 use App\Notifications\Payments\PayoutQueuedNotification;
+use App\Services\Artisan\ArtisanCashLimitService;
 use App\Services\Notifications\PersistInboxThenPushNotifier;
 use App\Services\Payments\PromotionalBenefitService;
+use App\Services\Wallet\ArtisanServiceFeeReserveService;
 use App\Services\Wallet\WalletLedgerService;
 use App\Services\Wallet\WalletProvisioner;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +28,8 @@ class PayoutRequestService
         private PaymentAuditLogger $audit,
         private FraudDetectionService $fraud,
         private PromotionalBenefitService $promotions,
+        private ArtisanCashLimitService $cashLimit,
+        private ArtisanServiceFeeReserveService $serviceFeeReserve,
     ) {}
 
     /**
@@ -69,7 +73,19 @@ class PayoutRequestService
             ]);
         }
 
-        $wallet = $this->wallets->forUser($user);
+        $this->serviceFeeReserve->syncForUser($user);
+        $wallet = $this->wallets->forUser($user)->fresh();
+        abort_if($wallet === null, 500, 'Wallet unavailable.');
+
+        $feeQuote = $this->cashLimit->quoteSettlementForProfile($profile);
+        $payableKobo = (int) ($feeQuote['payable_kobo'] ?? 0);
+        if ($payableKobo > 0) {
+            throw ValidationException::withMessages([
+                'settlement' => ['Pay outstanding platform service fees before withdrawing from your wallet.'],
+                'settlement_payable_kobo' => [$payableKobo],
+            ]);
+        }
+
         if ($wallet->available_kobo < $amountKobo) {
             throw ValidationException::withMessages([
                 'wallet' => ['Insufficient available balance.'],

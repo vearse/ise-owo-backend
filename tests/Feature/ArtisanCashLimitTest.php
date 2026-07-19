@@ -396,4 +396,22 @@ class ArtisanCashLimitTest extends TestCase
         $this->expectException(\App\Exceptions\CashLimitBlockedException::class);
         app(ArtisanCashLimitService::class)->assertCanAccept($profile);
     }
+
+    public function test_unsettled_cash_jobs_ignored_while_fees_promo_active(): void
+    {
+        config(['payments.fees_free_until' => '2099-12-31']);
+        Carbon::setTestNow('2026-07-01');
+
+        $x = $this->seedCatalog();
+        [$artisan, $profile] = $this->createArtisan($x);
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->createUnsettledCashJob($artisan, $x, 10_000, now()->subDays(3 - $i));
+        }
+
+        $service = app(ArtisanCashLimitService::class);
+        $this->assertSame(0, $service->unsettledCount($profile));
+        $this->assertSame(0, $service->serviceFeeOwedKobo($profile));
+        $this->assertFalse($service->isAcceptanceBlocked($profile));
+    }
 }

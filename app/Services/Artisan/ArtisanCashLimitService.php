@@ -8,6 +8,7 @@ use App\Enums\JobStatus;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
 use App\Models\JobPayment;
+use App\Services\Payments\PlatformFeesPromoService;
 use App\Support\Money;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,6 +17,10 @@ use App\Exceptions\CashLimitBlockedException;
 
 class ArtisanCashLimitService
 {
+    public function __construct(
+        private PlatformFeesPromoService $feesPromo,
+    ) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -85,6 +90,10 @@ class ArtisanCashLimitService
 
     public function isAcceptanceBlocked(ArtisanProfile $profile): bool
     {
+        if ($this->feesPromo->isActive()) {
+            return false;
+        }
+
         if ($this->effectiveMode() !== 'enforce') {
             return false;
         }
@@ -106,6 +115,10 @@ class ArtisanCashLimitService
 
     public function unsettledCashJobsQuery(ArtisanProfile $profile): Builder
     {
+        if ($this->feesPromo->isActive()) {
+            return Job::query()->whereRaw('1 = 0');
+        }
+
         return Job::query()
             ->where('artisan_id', $profile->user_id)
             ->where('status', JobStatus::Completed)
@@ -128,6 +141,10 @@ class ArtisanCashLimitService
 
     public function serviceFeeOwedKobo(ArtisanProfile $profile): int
     {
+        if ($this->feesPromo->isActive()) {
+            return 0;
+        }
+
         return (int) JobPayment::query()
             ->whereHas('job', function (Builder $q) use ($profile): void {
                 $q->where('artisan_id', $profile->user_id)

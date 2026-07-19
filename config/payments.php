@@ -4,7 +4,7 @@ return [
 
     'default_driver' => env('PAYMENT_DEFAULT_DRIVER', 'paystack'),
 
-    'customer_booking_fee_percent' => (float) env('PAYMENT_BOOKING_FEE_PERCENT', 2.75),
+    'customer_booking_fee_percent' => (float) env('PAYMENT_BOOKING_FEE_PERCENT', 3),
 
     'escrow_deposit_percent' => (float) env('PAYMENT_ESCROW_DEPOSIT_PERCENT', 0.0),
 
@@ -39,22 +39,22 @@ return [
 
     'payout_min_kobo' => (int) env('PAYMENT_PAYOUT_MIN_KOBO', 100000),
 
-    'customer_free_booking_fees' => (int) env('PAYMENT_CUSTOMER_FREE_BOOKING_FEES', 2.25),
+    'customer_free_booking_fees' => (int) env('PAYMENT_CUSTOMER_FREE_BOOKING_FEES', 0),
 
-    'artisan_free_withdrawals' => (int) env('PAYMENT_ARTISAN_FREE_WITHDRAWALS', 5.25),
+    'artisan_free_withdrawals' => (int) env('PAYMENT_ARTISAN_FREE_WITHDRAWALS', 0),
 
     /** First N customers / artisans (by account id) receive one extra free booking fee or withdrawal. */
     'early_customer_promo_limit' => (int) env('PAYMENT_EARLY_CUSTOMER_PROMO_LIMIT', 100),
 
     'early_artisan_promo_limit' => (int) env('PAYMENT_EARLY_ARTISAN_PROMO_LIMIT', 100),
 
-    'early_promo_extra_allowance' => (int) env('PAYMENT_EARLY_PROMO_EXTRA', 1),
+    'early_promo_extra_allowance' => (int) env('PAYMENT_EARLY_PROMO_EXTRA', 0),
 
     'low_wallet_balance_kobo' => (int) env('PAYMENT_LOW_WALLET_BALANCE_KOBO', 500000),
 
     'webhook_tolerance_seconds' => (int) env('PAYMENT_WEBHOOK_TOLERANCE_SECONDS', 300),
 
-    'reconciliation_lookback_hours' => (int) env('PAYMENT_RECONCILIATION_LOOKBACK_HOURS', 48),
+    'reconciliation_lookback_hours' => (int) env('PAYMENT_RECONCILIATION_LOOKBACK_HOURS', 24),
 
     'fraud_velocity_threshold_kobo' => (int) env('PAYMENT_FRAUD_VELOCITY_THRESHOLD_KOBO', 50000000),
 
