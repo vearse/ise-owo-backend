@@ -708,12 +708,90 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Nail Drill', 'required' => false, 'recommended' => true],
         ];
 
+        // 
+        $this->serviceToolMap['sales-assistance-casual'] = [
+            ['tool' => 'Smartphone', 'required' => true],
+        ];
+
         // Carpentry & Furniture
         $this->serviceToolMap['sofa-upholstery-repair'] = [
             ['tool' => 'Staple Gun', 'required' => true],
             ['tool' => 'Upholstery Needles', 'required' => true],
             ['tool' => 'Webbing Stretcher', 'required' => true],
             ['tool' => 'Foam Cutter', 'required' => false, 'recommended' => true],
+        ];
+
+
+        $this->serviceToolMap['roofing-roof-repair'] = [
+            ['tool' => 'Hammer', 'required' => true],
+            ['tool' => 'Hand Saw', 'required' => true],
+            ['tool' => 'Measuring Tape', 'required' => true],
+            ['tool' => 'Ladder', 'required' => true],
+            ['tool' => 'Roofing Nails / Screws', 'required' => true],
+            ['tool' => 'Power Drill', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['lintel-formwork-installation'] = [
+            ['tool' => 'Hammer', 'required' => true],
+            ['tool' => 'Hand Saw', 'required' => true],
+            ['tool' => 'Measuring Tape', 'required' => true],
+            ['tool' => 'Spirit Level', 'required' => true],
+            ['tool' => 'Nails / Formwork Timber', 'required' => true],
+        ];
+
+        $this->serviceToolMap['soakaway-cover-construction'] = [
+            ['tool' => 'Shovel', 'required' => true],
+            ['tool' => 'Trowel', 'required' => true],
+            ['tool' => 'Spirit Level', 'required' => true],
+            ['tool' => 'Concrete Mixer', 'required' => false, 'recommended' => true],
+            ['tool' => 'Hammer', 'required' => true],
+            ['tool' => 'Rebar / Wire Mesh', 'required' => true],
+        ];
+
+        //
+        $this->serviceToolMap['content-writing'] = [
+            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Internet Connection', 'required' => true],
+        ];
+
+        $this->serviceToolMap['copywriting'] = [
+            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Internet Connection', 'required' => true],
+        ];
+
+        $this->serviceToolMap['brand-strategy'] = [
+            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Internet Connection', 'required' => true],
+        ];
+
+        $this->serviceToolMap['photo-editing-retouching'] = [
+            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Photo Editing Software', 'required' => true],
+        ];
+
+        $this->serviceToolMap['media-manager'] = [
+            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Internet Connection', 'required' => true],
+        ];
+
+        $this->serviceToolMap['digital-marketer'] = [
+            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Internet Connection', 'required' => true],
+        ];
+
+        $this->serviceToolMap['presentation-design'] = [
+            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Presentation Software', 'required' => true],
+        ];
+
+        $this->serviceToolMap['resume-cv-writing'] = [
+            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Internet Connection', 'required' => true],
+        ];
+
+        $this->serviceToolMap['animation-motion-graphics'] = [
+            ['tool' => 'Laptop', 'required' => true],
+            ['tool' => 'Animation Software', 'required' => true],
         ];
     }
 
