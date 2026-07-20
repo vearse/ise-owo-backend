@@ -46,6 +46,14 @@ final class SettingsController extends Controller
                 AppSetting::KEY_PRE_BOOKING_EXPIRY_NUDGE_HOURS,
                 (int) config('pre_booking_chat.expiry_nudge_hours_before', 12),
             ),
+            'recurring_billing_weekly_day' => AppSetting::getInt(
+                AppSetting::KEY_RECURRING_BILLING_WEEKLY_DAY,
+                3,
+            ),
+            'recurring_billing_monthly_day' => AppSetting::getInt(
+                AppSetting::KEY_RECURRING_BILLING_MONTHLY_DAY,
+                28,
+            ),
             'job_status_options' => array_map(
                 static fn (JobStatus $status): array => [
                     'value' => $status->value,
@@ -78,6 +86,8 @@ final class SettingsController extends Controller
             'fees_free_until' => ['required', 'date'],
             'pre_booking_inactivity_hours' => ['required', 'integer', 'min:1', 'max:720'],
             'pre_booking_expiry_nudge_hours' => ['required', 'integer', 'min:1', 'max:168'],
+            'recurring_billing_weekly_day' => ['required', 'integer', 'min:1', 'max:7'],
+            'recurring_billing_monthly_day' => ['required', 'integer', 'min:1', 'max:28'],
         ]);
 
         AppSetting::putInt(
@@ -103,6 +113,16 @@ final class SettingsController extends Controller
         AppSetting::putInt(
             AppSetting::KEY_PRE_BOOKING_EXPIRY_NUDGE_HOURS,
             (int) $data['pre_booking_expiry_nudge_hours'],
+        );
+
+        AppSetting::putInt(
+            AppSetting::KEY_RECURRING_BILLING_WEEKLY_DAY,
+            (int) $data['recurring_billing_weekly_day'],
+        );
+
+        AppSetting::putInt(
+            AppSetting::KEY_RECURRING_BILLING_MONTHLY_DAY,
+            (int) $data['recurring_billing_monthly_day'],
         );
 
         $admin = $request->user('admin');

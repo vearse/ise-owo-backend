@@ -51,17 +51,22 @@ class TopUpService
             return $this->formatGatewayTx($existing);
         }
 
+        $feeKobo = $this->topUpFeeKobo($amountKobo);
+        $grossKobo = $amountKobo + $feeKobo;
+
         $reference = 'TU-'.Str::upper(Str::random(16));
         $driver = (string) config('payments.default_driver', 'paystack');
         $resolvedCallback = $this->resolveCallbackUrl($callbackUrl);
         $init = $this->gateways->driver($driver)->initializeTopUp(
             email: $this->paystackEmailFor($user),
-            amountKobo: $amountKobo,
+            amountKobo: $grossKobo,
             reference: $reference,
             metadata: [
                 'user_id' => $user->id,
                 'wallet_id' => $wallet->id,
                 'idempotency_key' => $idempotencyKey,
+                'net_amount_kobo' => $amountKobo,
+                'fee_kobo' => $feeKobo,
             ],
             callbackUrl: $resolvedCallback,
         );
@@ -75,7 +80,12 @@ class TopUpService
             'amount_kobo' => $amountKobo,
             'status' => 'pending',
             'authorization_url' => $init['authorization_url'],
-            'metadata' => ['idempotency_key' => $idempotencyKey],
+            'metadata' => [
+                'idempotency_key' => $idempotencyKey,
+                'net_amount_kobo' => $amountKobo,
+                'fee_kobo' => $feeKobo,
+                'gross_amount_kobo' => $grossKobo,
+            ],
         ]);
 
         return $this->formatGatewayTx($tx);
@@ -266,7 +276,9 @@ class TopUpService
         }
 
         $paidKobo = (int) ($verified['amount_kobo'] ?? 0);
-        if ($paidKobo < (int) $tx->amount_kobo) {
+        $metadata = is_array($tx->metadata) ? $tx->metadata : [];
+        $grossKobo = (int) ($metadata['gross_amount_kobo'] ?? $tx->amount_kobo);
+        if ($paidKobo < $grossKobo) {
             throw ValidationException::withMessages([
                 'payment' => ['Paid amount does not match the initialized amount.'],
             ]);
@@ -291,7 +303,11 @@ class TopUpService
                 type: WalletTransactionType::TopUp,
                 reference: $locked,
                 idempotencyKey: $idempotencyKey,
-                metadata: ['reference' => $locked->reference],
+                metadata: [
+                    'reference' => $locked->reference,
+                    'fee_kobo' => (int) (($locked->metadata['fee_kobo'] ?? 0)),
+                    'gross_amount_kobo' => (int) (($locked->metadata['gross_amount_kobo'] ?? $locked->amount_kobo)),
+                ],
             );
 
             $metadata = is_array($locked->metadata) ? $locked->metadata : [];
@@ -374,15 +390,32 @@ class TopUpService
 
     private function formatGatewayTx(PaymentGatewayTransaction $tx): array
     {
+        $metadata = is_array($tx->metadata) ? $tx->metadata : [];
+        $feeKobo = (int) ($metadata['fee_kobo'] ?? 0);
+        $grossKobo = (int) ($metadata['gross_amount_kobo'] ?? ($tx->amount_kobo + $feeKobo));
+
         return [
             'reference' => $tx->reference,
             'authorization_url' => $tx->authorization_url,
             'amount_kobo' => $tx->amount_kobo,
+            'fee_kobo' => $feeKobo,
+            'gross_amount_kobo' => $grossKobo,
+            'top_up_fee_percent' => (float) config('payments.top_up_fee_percent', 1.5),
             'status' => $tx->status,
             'driver' => $tx->driver,
             'purpose' => $tx->purpose,
             'paid_at' => $tx->paid_at?->toIso8601String(),
         ];
+    }
+
+    private function topUpFeeKobo(int $netAmountKobo): int
+    {
+        $percent = (float) config('payments.top_up_fee_percent', 1.5);
+        if ($percent <= 0 || $netAmountKobo <= 0) {
+            return 0;
+        }
+
+        return (int) round($netAmountKobo * $percent / 100);
     }
 
     /** Paystack rejects missing or malformed emails — use a stable synthetic address when needed. */

@@ -62,6 +62,40 @@ final class WalletTopUpPaystackTest extends TestCase
             ->assertJsonPath('data.amount_kobo', 50_000);
     }
 
+    public function test_initialize_charges_top_up_fee_on_paystack_amount(): void
+    {
+        $user = User::factory()->create(['pin_hash' => '123456']);
+        app(WalletProvisioner::class)->forUser($user);
+
+        Http::fake([
+            'api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'reference' => 'TU-FEETEST123456',
+                    'authorization_url' => 'https://checkout.paystack.com/fee',
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/top-up/initialize', [
+            'amount_kobo' => 100_000,
+            'idempotency_key' => 'top-up-fee-key',
+        ])->assertCreated()
+            ->assertJsonPath('data.amount_kobo', 100_000)
+            ->assertJsonPath('data.fee_kobo', 1_500)
+            ->assertJsonPath('data.gross_amount_kobo', 101_500)
+            ->assertJsonPath('data.top_up_fee_percent', 1.5);
+
+        Http::assertSent(function ($request): bool {
+            if (! str_contains($request->url(), 'transaction/initialize')) {
+                return false;
+            }
+            $body = $request->data();
+
+            return (int) ($body['amount'] ?? 0) === 101_500;
+        });
+    }
+
     public function test_initialize_rejects_below_minimum_top_up(): void
     {
         $user = User::factory()->create(['pin_hash' => '123456']);

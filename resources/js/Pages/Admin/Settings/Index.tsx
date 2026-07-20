@@ -6,6 +6,16 @@ import { useAdminCan } from '@/hooks/useAdminCan';
 
 type JobStatusOption = { value: string; label: string };
 
+const WEEKDAY_OPTIONS = [
+    { value: 1, label: 'Monday' },
+    { value: 2, label: 'Tuesday' },
+    { value: 3, label: 'Wednesday' },
+    { value: 4, label: 'Thursday' },
+    { value: 5, label: 'Friday' },
+    { value: 6, label: 'Saturday' },
+    { value: 7, label: 'Sunday' },
+] as const;
+
 type Props = {
     customer_booking_kyc_job_threshold: number;
     chat_open_at_job_status: string;
@@ -13,6 +23,8 @@ type Props = {
     fees_promo_active: boolean;
     pre_booking_inactivity_hours: number;
     pre_booking_expiry_nudge_hours: number;
+    recurring_billing_weekly_day: number;
+    recurring_billing_monthly_day: number;
     job_status_options: JobStatusOption[];
     canUpdate: boolean;
 };
@@ -24,6 +36,8 @@ export default function Index({
     fees_promo_active,
     pre_booking_inactivity_hours,
     pre_booking_expiry_nudge_hours,
+    recurring_billing_weekly_day,
+    recurring_billing_monthly_day,
     job_status_options,
     canUpdate,
 }: Props) {
@@ -35,6 +49,8 @@ export default function Index({
         fees_free_until: fees_free_until,
         pre_booking_inactivity_hours: pre_booking_inactivity_hours,
         pre_booking_expiry_nudge_hours: pre_booking_expiry_nudge_hours,
+        recurring_billing_weekly_day: recurring_billing_weekly_day,
+        recurring_billing_monthly_day: recurring_billing_monthly_day,
     });
 
     useEffect(() => {
@@ -43,12 +59,16 @@ export default function Index({
         form.setData('fees_free_until', fees_free_until);
         form.setData('pre_booking_inactivity_hours', pre_booking_inactivity_hours);
         form.setData('pre_booking_expiry_nudge_hours', pre_booking_expiry_nudge_hours);
+        form.setData('recurring_billing_weekly_day', recurring_billing_weekly_day);
+        form.setData('recurring_billing_monthly_day', recurring_billing_monthly_day);
     }, [
         customer_booking_kyc_job_threshold,
         chat_open_at_job_status,
         fees_free_until,
         pre_booking_inactivity_hours,
         pre_booking_expiry_nudge_hours,
+        recurring_billing_weekly_day,
+        recurring_billing_monthly_day,
     ]);
 
     const onSave = () => {
@@ -149,6 +169,70 @@ export default function Index({
                 {form.errors.fees_free_until ? (
                     <p className="mt-2 text-sm text-red-600">{form.errors.fees_free_until}</p>
                 ) : null}
+            </div>
+
+            <div className="mt-8 mb-6 max-w-xl">
+                <h2 className="text-lg font-semibold text-neutral-900">Recurring billing schedule</h2>
+                <p className="mt-1 text-sm text-neutral-600">
+                    Prepaid weekly and monthly recurring plans align billing periods to these days. Payment protection
+                    prefunds T-2 days before each charge.
+                </p>
+            </div>
+
+            <div className="max-w-md space-y-4 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+                <div>
+                    <label
+                        className="block text-xs font-medium uppercase tracking-wide text-neutral-500"
+                        htmlFor="recurring-weekly-day"
+                    >
+                        Weekly billing day
+                    </label>
+                    <select
+                        id="recurring-weekly-day"
+                        className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900"
+                        value={String(form.data.recurring_billing_weekly_day)}
+                        onChange={(e) =>
+                            form.setData('recurring_billing_weekly_day', Number.parseInt(e.target.value, 10) || 3)
+                        }
+                        disabled={!canEdit}
+                    >
+                        {WEEKDAY_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                    {form.errors.recurring_billing_weekly_day ? (
+                        <p className="mt-2 text-sm text-red-600">{form.errors.recurring_billing_weekly_day}</p>
+                    ) : null}
+                </div>
+                <div>
+                    <label
+                        className="block text-xs font-medium uppercase tracking-wide text-neutral-500"
+                        htmlFor="recurring-monthly-day"
+                    >
+                        Monthly billing day (1–28)
+                    </label>
+                    <input
+                        id="recurring-monthly-day"
+                        type="number"
+                        min={1}
+                        max={28}
+                        className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900"
+                        value={String(form.data.recurring_billing_monthly_day)}
+                        onChange={(e) =>
+                            form.setData(
+                                'recurring_billing_monthly_day',
+                                e.target.value === '' ? 28 : Number.parseInt(e.target.value, 10) || 28,
+                            )
+                        }
+                        disabled={!canEdit}
+                        readOnly={!canEdit}
+                    />
+                    {form.errors.recurring_billing_monthly_day ? (
+                        <p className="mt-2 text-sm text-red-600">{form.errors.recurring_billing_monthly_day}</p>
+                    ) : null}
+                </div>
             </div>
 
             <div className="mt-8 mb-6 max-w-xl">

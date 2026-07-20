@@ -39,9 +39,9 @@ class RecurringPaymentService
         $customer = $plan->customer;
         $wallet = $this->wallets->forUser($customer);
         $chargeKobo = $this->chargeAmountKobo($period);
-        $prefunded = $this->hasPrefunded($period, $wallet->id);
+        $prefundedKobo = $this->prefundedAmountKobo($period, $wallet->id);
 
-        if (! $prefunded && $wallet->available_kobo < $chargeKobo) {
+        if ($prefundedKobo < $chargeKobo && $wallet->available_kobo < ($chargeKobo - $prefundedKobo)) {
             $period->update(['payment_status' => RecurringBillingPeriodStatus::Failed]);
             $this->walletBalanceNotifier->notifyInsufficientForCharge($customer, $wallet, $chargeKobo);
             PersistInboxThenPushNotifier::send($customer, new RecurringBillingFailedNotification($period));
@@ -49,20 +49,26 @@ class RecurringPaymentService
             return false;
         }
 
-        return DB::transaction(function () use ($period, $wallet, $chargeKobo, $customer, $plan, $prefunded): bool {
-            if ($prefunded) {
+        return DB::transaction(function () use ($period, $wallet, $chargeKobo, $customer, $plan, $prefundedKobo): bool {
+            $remaining = $chargeKobo;
+
+            if ($prefundedKobo > 0) {
+                $fromEscrow = min($prefundedKobo, $remaining);
                 $this->ledger->releaseFromEscrow(
                     wallet: $wallet,
-                    amountKobo: $chargeKobo,
+                    amountKobo: $fromEscrow,
                     type: WalletTransactionType::RecurringBilling,
                     reference: $period,
-                    idempotencyKey: $this->chargeIdempotencyKey($period),
+                    idempotencyKey: $this->chargeIdempotencyKey($period).':escrow',
                     metadata: ['plan_id' => $plan->id, 'from_prefund' => true],
                 );
-            } else {
+                $remaining -= $fromEscrow;
+            }
+
+            if ($remaining > 0) {
                 $this->ledger->debitAvailable(
                     wallet: $wallet,
-                    amountKobo: $chargeKobo,
+                    amountKobo: $remaining,
                     type: WalletTransactionType::RecurringBilling,
                     reference: $period,
                     idempotencyKey: $this->chargeIdempotencyKey($period),
@@ -78,7 +84,7 @@ class RecurringPaymentService
         });
     }
 
-    public function notifyDuePeriods(int $daysAhead = 1): int
+    public function notifyDuePeriods(int $daysAhead = 2): int
     {
         $target = now()->addDays($daysAhead)->toDateString();
         $count = 0;
@@ -95,13 +101,26 @@ class RecurringPaymentService
                     }
 
                     $wallet = $this->wallets->forUser($customer);
-                    $chargeKobo = $this->chargeAmountKobo($period);
+                    $bookingFeeKobo = $this->bookingFeeKobo($period);
+                    $serviceKobo = $this->serviceAmountKobo($period);
+                    $chargeKobo = $bookingFeeKobo + $serviceKobo;
                     $prefunded = false;
 
-                    if ($wallet->available_kobo < $chargeKobo) {
-                        $this->walletBalanceNotifier->notifyInsufficientForCharge($customer, $wallet, $chargeKobo);
-                    } else {
-                        $prefunded = $this->prefundPeriod($period, $wallet, $chargeKobo);
+                    if ($bookingFeeKobo > 0) {
+                        if ($wallet->available_kobo < $bookingFeeKobo) {
+                            $this->walletBalanceNotifier->notifyInsufficientForCharge($customer, $wallet, $bookingFeeKobo);
+                        } else {
+                            $prefunded = $this->prefundBookingFee($period, $wallet, $bookingFeeKobo) || $prefunded;
+                        }
+                    }
+
+                    $wallet = $wallet->fresh() ?? $wallet;
+                    if ($serviceKobo > 0) {
+                        if ($wallet->available_kobo < $serviceKobo) {
+                            $this->walletBalanceNotifier->notifyInsufficientForCharge($customer, $wallet, $chargeKobo);
+                        } else {
+                            $prefunded = $this->prefundServiceAmount($period, $wallet, $serviceKobo) || $prefunded;
+                        }
                     }
 
                     PersistInboxThenPushNotifier::send(
@@ -134,22 +153,27 @@ class RecurringPaymentService
         return $charged;
     }
 
-    private function prefundPeriod(RecurringBillingPeriod $period, $wallet, int $chargeKobo): bool
+    private function prefundBookingFee(RecurringBillingPeriod $period, $wallet, int $amountKobo): bool
     {
-        if ($this->hasPrefunded($period, $wallet->id)) {
-            return true;
+        if ($amountKobo <= 0 || $this->hasPrefundLeg($period, $wallet->id, 'booking')) {
+            return $this->hasPrefundLeg($period, $wallet->id, 'booking');
         }
 
         try {
             $this->ledger->moveToEscrow(
                 wallet: $wallet,
-                amountKobo: $chargeKobo,
+                amountKobo: $amountKobo,
                 type: WalletTransactionType::RecurringBilling,
                 reference: $period,
-                idempotencyKey: $this->prefundIdempotencyKey($period),
-                metadata: ['plan_id' => $period->recurring_plan_id, 'prefund' => true],
+                idempotencyKey: $this->prefundBookingIdempotencyKey($period),
+                metadata: [
+                    'plan_id' => $period->recurring_plan_id,
+                    'prefund' => true,
+                    'hold_type' => 'booking_fee',
+                    'payment_protection' => true,
+                ],
             );
-            $this->audit->log('recurring.prefunded', $period, null, ['amount_kobo' => $chargeKobo]);
+            $this->audit->log('recurring.prefunded_booking_fee', $period, null, ['amount_kobo' => $amountKobo]);
 
             return true;
         } catch (\Throwable) {
@@ -157,17 +181,69 @@ class RecurringPaymentService
         }
     }
 
-    private function hasPrefunded(RecurringBillingPeriod $period, int $walletId): bool
+    private function prefundServiceAmount(RecurringBillingPeriod $period, $wallet, int $amountKobo): bool
     {
+        if ($amountKobo <= 0 || $this->hasPrefundLeg($period, $wallet->id, 'service')) {
+            return $this->hasPrefundLeg($period, $wallet->id, 'service');
+        }
+
+        try {
+            $this->ledger->moveToEscrow(
+                wallet: $wallet,
+                amountKobo: $amountKobo,
+                type: WalletTransactionType::RecurringBilling,
+                reference: $period,
+                idempotencyKey: $this->prefundServiceIdempotencyKey($period),
+                metadata: [
+                    'plan_id' => $period->recurring_plan_id,
+                    'prefund' => true,
+                    'hold_type' => 'service',
+                    'payment_protection' => true,
+                ],
+            );
+            $this->audit->log('recurring.prefunded_service', $period, null, ['amount_kobo' => $amountKobo]);
+
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function prefundedAmountKobo(RecurringBillingPeriod $period, int $walletId): int
+    {
+        $total = 0;
+
+        foreach (['booking', 'service'] as $leg) {
+            if ($this->hasPrefundLeg($period, $walletId, $leg)) {
+                $total += $leg === 'booking'
+                    ? $this->bookingFeeKobo($period)
+                    : $this->serviceAmountKobo($period);
+            }
+        }
+
+        return $total;
+    }
+
+    private function hasPrefundLeg(RecurringBillingPeriod $period, int $walletId, string $leg): bool
+    {
+        $key = $leg === 'booking'
+            ? $this->prefundBookingIdempotencyKey($period)
+            : $this->prefundServiceIdempotencyKey($period);
+
         return WalletTransaction::query()
             ->where('wallet_id', $walletId)
-            ->where('idempotency_key', $this->prefundIdempotencyKey($period))
+            ->where('idempotency_key', $key)
             ->exists();
     }
 
-    private function prefundIdempotencyKey(RecurringBillingPeriod $period): string
+    private function prefundBookingIdempotencyKey(RecurringBillingPeriod $period): string
     {
-        return 'recurring:prefund:period:'.$period->id;
+        return 'recurring:prefund:booking:period:'.$period->id;
+    }
+
+    private function prefundServiceIdempotencyKey(RecurringBillingPeriod $period): string
+    {
+        return 'recurring:prefund:service:period:'.$period->id;
     }
 
     private function chargeIdempotencyKey(RecurringBillingPeriod $period): string
@@ -175,13 +251,18 @@ class RecurringPaymentService
         return 'recurring:period:'.$period->id;
     }
 
+    private function bookingFeeKobo(RecurringBillingPeriod $period): int
+    {
+        return (int) round((float) $period->booking_fee * 100);
+    }
+
+    private function serviceAmountKobo(RecurringBillingPeriod $period): int
+    {
+        return (int) round((float) $period->total_amount * 100);
+    }
+
     private function chargeAmountKobo(RecurringBillingPeriod $period): int
     {
-        $feePercent = (float) config('cancellation_refunds.recurring_fee_percent', 2.0);
-        $totalNgn = (float) $period->total_amount;
-        $feeNgn = round($totalNgn * $feePercent / 100, 4);
-        $totalWithFeeNgn = round($totalNgn + $feeNgn, 4);
-
-        return (int) round($totalWithFeeNgn * 100);
+        return $this->bookingFeeKobo($period) + $this->serviceAmountKobo($period);
     }
 }

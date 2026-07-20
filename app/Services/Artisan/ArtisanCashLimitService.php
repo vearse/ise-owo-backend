@@ -8,7 +8,6 @@ use App\Enums\JobStatus;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
 use App\Models\JobPayment;
-use App\Services\Payments\PlatformFeesPromoService;
 use App\Support\Money;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,7 +17,7 @@ use App\Exceptions\CashLimitBlockedException;
 class ArtisanCashLimitService
 {
     public function __construct(
-        private PlatformFeesPromoService $feesPromo,
+        private ArtisanFreeTierService $freeTier,
     ) {}
 
     /**
@@ -90,10 +89,6 @@ class ArtisanCashLimitService
 
     public function isAcceptanceBlocked(ArtisanProfile $profile): bool
     {
-        if ($this->feesPromo->isActive()) {
-            return false;
-        }
-
         if ($this->effectiveMode() !== 'enforce') {
             return false;
         }
@@ -115,11 +110,7 @@ class ArtisanCashLimitService
 
     public function unsettledCashJobsQuery(ArtisanProfile $profile): Builder
     {
-        if ($this->feesPromo->isActive()) {
-            return Job::query()->whereRaw('1 = 0');
-        }
-
-        return Job::query()
+        $query = Job::query()
             ->where('artisan_id', $profile->user_id)
             ->where('status', JobStatus::Completed)
             ->whereHas('jobPayment', function (Builder $q): void {
@@ -132,6 +123,12 @@ class ArtisanCashLimitService
                     ]);
             })
             ->with(['jobPayment', 'recurringPlan']);
+
+        if ($this->freeTier->cashCountingPausedFor($profile->user)) {
+            $query->whereNotNull('recurring_plan_id');
+        }
+
+        return $query;
     }
 
     public function unsettledCount(ArtisanProfile $profile): int
@@ -141,14 +138,13 @@ class ArtisanCashLimitService
 
     public function serviceFeeOwedKobo(ArtisanProfile $profile): int
     {
-        if ($this->feesPromo->isActive()) {
-            return 0;
-        }
-
         return (int) JobPayment::query()
             ->whereHas('job', function (Builder $q) use ($profile): void {
                 $q->where('artisan_id', $profile->user_id)
                     ->where('status', JobStatus::Completed);
+                if ($this->freeTier->cashCountingPausedFor($profile->user)) {
+                    $q->whereNotNull('recurring_plan_id');
+                }
             })
             ->where('payment_method', JobPaymentMethod::Cash)
             ->where('platform_fee_kobo', '>', 0)

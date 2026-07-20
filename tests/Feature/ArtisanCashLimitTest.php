@@ -6,6 +6,8 @@ use App\Enums\JobEscrowStatus;
 use App\Enums\JobPaymentMethod;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
+use App\Enums\RecurringBillingFrequency;
+use App\Enums\RecurringPlanStatus;
 use App\Enums\UserType;
 use App\Enums\WalletTransactionType;
 use App\Models\ArtisanProfile;
@@ -14,6 +16,7 @@ use App\Models\Country;
 use App\Models\Job;
 use App\Models\JobPayment;
 use App\Models\Lga;
+use App\Models\RecurringPlan;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\State;
@@ -43,7 +46,9 @@ class ArtisanCashLimitTest extends TestCase
             'artisan_cash_limit.max_unsettled_cash_jobs' => 3,
             'artisan_cash_limit.settlement_discount_percent' => 5,
             'artisan_cash_limit.settlement_discount_hours' => 72,
+            'payments.fees_free_until' => '2000-01-01',
         ]);
+        \App\Models\AppSetting::putString(\App\Models\AppSetting::KEY_FEES_FREE_UNTIL, '2000-01-01');
     }
 
     private function seedCatalog(): array
@@ -74,7 +79,10 @@ class ArtisanCashLimitTest extends TestCase
 
     private function createArtisan(array $x): array
     {
-        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        $artisan = User::factory()->create([
+            'user_type' => UserType::Artisan,
+            'free_withdrawals_used' => 99,
+        ]);
         $profile = ArtisanProfile::query()->create([
             'user_id' => $artisan->id,
             'profile_status' => 'approved',
@@ -400,6 +408,7 @@ class ArtisanCashLimitTest extends TestCase
     public function test_unsettled_cash_jobs_ignored_while_fees_promo_active(): void
     {
         config(['payments.fees_free_until' => '2099-12-31']);
+        \App\Models\AppSetting::putString(\App\Models\AppSetting::KEY_FEES_FREE_UNTIL, '2099-12-31');
         Carbon::setTestNow('2026-07-01');
 
         $x = $this->seedCatalog();
@@ -413,5 +422,111 @@ class ArtisanCashLimitTest extends TestCase
         $this->assertSame(0, $service->unsettledCount($profile));
         $this->assertSame(0, $service->serviceFeeOwedKobo($profile));
         $this->assertFalse($service->isAcceptanceBlocked($profile));
+    }
+
+    public function test_recurring_cash_jobs_count_during_fees_promo(): void
+    {
+        config(['payments.fees_free_until' => '2099-12-31']);
+        Carbon::setTestNow('2026-07-01');
+
+        $x = $this->seedCatalog();
+        [$artisan, $profile] = $this->createArtisan($x);
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+
+        $sourceJob = Job::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'customer_id' => $customer->id,
+            'service_category_id' => $x['cat']->id,
+            'service_id' => $x['service']->id,
+            'title' => 'Recurring source',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '1 Street',
+            'publication_status' => JobPublicationStatus::Published,
+            'status' => JobStatus::Completed,
+            'agreed_price' => 10000,
+        ]);
+
+        $plan = RecurringPlan::query()->create([
+            'customer_id' => $customer->id,
+            'original_job_id' => $sourceJob->id,
+            'service_id' => $x['service']->id,
+            'service_category_id' => $x['cat']->id,
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '1 Street',
+            'agreed_price' => 10000,
+            'billing_amount' => 10000,
+            'billing_frequency' => RecurringBillingFrequency::Weekly,
+            'frequency' => \App\Enums\RecurringFrequency::Weekly,
+            'days_of_week' => [3],
+            'preferred_time' => '09:00:00',
+            'remind_before_days' => 1,
+            'allow_artisan_replacement' => true,
+            'status' => RecurringPlanStatus::Active,
+            'anchor_date' => now()->toDateString(),
+            'next_occurrence_date' => now()->toDateString(),
+        ]);
+
+        for ($i = 0; $i < 3; $i++) {
+            $job = $this->createUnsettledCashJob($artisan, $x, 10_000, now()->subDays(3 - $i));
+            $job->update(['recurring_plan_id' => $plan->id]);
+        }
+
+        $service = app(ArtisanCashLimitService::class);
+        $this->assertSame(3, $service->unsettledCount($profile));
+        $this->assertTrue($service->isAcceptanceBlocked($profile));
+    }
+
+    public function test_cash_capture_blocked_at_threshold(): void
+    {
+        $x = $this->seedCatalog();
+        [$artisan] = $this->createArtisan($x);
+        $customer = User::factory()->create([
+            'user_type' => UserType::User,
+            'free_booking_fees_used' => 2,
+            'pin_hash' => bcrypt('123456'),
+        ]);
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->createUnsettledCashJob($artisan, $x, 10_000, now()->subDays(3 - $i));
+        }
+
+        $job = Job::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'customer_id' => $customer->id,
+            'artisan_id' => $artisan->id,
+            'service_category_id' => $x['cat']->id,
+            'service_id' => $x['service']->id,
+            'title' => 'Blocked capture',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '1 Test St',
+            'scheduled_date' => now()->toDateString(),
+            'scheduled_time' => '09:00:00',
+            'scheduled_at' => now(),
+            'publication_status' => JobPublicationStatus::Published,
+            'status' => JobStatus::InProgress,
+            'agreed_price' => 10000,
+        ]);
+
+        JobPayment::query()->create([
+            'job_id' => $job->id,
+            'escrow_status' => JobEscrowStatus::DepositHeld,
+            'booking_fee_kobo' => 30_000,
+            'deposit_held_kobo' => 30_000,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $this->postJson("/api/v1/jobs/{$job->uuid}/payment/capture", [
+            'final_price_ngn' => 10000,
+            'payment_method' => 'cash',
+            'idempotency_key' => 'capture:cash:blocked',
+        ])->assertStatus(422)
+            ->assertJsonPath('code', 'cash_limit_blocked');
     }
 }

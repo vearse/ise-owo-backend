@@ -10,10 +10,9 @@ use Carbon\Carbon;
 
 class RecurringBillingPeriodService
 {
-    private const PREPAID_BOOKING_FEE_PERCENT = 2.0;
-
     public function __construct(
         private RecurringDateCalculator $dates,
+        private RecurringBillingScheduleService $schedule,
     ) {}
 
     public function createInitialPeriodIfNeeded(RecurringPlan $plan): ?RecurringBillingPeriod
@@ -23,10 +22,10 @@ class RecurringBillingPeriodService
             return null;
         }
 
-        $start = Carbon::today();
+        $start = $this->schedule->nextPeriodStart($freq);
         $end = $freq === RecurringBillingFrequency::Weekly
-            ? $start->copy()->endOfWeek(Carbon::SUNDAY)
-            : $start->copy()->endOfMonth();
+            ? $start->copy()->addWeek()->subDay()
+            : $start->copy()->addMonthNoOverflow()->subDay();
 
         return $this->createPeriod($plan, $start, $end);
     }
@@ -34,7 +33,8 @@ class RecurringBillingPeriodService
     public function createPeriod(RecurringPlan $plan, Carbon $start, Carbon $end): RecurringBillingPeriod
     {
         $total = round((float) $plan->agreed_price, 2);
-        $fee = round($total * self::PREPAID_BOOKING_FEE_PERCENT / 100, 2);
+        $feePercent = (float) config('payments.recurring_booking_fee_percent', 2.5);
+        $fee = round($total * $feePercent / 100, 2);
 
         return RecurringBillingPeriod::query()->create([
             'recurring_plan_id' => $plan->id,

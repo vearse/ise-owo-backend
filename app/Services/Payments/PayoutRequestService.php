@@ -163,7 +163,7 @@ class PayoutRequestService
 
         $pct = $speed === PayoutSpeed::Instant
             ? (float) config('payments.payout_instant_fee_percent', 4.5)
-            : (float) config('payments.payout_standard_fee_percent', 4.0);
+            : (float) config('payments.payout_standard_fee_percent', 5.5);
 
         return (int) round($amountKobo * ($pct / 100));
     }

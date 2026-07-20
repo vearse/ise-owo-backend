@@ -141,6 +141,16 @@ class PaymentPlanOneTest extends TestCase
         $this->assertSame(1, WebhookEvent::query()->count());
     }
 
+    public function test_standard_payout_fee_is_5_5_percent(): void
+    {
+        config(['payments.payout_standard_fee_percent' => 5.5]);
+
+        $user = User::factory()->create(['free_withdrawals_used' => 2]);
+        $feeKobo = app(PayoutRequestService::class)->feeKobo(100_000, PayoutSpeed::Standard, $user);
+
+        $this->assertSame(5_500, $feeKobo);
+    }
+
     public function test_wallet_cannot_debit_below_zero(): void
     {
         $user = User::factory()->create(['free_withdrawals_used' => 2]);

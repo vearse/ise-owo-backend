@@ -6,6 +6,8 @@ use App\Enums\JobEscrowStatus;
 use App\Enums\JobPaymentMethod;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
+use App\Enums\RecurringBillingFrequency;
+use App\Enums\RecurringPlanStatus;
 use App\Enums\UserType;
 use App\Enums\WalletTransactionType;
 use App\Models\AppSetting;
@@ -15,6 +17,7 @@ use App\Models\Country;
 use App\Models\Job;
 use App\Models\JobPayment;
 use App\Models\Lga;
+use App\Models\RecurringPlan;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\ServicePackage;
@@ -168,19 +171,19 @@ class BookingFeeAtPublishTest extends TestCase
         $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
 
         $wallet = app(WalletProvisioner::class)->forUser($customer)->fresh();
-        $this->assertSame(25_000, $wallet->escrow_kobo);
-        $this->assertSame(25_000, $wallet->available_kobo);
+        $this->assertSame(30_000, $wallet->escrow_kobo);
+        $this->assertSame(20_000, $wallet->available_kobo);
 
         $payment = JobPayment::query()->whereHas('job', fn ($q) => $q->where('uuid', $uuid))->first();
         $this->assertNotNull($payment);
         $this->assertSame(JobEscrowStatus::DepositHeld, $payment->escrow_status);
-        $this->assertSame(25_000, $payment->deposit_held_kobo);
-        $this->assertSame(25_000, $payment->booking_fee_kobo);
+        $this->assertSame(30_000, $payment->deposit_held_kobo);
+        $this->assertSame(30_000, $payment->booking_fee_kobo);
 
         $job = Job::query()->where('uuid', $uuid)->firstOrFail();
         $second = app(EscrowService::class)->holdBookingFeeAtPublish($job, $customer, 'publish:booking_fee:'.$uuid);
         $this->assertSame($payment->id, $second->id);
-        $this->assertSame(25_000, app(WalletProvisioner::class)->forUser($customer)->fresh()->escrow_kobo);
+        $this->assertSame(30_000, app(WalletProvisioner::class)->forUser($customer)->fresh()->escrow_kobo);
     }
 
     public function test_free_booking_fee_skips_wallet_debit_at_publish(): void
@@ -225,8 +228,8 @@ class BookingFeeAtPublishTest extends TestCase
         ])->assertOk();
 
         $payment = JobPayment::query()->whereHas('job', fn ($q) => $q->where('uuid', $uuid))->firstOrFail();
-        $this->assertSame(50_000, $payment->booking_fee_kobo);
-        $this->assertSame(50_000, $payment->deposit_held_kobo);
+        $this->assertSame(60_000, $payment->booking_fee_kobo);
+        $this->assertSame(60_000, $payment->deposit_held_kobo);
     }
 
     public function test_capture_with_cash_does_not_hold_deposit(): void
@@ -256,7 +259,7 @@ class BookingFeeAtPublishTest extends TestCase
         $payment = JobPayment::query()->where('job_id', $job->id)->firstOrFail();
         $this->assertSame(JobPaymentMethod::Cash, $payment->payment_method);
         $this->assertSame(0, $payment->deposit_kobo);
-        $this->assertSame(25_000, $payment->booking_fee_kobo);
+        $this->assertSame(30_000, $payment->booking_fee_kobo);
     }
 
     public function test_publish_holds_booking_fee_only_even_when_wallet_allows_full_service(): void
@@ -270,8 +273,8 @@ class BookingFeeAtPublishTest extends TestCase
         $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
 
         $payment = JobPayment::query()->whereHas('job', fn ($q) => $q->where('uuid', $uuid))->firstOrFail();
-        $this->assertSame(25_000, $payment->deposit_held_kobo);
-        $this->assertSame(25_000, $payment->booking_fee_kobo);
+        $this->assertSame(30_000, $payment->deposit_held_kobo);
+        $this->assertSame(30_000, $payment->booking_fee_kobo);
     }
 
     public function test_final_price_cannot_go_below_agreed(): void
@@ -330,8 +333,8 @@ class BookingFeeAtPublishTest extends TestCase
         ])->assertOk();
 
         $payment = JobPayment::query()->where('job_id', $job->id)->firstOrFail();
-        $this->assertSame(25_000, $payment->booking_fee_kobo);
-        $this->assertNotSame(37_500, $payment->booking_fee_kobo);
+        $this->assertSame(30_000, $payment->booking_fee_kobo);
+        $this->assertNotSame(45_000, $payment->booking_fee_kobo);
     }
 
     public function test_capture_with_wallet_holds_full_service_amount(): void
@@ -362,11 +365,99 @@ class BookingFeeAtPublishTest extends TestCase
         $this->assertSame(JobPaymentMethod::Wallet, $payment->payment_method);
         $this->assertSame(0, $payment->deposit_kobo);
         $this->assertSame(1_000_000, $payment->service_amount_kobo);
-        $this->assertSame(1_025_000, $payment->deposit_held_kobo);
+        $this->assertSame(1_030_000, $payment->deposit_held_kobo);
 
         $earning = \App\Models\ArtisanEarning::query()->where('job_id', $job->id)->first();
         $this->assertNotNull($earning);
         $this->assertSame('pending', $earning->status);
         $this->assertSame(10000.0, (float) $earning->gross_amount);
+    }
+
+    public function test_recurring_visit_charges_booking_fee_during_fees_promo(): void
+    {
+        AppSetting::putString(AppSetting::KEY_FEES_FREE_UNTIL, '2099-12-31');
+        AppSetting::putInt(AppSetting::KEY_CUSTOMER_BOOKING_KYC_JOB_THRESHOLD, 99);
+
+        $x = $this->seedCatalog();
+        $customer = User::factory()->create([
+            'user_type' => UserType::User,
+            'free_booking_fees_used' => 0,
+        ]);
+        $this->createArtisan($x['lga'], $x['cat'], $x['service']);
+        $this->fundCustomer($customer, 100_000);
+
+        $sourceJob = Job::query()->create([
+            'customer_id' => $customer->id,
+            'service_id' => $x['service']->id,
+            'service_category_id' => $x['cat']->id,
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '1 Street',
+            'title' => 'Recurring source',
+            'publication_status' => JobPublicationStatus::Published,
+            'status' => JobStatus::Completed,
+            'agreed_price' => 10000,
+        ]);
+
+        $plan = RecurringPlan::query()->create([
+            'customer_id' => $customer->id,
+            'original_job_id' => $sourceJob->id,
+            'service_id' => $x['service']->id,
+            'service_category_id' => $x['cat']->id,
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '1 Street',
+            'agreed_price' => 10000,
+            'billing_amount' => 10000,
+            'billing_frequency' => RecurringBillingFrequency::Weekly,
+            'frequency' => \App\Enums\RecurringFrequency::Weekly,
+            'days_of_week' => [3],
+            'preferred_time' => '09:00:00',
+            'remind_before_days' => 1,
+            'allow_artisan_replacement' => true,
+            'status' => RecurringPlanStatus::Active,
+            'anchor_date' => now()->toDateString(),
+            'next_occurrence_date' => now()->toDateString(),
+        ]);
+
+        $uuid = $this->draftJobPayload($x, $customer);
+        Job::query()->where('uuid', $uuid)->update(['recurring_plan_id' => $plan->id]);
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        $payment = JobPayment::query()->whereHas('job', fn ($q) => $q->where('uuid', $uuid))->firstOrFail();
+        $this->assertFalse($payment->booking_fee_waived);
+        $this->assertSame(25_000, $payment->booking_fee_kobo);
+        $this->assertSame(0, $customer->fresh()->free_booking_fees_used);
+    }
+
+    public function test_publish_uses_payment_protection_when_available_balance_short(): void
+    {
+        $x = $this->seedCatalog();
+        $customer = User::factory()->create([
+            'user_type' => UserType::User,
+            'free_booking_fees_used' => 2,
+        ]);
+        $this->createArtisan($x['lga'], $x['cat'], $x['service']);
+        $this->fundCustomer($customer, 30_000);
+
+        $wallet = app(WalletProvisioner::class)->forUser($customer);
+        app(WalletLedgerService::class)->moveToEscrow(
+            wallet: $wallet,
+            amountKobo: 20_000,
+            type: WalletTransactionType::EscrowHold,
+            reference: null,
+            idempotencyKey: 'test:escrow:protection:'.uniqid('', true),
+        );
+
+        $uuid = $this->draftJobPayload($x, $customer);
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk();
+
+        $wallet = $wallet->fresh();
+        $this->assertSame(30_000, $wallet->escrow_kobo);
+        $this->assertSame(0, $wallet->available_kobo);
     }
 }

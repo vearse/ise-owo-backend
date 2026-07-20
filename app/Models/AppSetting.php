@@ -21,6 +21,10 @@ class AppSetting extends Model
 
     public const KEY_PRE_BOOKING_EXPIRY_NUDGE_HOURS = 'pre_booking_expiry_nudge_hours';
 
+    public const KEY_RECURRING_BILLING_WEEKLY_DAY = 'recurring_billing_weekly_day';
+
+    public const KEY_RECURRING_BILLING_MONTHLY_DAY = 'recurring_billing_monthly_day';
+
     protected $fillable = [
         'key',
         'value',

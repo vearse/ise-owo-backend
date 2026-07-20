@@ -15,6 +15,9 @@ use App\Models\User;
 use App\Notifications\Payments\EscrowReleasedNotification;
 use App\Notifications\Payments\PaymentCapturedNotification;
 use App\Services\Notifications\PersistInboxThenPushNotifier;
+use App\Services\Artisan\ArtisanCashLimitService;
+use App\Models\ArtisanProfile;
+use App\Exceptions\CashLimitBlockedException;
 use App\Services\Wallet\WalletLedgerService;
 use App\Services\Wallet\WalletProvisioner;
 use App\Support\Money;
@@ -30,13 +33,24 @@ class EscrowService
         private FeeQuoteService $fees,
         private PromotionalBenefitService $promotions,
         private PlatformFeesPromoService $feesPromo,
+        private ArtisanCashLimitService $cashLimit,
     ) {}
 
     public function quoteForJob(Job $job, ?float $serviceAmountNgn = null): array
     {
         $amount = $serviceAmountNgn ?? $this->resolveServiceAmountNgn($job);
+        $isRecurringVisit = $job->recurring_plan_id !== null;
+        $quote = $this->fees->quoteFromServiceAmountNgn($amount, $isRecurringVisit);
 
-        return $this->fees->quoteFromServiceAmountNgn($amount);
+        $customer = $job->relationLoaded('customer') ? $job->customer : User::query()->find($job->customer_id);
+        $promoWaive = $this->feesPromo->isActive() && ! $isRecurringVisit;
+        $waiveFee = $promoWaive || ($customer && ! $isRecurringVisit && $this->promotions->hasFreeBookingFee($customer));
+        $bookingFeeKobo = (int) $quote['booking_fee_kobo'];
+
+        $quote['booking_fee_waived'] = $waiveFee || $bookingFeeKobo <= 0;
+        $quote['required_publish_kobo'] = ($waiveFee || $bookingFeeKobo <= 0) ? 0 : $bookingFeeKobo;
+
+        return $quote;
     }
 
     /**
@@ -49,12 +63,12 @@ class EscrowService
         }
 
         $offeredPriceNgn = (float) $job->offered_price;
-        $quote = $this->fees->quoteFromServiceAmountNgn($offeredPriceNgn);
+        $isRecurringVisit = $job->recurring_plan_id !== null;
+        $quote = $this->fees->quoteFromServiceAmountNgn($offeredPriceNgn, $isRecurringVisit);
         $bookingFeeKobo = (int) $quote['booking_fee_kobo'];
         $serviceKobo = (int) $quote['service_amount_kobo'];
         $wallet = $this->wallets->forUser($customer);
-        $promoWaive = $this->feesPromo->isActive();
-        $isRecurringVisit = $job->recurring_plan_id !== null;
+        $promoWaive = $this->feesPromo->isActive() && ! $isRecurringVisit;
         $waiveFee = $promoWaive || (! $isRecurringVisit && $this->promotions->hasFreeBookingFee($customer));
 
         return DB::transaction(function () use ($job, $customer, $quote, $wallet, $bookingFeeKobo, $serviceKobo, $idempotencyKey, $offeredPriceNgn, $waiveFee, $promoWaive, $isRecurringVisit): JobPayment {
@@ -72,13 +86,7 @@ class EscrowService
                 }
                 $feeWaived = true;
             } elseif ($bookingFeeKobo > 0) {
-                if ($wallet->available_kobo < $bookingFeeKobo) {
-                    $feeNgn = Money::koboToNgn($bookingFeeKobo);
-
-                    throw ValidationException::withMessages([
-                        'wallet' => ["Insufficient wallet balance. Add at least ₦{$feeNgn} to publish this booking."],
-                    ]);
-                }
+                $this->ensureWalletCanFundEscrowHold($wallet, $bookingFeeKobo);
 
                 $bookingHoldKobo = $bookingFeeKobo;
             } elseif ($promoWaive || $waiveFee) {
@@ -152,8 +160,9 @@ class EscrowService
             ]);
         }
 
-        $quote = $this->fees->quoteFromServiceAmountNgn($agreedPriceNgn);
-        $promoWaive = $this->feesPromo->isActive();
+        $isRecurringVisit = $job->recurring_plan_id !== null;
+        $quote = $this->fees->quoteFromServiceAmountNgn($agreedPriceNgn, $isRecurringVisit);
+        $promoWaive = $this->feesPromo->isActive() && ! $isRecurringVisit;
         $targetBookingFeeKobo = ($jobPayment->booking_fee_waived || $promoWaive) ? 0 : (int) $quote['booking_fee_kobo'];
 
         return DB::transaction(function () use ($job, $customer, $quote, $jobPayment, $targetBookingFeeKobo, $agreedPriceNgn, $idempotencyKey, $promoWaive): JobPayment {
@@ -164,13 +173,7 @@ class EscrowService
             $delta = $targetBookingFeeKobo - $currentBookingFeeHeld;
 
             if ($delta > 0) {
-                if ($wallet->available_kobo < $delta) {
-                    $feeNgn = Money::koboToNgn($delta);
-
-                    throw ValidationException::withMessages([
-                        'wallet' => ["Insufficient wallet balance. Add at least ₦{$feeNgn} to confirm this price."],
-                    ]);
-                }
+                $this->ensureWalletCanFundEscrowHold($wallet, $delta);
 
                 $this->ledger->moveToEscrow(
                     wallet: $wallet,
@@ -255,8 +258,16 @@ class EscrowService
             ]);
         }
 
+        if ($method === JobPaymentMethod::Cash && $job->artisan_id) {
+            $profile = ArtisanProfile::query()->where('user_id', $job->artisan_id)->first();
+            if ($profile && $this->cashLimit->unsettledCount($profile) >= $this->cashLimit->maxUnsettledJobs()) {
+                throw new CashLimitBlockedException($this->cashLimit->status($profile, includeJobs: false));
+            }
+        }
+
         return DB::transaction(function () use ($job, $customer, $finalPriceNgn, $idempotencyKey, $jobPayment, $method, $agreedPriceNgn): array {
-            $finalQuote = $this->fees->quoteFromServiceAmountNgn($finalPriceNgn);
+            $isRecurringVisit = $job->recurring_plan_id !== null;
+            $finalQuote = $this->fees->quoteFromServiceAmountNgn($finalPriceNgn, $isRecurringVisit);
             $finalServiceKobo = (int) $finalQuote['service_amount_kobo'];
             $lockedBookingFeeKobo = $jobPayment->booking_fee_waived ? 0 : (int) $jobPayment->booking_fee_kobo;
             $depositPercent = (float) config('payments.escrow_deposit_percent', 0);
@@ -444,6 +455,44 @@ class EscrowService
 
         if ($decision === 'release_artisan') {
             $this->releaseOnJobComplete($job);
+        }
+    }
+
+    private function ensureWalletCanFundEscrowHold($wallet, int $amountKobo): void
+    {
+        if ($amountKobo <= 0) {
+            return;
+        }
+
+        $wallet = $wallet->fresh() ?? $wallet;
+        $spendable = (int) $wallet->available_kobo + (int) $wallet->escrow_kobo;
+        if ($spendable < $amountKobo) {
+            $feeNgn = Money::koboToNgn($amountKobo);
+
+            throw ValidationException::withMessages([
+                'wallet' => ["Insufficient wallet balance. Add at least ₦{$feeNgn} to continue."],
+            ]);
+        }
+
+        $shortfall = $amountKobo - (int) $wallet->available_kobo;
+        if ($shortfall > 0 && (int) $wallet->escrow_kobo >= $shortfall) {
+            $this->ledger->refundEscrowToAvailable(
+                wallet: $wallet,
+                amountKobo: $shortfall,
+                type: WalletTransactionType::EscrowRelease,
+                reference: null,
+                idempotencyKey: 'escrow:reallocate:'.hash('sha256', $wallet->id.':'.$amountKobo.':'.now()->timestamp),
+                metadata: ['reason' => 'publish_funding', 'amount_kobo' => $shortfall],
+            );
+            $wallet = $wallet->fresh() ?? $wallet;
+        }
+
+        if ((int) $wallet->available_kobo < $amountKobo) {
+            $feeNgn = Money::koboToNgn($amountKobo);
+
+            throw ValidationException::withMessages([
+                'wallet' => ["Insufficient wallet balance. Add at least ₦{$feeNgn} to continue."],
+            ]);
         }
     }
 
