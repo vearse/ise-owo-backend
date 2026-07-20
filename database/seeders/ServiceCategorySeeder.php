@@ -379,7 +379,7 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'creative-arts-media',
                     'icon' => 'MaterialIcons/brush',
                     'services' => [
-                        // ['name' => 'Graphic design for print', 'slug' => 'graphic-design', 'price' => 5000, 'icon' => 'MaterialIcons/design-services', 'avg_hours' => 2],
+                        // ['name' => 'Graphic design', 'slug' => 'graphic-design', 'price' => 5000, 'icon' => 'MaterialIcons/design-services', 'avg_hours' => 2],
                         ['name' => 'Voice‑over recording', 'slug' => 'voice-over-recording', 'price' => 5000, 'icon' => 'MaterialIcons/mic', 'avg_hours' => 1],
                         // ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
                         // ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 10000, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 3],
