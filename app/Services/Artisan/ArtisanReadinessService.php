@@ -115,8 +115,6 @@ class ArtisanReadinessService
             ->where('is_available', true)
             ->whereNotNull('start_time')
             ->whereNotNull('end_time')
-            ->where('start_time', '!=', '')
-            ->where('end_time', '!=', '')
             ->exists();
     }
 
