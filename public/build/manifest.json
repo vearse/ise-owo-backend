@@ -146,13 +146,8 @@
     "file": "assets/jsx-runtime-DFXZTnBm.js",
     "name": "jsx-runtime"
   },
-<<<<<<< HEAD
-  "_legal-CUXXeTgc.js": {
-    "file": "assets/legal-CUXXeTgc.js",
-=======
-  "_legal-BDMu7sy7.js": {
-    "file": "assets/legal-BDMu7sy7.js",
->>>>>>> 2d0938b98bacf136ea48d5cab875cbcfd4628ced
+  "_legal-BqiQmvdI.js": {
+    "file": "assets/legal-BqiQmvdI.js",
     "name": "legal",
     "imports": [
       "_jsx-runtime-DFXZTnBm.js"
@@ -535,7 +530,7 @@
     ]
   },
   "resources/js/Pages/Admin/Settings/Index.tsx": {
-    "file": "assets/Index-B_GpiZkz.js",
+    "file": "assets/Index-DxNea9Fw.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Settings/Index.tsx",
     "isDynamicEntry": true,
@@ -728,22 +723,14 @@
     ]
   },
   "resources/js/Pages/PrivacyPolicy.tsx": {
-<<<<<<< HEAD
-    "file": "assets/PrivacyPolicy-vHlc81Cb.js",
-=======
-    "file": "assets/PrivacyPolicy-DBH70CCo.js",
->>>>>>> 2d0938b98bacf136ea48d5cab875cbcfd4628ced
+    "file": "assets/PrivacyPolicy-BnNGsVzN.js",
     "name": "PrivacyPolicy",
     "src": "resources/js/Pages/PrivacyPolicy.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
       "_PublicLayout-D990BZZq.js",
-<<<<<<< HEAD
-      "_legal-CUXXeTgc.js"
-=======
-      "_legal-BDMu7sy7.js"
->>>>>>> 2d0938b98bacf136ea48d5cab875cbcfd4628ced
+      "_legal-BqiQmvdI.js"
     ]
   },
   "resources/js/Pages/Services.tsx": {
@@ -781,22 +768,14 @@
     ]
   },
   "resources/js/Pages/Terms.tsx": {
-<<<<<<< HEAD
-    "file": "assets/Terms-DePc2n6s.js",
-=======
-    "file": "assets/Terms-D-7f8Bz7.js",
->>>>>>> 2d0938b98bacf136ea48d5cab875cbcfd4628ced
+    "file": "assets/Terms-CwOqs-4e.js",
     "name": "Terms",
     "src": "resources/js/Pages/Terms.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
       "_PublicLayout-D990BZZq.js",
-<<<<<<< HEAD
-      "_legal-CUXXeTgc.js"
-=======
-      "_legal-BDMu7sy7.js"
->>>>>>> 2d0938b98bacf136ea48d5cab875cbcfd4628ced
+      "_legal-BqiQmvdI.js"
     ]
   },
   "resources/js/Pages/Welcome.tsx": {
@@ -814,11 +793,7 @@
     ]
   },
   "resources/js/app.tsx": {
-<<<<<<< HEAD
-    "file": "assets/app-5ohzbgL4.js",
-=======
-    "file": "assets/app-BO0RpP06.js",
->>>>>>> 2d0938b98bacf136ea48d5cab875cbcfd4628ced
+    "file": "assets/app-DvoMzU0m.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
