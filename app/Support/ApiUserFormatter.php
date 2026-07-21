@@ -8,7 +8,9 @@ use App\Models\Job;
 use App\Models\User;
 use App\Models\UserSetting;
 use App\Services\Profile\UsernameService;
+use App\Services\Artisan\ArtisanCashLimitService;
 use App\Support\CustomerArtisanTierFilter;
+use App\Support\FeesPromoFormatter;
 use Illuminate\Support\Facades\Storage;
 
 final class ApiUserFormatter
@@ -120,6 +122,8 @@ final class ApiUserFormatter
             'pin_set_at' => $user->pin_set_at?->toIso8601String(),
         ];
 
+        $data['fees_promo'] = app(FeesPromoFormatter::class)->forUser($user);
+
         UserSetting::initializeUserDefaults((int) $user->id);
         $data['preferences'] = UserSetting::mergedPreferencesForUser((int) $user->id);
         $data['notifications'] = UserSetting::mergedNotificationSettingsForUser((int) $user->id);
@@ -153,6 +157,7 @@ final class ApiUserFormatter
                 'work_address' => $p->work_address,
                 'brand_name' => $p->brand_name,
             ];
+            $data['cash_limit'] = app(ArtisanCashLimitService::class)->summaryForProfile($p);
         } else {
             $data['artisan_profile'] = null;
         }

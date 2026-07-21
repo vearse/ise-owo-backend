@@ -95,27 +95,40 @@ class ArtisanPortfolioAssetService
         /** @phpstan-ignore argument.type */
         $cert = $profile->certifications()->whereKey($id)->firstOrFail();
 
-        if (! in_array($cert->verification_status, ['unverified', 'rejected'], true)) {
+        if (! in_array($cert->verification_status, ['unverified', 'rejected', 'need_review'], true)) {
             throw ValidationException::withMessages([
-                'certification' => ['Only pending or rejected certifications can be edited.'],
+                'certification' => ['Only pending, rejected, or needs-review certifications can be edited.'],
             ]);
         }
 
         $updates = [];
         if (isset($meta['title']) && is_string($meta['title']) && trim($meta['title']) !== '') {
-            $updates['title'] = trim($meta['title']);
+            $title = trim($meta['title']);
+            if (mb_strlen($title) < 5) {
+                throw ValidationException::withMessages([
+                    'title' => ['Title must be at least 5 characters.'],
+                ]);
+            }
+            $updates['title'] = $title;
         }
         if (isset($meta['issuing_body']) && is_string($meta['issuing_body']) && trim($meta['issuing_body']) !== '') {
-            $updates['issuing_body'] = trim($meta['issuing_body']);
+            $issuingBody = trim($meta['issuing_body']);
+            if (mb_strlen($issuingBody) < 5) {
+                throw ValidationException::withMessages([
+                    'issuing_body' => ['Issuing body must be at least 5 characters.'],
+                ]);
+            }
+            $updates['issuing_body'] = $issuingBody;
         }
         if (isset($meta['issued_date']) && is_string($meta['issued_date']) && $meta['issued_date'] !== '') {
             $updates['issued_date'] = $meta['issued_date'];
         }
 
         if ($updates !== []) {
-            if ($cert->verification_status === 'rejected') {
+            if (in_array($cert->verification_status, ['rejected', 'need_review'], true)) {
                 $updates['verification_status'] = 'unverified';
                 $updates['rejection_reason'] = null;
+                $updates['admin_review_note'] = null;
             }
             $cert->forceFill($updates)->save();
         }

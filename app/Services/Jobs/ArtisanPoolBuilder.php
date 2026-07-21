@@ -3,16 +3,85 @@
 namespace App\Services\Jobs;
 
 use App\Enums\ArtisanProfileStatus;
+use App\Enums\UserType;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
 use App\Models\User;
 use App\Models\UserSetting;
+use App\Services\Artisan\ArtisanCashLimitService;
 use App\Support\CustomerArtisanTierFilter;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 class ArtisanPoolBuilder
 {
+    public function __construct(
+        private ArtisanCashLimitService $cashLimit,
+    ) {}
+
+    /**
+     * Direct bookings: validate the chosen artisan can serve this job category without pool/ranking filters
+     * (state coverage, cash-limit blocks, etc.). Customers may still publish; acceptance is gated separately.
+     */
+    public function resolveDirectTargetProfile(Job $job, User $targetUser): ?ArtisanProfile
+    {
+        if (! $job->service_category_id) {
+            return null;
+        }
+
+        if ((int) $targetUser->id === (int) $job->customer_id) {
+            return null;
+        }
+
+        if ($targetUser->user_type !== UserType::Artisan) {
+            return null;
+        }
+
+        $hiddenFromDiscovery = UserSetting::userIdsHiddenFromDiscovery();
+        if (in_array((int) $targetUser->id, $hiddenFromDiscovery, true)) {
+            return null;
+        }
+
+        $profile = ArtisanProfile::query()
+            ->where('user_id', $targetUser->id)
+            ->where('profile_status', ArtisanProfileStatus::Approved->value)
+            ->where('is_available', true)
+            ->first();
+
+        if (! $profile instanceof ArtisanProfile) {
+            return null;
+        }
+
+        $categoryId = (int) $job->service_category_id;
+        $offersCategory = $profile->services()
+            ->where('service_category_id', $categoryId)
+            ->where('status', 'active')
+            ->where('is_hidden_from_customers', false)
+            ->exists()
+            || $profile->preferredCatalogService()
+                ->where('service_category_id', $categoryId)
+                ->exists();
+
+        if (! $offersCategory) {
+            return null;
+        }
+
+        if ($job->customer_id) {
+            $customer = $job->relationLoaded('customer')
+                ? $job->customer
+                : User::query()->find($job->customer_id);
+
+            if ($customer instanceof User) {
+                $minTier = CustomerArtisanTierFilter::effectiveMinTierForUser($customer);
+                if (! CustomerArtisanTierFilter::meetsMinimum($profile->tier, $minTier)) {
+                    return null;
+                }
+            }
+        }
+
+        return $profile;
+    }
+
     public function eligibleProfiles(Job $job): Collection
     {
         // || ! $job->lga_id
@@ -31,10 +100,14 @@ class ArtisanPoolBuilder
                 $job->customer_id,
                 fn ($q, int $customerId) => $q->where('user_id', '!=', $customerId)
             )
-            ->whereHas('services', function ($q) use ($job): void {
-                $q->where('service_category_id', $job->service_category_id)
-                    ->where('status', 'active')
-                    ->where('is_hidden_from_customers', false);
+            ->where(function ($q) use ($job): void {
+                $categoryId = (int) $job->service_category_id;
+                $q->whereHas('preferredCatalogService', fn ($s) => $s->where('service_category_id', $categoryId))
+                    ->orWhereHas('services', function ($sq) use ($categoryId): void {
+                        $sq->where('service_category_id', $categoryId)
+                            ->where('status', 'active')
+                            ->where('is_hidden_from_customers', false);
+                    });
             })
             ->when($job->state_id !== null, fn ($q) => $q->where('base_state_id', $job->state_id))
             ->when($job->scheduled_at !== null, function ($q) use ($job): void {
@@ -56,6 +129,10 @@ class ArtisanPoolBuilder
             // })
             ->get()
             ->filter(function (ArtisanProfile $profile) use ($job): bool {
+                if ($this->cashLimit->isAcceptanceBlocked($profile)) {
+                    return false;
+                }
+
                 if (! $job->customer_id) {
                     return true;
                 }

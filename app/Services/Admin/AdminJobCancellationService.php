@@ -13,7 +13,7 @@ use App\Models\Admin;
 use App\Models\Job;
 use App\Models\JobEvent;
 use App\Services\Audit\AuditService;
-use App\Services\Jobs\JobBookingService;
+use App\Services\Jobs\JobCancellationOrchestrator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 final class AdminJobCancellationService
 {
     public function __construct(
-        private JobBookingService $bookings,
+        private JobCancellationOrchestrator $cancellations,
         private AuditService $audit,
     ) {}
 
@@ -65,7 +65,7 @@ final class AdminJobCancellationService
         }
 
         $trimmedNote = $note !== null ? trim($note) : '';
-        $cancelled = $this->bookings->cancel(
+        $result = $this->cancellations->cancel(
             $job,
             null,
             CancellationReasonCode::Other,
@@ -73,6 +73,7 @@ final class AdminJobCancellationService
             CancellationParty::Admin,
             asAdmin: true,
         );
+        $cancelled = $result['job'];
 
         $this->audit->log(
             action: 'job.admin_cancelled',
@@ -155,7 +156,7 @@ final class AdminJobCancellationService
                 if (! $this->canAdminCancel($job)) {
                     continue;
                 }
-                $this->bookings->cancel(
+                $this->cancellations->cancel(
                     $job,
                     null,
                     CancellationReasonCode::DispatchTimeout,

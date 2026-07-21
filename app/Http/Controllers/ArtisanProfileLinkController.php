@@ -33,10 +33,11 @@ final class ArtisanProfileLinkController extends Controller
         }
 
         $details = [];
+        $paths = config('deeplink.ios_universal_link_paths', ['/artisan/*']);
         foreach ($appIds as $bundleId) {
             $details[] = [
                 'appID' => $teamId.'.'.$bundleId,
-                'paths' => ['/artisan/*'],
+                'paths' => $paths,
             ];
         }
 

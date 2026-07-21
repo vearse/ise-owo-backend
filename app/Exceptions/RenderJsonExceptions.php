@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Exceptions\CashLimitBlockedException;
 use App\Helpers\TranslateTextHelper;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +18,19 @@ final class RenderJsonExceptions
     public static function register(Exceptions $exceptions): void
     {
         $exceptions->shouldRenderJsonWhen(fn (Request $request, Throwable $e): bool => self::wantsJson($request));
+
+        $exceptions->renderable(function (CashLimitBlockedException $e, Request $request) {
+            if (! self::wantsJson($request)) {
+                return null;
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => TranslateTextHelper::translate($e->getMessage()),
+                'code' => 'cash_limit_blocked',
+                'cash_limit' => $e->cashLimit,
+            ], HttpFoundationResponse::HTTP_UNPROCESSABLE_ENTITY);
+        });
 
         $exceptions->renderable(function (ValidationException $e, Request $request) {
             if (! self::wantsJson($request)) {

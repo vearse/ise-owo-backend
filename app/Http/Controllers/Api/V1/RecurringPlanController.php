@@ -83,8 +83,8 @@ class RecurringPlanController extends Controller
     {
         $plan = $this->findOwnedPlan($request, $uuid, withOccurrences: true);
         $this->plans->autoBookPendingOccurrencesForPlan($plan);
-        $plan = $plan->fresh(['service', 'preferredArtisan', 'occurrences.plan', 'occurrences.job', 'originalJob.media', 'originalJob.servicePackage', 'originalJob.serviceCategory']);
-        $plan->loadMissing(['originalJob.media', 'originalJob.servicePackage', 'originalJob.serviceCategory', 'preferredArtisan']);
+        $plan = $plan->fresh(['service', 'preferredArtisan', 'occurrences.plan', 'occurrences.job', 'originalJob.media', 'originalJob.servicePackage', 'originalJob.serviceCategory', 'billingPeriods']);
+        $plan->loadMissing(['originalJob.media', 'originalJob.servicePackage', 'originalJob.serviceCategory', 'preferredArtisan', 'billingPeriods']);
 
         $payload = (new RecurringPlanResource($plan))->resolve($request);
         if ($plan->preferredArtisan && isset($payload['preferred_artisan']) && is_array($payload['preferred_artisan'])) {
@@ -151,6 +151,16 @@ class RecurringPlanController extends Controller
     {
         $plan = $this->findOwnedPlan($request, $uuid);
         $plan = $this->plans->continueWithReplacement($plan, $request->user());
+
+        return response()->success([
+            'plan' => (new RecurringPlanResource($plan->load(['service', 'preferredArtisan', 'originalJob'])))->resolve($request),
+        ]);
+    }
+
+    public function redispatch(Request $request, string $uuid): JsonResponse
+    {
+        $plan = $this->findOwnedPlan($request, $uuid);
+        $plan = $this->plans->redispatchAfterDecline($plan, $request->user());
 
         return response()->success([
             'plan' => (new RecurringPlanResource($plan->load(['service', 'preferredArtisan', 'originalJob'])))->resolve($request),

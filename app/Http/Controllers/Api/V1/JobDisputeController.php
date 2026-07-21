@@ -71,14 +71,32 @@ final class JobDisputeController extends Controller
             'title' => ['required', 'string', 'max:191'],
             'description' => ['required', 'string', 'max:10000'],
             'category' => ['nullable', 'string', 'max:64'],
+            'evidence_media_ids' => ['nullable', 'array', 'max:8'],
+            'evidence_media_ids.*' => ['integer'],
         ]);
 
-        info(['data' => $data]);
+        $evidenceIds = collect($data['evidence_media_ids'] ?? [])
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($evidenceIds !== []) {
+            $validCount = $job->media()->whereIn('id', $evidenceIds)->count();
+            if ($validCount !== count($evidenceIds)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'One or more evidence photos are invalid for this job.',
+                ], 422);
+            }
+        }
 
         $dispute = $this->disputes->raise($job, $request->user(), [
             'title' => $data['title'],
             'description' => $data['description'],
             'category' => $data['category'] ?? null,
+            'evidence_media_ids' => $evidenceIds,
         ]);
 
         return response()->success([

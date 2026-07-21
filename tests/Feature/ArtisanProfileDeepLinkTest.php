@@ -22,11 +22,20 @@ final class ArtisanProfileDeepLinkTest extends TestCase
     }
 
     #[Test]
-    public function apple_app_site_association_endpoint_is_available(): void
+    public function apple_app_site_association_includes_wallet_callback_paths_when_configured(): void
     {
+        config([
+            'deeplink.ios_team_id' => 'TEAM123456',
+            'deeplink.ios_app_ids' => ['com.iseowoapp.mobile'],
+        ]);
+
         $this->get('/.well-known/apple-app-site-association')
             ->assertOk()
-            ->assertJsonStructure(['applinks']);
+            ->assertJsonPath('applinks.details.0.paths', [
+                '/artisan/*',
+                '/wallet/top-up/callback',
+                '/wallet/top-up/callback/*',
+            ]);
     }
 
     #[Test]

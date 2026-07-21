@@ -1,21 +1,75 @@
 import { useForm } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
 import { useAdminCan } from '@/hooks/useAdminCan';
 
 type JobStatusOption = { value: string; label: string };
 
+const WEEKDAY_OPTIONS = [
+    { value: 1, label: 'Monday' },
+    { value: 2, label: 'Tuesday' },
+    { value: 3, label: 'Wednesday' },
+    { value: 4, label: 'Thursday' },
+    { value: 5, label: 'Friday' },
+    { value: 6, label: 'Saturday' },
+    { value: 7, label: 'Sunday' },
+] as const;
+
 type Props = {
     customer_booking_kyc_job_threshold: number;
     chat_open_at_job_status: string;
+    fees_free_until: string;
+    fees_promo_active: boolean;
+    pre_booking_inactivity_hours: number;
+    pre_booking_expiry_nudge_hours: number;
+    recurring_billing_weekly_day: number;
+    recurring_billing_monthly_day: number;
+    mobile_latest_version: string;
+    mobile_require_latest: boolean;
+    mobile_latest_version_default: string;
     job_status_options: JobStatusOption[];
     canUpdate: boolean;
 };
 
+function SettingCard({
+    title,
+    description,
+    children,
+}: {
+    title: string;
+    description: string;
+    children: ReactNode;
+}) {
+    return (
+        <section className="flex h-full flex-col rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+            <h2 className="text-base font-semibold text-neutral-900">{title}</h2>
+            <p className="mt-1 text-sm text-neutral-600">{description}</p>
+            <div className="mt-4 flex-1">{children}</div>
+        </section>
+    );
+}
+
+function FieldLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
+    return (
+        <label className="block text-xs font-medium uppercase tracking-wide text-neutral-500" htmlFor={htmlFor}>
+            {children}
+        </label>
+    );
+}
+
 export default function Index({
     customer_booking_kyc_job_threshold,
     chat_open_at_job_status,
+    fees_free_until,
+    fees_promo_active,
+    pre_booking_inactivity_hours,
+    pre_booking_expiry_nudge_hours,
+    recurring_billing_weekly_day,
+    recurring_billing_monthly_day,
+    mobile_latest_version,
+    mobile_require_latest,
+    mobile_latest_version_default,
     job_status_options,
     canUpdate,
 }: Props) {
@@ -24,80 +78,266 @@ export default function Index({
     const form = useForm({
         customer_booking_kyc_job_threshold: customer_booking_kyc_job_threshold,
         chat_open_at_job_status: chat_open_at_job_status,
+        fees_free_until: fees_free_until,
+        pre_booking_inactivity_hours: pre_booking_inactivity_hours,
+        pre_booking_expiry_nudge_hours: pre_booking_expiry_nudge_hours,
+        recurring_billing_weekly_day: recurring_billing_weekly_day,
+        recurring_billing_monthly_day: recurring_billing_monthly_day,
+        mobile_latest_version: mobile_latest_version,
+        mobile_require_latest: mobile_require_latest,
     });
 
     useEffect(() => {
         form.setData('customer_booking_kyc_job_threshold', customer_booking_kyc_job_threshold);
         form.setData('chat_open_at_job_status', chat_open_at_job_status);
-    }, [customer_booking_kyc_job_threshold, chat_open_at_job_status]);
+        form.setData('fees_free_until', fees_free_until);
+        form.setData('pre_booking_inactivity_hours', pre_booking_inactivity_hours);
+        form.setData('pre_booking_expiry_nudge_hours', pre_booking_expiry_nudge_hours);
+        form.setData('recurring_billing_weekly_day', recurring_billing_weekly_day);
+        form.setData('recurring_billing_monthly_day', recurring_billing_monthly_day);
+        form.setData('mobile_latest_version', mobile_latest_version);
+        form.setData('mobile_require_latest', mobile_require_latest);
+    }, [
+        customer_booking_kyc_job_threshold,
+        chat_open_at_job_status,
+        fees_free_until,
+        pre_booking_inactivity_hours,
+        pre_booking_expiry_nudge_hours,
+        recurring_billing_weekly_day,
+        recurring_billing_monthly_day,
+        mobile_latest_version,
+        mobile_require_latest,
+    ]);
 
     const onSave = () => {
         form.patch('/admin/settings', { preserveScroll: true });
     };
 
+    const inputClass =
+        'mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 disabled:bg-neutral-50';
+
     return (
         <AdminLayout title="Platform settings">
-            <div className="mb-6 max-w-xl">
-                <h1 className="text-lg font-semibold text-neutral-900">Customer booking &amp; verification</h1>
+            <div className="mb-6 max-w-4xl">
+                <h1 className="text-lg font-semibold text-neutral-900">Platform settings</h1>
                 <p className="mt-1 text-sm text-neutral-600">
-                    After a customer completes this many jobs as a booker, they must verify NIN and complete profile basics
-                    before starting another booking (mobile app gate).
+                    Configure customer gates, chat, fees, recurring pay schedules, and mobile app updates.
                 </p>
             </div>
 
-            <div className="max-w-md rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-                <label className="block text-xs font-medium uppercase tracking-wide text-neutral-500" htmlFor="kyc-threshold">
-                    Completed jobs before verification required
-                </label>
-                <input
-                    id="kyc-threshold"
-                    type="number"
-                    min={0}
-                    max={500}
-                    className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900"
-                    value={String(form.data.customer_booking_kyc_job_threshold)}
-                    onChange={(e) =>
-                        form.setData(
-                            'customer_booking_kyc_job_threshold',
-                            e.target.value === '' ? 0 : Number.parseInt(e.target.value, 10) || 0,
-                        )
-                    }
-                    disabled={!canEdit}
-                    readOnly={!canEdit}
-                />
-                {form.errors.customer_booking_kyc_job_threshold ? (
-                    <p className="mt-2 text-sm text-red-600">{form.errors.customer_booking_kyc_job_threshold}</p>
-                ) : null}
-            </div>
-
-            <div className="mt-8 mb-6 max-w-xl">
-                <h2 className="text-lg font-semibold text-neutral-900">In-app chat</h2>
-                <p className="mt-1 text-sm text-neutral-600">
-                    Customer and artisan messaging opens once a booking reaches this status (or any later active status).
-                    Default is <span className="font-medium">Accepted</span> — when the artisan accepts the job.
-                </p>
-            </div>
-
-            <div className="max-w-md rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-                <label className="block text-xs font-medium uppercase tracking-wide text-neutral-500" htmlFor="chat-status">
-                    Open chat at job status
-                </label>
-                <select
-                    id="chat-status"
-                    className="mt-2 w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900"
-                    value={form.data.chat_open_at_job_status}
-                    onChange={(e) => form.setData('chat_open_at_job_status', e.target.value)}
-                    disabled={!canEdit}
+            <div className="grid max-w-5xl gap-6 md:grid-cols-2">
+                <SettingCard
+                    title="Customer booking & verification"
+                    description="After this many completed jobs as a booker, customers must verify NIN and complete profile basics before another booking."
                 >
-                    {job_status_options.map((option) => (
-                        <option key={option.value} value={option.value}>
-                            {option.label}
-                        </option>
-                    ))}
-                </select>
-                {form.errors.chat_open_at_job_status ? (
-                    <p className="mt-2 text-sm text-red-600">{form.errors.chat_open_at_job_status}</p>
-                ) : null}
+                    <FieldLabel htmlFor="kyc-threshold">Completed jobs before verification required</FieldLabel>
+                    <input
+                        id="kyc-threshold"
+                        type="number"
+                        min={0}
+                        max={500}
+                        className={inputClass}
+                        value={String(form.data.customer_booking_kyc_job_threshold)}
+                        onChange={(e) =>
+                            form.setData(
+                                'customer_booking_kyc_job_threshold',
+                                e.target.value === '' ? 0 : Number.parseInt(e.target.value, 10) || 0,
+                            )
+                        }
+                        disabled={!canEdit}
+                        readOnly={!canEdit}
+                    />
+                    {form.errors.customer_booking_kyc_job_threshold ? (
+                        <p className="mt-2 text-sm text-red-600">{form.errors.customer_booking_kyc_job_threshold}</p>
+                    ) : null}
+                </SettingCard>
+
+                <SettingCard
+                    title="In-app chat"
+                    description="Messaging opens once a booking reaches this status (or any later active status). Default is Accepted."
+                >
+                    <FieldLabel htmlFor="chat-status">Open chat at job status</FieldLabel>
+                    <select
+                        id="chat-status"
+                        className={inputClass}
+                        value={form.data.chat_open_at_job_status}
+                        onChange={(e) => form.setData('chat_open_at_job_status', e.target.value)}
+                        disabled={!canEdit}
+                    >
+                        {job_status_options.map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                    {form.errors.chat_open_at_job_status ? (
+                        <p className="mt-2 text-sm text-red-600">{form.errors.chat_open_at_job_status}</p>
+                    ) : null}
+                </SettingCard>
+
+                <SettingCard
+                    title="Fees promotion"
+                    description="Booking fee (customer) and service fee (artisan) are waived through this date, inclusive. Normal fees apply from the following day."
+                >
+                    <FieldLabel htmlFor="fees-free-until">Fees free until</FieldLabel>
+                    <input
+                        id="fees-free-until"
+                        type="date"
+                        className={inputClass}
+                        value={form.data.fees_free_until}
+                        onChange={(e) => form.setData('fees_free_until', e.target.value)}
+                        disabled={!canEdit}
+                        readOnly={!canEdit}
+                    />
+                    <p className="mt-2 text-xs text-neutral-500">
+                        {fees_promo_active
+                            ? 'Promotion is currently active — both booking and service fees are waived.'
+                            : 'Promotion has ended — standard fee rates apply.'}
+                    </p>
+                    {form.errors.fees_free_until ? (
+                        <p className="mt-2 text-sm text-red-600">{form.errors.fees_free_until}</p>
+                    ) : null}
+                </SettingCard>
+
+                <SettingCard
+                    title="Recurring booking pay schedule"
+                    description="Weekly and monthly recurring plans charge customers and pay artisans on these days. Payment protection prefunds T-2 days before each charge."
+                >
+                    <div className="space-y-4">
+                        <div>
+                            <FieldLabel htmlFor="recurring-weekly-day">Weekly pay / withdrawal day</FieldLabel>
+                            <select
+                                id="recurring-weekly-day"
+                                className={inputClass}
+                                value={String(form.data.recurring_billing_weekly_day)}
+                                onChange={(e) =>
+                                    form.setData('recurring_billing_weekly_day', Number.parseInt(e.target.value, 10) || 3)
+                                }
+                                disabled={!canEdit}
+                            >
+                                {WEEKDAY_OPTIONS.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                            {form.errors.recurring_billing_weekly_day ? (
+                                <p className="mt-2 text-sm text-red-600">{form.errors.recurring_billing_weekly_day}</p>
+                            ) : null}
+                        </div>
+                        <div>
+                            <FieldLabel htmlFor="recurring-monthly-day">Monthly pay / withdrawal day (1–28)</FieldLabel>
+                            <input
+                                id="recurring-monthly-day"
+                                type="number"
+                                min={1}
+                                max={28}
+                                className={inputClass}
+                                value={String(form.data.recurring_billing_monthly_day)}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'recurring_billing_monthly_day',
+                                        e.target.value === '' ? 28 : Number.parseInt(e.target.value, 10) || 28,
+                                    )
+                                }
+                                disabled={!canEdit}
+                                readOnly={!canEdit}
+                            />
+                            {form.errors.recurring_billing_monthly_day ? (
+                                <p className="mt-2 text-sm text-red-600">{form.errors.recurring_billing_monthly_day}</p>
+                            ) : null}
+                        </div>
+                    </div>
+                </SettingCard>
+
+                <SettingCard
+                    title="Pre-booking chat"
+                    description="How long an open pre-booking note stays active after the last message. The expiry nudge is sent before it expires."
+                >
+                    <div className="space-y-4">
+                        <div>
+                            <FieldLabel htmlFor="pre-booking-hours">Inactivity reset (hours)</FieldLabel>
+                            <input
+                                id="pre-booking-hours"
+                                type="number"
+                                min={1}
+                                max={720}
+                                className={inputClass}
+                                value={String(form.data.pre_booking_inactivity_hours)}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'pre_booking_inactivity_hours',
+                                        e.target.value === '' ? 72 : Number.parseInt(e.target.value, 10) || 72,
+                                    )
+                                }
+                                disabled={!canEdit}
+                                readOnly={!canEdit}
+                            />
+                        </div>
+                        <div>
+                            <FieldLabel htmlFor="pre-booking-nudge">Expiry nudge (hours before)</FieldLabel>
+                            <input
+                                id="pre-booking-nudge"
+                                type="number"
+                                min={1}
+                                max={168}
+                                className={inputClass}
+                                value={String(form.data.pre_booking_expiry_nudge_hours)}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'pre_booking_expiry_nudge_hours',
+                                        e.target.value === '' ? 12 : Number.parseInt(e.target.value, 10) || 12,
+                                    )
+                                }
+                                disabled={!canEdit}
+                                readOnly={!canEdit}
+                            />
+                        </div>
+                    </div>
+                </SettingCard>
+
+                <SettingCard
+                    title="Mobile app version"
+                    description={`Latest store version users should run. Env default is ${mobile_latest_version_default}. When "Require latest" is on, outdated apps see an update prompt (users can still dismiss).`}
+                >
+                    <div className="space-y-4">
+                        <div>
+                            <FieldLabel htmlFor="mobile-latest-version">Latest app version</FieldLabel>
+                            <input
+                                id="mobile-latest-version"
+                                type="text"
+                                inputMode="decimal"
+                                placeholder="1.1.3"
+                                className={inputClass}
+                                value={form.data.mobile_latest_version}
+                                onChange={(e) => form.setData('mobile_latest_version', e.target.value.trim())}
+                                disabled={!canEdit}
+                                readOnly={!canEdit}
+                            />
+                            {form.errors.mobile_latest_version ? (
+                                <p className="mt-2 text-sm text-red-600">{form.errors.mobile_latest_version}</p>
+                            ) : null}
+                        </div>
+                        <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-3">
+                            <input
+                                type="checkbox"
+                                className="mt-0.5 h-4 w-4 rounded border-neutral-300 text-brand focus:ring-brand"
+                                checked={form.data.mobile_require_latest}
+                                onChange={(e) => form.setData('mobile_require_latest', e.target.checked)}
+                                disabled={!canEdit}
+                            />
+                            <span>
+                                <span className="block text-sm font-medium text-neutral-900">Require latest version</span>
+                                <span className="mt-0.5 block text-xs text-neutral-600">
+                                    Prompt users on older builds to update from the App Store or Play Store.
+                                </span>
+                            </span>
+                        </label>
+                        {form.errors.mobile_require_latest ? (
+                            <p className="text-sm text-red-600">{form.errors.mobile_require_latest}</p>
+                        ) : null}
+                    </div>
+                </SettingCard>
             </div>
 
             {canEdit ? (

@@ -6,9 +6,10 @@ import { useAdminCan } from '@/hooks/useAdminCan';
 
 type Props = {
     defaults: { date_from: string; date_to: string };
+    summary: { jobs_created: number; customers_signed_up: number; artisans_touched: number };
 };
 
-export default function Index({ defaults }: Props) {
+export default function Index({ defaults, summary }: Props) {
     const canExport = useAdminCan('reports.export');
     const canViewServices = useAdminCan('services.view');
     const [dateFrom, setDateFrom] = useState(defaults.date_from);
@@ -22,6 +23,13 @@ export default function Index({ defaults }: Props) {
 
         return s ? `?${s}` : '';
     }, [dateFrom, dateTo]);
+
+    const applyDateRange = () => {
+        const p: Record<string, string> = {};
+        if (dateFrom) p.date_from = dateFrom;
+        if (dateTo) p.date_to = dateTo;
+        router.get('/admin/reports', p, { preserveScroll: true, replace: true });
+    };
 
     return (
         <AdminLayout title="Reports">
@@ -38,6 +46,16 @@ export default function Index({ defaults }: Props) {
                         href="/admin/marketplace-coverage"
                     />
                 ) : null}
+            </div>
+
+            <div className="mb-8 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+                <h2 className="text-lg font-semibold text-neutral-900">Period summary</h2>
+                <p className="mt-1 text-sm text-neutral-600">Key counts for the selected export range.</p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                    <SummaryTile label="Jobs created" value={summary.jobs_created} />
+                    <SummaryTile label="Customers signed up" value={summary.customers_signed_up} />
+                    <SummaryTile label="Artisans created/updated" value={summary.artisans_touched} />
+                </div>
             </div>
 
             <div className="mb-8 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
@@ -68,6 +86,13 @@ export default function Index({ defaults }: Props) {
                             className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
                         />
                     </div>
+                    <button
+                        type="button"
+                        onClick={applyDateRange}
+                        className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-800 hover:bg-neutral-50"
+                    >
+                        Update summary
+                    </button>
                 </div>
             </div>
 
@@ -96,6 +121,15 @@ export default function Index({ defaults }: Props) {
                 <p className="mt-6 text-sm text-neutral-600">You can view this page, but CSV export requires the reports export permission.</p>
             ) : null}
         </AdminLayout>
+    );
+}
+
+function SummaryTile({ label, value }: { label: string; value: number }) {
+    return (
+        <div className="rounded-lg border border-neutral-100 bg-neutral-50/80 px-4 py-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-neutral-600">{label}</p>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-neutral-900">{value.toLocaleString()}</p>
+        </div>
     );
 }
 

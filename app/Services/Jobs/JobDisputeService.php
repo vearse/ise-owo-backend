@@ -13,8 +13,11 @@ use App\Models\Job;
 use App\Models\JobDispute;
 use App\Models\JobDisputeNote;
 use App\Models\User;
+use App\Notifications\Payments\DisputeOpenedNotification;
 use App\Services\Audit\AuditService;
+use App\Services\Notifications\PersistInboxThenPushNotifier;
 use App\Services\Chat\ConversationService;
+use App\Services\Payments\EscrowService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -24,10 +27,11 @@ final class JobDisputeService
         private JobStatusTransitionService $statusTransitions,
         private ConversationService $conversations,
         private AuditService $audit,
+        private EscrowService $escrow,
     ) {}
 
     /**
-     * @param  array{category?:string|null, title:string, description:string}  $data
+     * @param  array{category?:string|null, title:string, description:string, evidence_media_ids?:list<int>}  $data
      */
     public function raise(Job $job, User $raisedBy, array $data): JobDispute
     {
@@ -57,7 +61,10 @@ final class JobDisputeService
                 'category' => $data['category'] ?? null,
                 'title' => $data['title'],
                 'description' => $data['description'],
-                'metadata' => ['previous_job_status' => $from->value],
+                'metadata' => [
+                    'previous_job_status' => $from->value,
+                    'evidence_media_ids' => $data['evidence_media_ids'] ?? [],
+                ],
             ]);
 
             $job->status = JobStatus::Disputed;
@@ -73,6 +80,18 @@ final class JobDisputeService
                 actor: $raisedBy,
                 metadata: ['job_id' => $job->id],
             );
+
+            $this->escrow->freezeForDispute($job->fresh());
+
+            $freshJob = $job->fresh(['customer', 'artisan']);
+            DB::afterCommit(function () use ($freshJob, $dispute): void {
+                if ($freshJob->customer) {
+                    PersistInboxThenPushNotifier::send($freshJob->customer, new DisputeOpenedNotification($freshJob, $dispute));
+                }
+                if ($freshJob->artisan) {
+                    PersistInboxThenPushNotifier::send($freshJob->artisan, new DisputeOpenedNotification($freshJob, $dispute));
+                }
+            });
 
             return $dispute;
         });

@@ -173,6 +173,11 @@ class Job extends Model
         return $this->hasOne(ArtisanEarning::class, 'job_id');
     }
 
+    public function jobPayment(): HasOne
+    {
+        return $this->hasOne(JobPayment::class, 'job_id');
+    }
+
     public function plans(): MorphMany
     {
         return $this->morphMany(Plan::class, 'remindable');

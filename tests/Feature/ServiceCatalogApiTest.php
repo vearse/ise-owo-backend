@@ -153,4 +153,46 @@ class ServiceCatalogApiTest extends TestCase
         $response->assertOk();
         $this->assertSame([], $response->json('data.groups.0.categories.0.services'));
     }
+
+    public function test_inactive_services_are_excluded_from_catalog(): void
+    {
+        Cache::forget('api:v1:services_catalog_v9');
+
+        $category = ServiceCategory::query()->create([
+            'name' => 'Electrical',
+            'slug' => 'electrical-inactive-test',
+            'group' => 'Skilled Trades',
+            'description' => 'Electrical work',
+            'icon' => 'bolt',
+            'color' => '#1a6b4a',
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        Service::query()->create([
+            'service_category_id' => $category->id,
+            'name' => 'Active wiring',
+            'slug' => 'active-wiring',
+            'price' => 10000,
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        Service::query()->create([
+            'service_category_id' => $category->id,
+            'name' => 'Retired wiring',
+            'slug' => 'retired-wiring',
+            'price' => 10000,
+            'sort_order' => 2,
+            'is_active' => false,
+        ]);
+
+        $response = $this->getJson('/api/v1/services')->assertOk();
+
+        $serviceNames = collect($response->json('data.groups.0.categories.0.services'))
+            ->pluck('name')
+            ->all();
+
+        $this->assertSame(['Active wiring'], $serviceNames);
+    }
 }

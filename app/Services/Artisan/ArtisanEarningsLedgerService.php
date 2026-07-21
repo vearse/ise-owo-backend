@@ -8,6 +8,10 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class ArtisanEarningsLedgerService
 {
+    public function __construct(
+        private ArtisanEarningsBreakdownService $breakdown,
+    ) {}
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -20,12 +24,13 @@ class ArtisanEarningsLedgerService
             ->with([
                 'job:id,uuid,title,area,street_address,service_category_id',
                 'job.serviceCategory:id,name,icon',
+                'job.jobPayment:id,job_id,payment_method',
             ])
             ->orderByDesc('created_at')
             ->limit($limit)
             ->get();
 
-        return $rows->map(fn (ArtisanEarning $e) => $this->formatRow($e))->all();
+        return $rows->map(fn (ArtisanEarning $e) => $this->breakdown->formatEarning($e))->all();
     }
 
     public function history(ArtisanProfile $profile, int $perPage = 15): LengthAwarePaginator
@@ -37,36 +42,10 @@ class ArtisanEarningsLedgerService
             ->with([
                 'job:id,uuid,title,area,street_address,service_category_id',
                 'job.serviceCategory:id,name,icon',
+                'job.jobPayment:id,job_id,payment_method',
             ])
             ->orderByDesc('created_at')
-            ->paginate($perPage);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function formatRow(ArtisanEarning $e): array
-    {
-        $job = $e->job;
-        $cat = $job?->serviceCategory;
-
-        return [
-            'id' => $e->id,
-            'status' => $e->status,
-            'net_amount' => number_format((float) $e->net_amount, 2, '.', ''),
-            'gross_amount' => number_format((float) $e->gross_amount, 2, '.', ''),
-            'created_at' => $e->created_at?->toIso8601String(),
-            'job' => $job ? [
-                'uuid' => $job->uuid,
-                'title' => $job->title,
-                'area' => $job->area,
-                'street_address' => $job->street_address,
-            ] : null,
-            'service_category' => $cat ? [
-                'id' => $cat->id,
-                'name' => $cat->name,
-                'icon' => $cat->icon,
-            ] : null,
-        ];
+            ->paginate($perPage)
+            ->through(fn (ArtisanEarning $e) => $this->breakdown->formatEarning($e));
     }
 }

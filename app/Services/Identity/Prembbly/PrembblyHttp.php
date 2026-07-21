@@ -14,6 +14,14 @@ final class PrembblyHttp
         ]);
     }
 
+    public function lookupBankAccount(string $accountNumber, string $bankCode): Response
+    {
+        return $this->client()->post('/verification/bank_account/basic', [
+            'number' => $accountNumber,
+            'bank_code' => $bankCode,
+        ]);
+    }
+
     private function client(): \Illuminate\Http\Client\PendingRequest
     {
         $base = rtrim((string) config('services.prembbly.base_url', 'https://api.prembly.com'), '/');

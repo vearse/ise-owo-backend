@@ -7,12 +7,18 @@ namespace App\Services\Admin;
 use App\Enums\ArtisanProfileStatus;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
+use App\Enums\PayoutRequestStatus;
 use App\Enums\UserType;
+use App\Enums\SupportSuggestionStatus;
+use App\Enums\SupportTicketStatus;
+use App\Models\SupportSuggestion;
+use App\Models\SupportTicket;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\AuditLog;
 use App\Models\Job;
 use App\Models\JobSosAlert;
+use App\Models\PayoutRequest;
 use App\Models\User;
 use App\Models\UserLocation;
 use App\Support\ApiUserFormatter;
@@ -32,6 +38,7 @@ final class AdminDashboardAggregator
 
     public function __construct(
         private AdminAddressVerificationService $addressVerification,
+        private AdminFinanceSummaryService $financeSummary,
         private AuditLogQueryService $auditLogs,
     ) {}
 
@@ -123,14 +130,16 @@ final class AdminDashboardAggregator
         if ($admin->can('payments.view')) {
             $monthStart = Carbon::now()->startOfMonth();
             $monthEnd = Carbon::now()->endOfMonth();
-            $sumNaira = (float) Job::query()
-                ->operational()
-                ->whereNull('recurring_plan_id')
-                ->where('status', JobStatus::Completed->value)
-                ->whereBetween('completed_at', [$monthStart, $monthEnd])
-                ->whereNotNull('completed_at')
-                ->sum('agreed_price');
-            $metrics['revenue_month'] = (int) round($sumNaira * 100);
+            $finance = $this->financeSummary->summary($monthStart, $monthEnd);
+
+            $metrics['admin_wallet_kobo'] = $finance['admin_wallet_kobo'];
+            $metrics['booking_fees_kobo'] = $finance['booking_fees_kobo'];
+            $metrics['platform_fees_kobo'] = $finance['platform_fees_kobo'];
+            $metrics['refunds_issued_kobo'] = $finance['refunds_issued_kobo'];
+            $metrics['completed_job_value_kobo'] = $finance['completed_job_value_kobo'];
+            $metrics['pending_payouts'] = PayoutRequest::query()
+                ->whereIn('status', [PayoutRequestStatus::Queued, PayoutRequestStatus::Processing])
+                ->count();
         }
 
         if ($admin->can('artisans.verify')) {
@@ -141,6 +150,21 @@ final class AdminDashboardAggregator
 
         if ($admin->can('identity.address_verify') || $admin->can('artisans.verify')) {
             $metrics['unverified_addresses'] = $this->addressVerification->totalUnverifiedAddressesCount();
+        }
+
+        if ($admin->can('support.tickets.view')) {
+            $metrics['open_support_tickets'] = SupportTicket::query()
+                ->whereIn('status', [
+                    SupportTicketStatus::Open->value,
+                    SupportTicketStatus::InProgress->value,
+                ])
+                ->count();
+        }
+
+        if ($admin->can('support.suggestions.view')) {
+            $metrics['open_support_suggestions'] = SupportSuggestion::query()
+                ->where('status', SupportSuggestionStatus::Submitted->value)
+                ->count();
         }
 
         return $metrics;

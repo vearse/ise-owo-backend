@@ -4,6 +4,7 @@ namespace App\Services\Artisan;
 
 use App\DTOs\Artisan\ReadinessReport;
 use App\Models\ArtisanProfile;
+use App\Models\ArtisanAvailability;
 use App\Models\User;
 use App\Models\UserKyc;
 
@@ -17,8 +18,10 @@ class ArtisanReadinessService
         return new ReadinessReport(
             steps: [
                 'profile_photo' => $this->hasProfilePhoto($profile),
+                'email_verified' => $this->hasVerifiedEmail($profile),
                 'bio' => $this->hasBio($profile),
                 'whatsapp' => $this->hasVerifiedWhatsapp($profile),
+                'availability' => $this->hasWeeklyAvailability($profile),
                 'nin_verified' => $this->hasVerifiedNin($profile),
                 'service_selected' => $this->hasAtLeastOneService($profile),
                 'preferred_service' => $this->hasPreferredService($profile),
@@ -39,6 +42,7 @@ class ArtisanReadinessService
     public function isReadyForListing(ArtisanProfile $profile): bool
     {
         return $this->hasProfilePhoto($profile)
+            && $this->hasVerifiedEmail($profile)
             && $this->hasVerifiedNin($profile)
             && $this->hasVerifiedWhatsapp($profile)
             && $this->hasAtLeastOneService($profile)
@@ -50,19 +54,25 @@ class ArtisanReadinessService
     {
         $score = 0;
         if ($this->hasProfilePhoto($profile)) {
-            $score += 20;
+            $score += 10;
+        }
+        if ($this->hasVerifiedEmail($profile)) {
+            $score += 10;
         }
         if ($this->hasVerifiedNin($profile)) {
             $score += 25;
         }
         if ($this->hasVerifiedWhatsapp($profile)) {
-            $score += 15;
+            $score += 10;
+        }
+        if ($this->hasWeeklyAvailability($profile)) {
+            $score += 10;
         }
         if ($this->hasAtLeastOneService($profile)) {
             $score += 20;
         }
         if ($this->hasPreferredService($profile)) {
-            $score += 10;
+            $score += 5;
         }
         if ($this->hasCoverageArea($profile)) {
             $score += 5;
@@ -81,6 +91,13 @@ class ArtisanReadinessService
         return $user && $user->avatar && $user->avatar !== '';
     }
 
+    public function hasVerifiedEmail(ArtisanProfile $profile): bool
+    {
+        $user = User::query()->find($profile->user_id);
+
+        return $user !== null && $user->email_verified_at !== null;
+    }
+
     public function hasBio(ArtisanProfile $profile): bool
     {
         return $profile->bio !== null && strlen(trim($profile->bio)) > 10;
@@ -89,6 +106,16 @@ class ArtisanReadinessService
     public function hasVerifiedWhatsapp(ArtisanProfile $profile): bool
     {
         return $profile->whatsapp_verified && $profile->whatsapp_number !== null && $profile->whatsapp_number !== '';
+    }
+
+    public function hasWeeklyAvailability(ArtisanProfile $profile): bool
+    {
+        return ArtisanAvailability::query()
+            ->where('artisan_profile_id', $profile->id)
+            ->where('is_available', true)
+            ->whereNotNull('start_time')
+            ->whereNotNull('end_time')
+            ->exists();
     }
 
     public function hasVerifiedNin(ArtisanProfile $profile): bool

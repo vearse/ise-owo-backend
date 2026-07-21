@@ -20,6 +20,7 @@ final class AdminCatalogService
     ) {}
 
     private const CACHE_KEYS = [
+        'api:v1:services_catalog_v9',
         'api:v1:services_catalog_v8',
         'api:v1:services_catalog_v7',
         'api:v1:services_catalog_v5',

@@ -29,6 +29,7 @@ class ConversationController extends Controller
 
         $conversations = Conversation::query()
             ->activeForUser((int) $user->id)
+            ->where('type', \App\Enums\ConversationType::Job->value)
             ->with(['job.recurringPlan', 'customer', 'artisan'])
             ->get();
 

@@ -8,6 +8,7 @@ use App\Enums\UserType;
 use App\Models\RecurringPlan;
 use App\Services\Recurring\RecurringDateCalculator;
 use App\Services\Recurring\RecurringOccurrenceWindowService;
+use App\Services\Recurring\RecurringPlanDispatchService;
 use App\Services\Recurring\RecurringPlanService;
 use App\Support\ApiUserFormatter;
 use Carbon\Carbon;
@@ -91,6 +92,15 @@ class RecurringPlanResource extends JsonResource
         $monthlySpend = app(RecurringPlanService::class)->computeMonthlySummaryAmount($this->resource);
         $schedulePermissions = app(RecurringPlanService::class)->scheduleActionPermissions($this->resource);
 
+        $pendingDispatchState = $isCustomerView && $this->status === RecurringPlanStatus::PendingArtisan
+            ? app(RecurringPlanDispatchService::class)->customerPendingDispatchState($this->resource)
+            : [
+                'artisan_declined' => false,
+                'finding_replacement' => false,
+                'can_redispatch' => false,
+                'declined_artisan_name' => null,
+            ];
+
         $windowService = app(RecurringOccurrenceWindowService::class);
         $activeVisitOccurrence = $hideOccurrences
             ? null
@@ -138,6 +148,42 @@ class RecurringPlanResource extends JsonResource
             'billing_frequency' => $this->billing_frequency?->value,
             'billing_frequency_label' => $this->billing_frequency?->label(),
             'billing_amount' => $this->billing_amount,
+            'current_billing_period' => $this->whenLoaded('billingPeriods', function () {
+                $period = $this->billingPeriods->first();
+                if (! $period) {
+                    return null;
+                }
+
+                return [
+                    'id' => $period->id,
+                    'period_start' => $period->period_start?->format('Y-m-d'),
+                    'period_end' => $period->period_end?->format('Y-m-d'),
+                    'period_start_label' => $period->period_start?->format('M j, Y'),
+                    'period_end_label' => $period->period_end?->format('M j, Y'),
+                    'total_amount' => $period->total_amount,
+                    'booking_fee' => $period->booking_fee,
+                    'payment_status' => $period->payment_status?->value,
+                    'billing_frequency' => $this->billing_frequency?->value,
+                ];
+            }),
+            'current_billing_period' => $this->whenLoaded('billingPeriods', function () {
+                $period = $this->billingPeriods->first();
+                if (! $period) {
+                    return null;
+                }
+
+                return [
+                    'id' => $period->id,
+                    'period_start' => $period->period_start?->format('Y-m-d'),
+                    'period_end' => $period->period_end?->format('Y-m-d'),
+                    'period_start_label' => $period->period_start?->format('M j, Y'),
+                    'period_end_label' => $period->period_end?->format('M j, Y'),
+                    'total_amount' => $period->total_amount,
+                    'booking_fee' => $period->booking_fee,
+                    'payment_status' => $period->payment_status?->value,
+                    'billing_frequency' => $this->billing_frequency?->value,
+                ];
+            }),
             'agreed_price' => $this->agreed_price,
             'next_occurrence_date' => $this->next_occurrence_date?->format('Y-m-d'),
             'next_occurrence_label' => $hideOccurrences
@@ -218,6 +264,10 @@ class RecurringPlanResource extends JsonResource
                 : null,
             'active_visit_job_uuid' => $activeVisitOccurrence?->job?->uuid,
             'can_contact_counterparty' => (bool) ($activeVisitFlags['can_contact'] ?? false),
+            'artisan_declined' => (bool) ($pendingDispatchState['artisan_declined'] ?? false),
+            'finding_replacement_artisan' => (bool) ($pendingDispatchState['finding_replacement'] ?? false),
+            'can_redispatch' => (bool) ($pendingDispatchState['can_redispatch'] ?? false),
+            'declined_artisan_name' => $pendingDispatchState['declined_artisan_name'] ?? null,
         ];
     }
 }

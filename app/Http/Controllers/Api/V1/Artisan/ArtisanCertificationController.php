@@ -37,8 +37,8 @@ class ArtisanCertificationController extends Controller
         abort_if(! $profile, 400, 'No artisan profile.');
 
         $payload = $request->validate([
-            'title' => ['sometimes', 'string', 'max:255'],
-            'issuing_body' => ['sometimes', 'string', 'max:255'],
+            'title' => ['sometimes', 'string', 'min:5', 'max:255'],
+            'issuing_body' => ['sometimes', 'string', 'min:5', 'max:255'],
             'issued_date' => ['sometimes', 'date'],
         ]);
 

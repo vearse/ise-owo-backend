@@ -1,27 +1,38 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AppMarketingController;
+use App\Http\Controllers\Api\V1\AppVersionController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanAvailabilityController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanBankAccountController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanCertificationController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanEarningsController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanGrowthController;
-use App\Http\Controllers\Api\V1\Artisan\ArtisanJobController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanCashLimitController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanRecurringPlanController;
-use App\Http\Controllers\Api\V1\Artisan\ArtisanPortfolioPhotoController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanWalletActivityController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanProfileController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanReviewController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanServicesController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanToolController;
 use App\Http\Controllers\Api\V1\Artisan\PublicArtisanController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\Auth\TrustedDeviceController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanJobCancelController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanJobController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanPayoutController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanPortfolioPhotoController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanStrikeController;
+use App\Http\Controllers\Api\V1\JobCancelQuoteController;
 use App\Http\Controllers\Api\V1\JobController;
+use App\Http\Controllers\Api\V1\JobPaymentController;
+use App\Http\Controllers\Api\V1\PaystackWebhookController;
 use App\Http\Controllers\Api\V1\JobDisputeController;
 use App\Http\Controllers\Api\V1\JobSosController;
 use App\Http\Controllers\Api\V1\KycController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PlanController;
+use App\Http\Controllers\Api\V1\PreBookingInquiryController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PushTokenController;
 use App\Http\Controllers\Api\V1\ConversationController;
@@ -32,20 +43,28 @@ use App\Http\Controllers\Api\V1\SupportSuggestionController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
 use App\Http\Controllers\Api\V1\UploadController;
 use App\Http\Controllers\Api\V1\UserLocationController;
+use App\Http\Controllers\Api\V1\WalletController;
+use App\Http\Controllers\Api\V1\WalletTopUpController;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\LogUserApiActivity;
 use App\Http\Middleware\TouchUserLastSeen;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
+    Route::post('webhooks/paystack', PaystackWebhookController::class)->middleware('throttle:payments');
+
     // Auth (unauthenticated)
     Route::prefix('auth')->group(function (): void {
         Route::post('request-otp', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');
         Route::post('verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:otp_verify');
         Route::post('register', [AuthController::class, 'register'])->middleware('throttle:auth');
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:auth');
+        Route::post('verify-login-otp', [AuthController::class, 'verifyLoginOtp'])->middleware('throttle:otp_verify');
+        Route::post('resend-login-otp', [AuthController::class, 'resendLoginOtp'])->middleware('throttle:otp');
         Route::post('forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:otp');
         Route::post('reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth');
+        Route::post('pin/forgot', [AuthController::class, 'forgotPin'])->middleware('throttle:otp');
+        Route::post('pin/reset', [AuthController::class, 'resetPin'])->middleware('throttle:auth');
 
         Route::middleware(['auth:sanctum', EnsureUserIsActive::class, TouchUserLastSeen::class, LogUserApiActivity::class])->group(function (): void {
             Route::post('logout', [AuthController::class, 'logout']);
@@ -54,6 +73,9 @@ Route::prefix('v1')->group(function (): void {
             Route::put('pin', [AuthController::class, 'changePin'])->middleware('throttle:unlock');
             Route::post('unlock', [AuthController::class, 'unlock'])->middleware('throttle:unlock');
             Route::patch('pin-preferences', [AuthController::class, 'patchPinPreferences']);
+            Route::get('trusted-devices', [TrustedDeviceController::class, 'index']);
+            Route::delete('trusted-devices/{trustedDevice}', [TrustedDeviceController::class, 'destroy']);
+            Route::post('trusted-devices/revoke-others', [TrustedDeviceController::class, 'revokeOthers']);
         });
     });
 
@@ -68,6 +90,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('services', [ServiceCategoryController::class, 'index']);
         Route::get('service-categories', [ServiceCategoryController::class, 'index']);
         Route::get('app/marketing', AppMarketingController::class);
+        Route::get('app/version', AppVersionController::class);
     });
 
     // Authenticated API
@@ -106,6 +129,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('recurring-plans/{uuid}/resume', [RecurringPlanController::class, 'resume']);
         Route::post('recurring-plans/{uuid}/cancel', [RecurringPlanController::class, 'cancel']);
         Route::post('recurring-plans/{uuid}/continue-with-replacement', [RecurringPlanController::class, 'continueWithReplacement']);
+        Route::post('recurring-plans/{uuid}/redispatch', [RecurringPlanController::class, 'redispatch']);
         Route::get('recurring-plans/{uuid}/occurrences', [RecurringPlanController::class, 'occurrences']);
         Route::post('recurring-occurrences/{id}/confirm', [RecurringPlanController::class, 'confirmOccurrence'])->whereNumber('id');
         Route::post('recurring-occurrences/{id}/confirm-complete', [RecurringPlanController::class, 'confirmCompleteOccurrence'])->whereNumber('id');
@@ -113,10 +137,26 @@ Route::prefix('v1')->group(function (): void {
         Route::post('recurring-occurrences/{id}/break', [RecurringPlanController::class, 'breakOccurrence'])->whereNumber('id');
         Route::post('recurring-occurrences/{id}/skip', [RecurringPlanController::class, 'skipOccurrence'])->whereNumber('id');
 
+        // Notifications
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
         Route::post('notifications/read', [NotificationController::class, 'markRead']);
 
+        Route::post('push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:push_tokens');
+        Route::delete('push-tokens', [PushTokenController::class, 'destroy'])->middleware('throttle:push_tokens');
+
+        // Wallet
+        Route::get('wallet', [WalletController::class, 'show']);
+        Route::get('wallet/transactions', [WalletController::class, 'transactions']);
+        Route::post('wallet/top-up/initialize', [WalletTopUpController::class, 'initialize'])
+            ->middleware(['pin.money', 'throttle:payments']);
+        Route::post('wallet/top-up/reconcile-pending', [WalletTopUpController::class, 'reconcilePending'])
+            ->middleware('throttle:payments');
+        Route::get('wallet/top-up/{reference}', [WalletTopUpController::class, 'status']);
+        Route::post('wallet/top-up/{reference}/verify', [WalletTopUpController::class, 'verify'])
+            ->middleware('throttle:payments');
+
+        // Conversations and messaging
         Route::get('conversations', [ConversationController::class, 'index']);
         Route::get('conversations/unread-total', [ConversationController::class, 'unreadTotal']);
         Route::get('conversations/{uuid}', [ConversationController::class, 'show']);
@@ -125,9 +165,19 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('throttle:chat_send');
         Route::post('conversations/{uuid}/read', [ConversationMessageController::class, 'markRead']);
 
-        Route::post('push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:push_tokens');
-        Route::delete('push-tokens', [PushTokenController::class, 'destroy'])->middleware('throttle:push_tokens');
+        // Pre-booking inquiries (capped Q&A before booking)
+        Route::get('pre-booking-inquiries', [PreBookingInquiryController::class, 'index']);
+        Route::post('pre-booking-inquiries', [PreBookingInquiryController::class, 'store'])
+            ->middleware('throttle:chat_send');
+        Route::get('pre-booking-inquiries/{uuid}', [PreBookingInquiryController::class, 'show']);
+        Route::get('pre-booking-inquiries/{uuid}/messages', [PreBookingInquiryController::class, 'messages']);
+        Route::post('pre-booking-inquiries/{uuid}/messages', [PreBookingInquiryController::class, 'sendMessage'])
+            ->middleware('throttle:chat_send');
+        Route::post('pre-booking-inquiries/{uuid}/read', [PreBookingInquiryController::class, 'markRead']);
+        Route::post('pre-booking-inquiries/{uuid}/convert', [PreBookingInquiryController::class, 'convert']);
+        Route::post('pre-booking-inquiries/{uuid}/close', [PreBookingInquiryController::class, 'close']);
 
+        // Media uploads
         Route::get('uploads/config', [UploadController::class, 'config'])->middleware('throttle:upload_config');
         Route::post('uploads/confirm', [UploadController::class, 'confirm'])->middleware('throttle:upload_confirm');
         Route::delete('media/{uuid}', [UploadController::class, 'destroyMedia']);
@@ -153,6 +203,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('{uuid}/handshake/dismiss', [JobController::class, 'dismissDispatchHandshake']);
             Route::post('{uuid}/find-another-artisan', [JobController::class, 'findAnotherArtisan']);
             Route::post('{uuid}/cancel', [JobController::class, 'cancel']);
+            Route::get('{uuid}/cancel/quote', [JobCancelQuoteController::class, 'quote']);
+            Route::get('{uuid}/refund', [JobCancelQuoteController::class, 'refundStatus']);
             Route::post('{uuid}/reschedule', [JobController::class, 'reschedule']);
             Route::post('{uuid}/acknowledge-work-started', [JobController::class, 'acknowledgeWorkStarted']);
             Route::post('{uuid}/confirm-complete', [JobController::class, 'confirmComplete']);
@@ -172,6 +224,14 @@ Route::prefix('v1')->group(function (): void {
             Route::get('{uuid}/conversation', [ConversationController::class, 'forJob']);
             Route::get('{uuid}/disputes', [JobDisputeController::class, 'index']);
             Route::post('{uuid}/disputes', [JobDisputeController::class, 'store']);
+            Route::get('{uuid}/payment-quote', [JobPaymentController::class, 'quote']);
+            Route::post('{uuid}/escrow/hold', [JobPaymentController::class, 'hold'])
+                ->middleware(['pin.money', 'throttle:payments']);
+            Route::post('{uuid}/payment/capture', [JobPaymentController::class, 'capture'])
+                ->middleware(['pin.money', 'throttle:payments']);
+            Route::post('{uuid}/payment/retry', [JobPaymentController::class, 'retry'])
+                ->middleware(['pin.money', 'throttle:payments']);
+            Route::get('{uuid}/receipt', [JobPaymentController::class, 'receipt']);
         });
 
         Route::prefix('user')->group(function (): void {
@@ -228,12 +288,29 @@ Route::prefix('v1')->group(function (): void {
             Route::put('availability', [ArtisanAvailabilityController::class, 'update']);
 
             Route::get('bank-account', [ArtisanBankAccountController::class, 'show']);
-            Route::post('bank-account', [ArtisanBankAccountController::class, 'store']);
-            Route::put('bank-account', [ArtisanBankAccountController::class, 'update']);
+            Route::post('bank-account', [ArtisanBankAccountController::class, 'legacyStore']);
+            Route::put('bank-account', [ArtisanBankAccountController::class, 'legacyUpdate']);
+            Route::get('bank-accounts', [ArtisanBankAccountController::class, 'index']);
+            Route::post('bank-accounts/resolve', [ArtisanBankAccountController::class, 'resolve']);
+            Route::post('bank-accounts', [ArtisanBankAccountController::class, 'store']);
+            Route::put('bank-accounts/{id}', [ArtisanBankAccountController::class, 'update'])->whereNumber('id');
+            Route::delete('bank-accounts/{id}', [ArtisanBankAccountController::class, 'destroy'])->whereNumber('id');
+            Route::post('bank-accounts/{id}/set-default', [ArtisanBankAccountController::class, 'setDefault'])->whereNumber('id');
+
+            Route::get('wallet/activity', [ArtisanWalletActivityController::class, 'index']);
+            Route::get('wallet/activity/recent', [ArtisanWalletActivityController::class, 'recent']);
+
+            Route::post('payout/request', [ArtisanPayoutController::class, 'request'])
+                ->middleware(['pin.money', 'throttle:payments']);
+            Route::get('payout/requests', [ArtisanPayoutController::class, 'index']);
+            Route::get('payout/requests/{uuid}', [ArtisanPayoutController::class, 'show']);
+            Route::post('payout/requests/{uuid}/retry', [ArtisanPayoutController::class, 'retry'])
+                ->middleware(['pin.money', 'throttle:payments']);
 
             Route::get('earnings/summary', [ArtisanEarningsController::class, 'summary']);
             Route::get('earnings/recent', [ArtisanEarningsController::class, 'recent']);
             Route::get('earnings/history', [ArtisanEarningsController::class, 'history']);
+            Route::get('earnings/{id}', [ArtisanEarningsController::class, 'show'])->whereNumber('id');
 
             Route::get('services', [ArtisanServicesController::class, 'index']);
             Route::get('services/vocational-expectations', [ArtisanServicesController::class, 'vocationalExpectations']);
@@ -254,7 +331,9 @@ Route::prefix('v1')->group(function (): void {
             Route::get('reviews', [ArtisanReviewController::class, 'index']);
             Route::post('reviews/{id}/reply', [ArtisanReviewController::class, 'reply']);
 
-            Route::get('job-offers', [ArtisanJobController::class, 'offers']);
+            Route::get('strikes', [ArtisanStrikeController::class, 'index']);
+            Route::get('cash-limit', [ArtisanCashLimitController::class, 'show']);
+            Route::post('cash-limit/settle', [ArtisanCashLimitController::class, 'settle']);
             Route::get('recurring-plans', [ArtisanRecurringPlanController::class, 'index']);
             Route::get('recurring-plans/{uuid}', [ArtisanRecurringPlanController::class, 'show']);
             Route::post('recurring-plans/{uuid}/accept', [ArtisanRecurringPlanController::class, 'accept']);
@@ -267,10 +346,12 @@ Route::prefix('v1')->group(function (): void {
             Route::post('recurring-occurrences/{id}/mark-complete', [ArtisanRecurringPlanController::class, 'markOccurrenceComplete'])->whereNumber('id');
             Route::post('recurring-occurrences/{id}/mark-not-complete', [ArtisanRecurringPlanController::class, 'markOccurrenceNotComplete'])->whereNumber('id');
             Route::get('jobs/active', [ArtisanJobController::class, 'active']);
+            Route::get('job-offers', [ArtisanJobController::class, 'offers']);
             Route::get('jobs/past', [ArtisanJobController::class, 'past']);
             Route::get('jobs/{uuid}', [ArtisanJobController::class, 'show']);
             Route::get('jobs/{uuid}/conversation', [ConversationController::class, 'forJob']);
 
+            Route::post('jobs/{uuid}/cancel', [ArtisanJobCancelController::class, 'cancel']);
             Route::post('jobs/{uuid}/accept', [ArtisanJobController::class, 'accept']);
             Route::post('jobs/{uuid}/decline', [ArtisanJobController::class, 'decline']);
             Route::post('jobs/{uuid}/counter-offer', [ArtisanJobController::class, 'counterOffer']);

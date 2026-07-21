@@ -28,6 +28,8 @@ use App\Services\Artisan\ArtisanTierSyncService;
 use App\Services\Chat\ConversationService;
 use App\Services\Marketplace\MarketplaceCoverageService;
 use App\Services\Notifications\JobLifecycleNotifier;
+use App\Services\Payments\EscrowService;
+use App\Services\PreBooking\PreBookingInquiryService;
 use App\Support\CustomerWorkspace;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -48,6 +50,8 @@ class JobBookingService
         private JobStatusTransitionService $statusTransitions,
         private MarketplaceCoverageService $marketplaceCoverage,
         private ConversationService $conversations,
+        private EscrowService $escrow,
+        private PreBookingInquiryService $preBookingInquiries,
     ) {}
 
     /**
@@ -192,8 +196,7 @@ class JobBookingService
 
         $mode = $job->assignment_mode ?? JobAssignmentMode::Broadcast;
 
-        return DB::transaction(function () use ($job, $customer, $service, $mode, $package): Job {
-            //
+        $published = DB::transaction(function () use ($job, $customer, $service, $mode, $package): Job {
             $job->publication_status = JobPublicationStatus::Published;
             $job->title = $service->name;
 
@@ -204,6 +207,12 @@ class JobBookingService
             $job->customer_selects_artisan = $mode !== JobAssignmentMode::Direct && ($choosePref || $materials);
 
             $job->save();
+
+            $this->escrow->holdBookingFeeAtPublish(
+                job: $job,
+                customer: $customer,
+                idempotencyKey: 'publish:booking_fee:'.$job->uuid,
+            );
 
             $this->events->log($job, JobEventName::Published, $customer, JobStatus::Pending, JobStatus::Pending, [
                 'assignment_mode' => $mode->value,
@@ -230,10 +239,10 @@ class JobBookingService
                     throw ValidationException::withMessages(['target_artisan_id' => 'Selected user is not an artisan.']);
                 }
 
-                $profile = $profiles->firstWhere('user_id', $targetId);
+                $profile = $this->poolBuilder->resolveDirectTargetProfile($job, $target);
 
                 if (! $profile) {
-                    throw ValidationException::withMessages(['target_artisan_id' => 'Artisan is not available for this service.']);
+                    throw ValidationException::withMessages(['target_artisan_id' => 'This artisan does not offer this service or is unavailable.']);
                 }
 
                 $slice = collect([$profile]);
@@ -249,6 +258,12 @@ class JobBookingService
 
             return $job->fresh();
         });
+
+        if ($published->target_artisan_id || ($published->assignment_mode === JobAssignmentMode::Direct)) {
+            $this->preBookingInquiries->convertMatchingForJob($published);
+        }
+
+        return $published;
     }
 
     public function cancel(
@@ -533,6 +548,7 @@ class JobBookingService
         });
 
         $this->conversations->openForJob($out);
+        $this->preBookingInquiries->convertMatchingForJob($out);
 
         return $out;
     }

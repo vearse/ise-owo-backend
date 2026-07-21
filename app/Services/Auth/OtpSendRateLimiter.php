@@ -16,6 +16,10 @@ final class OtpSendRateLimiter
 
     public const PURPOSE_PASSWORD_RESET = 'password_reset';
 
+    public const PURPOSE_PIN_RESET = 'pin_reset';
+
+    public const PURPOSE_DEVICE_LOGIN = 'device_login';
+
     /**
      * @throws HttpResponseException
      */

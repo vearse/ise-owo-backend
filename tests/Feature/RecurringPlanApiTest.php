@@ -480,6 +480,84 @@ class RecurringPlanApiTest extends TestCase
     }
 
     #[Test]
+    public function artisan_decline_requires_reason_and_customer_can_redispatch(): void
+    {
+        ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();
+
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan, 'name' => 'Declining Artisan']);
+        $job->update(['artisan_id' => $artisan->id]);
+        $profile = ArtisanProfile::query()->create([
+            'user_id' => $artisan->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'base_lga_id' => $job->lga_id,
+            'base_state_id' => $job->state_id,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $profile->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'status' => 'active',
+        ]);
+
+        $create = $this->actingAs($customer)->postJson('/api/v1/recurring-plans', [
+            'original_job_uuid' => $job->uuid,
+            'frequency' => 'weekly',
+            'days_of_week' => [1, 3],
+            'preferred_time' => '09:00',
+            'preferred_artisan_id' => $artisan->id,
+            'allow_artisan_replacement' => false,
+        ]);
+
+        $create->assertCreated();
+        $uuid = $create->json('data.plan.uuid');
+
+        $this->actingAs($artisan)->postJson("/api/v1/artisan/recurring-plans/{$uuid}/decline", [])
+            ->assertStatus(422);
+
+        $decline = $this->actingAs($artisan)->postJson("/api/v1/artisan/recurring-plans/{$uuid}/decline", [
+            'reason' => 'Schedule conflict this month',
+        ]);
+        $decline->assertOk();
+
+        $this->assertDatabaseHas('recurring_plan_dispatches', [
+            'recurring_plan_id' => RecurringPlan::query()->where('uuid', $uuid)->value('id'),
+            'artisan_id' => $artisan->id,
+            'status' => RecurringPlanDispatchStatus::Rejected->value,
+            'rejection_reason' => 'Schedule conflict this month',
+        ]);
+
+        $show = $this->actingAs($customer)->getJson("/api/v1/recurring-plans/{$uuid}");
+        $show->assertOk();
+        $show->assertJsonPath('data.plan.artisan_declined', true);
+        $show->assertJsonPath('data.plan.can_redispatch', true);
+        $show->assertJsonPath('data.plan.declined_artisan_name', 'Declining Artisan');
+
+        $replacementArtisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        $replacementProfile = ArtisanProfile::query()->create([
+            'user_id' => $replacementArtisan->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'base_lga_id' => $job->lga_id,
+            'base_state_id' => $job->state_id,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $replacementProfile->id,
+            'service_id' => $job->service_id,
+            'service_category_id' => $job->service_category_id,
+            'status' => 'active',
+        ]);
+
+        $redispatch = $this->actingAs($customer)->postJson("/api/v1/recurring-plans/{$uuid}/redispatch");
+        $redispatch->assertOk();
+        $this->assertDatabaseHas('recurring_plan_dispatches', [
+            'recurring_plan_id' => RecurringPlan::query()->where('uuid', $uuid)->value('id'),
+            'artisan_id' => $replacementArtisan->id,
+            'status' => RecurringPlanDispatchStatus::Sent->value,
+        ]);
+    }
+
+    #[Test]
     public function pending_plan_hides_occurrences_for_customer(): void
     {
         ['customer' => $customer, 'job' => $job] = $this->customerWithCompletedJob();

@@ -42,7 +42,9 @@ export default function CertificationVerification({
 }) {
     const canVerify = useAdminCan('artisans.verify');
     const [rejectingId, setRejectingId] = useState<number | null>(null);
+    const [needReviewId, setNeedReviewId] = useState<number | null>(null);
     const rejectForm = useForm({ rejection_reason: '' });
+    const needReviewForm = useForm({ admin_review_note: '' });
 
     const approve = (id: number) => {
         if (!canVerify) {
@@ -60,6 +62,19 @@ export default function CertificationVerification({
             onSuccess: () => {
                 setRejectingId(null);
                 rejectForm.reset();
+            },
+        });
+    };
+
+    const submitNeedReview = (id: number) => {
+        if (!canVerify) {
+            return;
+        }
+        needReviewForm.patch(`/admin/verification/certifications/${id}/need-review`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setNeedReviewId(null);
+                needReviewForm.reset();
             },
         });
     };
@@ -145,6 +160,16 @@ export default function CertificationVerification({
                                     >
                                         Reject
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setRejectingId(null);
+                                            setNeedReviewId(needReviewId === cert.id ? null : cert.id);
+                                        }}
+                                        className="rounded-lg border border-amber-200 px-4 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-50"
+                                    >
+                                        Need review
+                                    </button>
                                 </div>
                             ) : null}
                         </div>
@@ -164,6 +189,31 @@ export default function CertificationVerification({
                                     className="mt-2 rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-60"
                                 >
                                     Confirm reject
+                                </button>
+                            </div>
+                        ) : null}
+                        {needReviewId === cert.id ? (
+                            <div className="mt-4 border-t border-neutral-100 pt-4">
+                                <label className="text-xs font-semibold uppercase text-neutral-500">
+                                    Note for artisan (max 80 characters)
+                                </label>
+                                <textarea
+                                    className="mt-2 w-full rounded-lg border border-neutral-300 p-3 text-sm"
+                                    rows={2}
+                                    maxLength={80}
+                                    value={needReviewForm.data.admin_review_note}
+                                    onChange={(e) => needReviewForm.setData('admin_review_note', e.target.value)}
+                                />
+                                <p className="mt-1 text-xs text-neutral-500">
+                                    {needReviewForm.data.admin_review_note.length}/80
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => submitNeedReview(cert.id)}
+                                    disabled={needReviewForm.processing || needReviewForm.data.admin_review_note.trim().length === 0}
+                                    className="mt-2 rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800 disabled:opacity-60"
+                                >
+                                    Send note to artisan
                                 </button>
                             </div>
                         ) : null}

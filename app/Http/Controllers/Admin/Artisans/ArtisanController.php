@@ -9,10 +9,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
+use App\Models\ArtisanStrike;
 use App\Models\Service;
+use App\Models\ServiceCategory;
 use App\Models\State;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Services\Artisan\ArtisanTierSyncService;
+use App\Services\Artisan\StrikeService;
 use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +29,7 @@ final class ArtisanController extends Controller
     public function __construct(
         private ArtisanTierSyncService $tierSync,
         private ArtisanJobCompletionStatsService $jobCompletionStats,
+        private StrikeService $strikes,
     ) {}
 
     public function index(Request $request): Response
@@ -71,6 +75,15 @@ final class ArtisanController extends Controller
             }
         }
 
+        if ($request->filled('service_category_id')) {
+            $categoryId = (int) $request->input('service_category_id');
+            if ($categoryId > 0) {
+                $q->whereHas('services', static function ($sq) use ($categoryId): void {
+                    $sq->where('service_category_id', $categoryId)->where('status', 'active');
+                });
+            }
+        }
+
         if ($request->filled('base_state_id')) {
             $stateId = (int) $request->input('base_state_id');
             if ($stateId > 0) {
@@ -99,6 +112,7 @@ final class ArtisanController extends Controller
                 'completed_jobs_count' => $completed,
                 'job_completion_rate_percent' => $completionStats->ratePercent($completed, $assigned),
                 'is_available' => (bool) $p->is_available,
+                'suspended_until' => $p->suspended_until?->toIso8601String(),
                 'services_count' => $p->services_count,
                 'assigned_jobs_count' => $assigned,
                 'user' => $p->user
@@ -128,11 +142,13 @@ final class ArtisanController extends Controller
                 'search' => $request->input('search'),
                 'profile_status' => $request->input('profile_status'),
                 'service_id' => $request->input('service_id'),
+                'service_category_id' => $request->input('service_category_id'),
                 'base_state_id' => $request->input('base_state_id'),
                 'per_page' => $perPage,
             ],
             'filter_labels' => [
                 'service_name' => $this->resolveServiceFilterLabel($request),
+                'service_category_name' => $this->resolveCategoryFilterLabel($request),
                 'state_name' => $this->resolveStateFilterLabel($request),
             ],
         ]);
@@ -150,6 +166,20 @@ final class ArtisanController extends Controller
         }
 
         return Service::query()->whereKey($serviceId)->value('name');
+    }
+
+    private function resolveCategoryFilterLabel(Request $request): ?string
+    {
+        if (! $request->filled('service_category_id')) {
+            return null;
+        }
+
+        $categoryId = (int) $request->input('service_category_id');
+        if ($categoryId <= 0) {
+            return null;
+        }
+
+        return ServiceCategory::query()->whereKey($categoryId)->value('name');
     }
 
     private function resolveStateFilterLabel(Request $request): ?string
@@ -181,6 +211,7 @@ final class ArtisanController extends Controller
             'services' => fn ($q) => $q->with(['service:id,name,icon', 'serviceCategory:id,name', 'packages'])
                 ->orderByDesc('is_primary')
                 ->orderBy('id'),
+            'artisanTools' => fn ($q) => $q->with('tool:id,name,category')->orderBy('status')->orderBy('name'),
         ]);
         $artisan->loadCount([
             'jobsAsAssignedArtisan as assigned_jobs_count',
@@ -197,6 +228,8 @@ final class ArtisanController extends Controller
         return Inertia::render('Admin/Artisans/Show', [
             'profile' => $this->showPayload($artisan, $isSuperAdmin),
             'tierPromotion' => $this->tierSync->evaluateStarterExperiencePromotion($artisan),
+            'strikes' => $this->strikePayload($artisan),
+            'suspension' => $this->suspensionPayload($artisan),
         ]);
     }
 
@@ -215,6 +248,8 @@ final class ArtisanController extends Controller
             'whatsapp_number' => $artisan->whatsapp_number,
             'whatsapp_verified' => (bool) $artisan->whatsapp_verified,
             'is_available' => (bool) $artisan->is_available,
+            'suspended_until' => $artisan->suspended_until?->toIso8601String(),
+            'active_strike_count' => (int) $artisan->active_strike_count,
             'average_rating' => $artisan->average_rating !== null ? (string) $artisan->average_rating : null,
             'total_jobs' => $artisan->total_jobs,
             'completed_jobs_count' => (int) ($artisan->completed_jobs_count ?? 0),
@@ -284,6 +319,26 @@ final class ArtisanController extends Controller
                     ])->values()->all(),
                 ];
             })->values()->all(),
+            'owned_tools' => $artisan->artisanTools
+                ->filter(static fn ($row) => ($row->status?->value ?? (string) $row->status) === 'owned')
+                ->map(static function ($row): array {
+                    return [
+                        'id' => $row->id,
+                        'name' => $row->name ?: ($row->tool?->name ?? 'Tool'),
+                        'category' => $row->tool?->category,
+                        'status' => 'owned',
+                    ];
+                })->values()->all(),
+            'planned_tools' => $artisan->artisanTools
+                ->filter(static fn ($row) => ($row->status?->value ?? (string) $row->status) === 'planned')
+                ->map(static function ($row): array {
+                    return [
+                        'id' => $row->id,
+                        'name' => $row->name ?: ($row->tool?->name ?? 'Tool'),
+                        'category' => $row->tool?->category,
+                        'status' => 'planned',
+                    ];
+                })->values()->all(),
         ];
     }
 
@@ -311,6 +366,42 @@ final class ArtisanController extends Controller
         }
 
         return redirect()->back()->with('error', $result['message']);
+    }
+
+    private function strikePayload(ArtisanProfile $artisan): array
+    {
+        return ArtisanStrike::query()
+            ->where('artisan_profile_id', $artisan->id)
+            ->with(['job:id,uuid,title', 'issuedBy:id,name', 'clearedBy:id,name'])
+            ->orderByDesc('created_at')
+            ->limit(50)
+            ->get()
+            ->map(static fn (ArtisanStrike $s): array => [
+                'id' => $s->id,
+                'reason_code' => $s->reason_code,
+                'description' => $s->description,
+                'suspension_hours' => (float) $s->suspension_hours,
+                'suspended_until' => $s->suspended_until?->toIso8601String(),
+                'issued_by_type' => $s->issued_by_type,
+                'issued_by' => $s->issuedBy ? ['name' => $s->issuedBy->name] : null,
+                'status' => $s->status->value,
+                'cleared_at' => $s->cleared_at?->toIso8601String(),
+                'clear_reason' => $s->clear_reason,
+                'created_at' => $s->created_at?->toIso8601String(),
+                'job' => $s->job ? ['uuid' => $s->job->uuid, 'title' => $s->job->title] : null,
+            ])
+            ->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function suspensionPayload(ArtisanProfile $artisan): array
+    {
+        return [
+            'is_suspended' => $this->strikes->isStrikeSuspended($artisan),
+            'suspended_until' => $artisan->suspended_until?->toIso8601String(),
+            'hours_remaining' => $this->strikes->suspensionHoursRemaining($artisan),
+            'active_strike_count' => (int) $artisan->active_strike_count,
+        ];
     }
 
     private static function profileStatusLabel(string $status): string

@@ -35,6 +35,13 @@ return [
         )),
     ))),
 
+    /** Paths served by apple-app-site-association (wildcard suffix * supported). */
+    'ios_universal_link_paths' => [
+        '/artisan/*',
+        '/wallet/top-up/callback',
+        '/wallet/top-up/callback/*',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Android — Digital Asset Links (SHA-256 cert fingerprints)

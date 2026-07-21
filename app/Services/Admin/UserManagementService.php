@@ -11,6 +11,7 @@ use App\Models\Job;
 use App\Models\User;
 use App\Models\UserKyc;
 use App\Services\Audit\AuditService;
+use App\Services\Auth\TrustedDeviceService;
 use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -21,6 +22,7 @@ final class UserManagementService
 {
     public function __construct(
         private AuditService $audit,
+        private TrustedDeviceService $trustedDevices,
     ) {}
 
     public function paginatedUsers(int $perPage = 15, ?string $search = null, ?string $status = null, ?UserType $userType = null, ?int $stateId = null, ?string $dateFrom = null, ?string $dateTo = null): LengthAwarePaginator
@@ -361,6 +363,7 @@ final class UserManagementService
             }
             $user->forceFill(['is_active' => false])->save();
             $user->tokens()->delete();
+            $this->trustedDevices->revokeAllForUser($user, 'admin_suspend');
             $this->audit->log(
                 action: 'user.suspended',
                 auditable: $user,

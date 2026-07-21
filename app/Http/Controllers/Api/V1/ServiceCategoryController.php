@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schema;
 class ServiceCategoryController extends Controller
 {
     /** Bumped when catalog shape or resolution logic changes (clears stale cache). */
-    private const CACHE_KEY = 'api:v1:services_catalog_v8';
+    private const CACHE_KEY = 'api:v1:services_catalog_v9';
 
     private const CACHE_TTL_SECONDS = 300;
 
@@ -34,7 +34,7 @@ class ServiceCategoryController extends Controller
 
         if (Schema::hasTable('services')) {
             $query->with([
-                'services' => fn ($q) => $q->orderBy('sort_order')->orderBy('id')->withCount([
+                'services' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('id')->withCount([
                     'approvedActiveArtisanServices as available_artisans_count',
                 ]),
                 'services.packages' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('id'),

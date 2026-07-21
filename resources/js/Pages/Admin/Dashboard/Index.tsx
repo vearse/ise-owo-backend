@@ -16,10 +16,17 @@ type Metrics = Partial<{
     completed_jobs: number;
     jobs_today: number;
     users_joined_today: number;
-    revenue_month: number;
+    admin_wallet_kobo: number;
+    booking_fees_kobo: number;
+    platform_fees_kobo: number;
+    refunds_issued_kobo: number;
+    completed_job_value_kobo: number;
     pending_verification: number;
     open_sos_alerts: number;
     unverified_addresses: number;
+    pending_payouts: number;
+    open_support_tickets?: number;
+    open_support_suggestions?: number;
 }>;
 
 type RecentUser = {
@@ -99,6 +106,9 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
     const canArtisans = useAdminCan('artisans.view');
     const canActivity = useAdminCan('activity_logs.view');
     const canSeeAddressVerification = useAdminCanAny(['identity.address_verify', 'artisans.verify']);
+    const canPayments = useAdminCan('payments.view');
+    const canTickets = useAdminCan('support.tickets.view');
+    const canSuggestions = useAdminCan('support.suggestions.view');
 
     useEffect(() => {
         const id = window.setInterval(() => {
@@ -112,131 +122,210 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
     }, []);
 
     const ngnFmt = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 });
-    const potentialProfit =
-        metrics.revenue_month != null ? ngnFmt.format((metrics.revenue_month / 100) * 0.05) : null;
+    const koboToNgn = (kobo: number) => ngnFmt.format(kobo / 100);
 
     const todayIso = new Date().toISOString().slice(0, 10);
     const dailyReviewTodayHref = `/admin/daily-review?date=${todayIso}`;
+    const usersJoinedTodayHref = `/admin/users?date_from=${todayIso}&date_to=${todayIso}`;
+    const jobsTodayHref = `/admin/jobs?date_from=${todayIso}&date_to=${todayIso}`;
 
     const fmtDt = (iso: string | null) =>
         iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 
+    const openTicketCount = metrics.open_support_tickets ?? 0;
+
+    const completedJobsCard =
+        metrics.completed_jobs != null ? (
+            <StatsCard
+                title="Completed jobs"
+                value={String(metrics.completed_jobs)}
+                subtitle="All time"
+                href="/admin/jobs?status=completed"
+            />
+        ) : null;
+
+    const supportCard =
+        (canTickets || canSuggestions) &&
+        (metrics.open_support_tickets != null || metrics.open_support_suggestions != null) ? (
+            <StatsCard
+                title="Open tickets / suggestions"
+                value={`${metrics.open_support_tickets ?? 0} / ${metrics.open_support_suggestions ?? 0}`}
+                subtitle="Needs admin response (open only)"
+                href={
+                    canTickets && openTicketCount > 0
+                        ? '/admin/support/tickets?status=open'
+                        : canSuggestions
+                          ? '/admin/support/suggestions?status=submitted'
+                          : '/admin/support/tickets?status=open'
+                }
+            />
+        ) : null;
+
     return (
         <AdminLayout title="Dashboard">
-            <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
-                {metrics.total_users != null && metrics.active_users_last_two_months != null ? (
-                    <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-                        <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Users</p>
-                        <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
-                            <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
-                                {String(metrics.total_users)}
-                            </Link>
-                            <span className="font-light text-neutral-400">/</span>
-                            <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
-                                {String(metrics.active_users_last_two_months)}
-                            </Link>
-                        </p>
-                        <p className="text-xs text-neutral-600"> Customers / Total Active (2 mo)</p>
+            <div className="mb-10 space-y-8">
+                {/* 1 — Today update */}
+                <section>
+                    <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-neutral-500">Today update</h2>
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        {metrics.users_joined_today != null || metrics.jobs_today != null ? (
+                            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+                                <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Today</p>
+                                <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
+                                    {metrics.users_joined_today != null ? (
+                                        <Link href={usersJoinedTodayHref} prefetch className="text-brand hover:underline">
+                                            {String(metrics.users_joined_today)}
+                                        </Link>
+                                    ) : null}
+                                    {metrics.users_joined_today != null && metrics.jobs_today != null ? (
+                                        <span className="font-light text-neutral-400">/</span>
+                                    ) : null}
+                                    {metrics.jobs_today != null ? (
+                                        <Link href={jobsTodayHref} prefetch className="text-brand hover:underline">
+                                            {String(metrics.jobs_today)}
+                                        </Link>
+                                    ) : null}
+                                </p>
+                                <p className="text-xs text-neutral-600">
+                                    Users joined / Jobs created ·{' '}
+                                    <Link href={dailyReviewTodayHref} prefetch className="text-brand hover:underline">
+                                        daily review
+                                    </Link>
+                                </p>
+                            </div>
+                        ) : null}
+                        {metrics.total_users != null && metrics.active_users_last_two_months != null ? (
+                            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+                                <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Users</p>
+                                <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
+                                    <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
+                                        {String(metrics.total_users)}
+                                    </Link>
+                                    <span className="font-light text-neutral-400">/</span>
+                                    <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
+                                        {String(metrics.active_users_last_two_months)}
+                                    </Link>
+                                </p>
+                                <p className="text-xs text-neutral-600">Customers / Total Active (2 mo)</p>
+                            </div>
+                        ) : null}
+                        {canArtisans && metrics.total_artisans != null && metrics.active_artisans_approved != null ? (
+                            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+                                <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Artisans</p>
+                                <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
+                                    <Link
+                                        href="/admin/artisans?profile_status=approved"
+                                        prefetch
+                                        className="text-brand hover:underline"
+                                    >
+                                        {String(metrics.active_artisans_approved)}
+                                    </Link>
+                                    <span className="font-light text-neutral-400">/</span>
+                                    <Link href="/admin/artisans" prefetch className="text-brand hover:underline">
+                                        {String(metrics.total_artisans)}
+                                    </Link>
+                                </p>
+                                <p className="text-xs text-neutral-600">Approved / Registered</p>
+                            </div>
+                        ) : null}
+                        {metrics.active_jobs != null ? (
+                            <StatsCard
+                                title="Active jobs"
+                                value={String(metrics.active_jobs)}
+                                subtitle="Accepted → in progress"
+                                href="/admin/jobs?status=active"
+                            />
+                        ) : null}
                     </div>
-                ) : null}
-                {canArtisans && metrics.total_artisans != null && metrics.active_artisans_approved != null ? (
-                    <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-                        <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Artisans</p>
-                        <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
-                            <Link
-                                href="/admin/artisans?profile_status=approved"
-                                prefetch
-                                className="text-brand hover:underline"
-                            >
-                                {String(metrics.active_artisans_approved)}
+                </section>
+
+                {/* 2 — Quick action / response (outlined attention cards) */}
+                <section>
+                    <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-neutral-500">
+                        Quick action / response
+                    </h2>
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        {canVerify && metrics.pending_verification != null ? (
+                            <StatsCard
+                                title="Awaiting verification"
+                                value={String(metrics.pending_verification)}
+                                subtitle="Artisan profiles in review"
+                                href="/admin/verification"
+                                className={metrics.pending_verification > 0 ? 'ring-2 ring-amber-400/60' : undefined}
+                            />
+                        ) : null}
+                        {canSeeAddressVerification && metrics.unverified_addresses != null ? (
+                            <Link href="/admin/verification/addresses" prefetch className="block">
+                                <StatsCard
+                                    title="Unverified addresses"
+                                    value={String(metrics.unverified_addresses)}
+                                    subtitle="User locations with address not verified · open list"
+                                    className={metrics.unverified_addresses > 0 ? 'ring-2 ring-sky-400/60' : undefined}
+                                />
                             </Link>
-                            <span className="font-light text-neutral-400">/</span>
-                            <Link href="/admin/artisans" prefetch className="text-brand hover:underline">
-                                {String(metrics.total_artisans)}
+                        ) : null}
+                        {metrics.pending_jobs != null ? (
+                            <StatsCard
+                                title="Pending jobs"
+                                value={String(metrics.pending_jobs)}
+                                subtitle="Awaiting pickup / dispatch"
+                                href="/admin/jobs?status=pending"
+                                className={metrics.pending_jobs > 0 ? 'ring-2 ring-amber-400/60' : undefined}
+                            />
+                        ) : null}
+                        {canJobs && metrics.open_sos_alerts != null ? (
+                            <StatsCard
+                                title="Open SOS"
+                                value={String(metrics.open_sos_alerts)}
+                                subtitle="Live safety sessions"
+                                href="/admin/sos"
+                                className={metrics.open_sos_alerts > 0 ? 'ring-2 ring-rose-400/70' : undefined}
+                            />
+                        ) : null}
+                    </div>
+                </section>
+
+                {/* 3 — Platform totals (Admin wallet last, spans) */}
+                <section>
+                    <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-neutral-500">Platform totals</h2>
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        {openTicketCount > 0 ? (
+                            <>
+                                {supportCard}
+                                {completedJobsCard}
+                            </>
+                        ) : (
+                            <>
+                                {completedJobsCard}
+                                {supportCard}
+                            </>
+                        )}
+                        {canPayments && metrics.pending_payouts != null ? (
+                            <Link href="/admin/payments/payouts" prefetch className="block">
+                                <StatsCard
+                                    title="Pending payouts"
+                                    value={String(metrics.pending_payouts)}
+                                    subtitle="Queued or processing artisan withdrawals"
+                                    className={metrics.pending_payouts > 0 ? 'ring-2 ring-violet-400/60' : undefined}
+                                />
                             </Link>
-                        </p>
-                        <p className="text-xs text-neutral-600"> Approved/ Registered </p>
+                        ) : null}
+                        {metrics.admin_wallet_kobo != null ? (
+                            <div className="sm:col-span-2">
+                                <StatsCard
+                                    title="Admin wallet"
+                                    value={koboToNgn(metrics.admin_wallet_kobo)}
+                                    subtitle={
+                                        metrics.booking_fees_kobo != null && metrics.platform_fees_kobo != null
+                                            ? `This month · booking ${koboToNgn(metrics.booking_fees_kobo)} + service ${koboToNgn(metrics.platform_fees_kobo)}`
+                                            : 'Platform fees collected this month'
+                                    }
+                                    href="/admin/payments"
+                                />
+                            </div>
+                        ) : null}
                     </div>
-                ) : null}
-                {canVerify && metrics.pending_verification != null ? (
-                    <StatsCard
-                        title="Awaiting verification"
-                        value={String(metrics.pending_verification)}
-                        subtitle="Artisan profiles in review"
-                        href="/admin/verification"
-                        className={metrics.pending_verification > 0 ? 'ring-2 ring-amber-400/60' : undefined}
-                    />
-                ) : null}
-                {canSeeAddressVerification && metrics.unverified_addresses != null ? (
-                    <Link href="/admin/verification/addresses" prefetch className="block">
-                        <StatsCard
-                            title="Unverified addresses"
-                            value={String(metrics.unverified_addresses)}
-                            subtitle="User locations with address not verified · open list"
-                            className={metrics.unverified_addresses > 0 ? 'ring-2 ring-sky-400/60' : undefined}
-                        />
-                    </Link>
-                ) : null}
-                {metrics.active_jobs != null ? (
-                    <StatsCard
-                        title="Active jobs"
-                        value={String(metrics.active_jobs)}
-                        subtitle="Accepted → in progress"
-                        href="/admin/jobs?status=active"
-                    />
-                ) : null}
-                {metrics.pending_jobs != null ? (
-                    <StatsCard
-                        title="Pending jobs"
-                        value={String(metrics.pending_jobs)}
-                        subtitle="Awaiting pickup / dispatch"
-                        href="/admin/jobs?status=pending"
-                        className={metrics.pending_jobs > 0 ? 'ring-2 ring-amber-400/60' : undefined}
-                    />
-                ) : null}
-                {canJobs && metrics.open_sos_alerts != null ? (
-                    <StatsCard
-                        title="Open SOS"
-                        value={String(metrics.open_sos_alerts)}
-                        subtitle="Live safety sessions"
-                        href="/admin/sos"
-                        className={metrics.open_sos_alerts > 0 ? 'ring-2 ring-rose-400/70' : undefined}
-                    />
-                ) : null}
-                {metrics.completed_jobs != null ? (
-                    <StatsCard
-                        title="Completed jobs"
-                        value={String(metrics.completed_jobs)}
-                        subtitle="All time"
-                        href="/admin/jobs?status=completed"
-                    />
-                ) : null}
-                {metrics.jobs_today != null ? (
-                    <StatsCard
-                        title="Jobs today"
-                        value={String(metrics.jobs_today)}
-                        subtitle="Created · open daily review"
-                        href={dailyReviewTodayHref}
-                    />
-                ) : null}
-                {metrics.users_joined_today != null ? (
-                    <StatsCard
-                        title="Users joined today"
-                        value={String(metrics.users_joined_today)}
-                        subtitle="All account types · open daily review"
-                        href={dailyReviewTodayHref}
-                    />
-                ) : null}
-                {metrics.revenue_month != null ? (
-                    <div className="sm:col-span-2">
-                        <StatsCard
-                            title="Completed job value"
-                            value={ngnFmt.format(metrics.revenue_month / 100)}
-                            subtitle={`Potential profit: ${potentialProfit ?? '—'}`}
-                            href="/admin/payments"
-                        />
-                    </div>
-                ) : null}
+                </section>
             </div>
 
             {quick_actions.length > 0 ? (
@@ -296,6 +385,19 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                         className="ml-2 font-semibold text-brand underline underline-offset-2"
                     >
                         Address verification
+                    </Link>
+                </div>
+            ) : null}
+
+            {canPayments && metrics.pending_payouts != null && metrics.pending_payouts > 0 ? (
+                <div className="mb-8 rounded-xl border border-violet-200 bg-violet-50 p-6 text-sm text-violet-950">
+                    <span className="font-semibold">{metrics.pending_payouts}</span> artisan payout
+                    {metrics.pending_payouts === 1 ? '' : 's'} awaiting bank transfer —
+                    <Link
+                        href="/admin/payments/payouts"
+                        className="ml-2 font-semibold text-brand underline underline-offset-2"
+                    >
+                        Payout queue
                     </Link>
                 </div>
             ) : null}

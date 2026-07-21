@@ -101,6 +101,66 @@ class JobBookingFlowTest extends TestCase
         return $artisan;
     }
 
+    private function createApprovedArtisanWithPreferredCatalogOnly($lga, $cat, $service): User
+    {
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        ArtisanProfile::query()->create([
+            'user_id' => $artisan->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+            'base_lga_id' => $lga->id,
+            'base_state_id' => $lga->state_id,
+            'preferred_catalog_service_id' => $service->id,
+        ]);
+
+        return $artisan;
+    }
+
+    public function test_publish_dispatches_to_artisan_with_preferred_catalog_only(): void
+    {
+        $x = $this->seedLocationAndCatalog();
+        $customer = User::factory()->create(['user_type' => UserType::User]);
+        $artisan = $this->createApprovedArtisanWithPreferredCatalogOnly($x['lga'], $x['cat'], $x['service']);
+
+        $loc = UserLocation::query()->create([
+            'user_id' => $customer->id,
+            'label' => 'Home',
+            'country_id' => $x['country']->id,
+            'state_id' => $x['state']->id,
+            'lga_id' => $x['lga']->id,
+            'street_address' => '1 Street',
+            'is_default' => true,
+        ]);
+
+        Sanctum::actingAs($customer);
+
+        $create = $this->postJson('/api/v1/jobs', [
+            'service_id' => $x['service']->id,
+            'user_location_id' => $loc->id,
+        ])->assertCreated();
+
+        $uuid = $create->json('data.uuid');
+        $futureDate = now()->addDays(5)->format('Y-m-d');
+
+        $this->patchJson("/api/v1/jobs/{$uuid}", [
+            'description' => self::SAMPLE_JOB_DESCRIPTION,
+            'service_package_id' => $x['package']->id,
+            'scheduled_date' => $futureDate,
+            'scheduled_time' => '09:30',
+            'offered_price' => 12500,
+            'duration_hours' => 2,
+            'assignment_mode' => 'direct',
+            'target_artisan_id' => $artisan->id,
+        ])->assertOk();
+
+        $this->postJson("/api/v1/jobs/{$uuid}/publish")->assertOk()
+            ->assertJsonPath('data.status', 'dispatching');
+
+        Sanctum::actingAs($artisan);
+        $this->getJson('/api/v1/artisan/job-offers')->assertOk()
+            ->assertJsonCount(1, 'data');
+    }
+
     public function test_publish_accept_complete_and_earning_flow(): void
     {
         $x = $this->seedLocationAndCatalog();

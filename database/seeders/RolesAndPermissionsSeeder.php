@@ -35,26 +35,21 @@ class RolesAndPermissionsSeeder extends Seeder
             'super_admin' => $superPermissions,
             'operations_admin' => [
                 'users.view', 'users.suspend',
-                'artisans.view', 'artisans.suspend', 'artisans.reassign', 'artisans.update',
-                'services.view', 'services.categories.view', 'services.update', 'services.create',
+                'artisans.view', 'artisans.suspend', 'artisans.reassign',
+                'services.view', 'services.categories.view', 'services.update',
                 'jobs.view', 'jobs.override', 'jobs.dispatch',
-                'collections.view', 'collections.manage',
                 'support.tickets.view', 'support.suggestions.view',
-                'reports.view', 'reports.export',
+                'reports.view',
             ],
             'verification_admin' => [
                 'artisans.view', 'artisans.verify', 'artisans.nin_override', 'artisans.certificates',
-                'users.view', 'users.flag', 'users.kyc_approve',
-                'identity.address_verify',
-                'collections.view',
+                'users.view', 'users.flag',
                 'reports.verification',
                 'activity_logs.view',
             ],
             'support_admin' => [
                 'users.view', 'artisans.view',
-                'jobs.view',
-                'collections.view',
-                'jobs.raise_dispute', 'jobs.resolve_dispute',
+                'jobs.view', 'jobs.raise_dispute', 'jobs.resolve_dispute',
                 'payments.view', 'messages.view', 'messages.send',
                 'ratings.view', 'ratings.remove',
                 'support.tickets.view', 'support.suggestions.view',
@@ -63,7 +58,6 @@ class RolesAndPermissionsSeeder extends Seeder
                 'payments.view', 'payments.refund', 'payments.payout', 'payments.override',
                 'reports.view', 'reports.financial', 'reports.export',
                 'artisans.view',
-                'collections.view',
             ],
         ];
 
@@ -72,7 +66,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'name' => $roleName,
                 'guard_name' => self::GUARD,
             ]);
-            $role->syncPermissions($perms);
+            $role->givePermissionTo($perms);
         }
 
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
@@ -103,7 +97,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'users.delete',
             'users.suspend',
             'users.flag',
-            'users.kyc_approve',
             'artisans.view',
             'artisans.create',
             'artisans.update',
@@ -121,7 +114,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'jobs.view',
             'jobs.override',
             'jobs.dispatch',
-            'identity.address_verify',
             'jobs.raise_dispute',
             'jobs.resolve_dispute',
             'payments.view',
@@ -138,8 +130,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'messages.send',
             'ratings.view',
             'ratings.remove',
-            'collections.view',
-            'collections.manage',
             'support.suggestions.view',
             'support.tickets.view',
         ];
@@ -153,7 +143,7 @@ class RolesAndPermissionsSeeder extends Seeder
             if (app()->environment('production')) {
                 throw new \RuntimeException('ADMIN_DEFAULT_PASSWORD must be set when seeding admins in production.');
             }
-            $plain = 'Password@123';
+            $plain = 'password';
         }
 
         $admin = Admin::query()->updateOrCreate(

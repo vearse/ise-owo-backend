@@ -57,18 +57,21 @@ final class AdminArtisanReportStatsTest extends TestCase
     }
 
     #[Test]
-    public function reports_index_page_does_not_include_artisan_stats(): void
+    public function reports_index_page_includes_period_summary(): void
     {
         $this->actingAs($this->superAdmin(), 'admin')
             ->get(route('admin.reports.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Reports/Index')
-                ->missing('artisan_stats'));
+                ->missing('artisan_stats')
+                ->has('summary.jobs_created')
+                ->has('summary.customers_signed_up')
+                ->has('summary.artisans_touched'));
     }
 
     #[Test]
-    public function reports_page_includes_artisan_stats_grouped_by_service_and_state(): void
+    public function reports_page_includes_artisan_stats_grouped_by_category_service_and_state(): void
     {
         ['state' => $lagos] = $this->seedNigeriaState();
         $category = ServiceCategory::query()->create([
@@ -121,8 +124,12 @@ final class AdminArtisanReportStatsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Reports/Statistics')
                 ->where('artisan_stats.profile_status', 'approved')
+                ->has('artisan_stats.by_category', 1)
+                ->where('artisan_stats.by_category.0.id', $category->id)
+                ->where('artisan_stats.by_category.0.total', 1)
                 ->has('artisan_stats.by_service', 1)
                 ->where('artisan_stats.by_service.0.id', $service->id)
+                ->where('artisan_stats.by_service.0.category_id', $category->id)
                 ->where('artisan_stats.by_service.0.total', 1)
                 ->has('artisan_stats.by_state', 1)
                 ->where('artisan_stats.by_state.0.id', $lagos->id)
@@ -182,5 +189,79 @@ final class AdminArtisanReportStatsTest extends TestCase
                 ->where('filter_labels.state_name', 'Lagos')
                 ->has('profilesPaginator.data', 1)
                 ->where('profilesPaginator.data.0.user.name', 'Match Artisan'));
+    }
+
+    #[Test]
+    public function artisan_list_can_filter_by_service_category_from_report_drill_down(): void
+    {
+        ['state' => $lagos] = $this->seedNigeriaState();
+        $category = ServiceCategory::query()->create([
+            'name' => 'Cleaning',
+            'slug' => 'cleaning-report-'.uniqid(),
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+        $service = Service::query()->create([
+            'service_category_id' => $category->id,
+            'name' => 'Deep clean',
+            'slug' => 'deep-clean-'.uniqid(),
+            'price' => 5000,
+            'avg_hours' => 2,
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $matchUser = User::factory()->create(['user_type' => UserType::Artisan, 'name' => 'Cleaner One']);
+        $matchProfile = ArtisanProfile::query()->create([
+            'user_id' => $matchUser->id,
+            'profile_status' => 'approved',
+            'base_state_id' => $lagos->id,
+            'is_available' => true,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $matchProfile->id,
+            'service_id' => $service->id,
+            'service_category_id' => $category->id,
+            'status' => 'active',
+        ]);
+
+        $otherCategory = ServiceCategory::query()->create([
+            'name' => 'Gardening',
+            'slug' => 'gardening-report-'.uniqid(),
+            'is_active' => true,
+            'sort_order' => 2,
+        ]);
+        $otherService = Service::query()->create([
+            'service_category_id' => $otherCategory->id,
+            'name' => 'Lawn care',
+            'slug' => 'lawn-care-'.uniqid(),
+            'price' => 4000,
+            'avg_hours' => 1,
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+        $otherUser = User::factory()->create(['user_type' => UserType::Artisan, 'name' => 'Gardener One']);
+        $otherProfile = ArtisanProfile::query()->create([
+            'user_id' => $otherUser->id,
+            'profile_status' => 'approved',
+            'base_state_id' => $lagos->id,
+            'is_available' => true,
+        ]);
+        ArtisanService::query()->create([
+            'artisan_profile_id' => $otherProfile->id,
+            'service_id' => $otherService->id,
+            'service_category_id' => $otherCategory->id,
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($this->superAdmin(), 'admin')
+            ->get('/admin/artisans?profile_status=approved&service_category_id='.$category->id)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Artisans/Index')
+                ->where('filters.service_category_id', (string) $category->id)
+                ->where('filter_labels.service_category_name', 'Cleaning')
+                ->has('profilesPaginator.data', 1)
+                ->where('profilesPaginator.data.0.user.name', 'Cleaner One'));
     }
 }

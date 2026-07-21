@@ -11,6 +11,7 @@ use App\Http\Resources\RecurringPlanResource;
 use App\Models\RecurringOccurrence;
 use App\Models\RecurringPlan;
 use App\Models\RecurringPlanDispatch;
+use App\Services\Artisan\ArtisanCashLimitService;
 use App\Services\Recurring\RecurringPlanDispatchService;
 use App\Services\Recurring\RecurringPlanService;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,7 @@ class ArtisanRecurringPlanController extends Controller
     public function __construct(
         private RecurringPlanService $plans,
         private RecurringPlanDispatchService $dispatch,
+        private ArtisanCashLimitService $cashLimit,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -118,6 +120,11 @@ class ArtisanRecurringPlanController extends Controller
             abort(422, 'No open recurring offer.');
         }
 
+        $profile = $request->user()->artisanProfile;
+        if ($profile) {
+            $this->cashLimit->assertCanAccept($profile);
+        }
+
         $this->dispatch->acceptDispatch($plan, $request->user());
         $plan = $this->plans->activateAfterArtisanAccept($plan->fresh());
 
@@ -129,7 +136,11 @@ class ArtisanRecurringPlanController extends Controller
     public function decline(Request $request, string $uuid): JsonResponse
     {
         $plan = $this->findArtisanPlan($request, $uuid);
-        $plan = $this->dispatch->declineDispatch($plan, $request->user());
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:1000'],
+        ]);
+
+        $plan = $this->dispatch->declineDispatch($plan, $request->user(), $data['reason']);
 
         return response()->success([
             'plan' => (new RecurringPlanResource($plan->load(['service', 'customer'])))->resolve($request),

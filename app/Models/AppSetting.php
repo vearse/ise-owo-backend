@@ -15,6 +15,20 @@ class AppSetting extends Model
 
     public const KEY_CODE_OF_CONDUCT_REQUIRED_ACCEPTANCES = 'code_of_conduct_required_acceptances';
 
+    public const KEY_FEES_FREE_UNTIL = 'fees_free_until';
+
+    public const KEY_PRE_BOOKING_INACTIVITY_HOURS = 'pre_booking_inactivity_hours';
+
+    public const KEY_PRE_BOOKING_EXPIRY_NUDGE_HOURS = 'pre_booking_expiry_nudge_hours';
+
+    public const KEY_RECURRING_BILLING_WEEKLY_DAY = 'recurring_billing_weekly_day';
+
+    public const KEY_RECURRING_BILLING_MONTHLY_DAY = 'recurring_billing_monthly_day';
+
+    public const KEY_MOBILE_LATEST_VERSION = 'mobile_latest_version';
+
+    public const KEY_MOBILE_REQUIRE_LATEST = 'mobile_require_latest';
+
     protected $fillable = [
         'key',
         'value',
@@ -76,6 +90,33 @@ class AppSetting extends Model
             ['value' => (string) $value]
         );
         Cache::forget(self::cacheKey($key));
+    }
+
+    public static function putBool(string $key, bool $value): void
+    {
+        static::putString($key, $value ? '1' : '0');
+    }
+
+    public static function getBool(string $key, bool $default): bool
+    {
+        $cacheKey = self::cacheKey($key);
+
+        $raw = Cache::remember($cacheKey, 86_400, function () use ($key): ?string {
+            $row = static::query()->where('key', $key)->first();
+
+            return $row?->value;
+        });
+
+        if ($raw === null || $raw === '') {
+            return $default;
+        }
+
+        return self::truthy($raw);
+    }
+
+    public static function truthy(string $raw): bool
+    {
+        return in_array(strtolower(trim($raw)), ['1', 'true', 'yes', 'on'], true);
     }
 
     public static function forgetCacheForKey(string $key): void
