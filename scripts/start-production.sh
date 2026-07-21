@@ -34,15 +34,9 @@ drain_startup_backlog() {
 
 start_worker() {
   while true; do
-    echo "[worker] queue:work ${QUEUE} starting at $(date -Iseconds)"
-    php artisan queue:work "${QUEUE}" \
-      --sleep=3 \
-      --tries=3 \
-      --timeout=90 \
-      --max-jobs=1000 \
-      --max-time=3600 \
-      --no-interaction \
-      || echo "[worker] exited with status $?, restarting in 3s"
+    echo "[worker] horizon starting at $(date -Iseconds)"
+    php artisan horizon \
+      || echo "[worker] horizon exited with status $?, restarting in 3s"
     sleep 3
   done
 }
