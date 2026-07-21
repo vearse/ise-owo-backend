@@ -31,7 +31,7 @@ final class AccountDeletionRequestService
             'ip_address' => $ipAddress,
         ]);
 
-        $supportEmail = (string) config('marketing.account_deletion_support_email', 'support@iseowo.com');
+        $supportEmail = (string) config('marketing.account_deletion_support_email', 'support@iseowoapp.com');
 
         Mail::to($supportEmail)->send(new AccountDeletionRequestSubmitted($request));
 

@@ -11,7 +11,11 @@ export default function Terms() {
                 <LegalDocument
                     title="Terms & Conditions"
                     intro={termsIntro}
-                    meta={[`Effective date: ${legalMeta.effectiveDate}`, legalMeta.registrationNo]}
+                    meta={[
+                        `Effective date: ${legalMeta.effectiveDate}`,
+                        `${legalMeta.companyName} | ${legalMeta.registrationNo}`,
+                        legalMeta.incorporationLine,
+                    ]}
                     sections={termsSections}
                     lastUpdated={legalMeta.effectiveDate}
                     footer={termsFooter}

@@ -128,8 +128,8 @@
     "file": "assets/jsx-runtime-DFXZTnBm.js",
     "name": "jsx-runtime"
   },
-  "_legal-Bvn9tdn3.js": {
-    "file": "assets/legal-Bvn9tdn3.js",
+  "_legal-BDMu7sy7.js": {
+    "file": "assets/legal-BDMu7sy7.js",
     "name": "legal",
     "imports": [
       "_jsx-runtime-DFXZTnBm.js"
@@ -700,14 +700,14 @@
     ]
   },
   "resources/js/Pages/PrivacyPolicy.tsx": {
-    "file": "assets/PrivacyPolicy-BYpmhdOc.js",
+    "file": "assets/PrivacyPolicy-DBH70CCo.js",
     "name": "PrivacyPolicy",
     "src": "resources/js/Pages/PrivacyPolicy.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
       "_PublicLayout-D990BZZq.js",
-      "_legal-Bvn9tdn3.js"
+      "_legal-BDMu7sy7.js"
     ]
   },
   "resources/js/Pages/Services.tsx": {
@@ -745,14 +745,14 @@
     ]
   },
   "resources/js/Pages/Terms.tsx": {
-    "file": "assets/Terms-COMF22W3.js",
+    "file": "assets/Terms-D-7f8Bz7.js",
     "name": "Terms",
     "src": "resources/js/Pages/Terms.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
       "_PublicLayout-D990BZZq.js",
-      "_legal-Bvn9tdn3.js"
+      "_legal-BDMu7sy7.js"
     ]
   },
   "resources/js/Pages/Welcome.tsx": {
@@ -770,7 +770,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-Dr6CxDK8.js",
+    "file": "assets/app-BO0RpP06.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,

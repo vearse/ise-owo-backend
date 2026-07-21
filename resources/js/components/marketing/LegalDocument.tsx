@@ -14,7 +14,7 @@ export default function LegalDocument({
     intro,
     meta = [],
     sections,
-    lastUpdated = 'June 2025',
+    lastUpdated = 'July 2026',
     footer,
 }: Props) {
     return (

@@ -16,7 +16,11 @@ export default function PrivacyPolicy() {
                 <LegalDocument
                     title="Privacy Policy"
                     intro={privacyPolicyIntro}
-                    meta={[`Effective date: ${legalMeta.effectiveDate}`, legalMeta.registrationNo]}
+                    meta={[
+                        `Effective date: ${legalMeta.effectiveDate}`,
+                        `${legalMeta.companyName} | ${legalMeta.registrationNo}`,
+                        legalMeta.incorporationLine,
+                    ]}
                     sections={privacyPolicySections}
                     lastUpdated={legalMeta.effectiveDate}
                     footer={privacyPolicyFooter}

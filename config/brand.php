@@ -14,7 +14,7 @@ return [
 
     'tagline' => env('BRAND_TAGLINE', 'Skilled Hands for Your Home'),
 
-    'support_email' => env('BRAND_SUPPORT_EMAIL', 'support@iseowo.com'),
+    'support_email' => env('BRAND_SUPPORT_EMAIL', 'support@iseowoapp.com'),
 
     'logo_url' => env('BRAND_LOGO_URL'),
 

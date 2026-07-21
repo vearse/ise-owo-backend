@@ -80,7 +80,7 @@ return [
 
     'account_deletion_support_email' => env(
         'ACCOUNT_DELETION_SUPPORT_EMAIL',
-        'support@iseowo.com',
+        'support@iseowoapp.com',
     ),
 
 ];
