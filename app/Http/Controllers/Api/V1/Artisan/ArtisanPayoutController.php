@@ -25,6 +25,7 @@ class ArtisanPayoutController extends Controller
             'amount_kobo' => ['required', 'integer', 'min:'.(int) config('payments.payout_min_kobo', 100000)],
             'speed' => ['sometimes', 'string', Rule::in(['instant', 'standard'])],
             'idempotency_key' => ['nullable', 'string', 'max:128'],
+            'bank_account_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
 
         $speed = PayoutSpeed::from($validated['speed'] ?? 'instant');
@@ -38,6 +39,7 @@ class ArtisanPayoutController extends Controller
             amountKobo: (int) $validated['amount_kobo'],
             speed: $speed,
             idempotencyKey: $idempotencyKey,
+            bankAccountId: isset($validated['bank_account_id']) ? (int) $validated['bank_account_id'] : null,
         );
 
         return response()->success($result, 'Withdrawal queued', 202);

@@ -54,7 +54,7 @@ class ArtisanReadinessService
     {
         $score = 0;
         if ($this->hasProfilePhoto($profile)) {
-            $score += 15;
+            $score += 10;
         }
         if ($this->hasVerifiedEmail($profile)) {
             $score += 10;
@@ -72,7 +72,7 @@ class ArtisanReadinessService
             $score += 20;
         }
         if ($this->hasPreferredService($profile)) {
-            $score += 10;
+            $score += 5;
         }
         if ($this->hasCoverageArea($profile)) {
             $score += 5;

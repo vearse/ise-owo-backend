@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PayoutRequest;
 use App\Services\Payments\AdminPayoutService;
 use App\Services\Payments\PayoutRequestService;
+use App\Support\PayoutBankSnapshot;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,7 +26,11 @@ final class AdminPayoutController extends Controller
         $status = $request->query('status');
 
         $query = PayoutRequest::query()
-            ->with(['artisanProfile.user:id,name,phone', 'wallet.user:id,name,phone'])
+            ->with([
+                'artisanProfile.user:id,name,phone',
+                'artisanProfile.bankAccounts' => fn ($q) => $q->orderByDesc('is_default')->orderByDesc('id'),
+                'wallet.user:id,name,phone',
+            ])
             ->orderByDesc('created_at');
 
         if (is_string($status) && $status !== '') {
@@ -42,7 +47,7 @@ final class AdminPayoutController extends Controller
                 'amount_kobo' => $p->amount_kobo,
                 'fee_kobo' => $p->fee_kobo,
                 'net_kobo' => $p->net_kobo,
-                'bank' => $p->bank_snapshot,
+                'bank' => PayoutBankSnapshot::forAdmin($p),
                 'failure_reason' => $p->failure_reason,
                 'requires_review' => (bool) $p->requires_review,
                 'idempotency_key' => $p->idempotency_key,

@@ -18,6 +18,7 @@ use App\Models\PreBookingMessageFlag;
 use App\Models\Service;
 use App\Models\User;
 use App\Models\UserSetting;
+use App\Support\CustomerWorkspace;
 use App\Notifications\PreBooking\PreBookingExpiryNudgeNotification;
 use App\Notifications\PreBooking\PreBookingMessageReceivedNotification;
 use App\Services\Chat\ContactInfoFilter;
@@ -242,7 +243,9 @@ final class PreBookingInquiryService
             ->orderByDesc('last_activity_at')
             ->orderByDesc('id');
 
-        if ($user->user_type === UserType::Artisan) {
+        if (CustomerWorkspace::mayActAsBookingCustomer($user)) {
+            $query->where('customer_id', $user->id);
+        } elseif ($user->user_type === UserType::Artisan) {
             $query->where('artisan_id', $user->id);
         } else {
             $query->where('customer_id', $user->id);

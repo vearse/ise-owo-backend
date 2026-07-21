@@ -93,6 +93,12 @@ class PlatformFeesPromoTest extends TestCase
                 'customer_booking_kyc_job_threshold' => 2,
                 'chat_open_at_job_status' => 'accepted',
                 'fees_free_until' => '2026-09-30',
+                'pre_booking_inactivity_hours' => 72,
+                'pre_booking_expiry_nudge_hours' => 12,
+                'recurring_billing_weekly_day' => 3,
+                'recurring_billing_monthly_day' => 28,
+                'mobile_latest_version' => '1.1.3',
+                'mobile_require_latest' => false,
             ])
             ->assertRedirect();
 

@@ -16,6 +16,7 @@ use App\Models\PreBookingMessageFlag;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\User;
+use App\Models\UserSetting;
 use App\Services\Chat\ContactInfoFilter;
 use App\Services\PreBooking\PreBookingInquiryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,6 +54,64 @@ class PreBookingInquiryTest extends TestCase
         $this->assertCount(1, $items);
         $this->assertSame('active', $items[0]['status'] ?? null);
         $this->assertArrayNotHasKey('data', $items);
+    }
+
+    public function test_artisan_browsing_as_customer_lists_customer_perspective_inquiries(): void
+    {
+        [$customer, $artisan, $service] = $this->seedParticipants();
+
+        Sanctum::actingAs($customer);
+        $this->postJson('/api/v1/pre-booking-inquiries', [
+            'artisan_id' => $artisan->id,
+            'service_id' => $service->id,
+        ])->assertCreated();
+
+        UserSetting::mergePreferences((int) $artisan->id, ['browse_as_customer' => true]);
+        Sanctum::actingAs($artisan);
+
+        $this->getJson('/api/v1/pre-booking-inquiries')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.items');
+
+        UserSetting::mergePreferences((int) $artisan->id, ['browse_as_customer' => false]);
+        Sanctum::actingAs($artisan);
+
+        $this->getJson('/api/v1/pre-booking-inquiries')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items');
+    }
+
+    public function test_dual_role_user_sees_customer_inquiries_only_in_customer_workspace(): void
+    {
+        [, $artisanB, $service] = $this->seedParticipants();
+
+        $artisanA = User::factory()->create([
+            'user_type' => UserType::Artisan,
+            'username' => 'artisan_a_'.uniqid(),
+        ]);
+        ArtisanProfile::query()->create([
+            'user_id' => $artisanA->id,
+            'profile_status' => 'approved',
+            'is_available' => true,
+        ]);
+
+        Sanctum::actingAs($artisanA);
+        UserSetting::mergePreferences((int) $artisanA->id, ['browse_as_customer' => true]);
+
+        $this->postJson('/api/v1/pre-booking-inquiries', [
+            'artisan_id' => $artisanB->id,
+            'service_id' => $service->id,
+        ])->assertCreated();
+
+        $this->getJson('/api/v1/pre-booking-inquiries')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items');
+
+        UserSetting::mergePreferences((int) $artisanA->id, ['browse_as_customer' => false]);
+
+        $this->getJson('/api/v1/pre-booking-inquiries')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.items');
     }
 
     public function test_start_or_resume_reuses_open_inquiry_for_same_service(): void

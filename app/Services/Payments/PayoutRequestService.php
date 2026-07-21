@@ -11,6 +11,7 @@ use App\Models\PayoutRequest;
 use App\Models\User;
 use App\Notifications\Payments\PayoutFailedNotification;
 use App\Notifications\Payments\PayoutQueuedNotification;
+use App\Support\PayoutBankSnapshot;
 use App\Services\Artisan\ArtisanCashLimitService;
 use App\Services\Notifications\PersistInboxThenPushNotifier;
 use App\Services\Payments\PromotionalBenefitService;
@@ -35,8 +36,14 @@ class PayoutRequestService
     /**
      * @return array<string, mixed>
      */
-    public function request(User $user, ArtisanProfile $profile, int $amountKobo, PayoutSpeed $speed, string $idempotencyKey): array
-    {
+    public function request(
+        User $user,
+        ArtisanProfile $profile,
+        int $amountKobo,
+        PayoutSpeed $speed,
+        string $idempotencyKey,
+        ?int $bankAccountId = null,
+    ): array {
         $min = (int) config('payments.payout_min_kobo', 100000);
         if ($amountKobo < $min) {
             throw ValidationException::withMessages([
@@ -52,20 +59,7 @@ class PayoutRequestService
             return $this->formatPayout($existing);
         }
 
-        $bank = ArtisanBankAccount::query()
-            ->where('artisan_profile_id', $profile->id)
-            ->where('is_default', true)
-            ->first()
-            ?? ArtisanBankAccount::query()
-                ->where('artisan_profile_id', $profile->id)
-                ->orderByDesc('id')
-                ->first();
-
-        if (! $bank) {
-            throw ValidationException::withMessages([
-                'bank' => ['Add a payout bank account before requesting withdrawal.'],
-            ]);
-        }
+        $bank = $this->resolvePayoutBank($profile, $bankAccountId);
 
         if (! $bank->is_verified) {
             throw ValidationException::withMessages([
@@ -134,11 +128,7 @@ class PayoutRequestService
                 'speed' => $speed,
                 'scheduled_for' => $scheduledFor,
                 'status' => PayoutRequestStatus::Queued,
-                'bank_snapshot' => [
-                    'bank_name' => $bank->bank_name,
-                    'account_name' => $bank->account_name,
-                    'account_number_masked' => '...'.substr($bank->account_number, -4),
-                ],
+                'bank_snapshot' => PayoutBankSnapshot::fromAccount($bank),
                 'idempotency_key' => $idempotencyKey,
                 'requires_review' => $requiresReview,
             ]);
@@ -182,7 +172,7 @@ class PayoutRequestService
             'net_kobo' => $payout->net_kobo,
             'scheduled_for' => $payout->scheduled_for?->toIso8601String(),
             'failure_reason' => $payout->failure_reason,
-            'bank' => $payout->bank_snapshot,
+            'bank' => PayoutBankSnapshot::normalizeStored($payout->bank_snapshot),
             'requires_review' => (bool) $payout->requires_review,
             'processed_at' => $payout->processed_at?->toIso8601String(),
             'created_at' => $payout->created_at?->toIso8601String(),
@@ -217,6 +207,44 @@ class PayoutRequestService
             amountKobo: $failed->amount_kobo,
             speed: $failed->speed ?? PayoutSpeed::Instant,
             idempotencyKey: 'retry:'.$failed->uuid.':'.now()->timestamp,
+            bankAccountId: is_array($failed->bank_snapshot)
+                ? (isset($failed->bank_snapshot['bank_account_id']) ? (int) $failed->bank_snapshot['bank_account_id'] : null)
+                : null,
         );
+    }
+
+    private function resolvePayoutBank(ArtisanProfile $profile, ?int $bankAccountId): ArtisanBankAccount
+    {
+        if ($bankAccountId !== null) {
+            $selected = ArtisanBankAccount::query()
+                ->where('artisan_profile_id', $profile->id)
+                ->where('id', $bankAccountId)
+                ->first();
+
+            if (! $selected instanceof ArtisanBankAccount) {
+                throw ValidationException::withMessages([
+                    'bank_account_id' => ['Selected payout bank account was not found.'],
+                ]);
+            }
+
+            return $selected;
+        }
+
+        $bank = ArtisanBankAccount::query()
+            ->where('artisan_profile_id', $profile->id)
+            ->where('is_default', true)
+            ->first()
+            ?? ArtisanBankAccount::query()
+                ->where('artisan_profile_id', $profile->id)
+                ->orderByDesc('id')
+                ->first();
+
+        if (! $bank instanceof ArtisanBankAccount) {
+            throw ValidationException::withMessages([
+                'bank' => ['Add a payout bank account before requesting withdrawal.'],
+            ]);
+        }
+
+        return $bank;
     }
 }

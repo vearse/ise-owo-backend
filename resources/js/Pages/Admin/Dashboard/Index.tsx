@@ -132,6 +132,35 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
     const fmtDt = (iso: string | null) =>
         iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 
+    const openTicketCount = metrics.open_support_tickets ?? 0;
+
+    const completedJobsCard =
+        metrics.completed_jobs != null ? (
+            <StatsCard
+                title="Completed jobs"
+                value={String(metrics.completed_jobs)}
+                subtitle="All time"
+                href="/admin/jobs?status=completed"
+            />
+        ) : null;
+
+    const supportCard =
+        (canTickets || canSuggestions) &&
+        (metrics.open_support_tickets != null || metrics.open_support_suggestions != null) ? (
+            <StatsCard
+                title="Open tickets / suggestions"
+                value={`${metrics.open_support_tickets ?? 0} / ${metrics.open_support_suggestions ?? 0}`}
+                subtitle="Needs admin response (open only)"
+                href={
+                    canTickets && openTicketCount > 0
+                        ? '/admin/support/tickets?status=open'
+                        : canSuggestions
+                          ? '/admin/support/suggestions?status=submitted'
+                          : '/admin/support/tickets?status=open'
+                }
+            />
+        ) : null;
+
     return (
         <AdminLayout title="Dashboard">
             <div className="mb-10 space-y-8">
@@ -260,14 +289,17 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                 <section>
                     <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-neutral-500">Platform totals</h2>
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {metrics.completed_jobs != null ? (
-                            <StatsCard
-                                title="Completed jobs"
-                                value={String(metrics.completed_jobs)}
-                                subtitle="All time"
-                                href="/admin/jobs?status=completed"
-                            />
-                        ) : null}
+                        {openTicketCount > 0 ? (
+                            <>
+                                {supportCard}
+                                {completedJobsCard}
+                            </>
+                        ) : (
+                            <>
+                                {completedJobsCard}
+                                {supportCard}
+                            </>
+                        )}
                         {canPayments && metrics.pending_payouts != null ? (
                             <Link href="/admin/payments/payouts" prefetch className="block">
                                 <StatsCard
@@ -291,26 +323,6 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                                     href="/admin/payments"
                                 />
                             </div>
-                        ) : null}
-                        {(canTickets || canSuggestions) &&
-                        (metrics.open_support_tickets != null || metrics.open_support_suggestions != null) ? (
-                            <StatsCard
-                                title="Open tickets / suggestions"
-                                value={`${metrics.open_support_tickets ?? 0} / ${metrics.open_support_suggestions ?? 0}`}
-                                subtitle="Needs admin response (open only)"
-                                href={
-                                    canTickets && (metrics.open_support_tickets ?? 0) > 0
-                                        ? '/admin/support/tickets?status=open'
-                                        : canSuggestions
-                                          ? '/admin/support/suggestions?status=submitted'
-                                          : '/admin/support/tickets?status=open'
-                                }
-                                className={
-                                    (metrics.open_support_tickets ?? 0) + (metrics.open_support_suggestions ?? 0) > 0
-                                        ? 'ring-2 ring-amber-400/60'
-                                        : undefined
-                                }
-                            />
                         ) : null}
                     </div>
                 </section>

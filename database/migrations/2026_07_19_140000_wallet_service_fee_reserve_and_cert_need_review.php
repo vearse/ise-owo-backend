@@ -21,6 +21,11 @@ return new class extends Migration
             DB::statement(
                 "ALTER TABLE artisan_certifications MODIFY verification_status ENUM('unverified', 'verified', 'rejected', 'need_review') NOT NULL DEFAULT 'unverified'"
             );
+        } elseif (Schema::getConnection()->getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE artisan_certifications DROP CONSTRAINT IF EXISTS artisan_certifications_verification_status_check');
+            DB::statement(
+                "ALTER TABLE artisan_certifications ADD CONSTRAINT artisan_certifications_verification_status_check CHECK (verification_status::text = ANY (ARRAY['unverified'::character varying, 'verified'::character varying, 'rejected'::character varying, 'need_review'::character varying]))"
+            );
         }
     }
 

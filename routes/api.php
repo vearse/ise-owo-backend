@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AppMarketingController;
+use App\Http\Controllers\Api\V1\AppVersionController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanAvailabilityController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanBankAccountController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanCertificationController;
@@ -89,6 +90,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('services', [ServiceCategoryController::class, 'index']);
         Route::get('service-categories', [ServiceCategoryController::class, 'index']);
         Route::get('app/marketing', AppMarketingController::class);
+        Route::get('app/version', AppVersionController::class);
     });
 
     // Authenticated API

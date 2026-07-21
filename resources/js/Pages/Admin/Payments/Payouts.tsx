@@ -341,7 +341,20 @@ export default function Payouts({
                             />
                         </AdminDetailSection>
                         <AdminDetailSection title="Bank snapshot">
-                            <AdminDetailJson value={activeRow.bank ?? {}} />
+                            {activeRow.bank?.bank_name ? (
+                                <View className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-3 text-sm text-neutral-800">
+                                    <p className="font-semibold text-neutral-900">{activeRow.bank.bank_name}</p>
+                                    <p className="mt-1">{activeRow.bank.account_name ?? '—'}</p>
+                                    <p className="mt-1 text-neutral-600">
+                                        {activeRow.bank.account_number_masked ?? '—'}
+                                    </p>
+                                    {activeRow.bank.label ? (
+                                        <p className="mt-1 text-xs text-neutral-500">Label: {activeRow.bank.label}</p>
+                                    ) : null}
+                                </View>
+                            ) : (
+                                <AdminDetailJson value={activeRow.bank ?? {}} />
+                            )}
                         </AdminDetailSection>
                         <AdminDetailSection title="Failure reason">
                             <AdminDetailJson value={activeRow.failure_reason} />
