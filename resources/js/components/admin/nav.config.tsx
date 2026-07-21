@@ -125,7 +125,7 @@ export function adminNavigationSections(admin: {
             ],
         },
         {
-            title: 'Marketplace',
+            title: 'Accounts',
             items: [
                 { label: 'Users', href: '/admin/users', Icon: Users, permission: 'users.view' },
                 { label: 'Artisans', href: '/admin/artisans', Icon: Briefcase, permission: 'artisans.view' },

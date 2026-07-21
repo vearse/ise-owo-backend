@@ -132,7 +132,7 @@ export default function Statistics({ artisan_stats }: Props) {
                 {servicesByCategory.length === 0 ? (
                     <p className="mt-6 text-sm text-neutral-500">No artisans match this filter.</p>
                 ) : (
-                    <div className="mt-6 space-y-6">
+                    <div className="mt-6 grid gap-6 lg:grid-cols-2">
                         {servicesByCategory.map(({ category, services }) => (
                             <CategoryBlock
                                 key={category.id}
@@ -184,31 +184,29 @@ function CategoryBlock({
                 <span className="shrink-0 tabular-nums text-sm font-semibold text-neutral-900">{category.total.toLocaleString()}</span>
             </div>
             {services.length > 0 ? (
-                <table className="min-w-full divide-y text-sm">
-                    <tbody className="divide-y divide-neutral-100">
-                        {services.map((row) => (
-                            <tr key={row.id} className="hover:bg-neutral-50/80">
-                                <td className="px-4 py-2.5 pl-8 text-neutral-700">{row.name}</td>
-                                <td className="px-4 py-2.5 text-right tabular-nums font-medium text-neutral-900">
-                                    {canDrillDown ? (
-                                        <Link
-                                            href={artisansDrillHref({
-                                                service_id: row.id,
-                                                profile_status: profileStatus || undefined,
-                                            })}
-                                            prefetch
-                                            className="text-brand hover:underline"
-                                        >
-                                            {row.total.toLocaleString()}
-                                        </Link>
-                                    ) : (
-                                        row.total.toLocaleString()
-                                    )}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                <ul className="grid grid-cols-1 gap-x-6 gap-y-1 px-4 py-3 sm:grid-cols-2">
+                    {services.map((row) => (
+                        <li key={row.id} className="flex items-center justify-between gap-3 rounded-md px-1 py-1.5 text-sm hover:bg-neutral-50/80">
+                            <span className="min-w-0 truncate text-neutral-700">{row.name}</span>
+                            <span className="shrink-0 tabular-nums font-medium text-neutral-900">
+                                {canDrillDown ? (
+                                    <Link
+                                        href={artisansDrillHref({
+                                            service_id: row.id,
+                                            profile_status: profileStatus || undefined,
+                                        })}
+                                        prefetch
+                                        className="text-brand hover:underline"
+                                    >
+                                        {row.total.toLocaleString()}
+                                    </Link>
+                                ) : (
+                                    row.total.toLocaleString()
+                                )}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
             ) : (
                 <p className="px-4 py-3 text-sm text-neutral-500">No active services in this category.</p>
             )}

@@ -9,7 +9,7 @@ import ArtisanStrikesPanel, {
 } from '@/components/admin/ArtisanStrikesPanel';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { type AdminMediaItem, buildAdminKycMediaItems, buildAdminProfileGallery } from '@/lib/adminMedia';
+import { type AdminMediaItem, buildAdminProfileGallery } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
 type UserSlice = {
@@ -158,20 +158,14 @@ export default function Show({
         });
     }, [profile.portfolio_photos]);
 
-    const kycMediaItems = useMemo(
-        () => buildAdminKycMediaItems(profile.user?.kyc?.nin_photo_url),
-        [profile.user?.kyc?.nin_photo_url],
-    );
-
     const galleryMediaItems = useMemo(
         () =>
             buildAdminProfileGallery({
                 profileUrl: profile.user?.avatar_url,
                 profileLabel: `${profile.user?.name ?? 'Artisan'} profile photo`,
-                kyc: [{ url: profile.user?.kyc?.nin_photo_url, label: 'NIN photo' }],
                 portfolio: portfolioMediaItems,
             }),
-        [portfolioMediaItems, profile.user?.avatar_url, profile.user?.kyc?.nin_photo_url, profile.user?.name],
+        [portfolioMediaItems, profile.user?.avatar_url, profile.user?.name],
     );
 
     const coverage = formatCoverage(profile.coverage_lga_ids);
@@ -228,13 +222,16 @@ export default function Show({
                 </p>
             ) : null}
 
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,360px)_1fr]">
-                <AdminDetailProfilePhoto
-                    name={profile.user?.name}
-                    url={profile.user?.avatar_url}
-                    galleryItems={galleryMediaItems}
-                />
-                <div className="space-y-4">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,280px)_minmax(0,1fr)_minmax(0,300px)]">
+                <aside className="space-y-4">
+                    <AdminDetailProfilePhoto
+                        name={profile.user?.name}
+                        url={profile.user?.avatar_url}
+                        galleryItems={galleryMediaItems}
+                    />
+                </aside>
+
+                <div className="min-w-0 space-y-4">
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm shadow-sm">
                         <p className="text-[11px] font-semibold uppercase text-neutral-500">Profile #{profile.id}</p>
                         <div className="mt-3 min-w-0">
@@ -282,70 +279,11 @@ export default function Show({
                             <Row label="Reviews" value={String(profile.total_reviews ?? 0)} />
                         </dl>
                     </div>
-                    <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                        <h3 className="text-sm font-semibold text-neutral-900">Coverage LGAs</h3>
-                        <p className="mt-2 whitespace-pre-wrap font-mono text-xs text-neutral-700">{coverage}</p>
-                    </div>
 
-                    <AdminWhatsAppOutreachCard
-                        whatsappNumber={profile.whatsapp_number}
-                        phoneFallback={profile.user?.phone}
-                    />
-                    <ArtisanStrikesPanel profileId={profile.id} strikes={strikes} suspension={suspension} />
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                         <h3 className="text-lg font-semibold text-neutral-900">Bio</h3>
                         <p className="mt-2 text-sm text-neutral-700">{profile.bio?.trim() || 'No bio captured yet.'}</p>
                     </div>
-
-                    {profile.user?.kyc ? (
-                        <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                            <h3 className="text-lg font-semibold text-neutral-900">Identity (NIN)</h3>
-                            <p className="mt-1 text-xs text-neutral-600">NIN number is never shown here for security.</p>
-                            <dl className="mt-4 grid gap-3 text-sm text-neutral-800 sm:grid-cols-2">
-                                <Row label="NIN status" value={profile.user.kyc.nin_status ?? '—'} />
-                                <Row label="NIN verified" value={profile.user.kyc.nin_verified ? 'Yes' : 'No'} />
-                                <Row
-                                    label="Name on NIN"
-                                    value={
-                                        [profile.user.kyc.nin_first_name, profile.user.kyc.nin_last_name].filter(Boolean).join(' ') || '—'
-                                    }
-                                />
-                                <Row label="Gender" value={profile.user.kyc.nin_gender ?? '—'} />
-                                <Row
-                                    label="Age"
-                                    value={
-                                        profile.user.kyc.nin_age != null
-                                            ? `${profile.user.kyc.nin_age} years`
-                                            : '—'
-                                    }
-                                />
-                                {isSuperAdmin && profile.user.kyc.nin_date_of_birth ? (
-                                    <Row label="Date of birth" value={profile.user.kyc.nin_date_of_birth} />
-                                ) : null}
-                                <Row label="Face verified" value={profile.user.kyc.face_verified ? 'Yes' : 'No'} />
-                                {profile.user.kyc.nin_verified_at ? (
-                                    <Row
-                                        label="NIN verified at"
-                                        value={new Date(profile.user.kyc.nin_verified_at).toLocaleString()}
-                                    />
-                                ) : null}
-                                {profile.user.kyc.nin_failure_reason ? (
-                                    <div className="sm:col-span-2">
-                                        <dt className="text-[11px] font-semibold uppercase text-neutral-500">Failure reason</dt>
-                                        <dd className="text-sm text-red-800">{profile.user.kyc.nin_failure_reason}</dd>
-                                    </div>
-                                ) : null}
-                            </dl>
-                            <div className="mt-4 max-w-sm">
-                                <AdminMediaPreview
-                                    items={kycMediaItems}
-                                    index={0}
-                                    variant="figure"
-                                    emptyLabel="NIN photo: not uploaded"
-                                />
-                            </div>
-                        </div>
-                    ) : null}
 
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                         <h3 className="text-lg font-semibold text-neutral-900">Portfolio photos</h3>
@@ -524,6 +462,61 @@ export default function Show({
                         </div>
                     </div>
                 </div>
+
+                <aside className="space-y-4 lg:col-span-2 xl:col-span-1 xl:col-start-3">
+                    <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+                        <h3 className="text-sm font-semibold text-neutral-900">Coverage LGAs</h3>
+                        <p className="mt-2 whitespace-pre-wrap font-mono text-xs text-neutral-700">{coverage}</p>
+                    </div>
+
+                    <AdminWhatsAppOutreachCard
+                        whatsappNumber={profile.whatsapp_number}
+                        phoneFallback={profile.user?.phone}
+                    />
+                    <ArtisanStrikesPanel profileId={profile.id} strikes={strikes} suspension={suspension} />
+
+                    {profile.user?.kyc ? (
+                        <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+                            <h3 className="text-lg font-semibold text-neutral-900">Identity &amp; KYC</h3>
+                            <p className="mt-1 text-xs text-neutral-600">NIN number is never shown here for security.</p>
+                            <dl className="mt-4 grid gap-3 text-sm text-neutral-800">
+                                <Row label="NIN status" value={profile.user.kyc.nin_status ?? '—'} />
+                                <Row label="NIN verified" value={profile.user.kyc.nin_verified ? 'Yes' : 'No'} />
+                                <Row
+                                    label="Name on NIN"
+                                    value={
+                                        [profile.user.kyc.nin_first_name, profile.user.kyc.nin_last_name].filter(Boolean).join(' ') || '—'
+                                    }
+                                />
+                                <Row label="Gender" value={profile.user.kyc.nin_gender ?? '—'} />
+                                <Row
+                                    label="Age"
+                                    value={
+                                        profile.user.kyc.nin_age != null
+                                            ? `${profile.user.kyc.nin_age} years`
+                                            : '—'
+                                    }
+                                />
+                                {isSuperAdmin && profile.user.kyc.nin_date_of_birth ? (
+                                    <Row label="Date of birth" value={profile.user.kyc.nin_date_of_birth} />
+                                ) : null}
+                                <Row label="Face verified" value={profile.user.kyc.face_verified ? 'Yes' : 'No'} />
+                                {profile.user.kyc.nin_verified_at ? (
+                                    <Row
+                                        label="NIN verified at"
+                                        value={new Date(profile.user.kyc.nin_verified_at).toLocaleString()}
+                                    />
+                                ) : null}
+                                {profile.user.kyc.nin_failure_reason ? (
+                                    <div>
+                                        <dt className="text-[11px] font-semibold uppercase text-neutral-500">Failure reason</dt>
+                                        <dd className="text-sm text-red-800">{profile.user.kyc.nin_failure_reason}</dd>
+                                    </div>
+                                ) : null}
+                            </dl>
+                        </div>
+                    ) : null}
+                </aside>
             </div>
         </AdminLayout>
     );

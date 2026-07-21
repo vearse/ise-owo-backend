@@ -134,15 +134,16 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
 
     const openTicketCount = metrics.open_support_tickets ?? 0;
 
-    const completedJobsCard =
-        metrics.completed_jobs != null ? (
-            <StatsCard
-                title="Completed jobs"
-                value={String(metrics.completed_jobs)}
-                subtitle="All time"
-                href="/admin/jobs?status=completed"
-            />
-        ) : null;
+    // const completedJobsCard =
+    //     metrics.completed_jobs != null ? (
+    //         <StatsCard
+    //             title="Completed jobs"
+    //             value={String(metrics.completed_jobs)}
+    //             subtitle="All time"
+    //             href="/admin/jobs?status=completed"
+    //         />
+    //     ) : null;
+    const completedJobsCard = null;
 
     const supportCard =
         (canTickets || canSuggestions) &&
