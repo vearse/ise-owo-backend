@@ -9,7 +9,7 @@ import ArtisanStrikesPanel, {
 import AdminDetailProfilePhoto from '@/components/admin/AdminDetailProfilePhoto';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { type AdminMediaItem, buildAdminProfileGallery, indexOfAdminMediaUrl } from '@/lib/adminMedia';
+import { buildAdminKycMediaItems, buildAdminProfileGallery } from '@/lib/adminMedia';
 import { useAdminCan, useAdminCanAny, useIsSuperRole } from '@/hooks/useAdminCan';
 
 function normalizeKycToken(value: string | null | undefined): string {
@@ -158,6 +158,10 @@ export default function Show({
     const [kycModalOpen, setKycModalOpen] = useState(false);
     const approveKycForm = useForm({ note: '' });
     const kycAwaitingApproval = Boolean(user.kyc && user.kyc_awaits_admin_approval);
+    const kycMediaItems = useMemo(
+        () => buildAdminKycMediaItems(user.kyc?.nin_photo_url),
+        [user.kyc?.nin_photo_url],
+    );
     const galleryMediaItems = useMemo(
         () =>
             buildAdminProfileGallery({
@@ -436,8 +440,8 @@ export default function Show({
                                 </dl>
                                 <div className="mt-4 max-w-sm">
                                     <AdminMediaPreview
-                                        items={galleryMediaItems}
-                                        index={indexOfAdminMediaUrl(galleryMediaItems, user.kyc?.nin_photo_url)}
+                                        items={kycMediaItems}
+                                        index={0}
                                         variant="figure"
                                         emptyLabel="NIN photo: not uploaded"
                                     />

@@ -9,7 +9,7 @@ import ArtisanStrikesPanel, {
 } from '@/components/admin/ArtisanStrikesPanel';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { type AdminMediaItem, buildAdminProfileGallery, indexOfAdminMediaUrl } from '@/lib/adminMedia';
+import { type AdminMediaItem, buildAdminKycMediaItems, buildAdminProfileGallery } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
 type UserSlice = {
@@ -158,6 +158,11 @@ export default function Show({
         });
     }, [profile.portfolio_photos]);
 
+    const kycMediaItems = useMemo(
+        () => buildAdminKycMediaItems(profile.user?.kyc?.nin_photo_url),
+        [profile.user?.kyc?.nin_photo_url],
+    );
+
     const galleryMediaItems = useMemo(
         () =>
             buildAdminProfileGallery({
@@ -223,19 +228,13 @@ export default function Show({
                 </p>
             ) : null}
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_1fr]">
-
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,360px)_1fr]">
                 <AdminDetailProfilePhoto
                     name={profile.user?.name}
                     url={profile.user?.avatar_url}
                     galleryItems={galleryMediaItems}
                 />
                 <div className="space-y-4">
-                    <AdminDetailProfilePhoto
-                        name={profile.user?.name}
-                        url={profile.user?.avatar_url}
-                        galleryItems={galleryMediaItems}
-                    />
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm shadow-sm">
                         <p className="text-[11px] font-semibold uppercase text-neutral-500">Profile #{profile.id}</p>
                         <div className="mt-3 min-w-0">
@@ -287,9 +286,7 @@ export default function Show({
                         <h3 className="text-sm font-semibold text-neutral-900">Coverage LGAs</h3>
                         <p className="mt-2 whitespace-pre-wrap font-mono text-xs text-neutral-700">{coverage}</p>
                     </div>
-                </div>
 
-                <div className="space-y-4">
                     <AdminWhatsAppOutreachCard
                         whatsappNumber={profile.whatsapp_number}
                         phoneFallback={profile.user?.phone}
@@ -341,8 +338,8 @@ export default function Show({
                             </dl>
                             <div className="mt-4 max-w-sm">
                                 <AdminMediaPreview
-                                    items={galleryMediaItems}
-                                    index={indexOfAdminMediaUrl(galleryMediaItems, profile.user?.kyc?.nin_photo_url)}
+                                    items={kycMediaItems}
+                                    index={0}
                                     variant="figure"
                                     emptyLabel="NIN photo: not uploaded"
                                 />
