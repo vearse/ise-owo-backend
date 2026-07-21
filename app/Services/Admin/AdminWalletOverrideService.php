@@ -51,7 +51,7 @@ class AdminWalletOverrideService
                 );
             }
 
-            $this->audit->log('admin.wallet_adjusted', $wallet, $admin->id, [
+            $this->audit->log('admin.wallet_adjusted', $wallet, $admin, [
                 'delta_kobo' => $deltaKobo,
                 'reason' => $reason,
             ]);
@@ -76,7 +76,7 @@ class AdminWalletOverrideService
 
         $result = $this->refundExecutor->execute($job, $quote, 'admin:'.Str::uuid());
 
-        $this->audit->log('admin.manual_refund', $result['refund_record'], $admin->id, [
+        $this->audit->log('admin.manual_refund', $result['refund_record'], $admin, [
             'job_id' => $job->id,
             'reason' => $reason,
         ]);

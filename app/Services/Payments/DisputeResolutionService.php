@@ -120,7 +120,7 @@ class DisputeResolutionService
                 'resolved_by_admin_id' => $admin->id,
             ]);
 
-            $this->audit->log('dispute.resolved', $resolution, $admin->id, [
+            $this->audit->log('dispute.resolved', $resolution, $admin, [
                 'outcome' => $outcome,
                 'job_id' => $job->id,
             ]);

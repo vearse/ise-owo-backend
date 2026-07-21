@@ -133,7 +133,7 @@ class PayoutRequestService
                 'requires_review' => $requiresReview,
             ]);
 
-            $this->audit->log('payout.requested', $payout, $user->id, [
+            $this->audit->log('payout.requested', $payout, $user, [
                 'amount_kobo' => $amountKobo,
                 'fee_kobo' => $feeKobo,
                 'speed' => $speed->value,

@@ -135,7 +135,7 @@ class RefundExecutor
             $this->audit->log(
                 action: 'refund.processed',
                 subject: $record,
-                actorId: $actor?->id,
+                actor: $actor,
                 payload: ['job_id' => $job->id, 'rule' => $quote->ruleApplied->value],
             );
 

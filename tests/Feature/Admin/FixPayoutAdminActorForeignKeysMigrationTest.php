@@ -24,13 +24,20 @@ final class FixPayoutAdminActorForeignKeysMigrationTest extends TestCase
     }
 
     #[Test]
-    public function migration_nulls_legacy_user_actor_ids_before_pointing_to_admins(): void
+    public function split_migration_separates_user_and_admin_payment_audit_actors(): void
     {
+        foreach ([
+            'database/migrations/2026_07_21_231000_split_payment_audit_log_actors.php',
+            'database/migrations/2026_07_12_120000_fix_payout_admin_actor_foreign_keys.php',
+        ] as $path) {
+            $this->artisan('migrate:rollback', ['--path' => $path, '--force' => true])->assertSuccessful();
+        }
+
         $legacyUser = User::factory()->create();
         $admin = Admin::query()->where('email', 'admin@iseowoapp.com')->firstOrFail();
 
         DB::table('payment_audit_logs')->insert([
-            'action' => 'test.legacy_actor',
+            'action' => 'test.legacy_user_actor',
             'actor_id' => $legacyUser->id,
             'created_at' => now(),
             'updated_at' => now(),
@@ -43,49 +50,32 @@ final class FixPayoutAdminActorForeignKeysMigrationTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $this->artisan('migrate:rollback', [
-            '--path' => 'database/migrations/2026_07_12_120000_fix_payout_admin_actor_foreign_keys.php',
-            '--force' => true,
-        ])->assertSuccessful();
-
         $this->artisan('migrate', [
             '--path' => 'database/migrations/2026_07_12_120000_fix_payout_admin_actor_foreign_keys.php',
             '--force' => true,
         ])->assertSuccessful();
 
+        $this->artisan('migrate', [
+            '--path' => 'database/migrations/2026_07_21_231000_split_payment_audit_log_actors.php',
+            '--force' => true,
+        ])->assertSuccessful();
+
         $this->assertNull(
-            DB::table('payment_audit_logs')->where('action', 'test.legacy_actor')->value('actor_id')
+            DB::table('payment_audit_logs')->where('action', 'test.legacy_user_actor')->value('admin_actor_id')
+        );
+        $this->assertNull(
+            DB::table('payment_audit_logs')->where('action', 'test.legacy_user_actor')->value('user_actor_id')
         );
 
-        $adminActorId = DB::table('payment_audit_logs')->where('action', 'test.admin_actor')->value('actor_id');
+        $adminActorId = DB::table('payment_audit_logs')->where('action', 'test.admin_actor')->value('admin_actor_id');
         if (User::query()->whereKey($admin->id)->exists()) {
-            // Shared numeric ids across users/admins are treated as legacy user references.
             $this->assertNull($adminActorId);
         } else {
             $this->assertSame($admin->id, (int) $adminActorId);
         }
 
-        if (Schema::getConnection()->getDriverName() === 'pgsql') {
-            $this->assertSame(
-                'admins',
-                $this->foreignKeyReferences('payment_audit_logs', 'payment_audit_logs_actor_id_foreign')
-            );
-        }
-    }
-
-    private function foreignKeyReferences(string $table, string $constraint): ?string
-    {
-        if (Schema::getConnection()->getDriverName() !== 'pgsql') {
-            return null;
-        }
-
-        $row = DB::selectOne(
-            'SELECT confrelid::regclass::text AS referenced_table
-             FROM pg_constraint
-             WHERE conname = ?',
-            [$constraint]
-        );
-
-        return is_object($row) ? (string) ($row->referenced_table ?? '') : null;
+        $this->assertFalse(Schema::hasColumn('payment_audit_logs', 'actor_id'));
+        $this->assertTrue(Schema::hasColumn('payment_audit_logs', 'user_actor_id'));
+        $this->assertTrue(Schema::hasColumn('payment_audit_logs', 'admin_actor_id'));
     }
 }

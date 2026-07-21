@@ -14,7 +14,8 @@ class PaymentAuditLog extends Model
         'action',
         'subject_type',
         'subject_id',
-        'actor_id',
+        'user_actor_id',
+        'admin_actor_id',
         'payload',
         'payload_hash',
     ];
@@ -31,8 +32,19 @@ class PaymentAuditLog extends Model
         return $this->morphTo();
     }
 
+    public function userActor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_actor_id');
+    }
+
+    public function adminActor(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class, 'admin_actor_id');
+    }
+
+    /** @deprecated Prefer userActor() or adminActor(). */
     public function actor(): BelongsTo
     {
-        return $this->belongsTo(Admin::class, 'actor_id');
+        return $this->adminActor();
     }
 }

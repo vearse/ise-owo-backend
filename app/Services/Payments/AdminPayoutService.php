@@ -32,7 +32,7 @@ class AdminPayoutService
             'processed_at' => now(),
         ]);
 
-        $this->audit->log('payout.completed', $payout, $admin->id);
+        $this->audit->log('payout.completed', $payout, $admin);
 
         $user = $payout->artisanProfile?->user;
         if ($user) {
@@ -68,7 +68,7 @@ class AdminPayoutService
                 'processed_at' => now(),
             ]);
 
-            $this->audit->log('payout.failed', $payout, $admin->id, ['reason' => $reason]);
+            $this->audit->log('payout.failed', $payout, $admin, ['reason' => $reason]);
 
             $user = $payout->artisanProfile?->user;
             if ($user) {
@@ -90,7 +90,7 @@ class AdminPayoutService
             'admin_actor_id' => $admin->id,
         ]);
 
-        $this->audit->log('payout.processing', $payout, $admin->id);
+        $this->audit->log('payout.processing', $payout, $admin);
 
         return $payout->fresh();
     }
