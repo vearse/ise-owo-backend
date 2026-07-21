@@ -52,7 +52,7 @@ class PreBookingInquiryController extends Controller
         );
 
         return response()->success([
-            'items' => PreBookingInquiryResource::collection($paginator->getCollection()),
+            'items' => PreBookingInquiryResource::collection($paginator->getCollection())->resolve($request),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),

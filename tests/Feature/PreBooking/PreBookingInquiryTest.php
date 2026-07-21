@@ -35,6 +35,26 @@ class PreBookingInquiryTest extends TestCase
         config(['pre_booking_chat.enabled' => true]);
     }
 
+    public function test_customer_list_returns_items_as_plain_array(): void
+    {
+        [$customer, $artisan, $service] = $this->seedParticipants();
+
+        Sanctum::actingAs($customer);
+
+        $this->postJson('/api/v1/pre-booking-inquiries', [
+            'artisan_id' => $artisan->id,
+            'service_id' => $service->id,
+        ])->assertCreated();
+
+        $response = $this->getJson('/api/v1/pre-booking-inquiries')->assertOk();
+
+        $items = $response->json('data.items');
+        $this->assertIsArray($items);
+        $this->assertCount(1, $items);
+        $this->assertSame('active', $items[0]['status'] ?? null);
+        $this->assertArrayNotHasKey('data', $items);
+    }
+
     public function test_start_or_resume_reuses_open_inquiry_for_same_service(): void
     {
         [$customer, $artisan, $service] = $this->seedParticipants();
