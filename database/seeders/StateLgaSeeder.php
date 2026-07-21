@@ -25,7 +25,9 @@ class StateLgaSeeder extends Seeder
         'Edo',
         'Kaduna',
         'Kano',
+        'Delta',
         "Cross River",
+        'Plateau',
     ];
 
     public function run(): void

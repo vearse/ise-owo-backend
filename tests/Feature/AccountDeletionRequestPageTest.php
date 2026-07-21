@@ -58,7 +58,7 @@ final class AccountDeletionRequestPageTest extends TestCase
         ]);
 
         Mail::assertSent(AccountDeletionRequestSubmitted::class, function (AccountDeletionRequestSubmitted $mail): bool {
-            return $mail->hasTo('support@iseowo.com');
+            return $mail->hasTo('support@iseowoapp.com');
         });
     }
 

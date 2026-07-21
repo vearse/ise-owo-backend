@@ -1,0 +1,5 @@
+<<<<<<<< HEAD:public/build/assets/Terms-DePc2n6s.js
+import{n as e,t}from"./jsx-runtime-DFXZTnBm.js";import{t as n}from"./PublicLayout-D990BZZq.js";import{a as r,c as i,o as a,s as o,t as s}from"./legal-CUXXeTgc.js";var c=t();function l(){return(0,c.jsxs)(n,{children:[(0,c.jsx)(e,{title:`Terms & Conditions`}),(0,c.jsx)(`div`,{className:`bg-white`,children:(0,c.jsx)(i,{title:`Terms & Conditions`,intro:a,meta:[`Effective date: ${s.effectiveDate}`,s.registrationNo],sections:o,lastUpdated:s.effectiveDate,footer:r})})]})}export{l as default};
+========
+import{n as e,t}from"./jsx-runtime-DFXZTnBm.js";import{t as n}from"./PublicLayout-D990BZZq.js";import{a as r,c as i,o as a,s as o,t as s}from"./legal-BDMu7sy7.js";var c=t();function l(){return(0,c.jsxs)(n,{children:[(0,c.jsx)(e,{title:`Terms & Conditions`}),(0,c.jsx)(`div`,{className:`bg-white`,children:(0,c.jsx)(i,{title:`Terms & Conditions`,intro:a,meta:[`Effective date: ${s.effectiveDate}`,`${s.companyName} | ${s.registrationNo}`,s.incorporationLine],sections:o,lastUpdated:s.effectiveDate,footer:r})})]})}export{l as default};
+>>>>>>>> 2d0938b98bacf136ea48d5cab875cbcfd4628ced:public/build/assets/Terms-D-7f8Bz7.js

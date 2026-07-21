@@ -23,7 +23,7 @@ final class AccountDeletionRequestController extends Controller
                 ],
                 AccountDeletionReason::cases(),
             ),
-            'supportEmail' => (string) config('marketing.account_deletion_support_email', 'support@iseowo.com'),
+            'supportEmail' => (string) config('marketing.account_deletion_support_email', 'support@iseowoapp.com'),
         ]);
     }
 

@@ -169,6 +169,9 @@ class ServiceCategorySeeder extends Seeder
                             'icon' => 'MaterialIcons/chair',
                             'avg_hours' => 4,
                         ],
+                        ['name' => 'Roofing & roof repair',                  'slug' => 'roofing-roof-repair',             'price' => 3500, 'icon' => 'MaterialIcons/roofing',       'avg_hours' => 8],
+                        ['name' => 'Lintel & formwork installation',         'slug' => 'lintel-formwork-installation',    'price' => 3000, 'icon' => 'MaterialIcons/construction',   'avg_hours' => 4],
+                        ['name' => 'Soakaway & septic tank cover construction', 'slug' => 'soakaway-cover-construction','price' => 4000, 'icon' => 'MaterialIcons/outdoor-grill', 'avg_hours' => 6],
                     ],
                 ],
                 [
@@ -276,10 +279,11 @@ class ServiceCategorySeeder extends Seeder
                     'services' => [
                         // Moved from Moving & Labour
                         ['name' => 'Market errands', 'slug' => 'market-errands', 'price' => 1300, 'icon' => 'MaterialIcons/shopping-bag', 'avg_hours' => 2],
-                        // New
-                        ['name' => 'Security guard (event/compound)', 'slug' => 'security-guard', 'price' => 2000, 'icon' => 'MaterialIcons/security', 'avg_hours' => 8],
                         ['name' => 'Errand services', 'slug' => 'errand-services', 'price' => 1300, 'icon' => 'MaterialIcons/directions-run', 'avg_hours' => 2],
-                        ['name' => 'Home assistance', 'slug' => 'home-assistance-casual', 'price' => 1500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 3],
+                        ['name' => 'Home Assistance', 'slug' => 'home-assistance-casual', 'price' => 1500, 'icon' => 'MaterialIcons/home', 'avg_hours' => 3],
+                        ['name' => 'Security guard (event/compound)', 'slug' => 'security-guard', 'price' => 2000, 'icon' => 'MaterialIcons/security', 'avg_hours' => 8],
+                        ['name' => 'Sales Assistance',  'slug' => 'sales-assistance-casual',  'price' => 1500, 'icon' => 'MaterialIcons/storefront', 'avg_hours' => 4],
+                        ['name' => 'Office Assistance', 'slug' => 'office-assistance', 'price' => 1500, 'icon' => 'MaterialIcons/desk', 'avg_hours' => 8],
                     ],
                 ],
             ],
@@ -375,7 +379,7 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'creative-arts-media',
                     'icon' => 'MaterialIcons/brush',
                     'services' => [
-                        ['name' => 'Graphic design for print', 'slug' => 'graphic-design', 'price' => 5000, 'icon' => 'MaterialIcons/design-services', 'avg_hours' => 2],
+                        // ['name' => 'Graphic design', 'slug' => 'graphic-design', 'price' => 5000, 'icon' => 'MaterialIcons/design-services', 'avg_hours' => 2],
                         ['name' => 'Voice‑over recording', 'slug' => 'voice-over-recording', 'price' => 5000, 'icon' => 'MaterialIcons/mic', 'avg_hours' => 1],
                         // ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
                         // ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 10000, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 3],
@@ -458,6 +462,24 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Satellite/DSTV installation', 'slug' => 'satellite-dstv-installation', 'price' => 2300, 'icon' => 'MaterialIcons/satellite-alt', 'avg_hours' => 3],
                     ],
                 ],
+              [
+                'name' => 'Digital Skills',
+                'slug' => 'digital-skills',
+                'icon' => 'MaterialIcons/computer',
+                'services' => [
+                    // ['name' => 'Graphic design for print', 'slug' => 'graphic-design', 'price' => 5000, 'icon' => 'MaterialIcons/design-services', 'avg_hours' => 2],
+                    ['name' => 'Content writing',              'slug' => 'content-writing',              'price' => 3000, 'icon' => 'MaterialIcons/edit-note',      'avg_hours' => 2],
+                    ['name' => 'Copywriting',                  'slug' => 'copywriting',                  'price' => 4000, 'icon' => 'MaterialIcons/create',         'avg_hours' => 2],
+                    ['name' => 'Brand strategy',               'slug' => 'brand-strategy',               'price' => 8000, 'icon' => 'MaterialIcons/insights',       'avg_hours' => 4],
+                    // ['name' => 'Graphic design for print & digital', 'slug' => 'graphic-design-print-digital', 'price' => 5000, 'icon' => 'MaterialIcons/design-services','avg_hours' => 3],
+                    ['name' => 'Photo editing & retouching',   'slug' => 'photo-editing-retouching',     'price' => 2500, 'icon' => 'MaterialIcons/tune',           'avg_hours' => 1],
+                    ['name' => 'Media Manager',                'slug' => 'media-manager',                'price' => 5000, 'icon' => 'MaterialIcons/calendar-month', 'avg_hours' => 3],
+                    ['name' => 'Digital Marketer',             'slug' => 'digital-marketer',             'price' => 6000, 'icon' => 'MaterialIcons/trending-up',    'avg_hours' => 4],
+                    ['name' => 'Presentation design',          'slug' => 'presentation-design',          'price' => 5000, 'icon' => 'MaterialIcons/slideshow',      'avg_hours' => 3],
+                    ['name' => 'Resume & CV writing',          'slug' => 'resume-cv-writing',            'price' => 3000, 'icon' => 'MaterialIcons/description',    'avg_hours' => 2],
+                    ['name' => 'Animation & motion graphics',  'slug' => 'animation-motion-graphics',   'price' => 8000, 'icon' => 'MaterialIcons/movie-filter',   'avg_hours' => 5],
+                ],
+            ],
             ],
         ],
     ];

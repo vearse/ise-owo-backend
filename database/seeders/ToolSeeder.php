@@ -317,6 +317,13 @@ class ToolSeeder extends Seeder
         ['name' => 'Projector', 'icon' => 'MaterialIcons/projector', 'category' => 'Training'],
         ['name' => 'Sample Domain & Hosting Account', 'icon' => 'MaterialIcons/web', 'category' => 'Tech'],
 
+        ['name' => 'Photo Editing Software', 'icon' => 'MaterialIcons/tune', 'category' => 'Digital'],
+        ['name' => 'Presentation Software', 'icon' => 'MaterialIcons/slideshow', 'category' => 'Digital'],
+        ['name' => 'Animation Software', 'icon' => 'MaterialIcons/movie-filter', 'category' => 'Digital'],
+        ['name' => 'Roofing Nails / Screws', 'icon' => 'MaterialIcons/hardware', 'category' => 'Carpentry'],
+        ['name' => 'Nails / Formwork Timber', 'icon' => 'MaterialIcons/hardware', 'category' => 'Carpentry'],
+        ['name' => 'Rebar / Wire Mesh', 'icon' => 'MaterialIcons/grid-on', 'category' => 'Carpentry'],
+
         // Voice-over
         ['name' => 'Condenser Microphone', 'icon' => 'MaterialIcons/mic', 'category' => 'Creative'],
         ['name' => 'Audio Interface', 'icon' => 'MaterialIcons/settings-input-component', 'category' => 'Creative'],
@@ -324,7 +331,7 @@ class ToolSeeder extends Seeder
         ['name' => 'Soundproof / Quiet Room', 'icon' => 'MaterialIcons/volume-mute', 'category' => 'Creative'],
 
         // Drawing & Illustration
-        ['name' => 'Drawing Tablet (optional)', 'icon' => 'MaterialIcons/edit', 'category' => 'Creative'],
+        ['name' => 'Drawing Tablet', 'icon' => 'MaterialIcons/edit', 'category' => 'Creative'],
         ['name' => 'Pencils / Pens / Markers', 'icon' => 'MaterialIcons/edit', 'category' => 'Creative'],
         ['name' => 'Quality Paper', 'icon' => 'MaterialIcons/description', 'category' => 'Creative'],
         ['name' => 'Calligraphy Pens', 'icon' => 'MaterialIcons/format-size', 'category' => 'Creative'],
@@ -347,6 +354,7 @@ class ToolSeeder extends Seeder
         // Dispatch
         ['name' => 'Motorcycle', 'icon' => 'MaterialIcons/two-wheeler', 'category' => 'Transport'],
         ['name' => 'Helmet', 'icon' => 'MaterialIcons/safety-helmet', 'category' => 'Safety'],
+        ['name' => 'Smartphone', 'icon' => 'MaterialIcons/phone-android', 'category' => 'General'],
     ];
 
     public function run(): void

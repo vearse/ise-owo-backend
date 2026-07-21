@@ -2,7 +2,7 @@
     $brandLegal = config('brand.legal_name', 'Ise Owo Marketplace Limited');
     $brandProduct = config('brand.product_name', 'Ise Owo');
     $brandTagline = config('brand.tagline', 'Skilled Hands for Your Home');
-    $supportEmail = config('brand.support_email', 'support@iseowo.com');
+    $supportEmail = config('brand.support_email', 'support@iseowoapp.com');
     $logoUrl = config('brand.logo_url') ?: rtrim((string) config('app.url'), '/').'/images/logo.png';
     $year = now()->year;
 @endphp

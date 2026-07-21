@@ -4307,5 +4307,310 @@ trait ServicePackagesData
             'requires_materials' => false,
         ],
     ];
-    }
+
+    // Content writing
+$this->tierMap['content-writing'] = [
+    [
+        'name' => 'Short article (500 words)',
+        'description' => 'Well‑researched blog post or website article, delivered as a document.',
+        'price' => 6000,
+        'estimated_hours' => 2,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'In‑depth guide (1500 words)',
+        'description' => 'Long‑form content with research, subheadings, and references.',
+        'price' => 15000,
+        'estimated_hours' => 5,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Website copy package (3 pages)',
+        'description' => 'Home, About, Services – engaging copy for a small business site.',
+        'price' => 25000,
+        'estimated_hours' => 8,
+        'requires_materials' => false,
+    ],
+];
+
+// Copywriting
+$this->tierMap['copywriting'] = [
+    [
+        'name' => 'Product description (per item)',
+        'description' => 'Persuasive copy for one product, ideal for e‑commerce.',
+        'price' => 4000,
+        'estimated_hours' => 1,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Social media ad copy (1 post)',
+        'description' => 'Attention‑grabbing text for a sponsored post.',
+        'price' => 5000,
+        'estimated_hours' => 1.5,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Sales landing page',
+        'description' => 'Long‑form sales letter designed to convert visitors.',
+        'price' => 30000,
+        'estimated_hours' => 10,
+        'requires_materials' => false,
+    ],
+];
+
+// Brand strategy
+$this->tierMap['brand-strategy'] = [
+    [
+        'name' => 'Starter Brand Kit',
+        'description' => 'Brand name ideas, tagline, colour palette, and one‑page story.',
+        'price' => 25000,
+        'estimated_hours' => 6,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Professional Identity Guide',
+        'description' => 'Full brand strategy document: mission, vision, audience personas, tone guidelines.',
+        'price' => 60000,
+        'estimated_hours' => 15,
+        'requires_materials' => false,
+    ],
+];
+
+// Photo editing & retouching
+$this->tierMap['photo-editing-retouching'] = [
+    [
+        'name' => 'Basic edit (per photo)',
+        'description' => 'Colour correction, cropping, and exposure adjustment.',
+        'price' => 1500,
+        'estimated_hours' => 0.5,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Advanced retouching (per photo)',
+        'description' => 'Skin smoothing, object removal, background cleanup.',
+        'price' => 5000,
+        'estimated_hours' => 1.5,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Bulk editing (10 photos)',
+        'description' => 'Basic edits for up to 10 event images.',
+        'price' => 10000,
+        'estimated_hours' => 3,
+        'requires_materials' => false,
+    ],
+];
+
+// Media Manager
+$this->tierMap['media-manager'] = [
+    [
+        'name' => 'Weekly social media plan',
+        'description' => '7 days of post ideas with captions and suggested visuals. Delivered as a document.',
+        'price' => 8000,
+        'estimated_hours' => 3,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Monthly content calendar',
+        'description' => '30 days of themed posts, captions, hashtags, and best posting times.',
+        'price' => 25000,
+        'estimated_hours' => 10,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Quarterly content strategy',
+        'description' => 'Full quarter roadmap with campaign ideas, audience insights, and monthly calendars.',
+        'price' => 60000,
+        'estimated_hours' => 25,
+        'requires_materials' => false,
+    ],
+];
+
+// Digital Marketer
+$this->tierMap['digital-marketer'] = [
+    [
+        'name' => 'Marketing Snapshot',
+        'description' => 'One‑page marketing strategy: target audience, key message, and recommended channels.',
+        'price' => 10000,
+        'estimated_hours' => 3,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Growth Roadmap',
+        'description' => 'Detailed digital strategy with audience personas, competitor analysis, content pillars, and a 3‑month action plan.',
+        'price' => 40000,
+        'estimated_hours' => 12,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Full Launch Plan',
+        'description' => 'Complete go‑to‑market plan including branding alignment, ad strategy outline, and measurement framework.',
+        'price' => 80000,
+        'estimated_hours' => 20,
+        'requires_materials' => false,
+    ],
+];
+
+// Presentation design
+$this->tierMap['presentation-design'] = [
+    [
+        'name' => 'Pitch deck (up to 10 slides)',
+        'description' => 'Professional investor or client slides with your content.',
+        'price' => 15000,
+        'estimated_hours' => 4,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Full presentation (up to 25 slides)',
+        'description' => 'Comprehensive deck with charts, icons, and consistent styling.',
+        'price' => 35000,
+        'estimated_hours' => 10,
+        'requires_materials' => false,
+    ],
+];
+
+// Resume & CV writing
+$this->tierMap['resume-cv-writing'] = [
+    [
+        'name' => 'Graduate / Entry‑level CV',
+        'description' => 'One‑page CV and a matching cover letter.',
+        'price' => 5000,
+        'estimated_hours' => 2,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Professional CV upgrade',
+        'description' => 'ATS‑optimised CV, LinkedIn profile rewrite, and cover letter.',
+        'price' => 12000,
+        'estimated_hours' => 4,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Executive career package',
+        'description' => 'Full rebrand: CV, LinkedIn overhaul, and personal statement.',
+        'price' => 25000,
+        'estimated_hours' => 8,
+        'requires_materials' => false,
+    ],
+];
+
+// Animation & motion graphics
+$this->tierMap['animation-motion-graphics'] = [
+    [
+        'name' => 'Logo animation (5 seconds)',
+        'description' => 'Simple animated logo reveal for your brand.',
+        'price' => 15000,
+        'estimated_hours' => 4,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Explainer video (30 seconds)',
+        'description' => 'Short animated explainer with provided voice‑over.',
+        'price' => 50000,
+        'estimated_hours' => 12,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Social media motion post (15 seconds)',
+        'description' => 'Eye‑catching animated post for Instagram/TikTok.',
+        'price' => 12000,
+        'estimated_hours' => 3,
+        'requires_materials' => false,
+    ],
+];
+
+$this->tierMap['roofing-roof-repair'] = [
+    [
+        'name' => 'Minor repair (replace a few sheets)',
+        'description' => 'Fix small leaks, replace up to 5 damaged roofing sheets.',
+        'price' => 15000,
+        'estimated_hours' => 4,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Partial roof repair',
+        'description' => 'Replace rafters and sheets for one section of the roof.',
+        'price' => 50000,
+        'estimated_hours' => 8,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Full roof installation (small bungalow)',
+        'description' => 'New timber roof structure with aluminium sheets, including ceiling noggins.',
+        'price' => 200000,
+        'estimated_hours' => 30,
+        'requires_materials' => true,
+    ],
+];
+
+$this->tierMap['lintel-formwork-installation'] = [
+    [
+        'name' => 'Single door/window lintel',
+        'description' => 'Build wooden formwork and cast concrete lintel for one opening.',
+        'price' => 8000,
+        'estimated_hours' => 3,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Multiple openings (up to 5)',
+        'description' => 'Formwork and casting for several doors/windows on one project.',
+        'price' => 30000,
+        'estimated_hours' => 12,
+        'requires_materials' => true,
+    ],
+];
+
+$this->tierMap['soakaway-cover-construction'] = [
+    [
+        'name' => 'Small cover (standard soakaway)',
+        'description' => 'Reinforced concrete cover for a small domestic soakaway.',
+        'price' => 20000,
+        'estimated_hours' => 6,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Large septic tank slab',
+        'description' => 'Heavy‑duty cover with inspection chamber for a septic tank.',
+        'price' => 50000,
+        'estimated_hours' => 12,
+        'requires_materials' => true,
+    ],
+];
+
+$this->tierMap['sales-assistance-casual'] = [
+    [
+        'name' => 'Weekly (6 days)',
+        'description' => 'A dedicated sales assistant for your shop or business, working full days for one week. Helps with attending to customers, arranging products, and basic record keeping.',
+        'price' => 15000,
+        'estimated_hours' => 48,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Monthly (full-time)',
+        'description' => 'Full‑time sales assistant for one month (Monday‑Saturday). Takes responsibility for daily shop operations under your supervision.',
+        'price' => 50000,
+        'estimated_hours' => 192,
+        'requires_materials' => false,
+    ],
+];
+
+$this->tierMap['office-assistance'] = [
+    [
+        'name' => 'Weekly (6 days)',
+        'description' => 'A reliable office assistant for one week. Handles calls, filing, and walk‑in visitors under your direction.',
+        'price' => 20000,
+        'estimated_hours' => 48,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Monthly (full-time)',
+        'description' => 'Full‑time office support for one month. Helps with day‑to‑day admin tasks, errands, and customer reception.',
+        'price' => 60000,
+        'estimated_hours' => 192,
+        'requires_materials' => false,
+    ],
+];
+
+}
+
 }
