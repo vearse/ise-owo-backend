@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountDeletionRequestController;
 use App\Http\Controllers\ArtisanProfileLinkController;
 use App\Http\Controllers\MarketingHomeController;
+use App\Http\Controllers\WalletTopUpLinkController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -16,6 +17,9 @@ Route::get('/.well-known/assetlinks.json', [ArtisanProfileLinkController::class,
 Route::get('/artisan/{username}', [ArtisanProfileLinkController::class, 'show'])
     ->where('username', '[a-zA-Z0-9_-]+')
     ->name('artisan.profile.link');
+
+Route::get('/wallet/top-up/callback', [WalletTopUpLinkController::class, 'callback'])
+    ->name('wallet.top-up.callback');
 
 Route::redirect('/favicon.ico', '/images/favicon/favicon.ico', 301);
 
