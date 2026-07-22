@@ -8,7 +8,7 @@ return [
 
     'recurring_booking_fee_percent' => (float) env('PAYMENT_RECURRING_BOOKING_FEE_PERCENT', 2.5),
 
-    'top_up_fee_percent' => (float) env('PAYMENT_TOP_UP_FEE_PERCENT', 1.5),
+    'top_up_fee_percent' => (float) env('PAYMENT_TOP_UP_FEE_PERCENT', 0),
 
     'escrow_deposit_percent' => (float) env('PAYMENT_ESCROW_DEPOSIT_PERCENT', 0.0),
 

@@ -202,13 +202,16 @@ class AuthService
         $normalized = NigerianPhoneNormalizer::normalize($phone);
         $user = User::query()->where('phone', $normalized)->first();
         if (! $user || ! $user->password) {
-            throw ValidationException::withMessages(['phone' => ['Invalid phone or password.']]);
+            throw ValidationException::withMessages([
+                'phone' => [CredentialAttemptService::INVALID_LOGIN_CREDENTIALS_MESSAGE],
+                'password' => [CredentialAttemptService::INVALID_LOGIN_CREDENTIALS_MESSAGE],
+            ]);
         }
 
         $this->credentialAttempts->assertPasswordNotLocked($user);
 
         if (! Hash::check($password, $user->password)) {
-            $this->credentialAttempts->recordPasswordFailure($user);
+            $this->credentialAttempts->recordLoginPasswordFailure($user);
         }
 
         $this->credentialAttempts->clearPasswordFailures($user);

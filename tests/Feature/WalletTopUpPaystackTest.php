@@ -64,6 +64,8 @@ final class WalletTopUpPaystackTest extends TestCase
 
     public function test_initialize_charges_top_up_fee_on_paystack_amount(): void
     {
+        config(['payments.top_up_fee_percent' => 1.5]);
+
         $user = User::factory()->create(['pin_hash' => '123456']);
         app(WalletProvisioner::class)->forUser($user);
 

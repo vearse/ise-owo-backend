@@ -35,11 +35,13 @@ class ArtisanEarningsController extends Controller
 
         $validated = $request->validate([
             'limit' => ['sometimes', 'integer', 'min:1', 'max:20'],
+            'payment_method' => ['sometimes', 'string', 'in:cash,wallet'],
         ]);
 
         $limit = (int) ($validated['limit'] ?? 10);
+        $paymentMethod = $validated['payment_method'] ?? null;
 
-        return response()->success($this->ledger->recent($profile, $limit));
+        return response()->success($this->ledger->recent($profile, $limit, $paymentMethod));
     }
 
     public function history(Request $request): JsonResponse
@@ -50,12 +52,14 @@ class ArtisanEarningsController extends Controller
         $validated = $request->validate([
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:5', 'max:50'],
+            'payment_method' => ['sometimes', 'string', 'in:cash,wallet'],
         ]);
 
         $perPage = (int) ($validated['per_page'] ?? 15);
+        $paymentMethod = $validated['payment_method'] ?? null;
 
         return response()->success(
-            $this->ledger->history($profile, $perPage)->appends($request->query())
+            $this->ledger->history($profile, $perPage, $paymentMethod)->appends($request->query())
         );
     }
 
