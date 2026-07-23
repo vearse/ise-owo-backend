@@ -42,14 +42,17 @@ final class ReportController extends Controller
     public function statistics(Request $request, AdminArtisanReportAggregator $artisanReports): Response
     {
         $profileStatus = $artisanReports->normalizeProfileStatus($request->input('profile_status'));
-        $services = $artisanReports->artisanServicesWithCategory($profileStatus);
+        $byCategory = $artisanReports->artisansByCategory($profileStatus);
+        $byService = $artisanReports->artisanServicesWithCategory($profileStatus);
+        $byState = $artisanReports->artisansByState($profileStatus);
 
         return Inertia::render('Admin/Reports/Statistics', [
             'artisan_stats' => [
                 'profile_status' => $profileStatus ?? '',
-                'by_category' => $artisanReports->artisansByCategory($profileStatus),
-                'by_service' => $services,
-                'by_state' => $artisanReports->artisansByState($profileStatus),
+                'summary' => $artisanReports->summary($profileStatus, $byCategory, $byService, $byState),
+                'by_category' => $byCategory,
+                'by_service' => $byService,
+                'by_state' => $byState,
             ],
         ]);
     }

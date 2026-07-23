@@ -124,6 +124,13 @@ final class AdminArtisanReportStatsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Reports/Statistics')
                 ->where('artisan_stats.profile_status', 'approved')
+                ->has('artisan_stats.summary')
+                ->where('artisan_stats.summary.total_profiles', 1)
+                ->where('artisan_stats.summary.with_active_services', 1)
+                ->where('artisan_stats.summary.with_base_state', 1)
+                ->where('artisan_stats.summary.categories', 1)
+                ->where('artisan_stats.summary.services', 1)
+                ->where('artisan_stats.summary.states', 1)
                 ->has('artisan_stats.by_category', 1)
                 ->where('artisan_stats.by_category.0.id', $category->id)
                 ->where('artisan_stats.by_category.0.total', 1)

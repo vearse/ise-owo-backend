@@ -1,4 +1,5 @@
 import ContactInformationModal from '@/components/marketing/ContactInformationModal';
+import PostHogPublicTracker from '@/components/analytics/PostHogPublicTracker';
 import { MarketingContactProvider } from '@/components/marketing/MarketingContactContext';
 import PublicFooter from '@/components/marketing/PublicFooter';
 import PublicHeader from '@/components/marketing/PublicHeader';
@@ -9,6 +10,7 @@ type Props = PropsWithChildren;
 export default function PublicLayout({ children }: Props) {
     return (
         <MarketingContactProvider>
+            <PostHogPublicTracker />
             <div className="flex min-h-screen flex-col bg-white">
                 <a
                     href="#main"

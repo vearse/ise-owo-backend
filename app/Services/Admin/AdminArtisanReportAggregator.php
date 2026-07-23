@@ -113,6 +113,47 @@ final class AdminArtisanReportAggregator
     }
 
     /**
+     * @param  list<array{id: int, name: string, total: int}>  $byCategory
+     * @param  list<array{id: int, name: string, category_id: int, category_name: string, total: int}>  $byService
+     * @param  list<array{id: int, name: string, total: int}>  $byState
+     * @return array{
+     *     total_profiles: int,
+     *     with_active_services: int,
+     *     with_base_state: int,
+     *     categories: int,
+     *     services: int,
+     *     states: int
+     * }
+     */
+    public function summary(
+        ?string $profileStatus,
+        array $byCategory,
+        array $byService,
+        array $byState,
+    ): array {
+        $profileQuery = ArtisanProfile::query();
+        $this->applyProfileStatus($profileQuery, $profileStatus, 'artisan_profiles.profile_status');
+
+        $withServicesQuery = ArtisanProfile::query()
+            ->whereHas('services', static function (Builder $q): void {
+                $q->where('status', 'active')->whereNull('deleted_at');
+            });
+        $this->applyProfileStatus($withServicesQuery, $profileStatus, 'artisan_profiles.profile_status');
+
+        $withStateQuery = ArtisanProfile::query()->whereNotNull('base_state_id');
+        $this->applyProfileStatus($withStateQuery, $profileStatus, 'artisan_profiles.profile_status');
+
+        return [
+            'total_profiles' => (int) $profileQuery->count(),
+            'with_active_services' => (int) $withServicesQuery->count(),
+            'with_base_state' => (int) $withStateQuery->count(),
+            'categories' => count($byCategory),
+            'services' => count($byService),
+            'states' => count($byState),
+        ];
+    }
+
+    /**
      * @return list<array{id: int, name: string, total: int}>
      */
     public function artisansByState(?string $profileStatus): array

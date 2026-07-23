@@ -243,22 +243,16 @@ export function adminNavigationSections(admin: {
             title: 'Reports',
             items: [
                 {
-                    label: 'CSV exports',
+                    label: 'Overview & Export',
                     href: '/admin/reports',
                     Icon: BarChart3,
                     permission: 'reports.view',
                 },
                 {
-                    label: 'Artisan statistics',
+                    label: 'Artisan Report',
                     href: '/admin/reports/statistics',
                     Icon: BarChart3,
                     permission: 'reports.view',
-                },
-                {
-                    label: 'Marketplace coverage',
-                    href: '/admin/marketplace-coverage',
-                    Icon: Globe2,
-                    permission: 'services.view',
                 },
             ],
         },

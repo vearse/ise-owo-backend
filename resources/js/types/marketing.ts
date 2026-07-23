@@ -1,5 +1,7 @@
 import type { PageProps } from '@inertiajs/core';
 
+import type { PostHogSharedConfig } from '@/types/posthog';
+
 export type MarketingContactAddress = {
     line1: string;
     line2: string;
@@ -20,4 +22,5 @@ export type MarketingShared = {
 
 export type MarketingPageProps = PageProps & {
     marketing: MarketingShared;
+    posthog?: PostHogSharedConfig | null;
 };
