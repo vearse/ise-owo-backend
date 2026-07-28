@@ -50,9 +50,16 @@ export const artisanTestimonials = [
 
 export const careerLadder = [
     { stage: 'STAGE 1', title: 'Starter', body: 'Verified profile and access to local service requests.', height: 'h-auto', theme: 'surface' },
-    { stage: 'STAGE 2', title: 'Trusted', body: '10+ completed jobs. Priority in search results.', height: 'h-[220px]', theme: 'secondary' },
-    { stage: 'STAGE 3', title: 'Pro', body: 'Certified Master. Guaranteed weekly bookings and bonus payouts.', height: 'h-[260px]', theme: 'brand' },
-    { stage: 'STAGE 4', title: 'Elite', body: 'Top 1% of Artisans. Exclusive corporate contracts and mentorship roles.', height: 'h-[300px]', theme: 'dark' },
+    {
+        stage: 'STAGE 2',
+        title: 'Experience',
+        body: '5+ completed jobs, or 4+ years in your trade with an admin-verified certification.',
+        height: 'h-[180px]',
+        theme: 'experience',
+    },
+    { stage: 'STAGE 3', title: 'Trusted', body: '50+ completed jobs and 4.0+ rating. Priority in search results.', height: 'h-[220px]', theme: 'secondary' },
+    { stage: 'STAGE 4', title: 'Pro', body: 'Certified master with 150+ jobs, 4.5+ rating, and verified certifications.', height: 'h-[260px]', theme: 'brand' },
+    { stage: 'STAGE 5', title: 'Elite', body: 'Top 1% of artisans. Exclusive corporate contracts and mentorship roles.', height: 'h-[300px]', theme: 'dark' },
 ] as const;
 
 export const artisanTools = [

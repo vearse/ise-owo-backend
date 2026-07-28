@@ -14,7 +14,7 @@ enum AdminAssignableRole: string
     public function label(): string
     {
         return match ($this) {
-            self::OperationsAdmin => 'Operations admin',
+            self::OperationsAdmin => 'Admin operator',
             self::VerificationAdmin => 'Verification admin',
             self::SupportAdmin => 'Support admin',
             self::FinanceAdmin => 'Finance admin',

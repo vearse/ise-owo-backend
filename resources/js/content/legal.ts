@@ -475,9 +475,10 @@ export const termsSections: LegalSection[] = [
         ],
         bullets: [
             'Starter — entry level for all new artisans',
-            'Trusted — minimum 25 completed jobs and 4.0 average rating',
-            'Pro — minimum 100 completed jobs, 4.5 average rating, and 2 certifications',
-            'Elite — minimum 500 completed jobs, 4.8 average rating, and 2 certifications',
+            'Experience — 5+ completed jobs, or 4+ years in your trade with an admin-verified certification',
+            'Trusted — minimum 50 completed jobs and 4.0 average rating',
+            'Pro — minimum 150 completed jobs, 4.5 average rating, and 2 certifications',
+            'Elite — minimum 500 completed jobs, 4.5 average rating, and 2 certifications',
         ],
     },
     {

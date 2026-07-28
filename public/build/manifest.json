@@ -146,8 +146,8 @@
     "file": "assets/jsx-runtime-DFXZTnBm.js",
     "name": "jsx-runtime"
   },
-  "_legal-BqiQmvdI.js": {
-    "file": "assets/legal-BqiQmvdI.js",
+  "_legal-D0Ps7HMK.js": {
+    "file": "assets/legal-D0Ps7HMK.js",
     "name": "legal",
     "imports": [
       "_jsx-runtime-DFXZTnBm.js"
@@ -259,7 +259,7 @@
     ]
   },
   "resources/js/Pages/Admin/Artisans/Index.tsx": {
-    "file": "assets/Index-fs0dlb5X.js",
+    "file": "assets/Index-DjzFBWGK.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Artisans/Index.tsx",
     "isDynamicEntry": true,
@@ -629,7 +629,7 @@
     ]
   },
   "resources/js/Pages/Admin/Users/Index.tsx": {
-    "file": "assets/Index-yjPzZhJV.js",
+    "file": "assets/Index-DcLbd0Zi.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Users/Index.tsx",
     "isDynamicEntry": true,
@@ -723,18 +723,18 @@
     ]
   },
   "resources/js/Pages/PrivacyPolicy.tsx": {
-    "file": "assets/PrivacyPolicy-IwHv8gcp.js",
+    "file": "assets/PrivacyPolicy-BZxwNYAa.js",
     "name": "PrivacyPolicy",
     "src": "resources/js/Pages/PrivacyPolicy.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
       "_PublicLayout-Cv9w84w4.js",
-      "_legal-BqiQmvdI.js"
+      "_legal-D0Ps7HMK.js"
     ]
   },
   "resources/js/Pages/Services.tsx": {
-    "file": "assets/Services-DI94z8F9.js",
+    "file": "assets/Services-B9vm9Idc.js",
     "name": "Services",
     "src": "resources/js/Pages/Services.tsx",
     "isDynamicEntry": true,
@@ -768,14 +768,14 @@
     ]
   },
   "resources/js/Pages/Terms.tsx": {
-    "file": "assets/Terms-C0bcg4hc.js",
+    "file": "assets/Terms-CW4uFhHC.js",
     "name": "Terms",
     "src": "resources/js/Pages/Terms.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_jsx-runtime-DFXZTnBm.js",
       "_PublicLayout-Cv9w84w4.js",
-      "_legal-BqiQmvdI.js"
+      "_legal-D0Ps7HMK.js"
     ]
   },
   "resources/js/Pages/Welcome.tsx": {
@@ -793,7 +793,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-CjeVY2K2.js",
+    "file": "assets/app-CLIWOsil.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -853,7 +853,7 @@
       "resources/js/Pages/Welcome.tsx"
     ],
     "css": [
-      "assets/app-D-JpOIjQ.css"
+      "assets/app-LVkwOoOa.css"
     ]
   }
 }

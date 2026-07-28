@@ -12,7 +12,7 @@
         "baseUrl": ".",
         "paths": {
             "@/*": ["./resources/js/*"],
-            "@mobile-theme/*": ["../mkt-ph/src/theme/*"]
+            "@mobile-theme/*": ["../ise-owo-mobile/src/theme/*"]
         }
     },
     "include": ["resources/js/**/*"]

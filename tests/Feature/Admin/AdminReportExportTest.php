@@ -23,7 +23,7 @@ final class AdminReportExportTest extends TestCase
     }
 
     #[Test]
-    public function export_csv_returns_ok_for_operations_admin(): void
+    public function export_csv_is_forbidden_for_operations_admin(): void
     {
         $admin = Admin::query()->create([
             'name' => 'Ops',
@@ -37,8 +37,7 @@ final class AdminReportExportTest extends TestCase
         $this->actingAs($admin, 'admin');
 
         $this->get(route('admin.reports.export', ['type' => 'jobs']).'?date_from='.now()->subDay()->format('Y-m-d').'&date_to='.now()->format('Y-m-d'))
-            ->assertOk()
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+            ->assertForbidden();
     }
 
     #[Test]

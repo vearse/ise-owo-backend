@@ -70,6 +70,8 @@ const toolIcons = [Badge, MessageCircle, Wallet, Calendar, Scale, BarChart3] as 
 
 function ladderClasses(theme: (typeof careerLadder)[number]['theme']) {
     switch (theme) {
+        case 'experience':
+            return 'bg-brand-light border-brand/30 text-brand-dark h-[180px]';
         case 'secondary':
             return 'bg-secondary/20 border-secondary text-brand-dark h-[220px]';
         case 'brand':
