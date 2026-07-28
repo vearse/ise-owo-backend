@@ -15,6 +15,8 @@ type Metrics = Partial<{
     pending_jobs: number;
     completed_jobs: number;
     jobs_today: number;
+    pre_bookings_today?: number;
+    open_pre_bookings?: number;
     users_joined_today: number;
     admin_wallet_kobo: number;
     booking_fees_kobo: number;
@@ -128,6 +130,7 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
     const dailyReviewTodayHref = `/admin/daily-review?date=${todayIso}`;
     const usersJoinedTodayHref = `/admin/users?date_from=${todayIso}&date_to=${todayIso}`;
     const jobsTodayHref = `/admin/jobs?date_from=${todayIso}&date_to=${todayIso}`;
+    const preBookingsTodayHref = `/admin/pre-bookings?date_from=${todayIso}&date_to=${todayIso}`;
 
     const fmtDt = (iso: string | null) =>
         iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
@@ -169,7 +172,7 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                 <section>
                     <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-neutral-500">Today update</h2>
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                        {metrics.users_joined_today != null || metrics.jobs_today != null ? (
+                        {metrics.users_joined_today != null || metrics.jobs_today != null || metrics.pre_bookings_today != null ? (
                             <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
                                 <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Today</p>
                                 <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
@@ -178,7 +181,8 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                                             {String(metrics.users_joined_today)}
                                         </Link>
                                     ) : null}
-                                    {metrics.users_joined_today != null && metrics.jobs_today != null ? (
+                                    {metrics.users_joined_today != null &&
+                                    (metrics.jobs_today != null || metrics.pre_bookings_today != null) ? (
                                         <span className="font-light text-neutral-400">/</span>
                                     ) : null}
                                     {metrics.jobs_today != null ? (
@@ -186,9 +190,17 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                                             {String(metrics.jobs_today)}
                                         </Link>
                                     ) : null}
+                                    {metrics.jobs_today != null && metrics.pre_bookings_today != null ? (
+                                        <span className="font-light text-neutral-400">/</span>
+                                    ) : null}
+                                    {metrics.pre_bookings_today != null ? (
+                                        <Link href={preBookingsTodayHref} prefetch className="text-brand hover:underline">
+                                            {String(metrics.pre_bookings_today)}
+                                        </Link>
+                                    ) : null}
                                 </p>
                                 <p className="text-xs text-neutral-600">
-                                    Users joined / Jobs created ·{' '}
+                                    Users joined / Jobs / Pre-bookings ·{' '}
                                     <Link href={dailyReviewTodayHref} prefetch className="text-brand hover:underline">
                                         daily review
                                     </Link>
@@ -233,7 +245,11 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                             <StatsCard
                                 title="Active jobs"
                                 value={String(metrics.active_jobs)}
-                                subtitle="Accepted → in progress"
+                                subtitle={
+                                    metrics.open_pre_bookings != null && metrics.open_pre_bookings > 0
+                                        ? `Accepted → in progress · ${metrics.open_pre_bookings} open pre-booking${metrics.open_pre_bookings === 1 ? '' : 's'}`
+                                        : 'Accepted → in progress'
+                                }
                                 href="/admin/jobs?status=active"
                             />
                         ) : null}

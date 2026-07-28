@@ -111,11 +111,27 @@ function clientMetaFromRow(row: AuditLogRow): Record<string, string> {
     return out;
 }
 
+function hasDisplayValue(value: unknown): boolean {
+    if (value === null || value === undefined || value === '') {
+        return false;
+    }
+
+    if (typeof value === 'object' && !Array.isArray(value)) {
+        return Object.keys(value as Record<string, unknown>).length > 0;
+    }
+
+    if (Array.isArray(value)) {
+        return value.length > 0;
+    }
+
+    return true;
+}
+
 function hasPayload(row: AuditLogRow): boolean {
     return (
-        Object.keys(row.old_values ?? {}).length > 0 ||
-        Object.keys(row.new_values ?? {}).length > 0 ||
-        Object.keys(row.metadata ?? {}).length > 0
+        hasDisplayValue(row.old_values) ||
+        hasDisplayValue(row.new_values) ||
+        hasDisplayValue(row.metadata)
     );
 }
 
@@ -147,8 +163,8 @@ export default function AuditLogTimeline({
             { title: 'Created at', value: activeRow.created_at },
             { title: 'Old values', value: activeRow.old_values },
             { title: 'New values', value: activeRow.new_values },
-            { title: 'Metadata', value: activeRow.metadata },
-        ];
+            { title: 'Context', value: activeRow.metadata },
+        ].filter((section) => hasDisplayValue(section.value));
     }, [activeRow]);
 
     const renderRow = (row: AuditLogRow) => (

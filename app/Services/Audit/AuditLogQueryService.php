@@ -115,6 +115,8 @@ final class AuditLogQueryService
      */
     public function formatRow(AuditLog $log): array
     {
+        [$oldValues, $newValues, $contextMetadata] = $this->normalizeChangePayload($log);
+
         return [
             'id' => $log->id,
             'action' => $log->action,
@@ -122,13 +124,64 @@ final class AuditLogQueryService
             'actor_user_id' => $log->actor instanceof User ? $log->actor_id : null,
             'actor_admin_id' => $log->actor instanceof Admin ? $log->actor_id : null,
             'auditable_label' => $this->resolveAuditableLabel($log),
-            'old_values' => $log->old_values ?? [],
-            'new_values' => $log->new_values ?? [],
-            'metadata' => $log->metadata ?? [],
+            'old_values' => $oldValues,
+            'new_values' => $newValues,
+            'metadata' => $contextMetadata,
             'ip_address' => $log->ip_address,
             'user_agent' => $log->user_agent,
             'created_at' => $log->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>, 2: array<string, mixed>}
+     */
+    private function normalizeChangePayload(AuditLog $log): array
+    {
+        $old = is_array($log->old_values) ? $log->old_values : [];
+        $new = is_array($log->new_values) ? $log->new_values : [];
+        $meta = is_array($log->metadata) ? $log->metadata : [];
+
+        if ($old === [] && isset($meta['old']) && is_array($meta['old'])) {
+            $old = $meta['old'];
+        }
+
+        if ($new === [] && isset($meta['new']) && is_array($meta['new'])) {
+            $new = $meta['new'];
+        }
+
+        $context = $this->contextMetadata($meta);
+
+        if ($old === [] && $new === [] && $context !== []) {
+            $new = $context;
+            $context = [];
+        }
+
+        return [$old, $new, $context];
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     * @return array<string, mixed>
+     */
+    private function contextMetadata(array $metadata): array
+    {
+        $clientKeys = ['platform', 'device_name', 'app_version'];
+        $context = [];
+
+        foreach ($metadata as $key => $value) {
+            if (in_array($key, $clientKeys, true)) {
+                continue;
+            }
+
+            if ($key === 'old' || $key === 'new') {
+                continue;
+            }
+
+            $context[$key] = $value;
+        }
+
+        return $context;
     }
 
     private function resolveActorLabel(AuditLog $log): ?string

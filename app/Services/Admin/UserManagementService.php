@@ -368,6 +368,8 @@ final class UserManagementService
                 action: 'user.suspended',
                 auditable: $user,
                 actor: $admin,
+                oldValues: ['is_active' => true],
+                newValues: ['is_active' => false],
             );
         });
     }
@@ -383,6 +385,8 @@ final class UserManagementService
                 action: 'user.reinstated',
                 auditable: $user,
                 actor: $admin,
+                oldValues: ['is_active' => false],
+                newValues: ['is_active' => true],
             );
         });
     }
