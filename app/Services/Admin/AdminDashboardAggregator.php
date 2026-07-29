@@ -8,7 +8,6 @@ use App\Enums\ArtisanProfileStatus;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
 use App\Enums\PayoutRequestStatus;
-use App\Enums\PreBookingInquiryStatus;
 use App\Enums\UserType;
 use App\Enums\SupportSuggestionStatus;
 use App\Enums\SupportTicketStatus;
@@ -20,7 +19,6 @@ use App\Models\AuditLog;
 use App\Models\Job;
 use App\Models\JobSosAlert;
 use App\Models\PayoutRequest;
-use App\Models\PreBookingInquiry;
 use App\Models\User;
 use App\Models\UserLocation;
 use App\Support\ApiUserFormatter;
@@ -125,10 +123,6 @@ final class AdminDashboardAggregator
 
             $today = Carbon::today();
             $metrics['jobs_today'] = Job::query()->operational()->whereDate('created_at', $today)->count();
-            $metrics['pre_bookings_today'] = PreBookingInquiry::query()->whereDate('created_at', $today)->count();
-            $metrics['open_pre_bookings'] = PreBookingInquiry::query()
-                ->whereIn('status', PreBookingInquiryStatus::openValues())
-                ->count();
 
             $metrics['open_sos_alerts'] = JobSosAlert::query()->whereNull('ended_at')->count();
         }

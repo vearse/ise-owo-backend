@@ -24,7 +24,7 @@ final class AdminAuditLogPayloadTest extends TestCase
     }
 
     #[Test]
-    public function audit_row_normalizes_metadata_only_payload_into_new_values(): void
+    public function audit_row_preserves_full_metadata_including_client_fields(): void
     {
         $user = User::factory()->create();
 
@@ -34,18 +34,27 @@ final class AdminAuditLogPayloadTest extends TestCase
             'action' => 'profile.updated',
             'auditable_type' => User::class,
             'auditable_id' => $user->id,
+            'old_values' => ['name' => 'Old Name'],
+            'new_values' => ['name' => 'New Name'],
             'metadata' => [
                 'platform' => 'ios',
-                'fields' => ['name', 'phone'],
+                'phone_type' => 'ios',
+                'device_name' => 'iPhone 15',
+                'app_version' => '1.2.3',
+                'fields' => ['name'],
             ],
             'created_at' => now(),
         ]);
 
         $formatted = app(AuditLogQueryService::class)->formatRow($log);
 
-        $this->assertSame([], $formatted['old_values']);
-        $this->assertSame(['fields' => ['name', 'phone']], $formatted['new_values']);
-        $this->assertSame([], $formatted['metadata']);
+        $this->assertSame(['name' => 'Old Name'], $formatted['old_values']);
+        $this->assertSame(['name' => 'New Name'], $formatted['new_values']);
+        $this->assertSame('ios', $formatted['metadata']['platform']);
+        $this->assertSame('ios', $formatted['metadata']['phone_type']);
+        $this->assertSame('iPhone 15', $formatted['metadata']['device_name']);
+        $this->assertSame('1.2.3', $formatted['metadata']['app_version']);
+        $this->assertSame(['name'], $formatted['metadata']['fields']);
     }
 
     #[Test]
@@ -68,5 +77,7 @@ final class AdminAuditLogPayloadTest extends TestCase
 
         $this->assertSame(['status' => 'pending'], $formatted['old_values']);
         $this->assertSame(['status' => 'approved'], $formatted['new_values']);
+        $this->assertArrayNotHasKey('old', $formatted['metadata']);
+        $this->assertArrayNotHasKey('new', $formatted['metadata']);
     }
 }

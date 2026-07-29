@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import SimpleTrendChart from '@/components/admin/SimpleTrendChart';
 import AdminLayout from '@/Layouts/AdminLayout';
@@ -22,6 +22,8 @@ type TrendSeries = {
     fillClassName: string;
     points: Array<{ label: string; value: number }>;
 };
+
+type ViewMode = 'calendar' | 'chart';
 
 type Props = {
     month: string;
@@ -73,6 +75,8 @@ export default function Index({
     can_jobs,
     can_users,
 }: Props) {
+    const [viewMode, setViewMode] = useState<ViewMode>('calendar');
+
     const goMonth = (m: string) => {
         router.get('/admin/daily-review', { month: m, date: selected_date.startsWith(m) ? selected_date : undefined }, { preserveState: true });
     };
@@ -98,6 +102,14 @@ export default function Index({
 
         return parts.join(' · ');
     }, [can_jobs, can_users, month_totals.jobs, month_totals.pre_bookings, month_totals.users_joined]);
+
+    const chartTotals = useMemo(() => {
+        return trend_series.map((series) => ({
+            key: series.key,
+            label: series.label,
+            total: series.points.reduce((sum, point) => sum + point.value, 0),
+        }));
+    }, [trend_series]);
 
     const blanks = Array.from({ length: first_weekday }, (_, i) => (
         <div key={`blank-${i}`} className="min-h-[5.5rem] rounded-lg border border-transparent bg-neutral-50/40" />
@@ -134,7 +146,7 @@ export default function Index({
             </p>
 
             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
                         onClick={() => goMonth(prev_month)}
@@ -151,33 +163,71 @@ export default function Index({
                         →
                     </button>
                 </div>
-                <p className="text-sm text-neutral-700">
-                    Month totals: <strong className="text-neutral-900">{monthSummary}</strong>
-                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                    <div className="inline-flex rounded-lg border border-neutral-200 bg-neutral-100 p-1">
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('calendar')}
+                            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                                viewMode === 'calendar' ? 'bg-white text-brand shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
+                            }`}
+                        >
+                            Calendar
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('chart')}
+                            className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                                viewMode === 'chart' ? 'bg-white text-brand shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
+                            }`}
+                        >
+                            Chart
+                        </button>
+                    </div>
+                    <p className="text-sm text-neutral-700">
+                        Month totals: <strong className="text-neutral-900">{monthSummary}</strong>
+                    </p>
+                </div>
             </div>
 
-            <section className="mb-8 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-                <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <h3 className="text-base font-semibold text-neutral-900">Daily trend</h3>
-                        <p className="mt-1 text-sm text-neutral-600">Line view of activity across the selected month.</p>
+            {viewMode === 'chart' ? (
+                <section className="mb-8 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+                    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <h3 className="text-base font-semibold text-neutral-900">Daily trend</h3>
+                            <p className="mt-1 text-sm text-neutral-600">
+                                Compare jobs, pre-bookings, and signups across the month. Click a calendar day to inspect details.
+                            </p>
+                        </div>
+                    </div>
+                    {chartTotals.length > 0 ? (
+                        <div className="mb-5 flex flex-wrap gap-3">
+                            {chartTotals.map((row) => (
+                                <span
+                                    key={row.key}
+                                    className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-medium text-neutral-700"
+                                >
+                                    {row.label}: <strong className="text-neutral-900">{row.total}</strong>
+                                </span>
+                            ))}
+                        </div>
+                    ) : null}
+                    <SimpleTrendChart series={trend_series} onDaySelect={selectDay} selectedDate={selected_date} days={days} />
+                </section>
+            ) : (
+                <div className="mb-8 rounded-xl bg-white p-4 shadow-sm">
+                    <div className="mb-2 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+                        {WEEKDAYS.map((d) => (
+                            <div key={d}>{d.trim()}</div>
+                        ))}
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1">
+                        {blanks}
+                        {cells}
                     </div>
                 </div>
-                <SimpleTrendChart series={trend_series} />
-            </section>
-
-            <div className="mb-8 rounded-xl bg-white p-4 shadow-sm">
-                <div className="mb-2 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
-                    {WEEKDAYS.map((d) => (
-                        <div key={d}>{d.trim()}</div>
-                    ))}
-                </div>
-
-                <div className="grid grid-cols-7 gap-1">
-                    {blanks}
-                    {cells}
-                </div>
-            </div>
+            )}
 
             <section className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                 <h3 className="text-base font-semibold text-neutral-900">{formatDayLabel(selected_date)}</h3>

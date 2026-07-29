@@ -122,6 +122,8 @@ export default function Show({
         eligible: boolean;
         years_experience: number;
         verified_certifications: number;
+        user_age?: number | null;
+        promotion_path?: string | null;
         message: string;
     };
     strikes: StrikeRow[];
@@ -182,7 +184,10 @@ export default function Show({
                             type="button"
                             className="rounded-lg border border-brand/30 bg-brand-light/40 px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-50"
                             disabled={!tierPromotion?.eligible}
-                            title={tierPromotion?.message ?? 'Promote Starter → Experience when 4+ years and an approved certification exist.'}
+                            title={
+                                tierPromotion?.message ??
+                                'Promote Starter → Experience when 4+ years (with certification) or age above 27 with 5+ years (no certificate).'
+                            }
                             onClick={() =>
                                 router.patch(`/admin/artisans/${profile.id}/tier/recalculate`, {}, { preserveScroll: true })
                             }

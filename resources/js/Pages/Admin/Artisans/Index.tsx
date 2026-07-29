@@ -23,6 +23,7 @@ type Row = {
     total_jobs?: number | null;
     completed_jobs_count?: number;
     services_count?: number;
+    service_names?: string[];
     assigned_jobs_count?: number;
     job_completion_rate_percent?: number;
     is_available?: boolean;
@@ -213,8 +214,23 @@ export default function Index({
                                         ) : null}
                                     </p>
                                 </td>
-                                <td className="whitespace-nowrap px-4 py-3 text-sm text-neutral-800">
-                                    {row.services_count ?? 0}
+                                <td className="px-4 py-3 align-top">
+                                    <div className="flex max-w-xs flex-wrap gap-1.5">
+                                        {(row.service_names ?? []).map((name, index) => (
+                                            <span
+                                                key={`${row.id}-${index}-${name}`}
+                                                className="inline-flex rounded-full border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[11px] font-medium text-neutral-700"
+                                            >
+                                                {name}
+                                            </span>
+                                        ))}
+                                        {(row.service_names ?? []).length === 0 ? (
+                                            <span className="text-sm text-neutral-500">—</span>
+                                        ) : null}
+                                    </div>
+                                    <p className="mt-1 text-[11px] font-medium text-neutral-600">
+                                        Total: {row.services_count ?? row.service_names?.length ?? 0}
+                                    </p>
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-3 text-xs text-neutral-600">
                                     <span className="block">Created</span>

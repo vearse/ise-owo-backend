@@ -38,7 +38,17 @@ final class ArtisanController extends Controller
         $perPage = max(5, min(100, $perPage));
 
         $q = ArtisanProfile::query()
-            ->with(['user:id,name,phone,avatar,username', 'baseState:id,name', 'baseLga:id,name'])
+            ->with([
+                'user:id,name,phone,avatar,username',
+                'baseState:id,name',
+                'baseLga:id,name',
+                'services' => static function ($query): void {
+                    $query->where('status', 'active')
+                        ->with('service:id,name')
+                        ->orderByDesc('is_primary')
+                        ->orderBy('id');
+                },
+            ])
             ->withCount([
                 'services',
                 'jobsAsAssignedArtisan',
@@ -114,6 +124,10 @@ final class ArtisanController extends Controller
                 'is_available' => (bool) $p->is_available,
                 'suspended_until' => $p->suspended_until?->toIso8601String(),
                 'services_count' => $p->services_count,
+                'service_names' => $p->services
+                    ->map(static fn (ArtisanService $service): string => (string) ($service->service?->name ?? 'Unknown'))
+                    ->values()
+                    ->all(),
                 'assigned_jobs_count' => $assigned,
                 'user' => $p->user
                     ? [
