@@ -1,4 +1,4 @@
-# Coolify / Nixpacks: skip Node on the server.
+# Coolify / Nixpacks fallback (prefer Dockerfile on Coolify — see docs/coolify-single-app.md).
 # Run `npm ci && npm run build` locally (or in CI), then commit `public/build`.
 #
 # Custom nginx.template.conf below: upstream Nixpacks + IS_LARAVEL + NIXPACKS_PHP_FALLBACK_PATH

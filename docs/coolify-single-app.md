@@ -3,6 +3,19 @@
 One Coolify resource runs **HTTP and the queue worker** via `scripts/start-production.sh`.  
 The **Laravel scheduler** uses Coolify **Scheduled Tasks** (sidebar in your app config).
 
+## 0. Build pack (use Dockerfile)
+
+If deploy fails during Nixpacks with `nix-env -if .nixpacks/...` (unpacking nixpkgs from GitHub, exit code 255), switch off Nixpacks:
+
+1. App → **Configuration** → **Build Pack** → **Dockerfile**
+2. **Base Directory** → repo root (this Laravel app)
+3. **Dockerfile location** → `Dockerfile` (default)
+4. Save and **Redeploy**
+
+The repo ships a `Dockerfile` (PHP 8.4 CLI, Redis, Postgres/MySQL drivers). Frontend assets must already exist in `public/build` (run `npm ci && npm run build` locally or in CI and commit before deploy).
+
+Nixpacks (`nixpacks.toml`) remains as a fallback but is slower and can fail on low-memory build servers.
+
 ## 1. Custom start command (web + worker)
 
 1. Open your app → **Configuration** → **Advanced**.
