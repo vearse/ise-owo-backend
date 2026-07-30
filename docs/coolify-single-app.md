@@ -39,7 +39,7 @@ Laravel only needs `schedule:run` once per minute; it runs whatever is due in `b
 
 - `plans:send-due` — every 5 minutes  
 - `jobs:cancel-stale-dispatching` — hourly  
-- `reengagement:dispatch` — daily  
+- `reengagement:dispatch` — daily (paused unless `REENGAGEMENT_ENABLED=true`)
 - `media:prune-abandoned-direct-uploads` — daily  
 
 ## 3. Deploy hook (after each deploy)

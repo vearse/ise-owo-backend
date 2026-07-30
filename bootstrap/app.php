@@ -68,7 +68,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('chat:close-expired-wind-downs')->everyFiveMinutes();
         $schedule->command('pre-booking:expire-stale')->hourly();
         $schedule->command('pre-booking:expiry-nudge')->hourly();
-        $schedule->command('reengagement:dispatch')->daily();
+        $schedule->command('reengagement:dispatch')
+            ->daily()
+            ->when(fn (): bool => (bool) config('reengagement.enabled', false));
         $schedule->command('artisan-profile-nudge:dispatch')->daily();
         $schedule->command('media:prune-abandoned-direct-uploads')->daily();
         $schedule->command('jobs:cancel-stale-dispatching')->hourly();

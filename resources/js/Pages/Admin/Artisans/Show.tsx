@@ -73,6 +73,14 @@ type ArtisanToolRow = {
     status: 'owned' | 'planned';
 };
 
+type WeeklyAvailabilityRow = {
+    day_of_week: number;
+    day_label: string;
+    start_time: string;
+    end_time: string;
+    is_available: boolean;
+};
+
 type ArtisanProfileShow = {
     id: number;
     profile_status: string | null;
@@ -97,6 +105,7 @@ type ArtisanProfileShow = {
     services?: ServiceRow[];
     owned_tools?: ArtisanToolRow[];
     planned_tools?: ArtisanToolRow[];
+    weekly_availability?: WeeklyAvailabilityRow[];
     preferred_catalog_service?: { name?: string | null } | null;
     portfolio_photos?: PortfolioPhotoRow[];
 };
@@ -341,6 +350,51 @@ export default function Show({
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                         <h3 className="text-lg font-semibold text-neutral-900">Bio</h3>
                         <p className="mt-2 text-sm text-neutral-700">{profile.bio?.trim() || 'No bio captured yet.'}</p>
+                    </div>
+
+                    <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+                        <h3 className="text-lg font-semibold text-neutral-900">Weekly availability</h3>
+                        <p className="mt-1 text-xs text-neutral-600">
+                            Working hours set in the mobile app (0 = Sunday). The &ldquo;Available&rdquo; toggle above is separate.
+                        </p>
+                        {!profile.weekly_availability?.length ? (
+                            <p className="mt-4 text-sm text-neutral-500">No weekly schedule set.</p>
+                        ) : (
+                            <div className="mt-4 overflow-auto rounded-lg border border-neutral-100">
+                                <table className="min-w-full divide-y text-sm">
+                                    <thead className="bg-neutral-50 text-left text-[11px] font-semibold uppercase text-neutral-600">
+                                        <tr>
+                                            <th className="px-4 py-2">Day</th>
+                                            <th className="px-4 py-2">Hours</th>
+                                            <th className="px-4 py-2">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {profile.weekly_availability.map((row) => (
+                                            <tr key={row.day_of_week}>
+                                                <td className="px-4 py-2 font-medium text-neutral-900">{row.day_label}</td>
+                                                <td className="px-4 py-2 font-mono text-neutral-800">
+                                                    {row.is_available
+                                                        ? `${row.start_time} – ${row.end_time}`
+                                                        : '—'}
+                                                </td>
+                                                <td className="px-4 py-2">
+                                                    <span
+                                                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+                                                            row.is_available
+                                                                ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200'
+                                                                : 'bg-neutral-100 text-neutral-600 ring-1 ring-neutral-200'
+                                                        }`}
+                                                    >
+                                                        {row.is_available ? 'Available' : 'Unavailable'}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
                     </div>
 
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">

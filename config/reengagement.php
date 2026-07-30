@@ -6,6 +6,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Scheduled dispatch (paused by default)
+    |--------------------------------------------------------------------------
+    |
+    | When false, `reengagement:dispatch` is not run from the Laravel scheduler.
+    | You can still run the command manually: php artisan reengagement:dispatch
+    |
+    */
+    'enabled' => env('REENGAGEMENT_ENABLED', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Re-engagement send interval
     |--------------------------------------------------------------------------
     |

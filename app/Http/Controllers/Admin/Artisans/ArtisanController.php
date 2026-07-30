@@ -241,6 +241,7 @@ final class ArtisanController extends Controller
             'preferredCatalogService:id,name',
             'baseState',
             'baseLga',
+            'availability' => fn ($q) => $q->orderBy('day_of_week'),
             'portfolioPhotos' => fn ($q) => $q->with([
                 'serviceCategory:id,name',
                 'artisanService' => fn ($sq) => $sq->with(['service:id,name,icon']),
@@ -377,8 +378,44 @@ final class ArtisanController extends Controller
                         'status' => 'planned',
                     ];
                 })->values()->all(),
+            'weekly_availability' => $artisan->availability
+                ->map(static function ($row): array {
+                    return [
+                        'day_of_week' => (int) $row->day_of_week,
+                        'day_label' => self::weekdayLabel((int) $row->day_of_week),
+                        'start_time' => self::formatAvailabilityTime($row->start_time),
+                        'end_time' => self::formatAvailabilityTime($row->end_time),
+                        'is_available' => (bool) $row->is_available,
+                    ];
+                })
+                ->values()
+                ->all(),
         ];
     }
+
+    private static function weekdayLabel(int $dayOfWeek): string
+    {
+        return match ($dayOfWeek) {
+            0 => 'Sunday',
+            1 => 'Monday',
+            2 => 'Tuesday',
+            3 => 'Wednesday',
+            4 => 'Thursday',
+            5 => 'Friday',
+            6 => 'Saturday',
+            default => 'Day '.$dayOfWeek,
+        };
+    }
+
+    private static function formatAvailabilityTime(mixed $time): string
+    {
+        if ($time === null) {
+            return '—';
+        }
+
+        $raw = (string) $time;
+
+        return strlen($raw) >= 5 ? substr($raw, 0, 5) : $raw;
 
     public function updateServiceVisibility(Request $request, ArtisanProfile $artisan, ArtisanService $artisan_service): RedirectResponse
     {
