@@ -416,6 +416,7 @@ final class ArtisanController extends Controller
         $raw = (string) $time;
 
         return strlen($raw) >= 5 ? substr($raw, 0, 5) : $raw;
+    }
 
     public function updateServiceVisibility(Request $request, ArtisanProfile $artisan, ArtisanService $artisan_service): RedirectResponse
     {
