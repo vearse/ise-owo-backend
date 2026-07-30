@@ -48,4 +48,15 @@ return [
     */
     'login_otp_trusted_device_days' => (int) env('ADMIN_LOGIN_OTP_TRUSTED_DEVICE_DAYS', 30),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Admin dashboard auto-refresh (seconds)
+    |--------------------------------------------------------------------------
+    |
+    | How often the dashboard polls for updated metrics in the background.
+    | Set ADMIN_DASHBOARD_REFRESH_SECONDS=0 to disable client-side polling.
+    |
+    */
+    'dashboard_refresh_seconds' => max(0, (int) env('ADMIN_DASHBOARD_REFRESH_SECONDS', 180)),
+
 ];

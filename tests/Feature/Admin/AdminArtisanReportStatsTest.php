@@ -9,6 +9,7 @@ use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
 use App\Models\Country;
+use App\Models\Lga;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\State;
@@ -270,5 +271,78 @@ final class AdminArtisanReportStatsTest extends TestCase
                 ->where('filter_labels.service_category_name', 'Cleaning')
                 ->has('profilesPaginator.data', 1)
                 ->where('profilesPaginator.data.0.user.name', 'Cleaner One'));
+    }
+
+    #[Test]
+    public function state_filter_shows_lga_breakdown_on_statistics_page(): void
+    {
+        ['state' => $lagos] = $this->seedNigeriaState();
+        $ikeja = Lga::query()->create(['state_id' => $lagos->id, 'name' => 'Ikeja', 'is_active' => true]);
+        $lekki = Lga::query()->create(['state_id' => $lagos->id, 'name' => 'Lekki', 'is_active' => true]);
+
+        $ikejaUser = User::factory()->create(['user_type' => UserType::Artisan]);
+        ArtisanProfile::query()->create([
+            'user_id' => $ikejaUser->id,
+            'profile_status' => 'approved',
+            'base_state_id' => $lagos->id,
+            'base_lga_id' => $ikeja->id,
+            'is_available' => true,
+        ]);
+
+        $lekkiUser = User::factory()->create(['user_type' => UserType::Artisan]);
+        ArtisanProfile::query()->create([
+            'user_id' => $lekkiUser->id,
+            'profile_status' => 'approved',
+            'base_state_id' => $lagos->id,
+            'base_lga_id' => $lekki->id,
+            'is_available' => true,
+        ]);
+
+        $this->actingAs($this->superAdmin(), 'admin')
+            ->get(route('admin.reports.statistics', ['profile_status' => 'approved', 'state_id' => $lagos->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Reports/Statistics')
+                ->where('artisan_stats.state_id', (string) $lagos->id)
+                ->where('artisan_stats.summary.lgas', 2)
+                ->where('artisan_stats.summary.states', 0)
+                ->has('artisan_stats.by_lga', 2)
+                ->where('artisan_stats.by_state', []));
+    }
+
+    #[Test]
+    public function artisan_list_can_filter_by_lga_from_report_drill_down(): void
+    {
+        ['state' => $lagos] = $this->seedNigeriaState();
+        $ikeja = Lga::query()->create(['state_id' => $lagos->id, 'name' => 'Ikeja', 'is_active' => true]);
+        $lekki = Lga::query()->create(['state_id' => $lagos->id, 'name' => 'Lekki', 'is_active' => true]);
+
+        $matchUser = User::factory()->create(['user_type' => UserType::Artisan, 'name' => 'Ikeja Artisan']);
+        ArtisanProfile::query()->create([
+            'user_id' => $matchUser->id,
+            'profile_status' => 'approved',
+            'base_state_id' => $lagos->id,
+            'base_lga_id' => $ikeja->id,
+            'is_available' => true,
+        ]);
+
+        $otherUser = User::factory()->create(['user_type' => UserType::Artisan, 'name' => 'Lekki Artisan']);
+        ArtisanProfile::query()->create([
+            'user_id' => $otherUser->id,
+            'profile_status' => 'approved',
+            'base_state_id' => $lagos->id,
+            'base_lga_id' => $lekki->id,
+            'is_available' => true,
+        ]);
+
+        $this->actingAs($this->superAdmin(), 'admin')
+            ->get('/admin/artisans?profile_status=approved&base_state_id='.$lagos->id.'&base_lga_id='.$ikeja->id)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Artisans/Index')
+                ->where('filters.base_lga_id', (string) $ikeja->id)
+                ->where('filter_labels.lga_name', 'Ikeja')
+                ->has('profilesPaginator.data', 1)
+                ->where('profilesPaginator.data.0.user.name', 'Ikeja Artisan'));
     }
 }

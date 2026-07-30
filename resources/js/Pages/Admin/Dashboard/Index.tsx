@@ -1,10 +1,11 @@
-import { Link, router } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useMemo } from 'react';
 
 import AdminLayout from '@/Layouts/AdminLayout';
 import AuditLogTimeline, { type AuditLogRow } from '@/components/admin/AuditLogTimeline';
 import StatsCard from '@/components/admin/StatsCard';
 import { useAdminCan, useAdminCanAny } from '@/hooks/useAdminCan';
+import type { AppSharedProps } from '@/types/admin';
 
 type Metrics = Partial<{
     total_users: number;
@@ -109,17 +110,27 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
     const canPayments = useAdminCan('payments.view');
     const canTickets = useAdminCan('support.tickets.view');
     const canSuggestions = useAdminCan('support.suggestions.view');
+    const { adminSession } = usePage<AppSharedProps>().props;
+    const refreshMs = useMemo(() => {
+        const seconds = adminSession?.dashboard_refresh_seconds ?? 180;
+
+        return seconds > 0 ? seconds * 1000 : 0;
+    }, [adminSession?.dashboard_refresh_seconds]);
 
     useEffect(() => {
+        if (refreshMs <= 0) {
+            return;
+        }
+
         const id = window.setInterval(() => {
             router.reload({
                 preserveScroll: true,
                 only: [...RELOAD_KEYS],
             });
-        }, 60000);
+        }, refreshMs);
 
         return () => window.clearInterval(id);
-    }, []);
+    }, [refreshMs]);
 
     const ngnFmt = new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 });
     const koboToNgn = (kobo: number) => ngnFmt.format(kobo / 100);
@@ -512,7 +523,10 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                 {canJobs ? <RecentJobsTable rows={recent.jobs ?? []} fmtDt={fmtDt} /> : null}
             </div>
 
-            <p className="mt-8 text-[11px] text-neutral-500">Snapshot updated {fmtDt(generated_at)} · auto-refresh every 60s</p>
+            <p className="mt-8 text-[11px] text-neutral-500">
+                Snapshot updated {fmtDt(generated_at)}
+                {refreshMs > 0 ? ` · auto-refresh every ${Math.round(refreshMs / 1000 / 60)} min` : ''}
+            </p>
         </AdminLayout>
     );
 }

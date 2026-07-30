@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Reports;
 
 use App\Http\Controllers\Controller;
+use App\Models\State;
 use App\Services\Admin\AdminArtisanReportAggregator;
 use App\Services\Admin\AdminReportExportService;
 use App\Services\Admin\AdminReportSummaryService;
@@ -42,18 +43,29 @@ final class ReportController extends Controller
     public function statistics(Request $request, AdminArtisanReportAggregator $artisanReports): Response
     {
         $profileStatus = $artisanReports->normalizeProfileStatus($request->input('profile_status'));
-        $byCategory = $artisanReports->artisansByCategory($profileStatus);
-        $byService = $artisanReports->artisanServicesWithCategory($profileStatus);
-        $byState = $artisanReports->artisansByState($profileStatus);
+        $stateId = $artisanReports->normalizeStateId($request->input('state_id'));
+
+        $byCategory = $artisanReports->artisansByCategory($profileStatus, $stateId);
+        $byService = $artisanReports->artisanServicesWithCategory($profileStatus, $stateId);
+        $byState = $stateId === null ? $artisanReports->artisansByState($profileStatus) : [];
+        $byLga = $stateId !== null ? $artisanReports->artisansByLga($profileStatus, $stateId) : [];
+
+        $selectedState = $stateId !== null
+            ? State::query()->whereKey($stateId)->first(['id', 'name'])
+            : null;
 
         return Inertia::render('Admin/Reports/Statistics', [
             'artisan_stats' => [
                 'profile_status' => $profileStatus ?? '',
-                'summary' => $artisanReports->summary($profileStatus, $byCategory, $byService, $byState),
+                'state_id' => $stateId ?? '',
+                'state_name' => $selectedState?->name,
+                'summary' => $artisanReports->summary($profileStatus, $byCategory, $byService, $byState, $stateId, $byLga),
                 'by_category' => $byCategory,
                 'by_service' => $byService,
                 'by_state' => $byState,
+                'by_lga' => $byLga,
             ],
+            'states' => State::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 

@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\JobSosDeskController;
 use App\Http\Controllers\Admin\MarketplaceCoverageController;
 use App\Http\Controllers\Admin\Payments\AdminRefundController;
 use App\Http\Controllers\Admin\Payments\AdminPayoutController;
+use App\Http\Controllers\Admin\Payments\PaymentController;
 use App\Http\Controllers\Admin\PreBookings\PreBookingInquiryController as AdminPreBookingInquiryController;
 use App\Http\Controllers\Admin\ReportedIssuesController;
 use App\Http\Controllers\Admin\Reports\ReportController;

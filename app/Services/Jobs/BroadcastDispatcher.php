@@ -68,4 +68,56 @@ class BroadcastDispatcher
 
         return $notified;
     }
+
+    /**
+     * Send (or refresh) a single artisan job offer — same lifecycle as broadcast pool offers.
+     */
+    public function dispatchToArtisan(Job $job, ArtisanProfile $profile, User $actor): void
+    {
+        $uid = (int) $profile->user_id;
+        abort_if($uid <= 0, 422, 'Artisan account is missing.');
+
+        $ttl = (int) config('jobs.dispatch_ttl_minutes', 60);
+        $expiresAt = Carbon::now()->addMinutes($ttl);
+
+        $existing = JobDispatch::query()
+            ->where('job_id', $job->id)
+            ->where('artisan_id', $uid)
+            ->where('status', JobDispatchStatus::Sent)
+            ->first();
+
+        if ($existing instanceof JobDispatch) {
+            $existing->update([
+                'sent_at' => now(),
+                'expires_at' => $expiresAt,
+            ]);
+        } else {
+            JobDispatch::query()->create([
+                'job_id' => $job->id,
+                'artisan_id' => $uid,
+                'status' => JobDispatchStatus::Sent,
+                'sent_at' => now(),
+                'expires_at' => $expiresAt,
+            ]);
+        }
+
+        $current = $job->status instanceof JobStatus ? $job->status : JobStatus::from((string) $job->status);
+        if ($current !== JobStatus::Dispatching) {
+            $this->statusTransitions->assertTransition($job, $current, JobStatus::Dispatching, true);
+            $job->update(['status' => JobStatus::Dispatching]);
+        }
+
+        $this->events->log($job, JobEventName::DispatchSent, $actor, null, null, [
+            'artisan_id' => $uid,
+            'admin_targeted' => true,
+        ]);
+
+        $jobId = $job->id;
+        DB::afterCommit(function () use ($jobId, $uid): void {
+            $fresh = Job::query()->find($jobId);
+            if ($fresh) {
+                $this->jobNotifications->notifyArtisansDispatchOffered($fresh, [$uid]);
+            }
+        });
+    }
 }

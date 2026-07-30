@@ -47,6 +47,7 @@ class HandleInertiaRequests extends Middleware
             'adminSession' => [
                 'idle_minutes' => (int) config('admin.idle_minutes', 30),
                 'idle_warning_minutes' => (int) config('admin.idle_warning_minutes', 2),
+                'dashboard_refresh_seconds' => (int) config('admin.dashboard_refresh_seconds', 180),
             ],
             'flash' => [
                 'success' => $request->session()->get('success'),

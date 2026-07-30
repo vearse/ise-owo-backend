@@ -46,7 +46,7 @@ export default function Index({
 }: {
     profilesPaginator: LaravelPaginator<Row>;
     filters: FiltersState;
-    filter_labels?: { service_name?: string | null; service_category_name?: string | null; state_name?: string | null };
+    filter_labels?: { service_name?: string | null; service_category_name?: string | null; state_name?: string | null; lga_name?: string | null };
 }) {
     const applyFilters = (patch: FiltersState) => {
         const merged = { ...filters, ...patch };
@@ -145,7 +145,13 @@ export default function Index({
                     {filter_labels.state_name ? (
                         <ActiveFilterPill
                             label={`State: ${filter_labels.state_name}`}
-                            onClear={() => applyFilters({ ...filters, base_state_id: '' })}
+                            onClear={() => applyFilters({ ...filters, base_state_id: '', base_lga_id: '' })}
+                        />
+                    ) : null}
+                    {filter_labels.lga_name ? (
+                        <ActiveFilterPill
+                            label={`LGA: ${filter_labels.lga_name}`}
+                            onClear={() => applyFilters({ ...filters, base_lga_id: '' })}
                         />
                     ) : null}
                 </div>

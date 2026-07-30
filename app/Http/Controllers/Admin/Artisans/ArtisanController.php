@@ -13,6 +13,7 @@ use App\Models\ArtisanStrike;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\State;
+use App\Models\Lga;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Services\Artisan\ArtisanTierSyncService;
 use App\Services\Artisan\StrikeService;
@@ -101,6 +102,13 @@ final class ArtisanController extends Controller
             }
         }
 
+        if ($request->filled('base_lga_id')) {
+            $lgaId = (int) $request->input('base_lga_id');
+            if ($lgaId > 0) {
+                $q->where('base_lga_id', $lgaId);
+            }
+        }
+
         $profiles = $q->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
@@ -158,12 +166,14 @@ final class ArtisanController extends Controller
                 'service_id' => $request->input('service_id'),
                 'service_category_id' => $request->input('service_category_id'),
                 'base_state_id' => $request->input('base_state_id'),
+                'base_lga_id' => $request->input('base_lga_id'),
                 'per_page' => $perPage,
             ],
             'filter_labels' => [
                 'service_name' => $this->resolveServiceFilterLabel($request),
                 'service_category_name' => $this->resolveCategoryFilterLabel($request),
                 'state_name' => $this->resolveStateFilterLabel($request),
+                'lga_name' => $this->resolveLgaFilterLabel($request),
             ],
         ]);
     }
@@ -208,6 +218,20 @@ final class ArtisanController extends Controller
         }
 
         return State::query()->whereKey($stateId)->value('name');
+    }
+
+    private function resolveLgaFilterLabel(Request $request): ?string
+    {
+        if (! $request->filled('base_lga_id')) {
+            return null;
+        }
+
+        $lgaId = (int) $request->input('base_lga_id');
+        if ($lgaId <= 0) {
+            return null;
+        }
+
+        return Lga::query()->whereKey($lgaId)->value('name');
     }
 
     public function show(ArtisanProfile $artisan): Response

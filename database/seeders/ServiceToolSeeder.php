@@ -546,7 +546,7 @@ class ServiceToolSeeder extends Seeder
         ];
 
         $this->serviceToolMap['custom-illustration-portrait'] = [
-            ['tool' => 'Drawing Tablet (optional)', 'required' => false, 'recommended' => true],
+            ['tool' => 'Drawing Tablet', 'required' => false, 'recommended' => true],
             ['tool' => 'Pencils / Pens / Markers', 'required' => true],
             ['tool' => 'Quality Paper', 'required' => true],
         ];

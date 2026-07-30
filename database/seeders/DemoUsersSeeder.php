@@ -14,6 +14,7 @@ use App\Models\State;
 use App\Models\User;
 use App\Models\UserLocation;
 use App\Models\UserKyc;
+use Database\Seeders\Concerns\GuardsAgainstProductionDemoSeed;
 use Illuminate\Database\Seeder;
 
 /**
@@ -22,10 +23,13 @@ use Illuminate\Database\Seeder;
  * Password for every seeded user: password
  *
  * Run: php artisan db:seed --class=DemoUsersSeeder
+ * Optional jobs: php artisan db:seed --class=DemoJobsSeeder
  * Requires: CountrySeeder, StateLgaSeeder, ServiceCategorySeeder (see DatabaseSeeder).
  */
 class DemoUsersSeeder extends Seeder
 {
+    use GuardsAgainstProductionDemoSeed;
+
     private const PASSWORD = 'password';
 
     /**
@@ -57,6 +61,10 @@ class DemoUsersSeeder extends Seeder
 
     public function run(): void
     {
+        if ($this->abortIfProductionDemoSeedDisabled()) {
+            return;
+        }
+
         $this->migrateLegacyDemoPhones();
         $country = Country::query()->where('code', 'NG')->first();
         if (! $country) {

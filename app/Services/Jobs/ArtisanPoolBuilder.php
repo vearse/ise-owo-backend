@@ -82,7 +82,7 @@ class ArtisanPoolBuilder
         return $profile;
     }
 
-    public function eligibleProfiles(Job $job): Collection
+    public function eligibleProfiles(Job $job, ?int $stateFilter = null): Collection
     {
         // || ! $job->lga_id
         if (! $job->service_category_id) {
@@ -90,6 +90,7 @@ class ArtisanPoolBuilder
         }
 
         $hiddenFromDiscovery = UserSetting::userIdsHiddenFromDiscovery();
+        $stateId = $this->resolveStateFilter($job, $stateFilter);
 
         return ArtisanProfile::query()
             ->where('profile_status', ArtisanProfileStatus::Approved->value)
@@ -109,7 +110,7 @@ class ArtisanPoolBuilder
                             ->where('is_hidden_from_customers', false);
                     });
             })
-            ->when($job->state_id !== null, fn ($q) => $q->where('base_state_id', $job->state_id))
+            ->when($stateId !== null, fn ($q) => $q->where('base_state_id', $stateId))
             ->when($job->scheduled_at !== null, function ($q) use ($job): void {
                 $at = $job->scheduled_at;
                 if (! $at instanceof CarbonInterface) {
@@ -150,5 +151,21 @@ class ArtisanPoolBuilder
                 return CustomerArtisanTierFilter::meetsMinimum($profile->tier, $minTier);
             })
             ->values();
+    }
+
+    /**
+     * @param  int|null  $stateFilter  null = job state, 0 = all states, >0 = specific state
+     */
+    private function resolveStateFilter(Job $job, ?int $stateFilter): ?int
+    {
+        if ($stateFilter === 0) {
+            return null;
+        }
+
+        if ($stateFilter !== null && $stateFilter > 0) {
+            return $stateFilter;
+        }
+
+        return $job->state_id !== null ? (int) $job->state_id : null;
     }
 }
