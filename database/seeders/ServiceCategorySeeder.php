@@ -135,7 +135,7 @@ class ServiceCategorySeeder extends Seeder
                     ],
                 ],
                 [
-                    'name' => 'Home Appliances',
+                    'name' => 'Home Appliances (HVAC)',
                     'slug' => 'home-appliances',
                     'icon' => 'MaterialIcons/ac-unit',
                     'services' => [

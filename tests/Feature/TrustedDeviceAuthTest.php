@@ -128,6 +128,41 @@ class TrustedDeviceAuthTest extends TestCase
             ->assertJsonMissing(['data' => ['access_token']]);
     }
 
+    public function test_bypass_account_login_skips_untrusted_device_otp(): void
+    {
+        $phone = '+2349079587368';
+        User::factory()->create([
+            'phone' => $phone,
+            'password' => 'Password123',
+        ]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'phone' => $phone,
+            'password' => 'Password123',
+            ...$this->devicePayload('ios-review-device'),
+        ])->assertOk()
+            ->assertJsonPath('data.otp_required', false)
+            ->assertJsonStructure(['data' => ['access_token', 'user']]);
+    }
+
+    public function test_bypass_account_login_skips_device_id_when_required(): void
+    {
+        config(['trusted_devices.require_device_id' => true]);
+
+        $phone = '+2349079587368';
+        User::factory()->create([
+            'phone' => $phone,
+            'password' => 'Password123',
+        ]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'phone' => $phone,
+            'password' => 'Password123',
+        ])->assertOk()
+            ->assertJsonPath('data.otp_required', false)
+            ->assertJsonStructure(['data' => ['access_token', 'user']]);
+    }
+
     public function test_untrusted_device_login_prefers_verified_email_for_otp(): void
     {
         $phone = '+2348099665500';

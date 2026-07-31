@@ -24,4 +24,18 @@ return [
     */
     'require_device_id' => (bool) env('TRUSTED_DEVICES_REQUIRE_DEVICE_ID', false),
 
+    /*
+    | Password login: skip untrusted-device OTP for review / QA accounts.
+    | Also skips device_id requirement when TRUSTED_DEVICES_REQUIRE_DEVICE_ID=true.
+    */
+    'bypass_otp_user_ids' => array_values(array_filter(array_map(
+        static fn (string $id): int => (int) trim($id),
+        explode(',', (string) env('AUTH_BYPASS_OTP_USER_IDS', '1')),
+    ), static fn (int $id): bool => $id > 0)),
+
+    'bypass_otp_phones' => array_values(array_filter(array_map(
+        static fn (string $phone): string => trim($phone),
+        explode(',', (string) env('AUTH_BYPASS_OTP_PHONES', '+2349079587368')),
+    ), static fn (string $phone): bool => $phone !== '')),
+
 ];

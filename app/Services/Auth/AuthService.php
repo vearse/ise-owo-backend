@@ -17,6 +17,7 @@ use App\Services\Wallet\WalletProvisioner;
 use App\Services\Sms\SmsMessageContext;
 use App\Services\Sms\SmsService;
 use App\Support\ActiveUserGuard;
+use App\Support\Auth\AuthVerificationBypass;
 use App\Support\Auth\DeviceContext;
 use App\Support\NigerianPhoneNormalizer;
 use App\Support\Sms\SmsConfig;
@@ -217,6 +218,16 @@ class AuthService
         $this->credentialAttempts->clearPasswordFailures($user);
 
         ActiveUserGuard::ensureCanAuthenticate($user);
+
+        if (AuthVerificationBypass::userIsBypass($user)) {
+            $this->audit->logAuth(
+                action: 'auth.login',
+                actor: $user,
+                metadata: ['method' => 'password', 'verification_bypass' => true],
+            );
+
+            return $this->issueToken($user);
+        }
 
         $deviceHash = $this->trustedDevices->resolveHash($device);
 
