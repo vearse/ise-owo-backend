@@ -13,6 +13,7 @@ use App\Models\ArtisanStrike;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\State;
+use App\Models\Lga;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Services\Artisan\ArtisanTierSyncService;
 use App\Services\Artisan\StrikeService;
@@ -38,7 +39,17 @@ final class ArtisanController extends Controller
         $perPage = max(5, min(100, $perPage));
 
         $q = ArtisanProfile::query()
-            ->with(['user:id,name,phone,avatar,username', 'baseState:id,name', 'baseLga:id,name'])
+            ->with([
+                'user:id,name,phone,avatar,username',
+                'baseState:id,name',
+                'baseLga:id,name',
+                'services' => static function ($query): void {
+                    $query->where('status', 'active')
+                        ->with('service:id,name')
+                        ->orderByDesc('is_primary')
+                        ->orderBy('id');
+                },
+            ])
             ->withCount([
                 'services',
                 'jobsAsAssignedArtisan',
@@ -91,6 +102,13 @@ final class ArtisanController extends Controller
             }
         }
 
+        if ($request->filled('base_lga_id')) {
+            $lgaId = (int) $request->input('base_lga_id');
+            if ($lgaId > 0) {
+                $q->where('base_lga_id', $lgaId);
+            }
+        }
+
         $profiles = $q->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
@@ -114,6 +132,10 @@ final class ArtisanController extends Controller
                 'is_available' => (bool) $p->is_available,
                 'suspended_until' => $p->suspended_until?->toIso8601String(),
                 'services_count' => $p->services_count,
+                'service_names' => $p->services
+                    ->map(static fn (ArtisanService $service): string => (string) ($service->service?->name ?? 'Unknown'))
+                    ->values()
+                    ->all(),
                 'assigned_jobs_count' => $assigned,
                 'user' => $p->user
                     ? [
@@ -144,12 +166,14 @@ final class ArtisanController extends Controller
                 'service_id' => $request->input('service_id'),
                 'service_category_id' => $request->input('service_category_id'),
                 'base_state_id' => $request->input('base_state_id'),
+                'base_lga_id' => $request->input('base_lga_id'),
                 'per_page' => $perPage,
             ],
             'filter_labels' => [
                 'service_name' => $this->resolveServiceFilterLabel($request),
                 'service_category_name' => $this->resolveCategoryFilterLabel($request),
                 'state_name' => $this->resolveStateFilterLabel($request),
+                'lga_name' => $this->resolveLgaFilterLabel($request),
             ],
         ]);
     }
@@ -196,6 +220,20 @@ final class ArtisanController extends Controller
         return State::query()->whereKey($stateId)->value('name');
     }
 
+    private function resolveLgaFilterLabel(Request $request): ?string
+    {
+        if (! $request->filled('base_lga_id')) {
+            return null;
+        }
+
+        $lgaId = (int) $request->input('base_lga_id');
+        if ($lgaId <= 0) {
+            return null;
+        }
+
+        return Lga::query()->whereKey($lgaId)->value('name');
+    }
+
     public function show(ArtisanProfile $artisan): Response
     {
         $artisan->loadMissing([
@@ -203,6 +241,7 @@ final class ArtisanController extends Controller
             'preferredCatalogService:id,name',
             'baseState',
             'baseLga',
+            'availability' => fn ($q) => $q->orderBy('day_of_week'),
             'portfolioPhotos' => fn ($q) => $q->with([
                 'serviceCategory:id,name',
                 'artisanService' => fn ($sq) => $sq->with(['service:id,name,icon']),
@@ -339,7 +378,44 @@ final class ArtisanController extends Controller
                         'status' => 'planned',
                     ];
                 })->values()->all(),
+            'weekly_availability' => $artisan->availability
+                ->map(static function ($row): array {
+                    return [
+                        'day_of_week' => (int) $row->day_of_week,
+                        'day_label' => self::weekdayLabel((int) $row->day_of_week),
+                        'start_time' => self::formatAvailabilityTime($row->start_time),
+                        'end_time' => self::formatAvailabilityTime($row->end_time),
+                        'is_available' => (bool) $row->is_available,
+                    ];
+                })
+                ->values()
+                ->all(),
         ];
+    }
+
+    private static function weekdayLabel(int $dayOfWeek): string
+    {
+        return match ($dayOfWeek) {
+            0 => 'Sunday',
+            1 => 'Monday',
+            2 => 'Tuesday',
+            3 => 'Wednesday',
+            4 => 'Thursday',
+            5 => 'Friday',
+            6 => 'Saturday',
+            default => 'Day '.$dayOfWeek,
+        };
+    }
+
+    private static function formatAvailabilityTime(mixed $time): string
+    {
+        if ($time === null) {
+            return '—';
+        }
+
+        $raw = (string) $time;
+
+        return strlen($raw) >= 5 ? substr($raw, 0, 5) : $raw;
     }
 
     public function updateServiceVisibility(Request $request, ArtisanProfile $artisan, ArtisanService $artisan_service): RedirectResponse

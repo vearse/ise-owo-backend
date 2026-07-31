@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\Admin;
+use App\Services\Analytics\PostHogWebConfig;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -38,7 +39,7 @@ class HandleInertiaRequests extends Middleware
             ];
         }
 
-        return [
+        $shared = [
             ...parent::share($request),
             'auth' => [
                 'admin' => $adminShare,
@@ -46,6 +47,7 @@ class HandleInertiaRequests extends Middleware
             'adminSession' => [
                 'idle_minutes' => (int) config('admin.idle_minutes', 30),
                 'idle_warning_minutes' => (int) config('admin.idle_warning_minutes', 2),
+                'dashboard_refresh_seconds' => (int) config('admin.dashboard_refresh_seconds', 180),
             ],
             'flash' => [
                 'success' => $request->session()->get('success'),
@@ -63,5 +65,12 @@ class HandleInertiaRequests extends Middleware
                 'artisan_explainer_video_url' => config('marketing.artisan_explainer_video_url'),
             ],
         ];
+
+        $posthog = app(PostHogWebConfig::class)->sharedForRequest($request);
+        if ($posthog !== null) {
+            $shared['posthog'] = $posthog;
+        }
+
+        return $shared;
     }
 }

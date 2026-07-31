@@ -6,12 +6,14 @@ namespace App\Services\Admin;
 
 use App\Enums\ArtisanProfileStatus;
 use App\Enums\JobDispatchEventSource;
+use App\Enums\JobDispatchStatus;
 use App\Enums\JobPublicationStatus;
 use App\Enums\JobStatus;
 use App\Enums\UserType;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
 use App\Models\Job;
+use App\Models\JobDispatch;
 use App\Models\JobDispatchEvent;
 use App\Models\User;
 use App\Services\Audit\AuditService;
@@ -42,7 +44,7 @@ final class JobManualDispatchService
             ->where('publication_status', JobPublicationStatus::Published)
             ->whereNull('artisan_id')
             ->whereNotIn('status', [JobStatus::Completed, JobStatus::Cancelled, JobStatus::Disputed])
-            ->with(['customer:id,name', 'service:id,name', 'serviceCategory:id,name'])
+            ->with(['customer:id,name', 'service:id,name', 'serviceCategory:id,name', 'state:id,name', 'lga:id,name'])
             ->orderByDesc('id')
             ->paginate(max(5, min(50, $perPage)))
             ->withQueryString();
@@ -54,6 +56,9 @@ final class JobManualDispatchService
             'status' => $job->status instanceof JobStatus ? $job->status->value : (string) $job->status,
             'customer_name' => $job->customer?->name ?? '—',
             'service_name' => $job->service?->name ?? '—',
+            'state_id' => $job->state_id,
+            'state_name' => $job->state?->name,
+            'lga_name' => $job->lga?->name,
             'created_at' => optional($job->created_at)->toIso8601String(),
         ]);
     }
@@ -61,24 +66,41 @@ final class JobManualDispatchService
     /**
      * @return Collection<int, array<string, mixed>>
      */
-    public function candidatesForJob(Job $job): Collection
+    public function candidatesForJob(Job $job, ?int $stateFilter = null): Collection
     {
-        $profiles = $this->pool->eligibleProfiles($job)
-            ->loadMissing(['user:id,name,avatar', 'availability'])
+        $profiles = $this->pool->eligibleProfiles($job, $stateFilter)
+            ->loadMissing(['user:id,name,avatar,phone', 'availability', 'baseState:id,name', 'baseLga:id,name'])
             ->take(80);
 
         $scoredByProfile = $this->scorer->score($job, $profiles->values())->keyBy('profile_id');
+        $openOffers = JobDispatch::query()
+            ->where('job_id', $job->id)
+            ->where('status', JobDispatchStatus::Sent)
+            ->pluck('artisan_id')
+            ->map(fn ($id) => (int) $id)
+            ->flip()
+            ->all();
 
         return $profiles
-            ->map(function (ArtisanProfile $profile) use ($scoredByProfile): array {
+            ->map(function (ArtisanProfile $profile) use ($scoredByProfile, $openOffers): array {
                 $user = $profile->user;
                 $extra = $scoredByProfile->get($profile->id);
+                $userId = $profile->user_id !== null ? (int) $profile->user_id : null;
 
                 return [
                     'profile_id' => $profile->id,
-                    'user_id' => $profile->user_id,
+                    'user_id' => $userId,
                     'name' => $user?->name ?? '—',
+                    'phone' => $user?->phone,
                     'avatar_url' => $user ? ApiUserFormatter::publicAvatarUrl($user->avatar) : null,
+                    'tier' => $profile->tier,
+                    'average_rating' => $profile->average_rating !== null ? (string) $profile->average_rating : null,
+                    'total_jobs' => (int) ($profile->total_jobs ?? 0),
+                    'total_reviews' => (int) ($profile->total_reviews ?? 0),
+                    'years_experience' => (int) ($profile->years_experience ?? 0),
+                    'is_available' => (bool) $profile->is_available,
+                    'base_state_name' => $profile->baseState?->name,
+                    'base_lga_name' => $profile->baseLga?->name,
                     'score' => (int) ($extra['score'] ?? 0),
                     'score_breakdown' => $extra['score_breakdown'] ?? [
                         'category_match' => 1,
@@ -87,8 +109,10 @@ final class JobManualDispatchService
                         'rating' => 0,
                         'recent_load_penalty' => 0,
                     ],
+                    'offer_sent' => $userId !== null && isset($openOffers[$userId]),
                 ];
             })
+            ->sortByDesc('score')
             ->values();
     }
 
@@ -138,10 +162,13 @@ final class JobManualDispatchService
         return $job->fresh(['customer:id,name', 'service:id,name', 'serviceCategory:id,name', 'dispatches.artisan']);
     }
 
-    public function assignArtisan(Job $job, User $artisanUser, Admin|User $actor): Job
+    /**
+     * Admin sends a job offer to one artisan (same mobile offer flow — artisan must accept).
+     */
+    public function sendOfferToArtisan(Job $job, User $artisanUser, Admin|User $actor): Job
     {
         if ($job->customer_id !== null && $job->customer_id === $artisanUser->id) {
-            abort(422, 'Customer cannot be assigned as artisan.');
+            abort(422, 'Customer cannot receive an offer as artisan.');
         }
 
         if ($artisanUser->user_type !== UserType::Artisan) {
@@ -159,25 +186,20 @@ final class JobManualDispatchService
         }
 
         if (in_array($job->status, [JobStatus::Completed, JobStatus::Cancelled, JobStatus::Disputed], true)) {
-            abort(422, 'Job cannot be assigned in this state.');
+            abort(422, 'Job cannot receive offers in this state.');
         }
 
         abort_unless(
             in_array($job->status, [JobStatus::Pending, JobStatus::Dispatching], true),
             422,
-            'Job can only be manually assigned while queued.'
+            'Job can only receive offers while queued.'
         );
 
-        $statusBefore = $job->status instanceof JobStatus ? $job->status->value : (string) $job->status;
+        $customer = $job->customer()->first();
+        abort_if(! $customer, 422, 'Job customer is missing.');
 
-        DB::transaction(function () use ($job, $artisanUser, $actor, $statusBefore): void {
-            $current = $job->status instanceof JobStatus ? $job->status : JobStatus::Pending;
-            $this->transitions->assertTransition($job, $current, JobStatus::Accepted, true);
-            $job->status = JobStatus::Accepted;
-
-            $job->artisan()->associate($artisanUser);
-
-            $job->save();
+        DB::transaction(function () use ($job, $artisanUser, $actor, $customer, $profile): void {
+            $this->broadcaster->dispatchToArtisan($job, $profile, $customer);
 
             JobDispatchEvent::query()->create([
                 'job_id' => $job->id,
@@ -185,19 +207,27 @@ final class JobManualDispatchService
                 'artisan_user_id' => $artisanUser->id,
                 'source' => JobDispatchEventSource::Manual,
                 'payload' => [
-                    'status_before' => $statusBefore,
+                    'action' => 'offer_sent',
                     'actor_user_id' => $actor instanceof User ? $actor->id : null,
                 ],
             ]);
 
             $this->audit->log(
-                action: 'job.manual_assigned',
+                action: 'job.admin_offer_sent',
                 auditable: $job,
                 actor: $actor,
                 metadata: ['artisan_user_id' => $artisanUser->id],
             );
         });
 
-        return $job->fresh(['customer:id,name', 'service:id,name', 'serviceCategory:id,name']);
+        return $job->fresh(['customer:id,name', 'service:id,name', 'serviceCategory:id,name', 'dispatches']);
+    }
+
+    /**
+     * @deprecated Use sendOfferToArtisan — kept for route compatibility.
+     */
+    public function assignArtisan(Job $job, User $artisanUser, Admin|User $actor): Job
+    {
+        return $this->sendOfferToArtisan($job, $artisanUser, $actor);
     }
 }

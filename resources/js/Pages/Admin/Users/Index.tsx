@@ -78,15 +78,16 @@ export default function Index({
     const canApproveKyc = useAdminCanAny(['users.kyc_approve', 'artisans.verify']);
     const canJobs = useAdminCan('jobs.view');
 
-    const applyFilters = (patch: Filters) => {
-        const merged = { ...filters, ...patch };
+    const submitFilters = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const fd = new FormData(event.currentTarget);
         const trimmed: Record<string, string | number> = {};
-        for (const [key, raw] of Object.entries(merged)) {
-            if (raw === '' || raw === null || typeof raw === 'undefined') {
-                continue;
+        fd.forEach((value, key) => {
+            if (typeof value !== 'string' || value.trim() === '') {
+                return;
             }
-            trimmed[key] = raw as never;
-        }
+            trimmed[key] = value;
+        });
         router.get('/admin/users', trimmed, {
             preserveState: true,
             preserveScroll: true,
@@ -255,107 +256,100 @@ export default function Index({
 
     return (
         <AdminLayout title="Users">
-            <form className="" onSubmit={(event: FormEvent) => event.preventDefault()}>
+            <form onSubmit={submitFilters}>
                 <FilterToolbar>
-                <div className="flex min-w-[180px] flex-1 flex-col gap-1">
-                    <label className="text-xs font-medium uppercase text-neutral-600">Search</label>
-                    <input
-                        className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-                        defaultValue={(filters.search as string) ?? ''}
-                        placeholder="Name, phone…"
-                        onBlur={(event) =>
-                            applyFilters({
-                                ...filters,
-                                search: event.target.value,
-                            })
-                        }
-                        name="search"
-                    />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium uppercase text-neutral-600">Status</label>
-                    <select
-                        className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-                        value={(filters.status as string) ?? ''}
-                        onChange={(event) =>
-                            applyFilters({
-                                ...filters,
-                                status: event.target.value,
-                            })
-                        }
+                    <div className="flex min-w-[180px] flex-1 flex-col gap-1">
+                        <label className="text-xs font-medium uppercase text-neutral-600" htmlFor="users-search">
+                            Search
+                        </label>
+                        <input
+                            id="users-search"
+                            name="search"
+                            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                            defaultValue={(filters.search as string) ?? ''}
+                            placeholder="Name, phone, email…"
+                        />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <label className="text-xs font-medium uppercase text-neutral-600" htmlFor="users-status">
+                            Status
+                        </label>
+                        <select
+                            id="users-status"
+                            name="status"
+                            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                            defaultValue={(filters.status as string) ?? ''}
+                        >
+                            <option value="">Any</option>
+                            <option value="active">Active</option>
+                            <option value="suspended">Suspended</option>
+                        </select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <label className="text-xs font-medium uppercase text-neutral-600" htmlFor="users-type">
+                            User type
+                        </label>
+                        <select
+                            id="users-type"
+                            name="user_type"
+                            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                            defaultValue={(filters.user_type as string) ?? ''}
+                        >
+                            <option value="">Any</option>
+                            <option value="user">Customer</option>
+                            <option value="artisan">Artisan</option>
+                            <option value="admin">Admin (legacy)</option>
+                        </select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <label className="text-xs font-medium uppercase text-neutral-600" htmlFor="users-state">
+                            State
+                        </label>
+                        <select
+                            id="users-state"
+                            name="state_id"
+                            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                            defaultValue={(filters.state_id as string) ?? ''}
+                        >
+                            <option value="">Any</option>
+                            {states.map((st) => (
+                                <option key={st.id} value={String(st.id)}>
+                                    {st.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <label className="text-xs font-medium uppercase text-neutral-600" htmlFor="users-from">
+                            From
+                        </label>
+                        <input
+                            id="users-from"
+                            name="date_from"
+                            type="date"
+                            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                            defaultValue={(filters.date_from as string) ?? ''}
+                        />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                        <label className="text-xs font-medium uppercase text-neutral-600" htmlFor="users-to">
+                            To
+                        </label>
+                        <input
+                            id="users-to"
+                            name="date_to"
+                            type="date"
+                            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                            defaultValue={(filters.date_to as string) ?? ''}
+                        />
+                    </div>
+                    <button
+                        type="submit"
+                        className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-95"
                     >
-                        <option value="">Any</option>
-                        <option value="active">Active</option>
-                        <option value="suspended">Suspended</option>
-                    </select>
-                </div>
-                <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium uppercase text-neutral-600">User type</label>
-                    <select
-                        className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-                        value={(filters.user_type as string) ?? ''}
-                        onChange={(event) =>
-                            applyFilters({
-                                ...filters,
-                                user_type: event.target.value,
-                            })
-                        }
-                    >
-                        <option value="">Any</option>
-                        <option value="user">Customer</option>
-                        <option value="artisan">Artisan</option>
-                        <option value="admin">Admin (legacy)</option>
-                    </select>
-                </div>
-                <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium uppercase text-neutral-600">State</label>
-                    <select
-                        className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-                        value={(filters.state_id as string) ?? ''}
-                        onChange={(event) =>
-                            applyFilters({
-                                ...filters,
-                                state_id: event.target.value,
-                            })
-                        }
-                    >
-                        <option value="">Any</option>
-                        {states.map((st) => (
-                            <option key={st.id} value={String(st.id)}>
-                                {st.name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-                <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium uppercase text-neutral-600">From</label>
-                    <input
-                        type="date"
-                        className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-                        defaultValue={(filters.date_from as string) ?? ''}
-                        onChange={(event) =>
-                            applyFilters({
-                                ...filters,
-                                date_from: event.target.value,
-                            })
-                        }
-                    />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <label className="text-xs font-medium uppercase text-neutral-600">To</label>
-                    <input
-                        type="date"
-                        className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-                        defaultValue={(filters.date_to as string) ?? ''}
-                        onChange={(event) =>
-                            applyFilters({
-                                ...filters,
-                                date_to: event.target.value,
-                            })
-                        }
-                    />
-                </div>
-            </FilterToolbar>
+                        Apply filters
+                    </button>
+                </FilterToolbar>
             </form>
 
             <div className="overflow-auto rounded-xl border border-neutral-200 bg-white shadow-sm">

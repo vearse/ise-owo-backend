@@ -400,7 +400,7 @@ class TopUpService
             'amount_kobo' => $tx->amount_kobo,
             'fee_kobo' => $feeKobo,
             'gross_amount_kobo' => $grossKobo,
-            'top_up_fee_percent' => (float) config('payments.top_up_fee_percent', 1.5),
+            'top_up_fee_percent' => (float) config('payments.top_up_fee_percent', 0),
             'status' => $tx->status,
             'driver' => $tx->driver,
             'purpose' => $tx->purpose,
@@ -410,7 +410,7 @@ class TopUpService
 
     private function topUpFeeKobo(int $netAmountKobo): int
     {
-        $percent = (float) config('payments.top_up_fee_percent', 1.5);
+        $percent = (float) config('payments.top_up_fee_percent', 0);
         if ($percent <= 0 || $netAmountKobo <= 0) {
             return 0;
         }

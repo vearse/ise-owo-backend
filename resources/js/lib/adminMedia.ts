@@ -129,6 +129,15 @@ export function indexOfAdminMediaUrl(items: AdminMediaItem[], url?: string | nul
     return index >= 0 ? index : 0;
 }
 
+export function buildAdminKycMediaItems(ninPhotoUrl?: string | null): AdminMediaItem[] {
+    const url = ninPhotoUrl?.trim();
+    if (!url) {
+        return [];
+    }
+
+    return [{ url, label: 'NIN photo' }];
+}
+
 export function buildAdminProfileGallery(params: {
     profileUrl?: string | null;
     profileLabel?: string;

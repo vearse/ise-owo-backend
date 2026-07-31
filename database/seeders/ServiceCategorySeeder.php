@@ -353,7 +353,8 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Event photography', 'slug' => 'event-photography', 'price' => 3000, 'icon' => 'MaterialIcons/event', 'avg_hours' => 5],
                         ['name' => 'Passport photograph', 'slug' => 'passport-photograph', 'price' => 1300, 'icon' => 'MaterialIcons/camera', 'avg_hours' => 1],
                         ['name' => 'Event videography', 'slug' => 'event-videography', 'price' => 3500, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 5],
-                      
+                        ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
+                        ['name' => 'Photo editing & retouching',   'slug' => 'photo-editing-retouching',     'price' => 2500, 'icon' => 'MaterialIcons/tune',           'avg_hours' => 1],
                     ],
                 ],
                 [
@@ -381,7 +382,6 @@ class ServiceCategorySeeder extends Seeder
                     'services' => [
                         // ['name' => 'Graphic design', 'slug' => 'graphic-design', 'price' => 5000, 'icon' => 'MaterialIcons/design-services', 'avg_hours' => 2],
                         ['name' => 'Voice‑over recording', 'slug' => 'voice-over-recording', 'price' => 5000, 'icon' => 'MaterialIcons/mic', 'avg_hours' => 1],
-                        // ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 3000, 'icon' => 'MaterialIcons/edit', 'avg_hours' => 3],
                         // ['name' => 'Video editing', 'slug' => 'video-editing', 'price' => 10000, 'icon' => 'MaterialIcons/videocam', 'avg_hours' => 3],
                         ['name' => 'Custom illustration & portrait', 'slug' => 'custom-illustration-portrait', 'price' => 8000, 'icon' => 'MaterialIcons/palette', 'avg_hours' => 3],
                         ['name' => 'Calligraphy & hand lettering', 'slug' => 'calligraphy-hand-lettering', 'price' => 3000, 'icon' => 'MaterialIcons/format-paint', 'avg_hours' => 1.5],
@@ -467,12 +467,11 @@ class ServiceCategorySeeder extends Seeder
                 'slug' => 'digital-skills',
                 'icon' => 'MaterialIcons/computer',
                 'services' => [
-                    // ['name' => 'Graphic design for print', 'slug' => 'graphic-design', 'price' => 5000, 'icon' => 'MaterialIcons/design-services', 'avg_hours' => 2],
+                    ['name' => 'Graphic design for print', 'slug' => 'graphic-design', 'price' => 5000, 'icon' => 'MaterialIcons/design-services', 'avg_hours' => 2],
                     ['name' => 'Content writing',              'slug' => 'content-writing',              'price' => 3000, 'icon' => 'MaterialIcons/edit-note',      'avg_hours' => 2],
                     ['name' => 'Copywriting',                  'slug' => 'copywriting',                  'price' => 4000, 'icon' => 'MaterialIcons/create',         'avg_hours' => 2],
                     ['name' => 'Brand strategy',               'slug' => 'brand-strategy',               'price' => 8000, 'icon' => 'MaterialIcons/insights',       'avg_hours' => 4],
                     // ['name' => 'Graphic design for print & digital', 'slug' => 'graphic-design-print-digital', 'price' => 5000, 'icon' => 'MaterialIcons/design-services','avg_hours' => 3],
-                    ['name' => 'Photo editing & retouching',   'slug' => 'photo-editing-retouching',     'price' => 2500, 'icon' => 'MaterialIcons/tune',           'avg_hours' => 1],
                     ['name' => 'Media Manager',                'slug' => 'media-manager',                'price' => 5000, 'icon' => 'MaterialIcons/calendar-month', 'avg_hours' => 3],
                     ['name' => 'Digital Marketer',             'slug' => 'digital-marketer',             'price' => 6000, 'icon' => 'MaterialIcons/trending-up',    'avg_hours' => 4],
                     ['name' => 'Presentation design',          'slug' => 'presentation-design',          'price' => 5000, 'icon' => 'MaterialIcons/slideshow',      'avg_hours' => 3],

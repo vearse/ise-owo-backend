@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { type FormEvent } from 'react';
 
 import EntityAvatar from '@/components/admin/EntityAvatar';
 import FilterToolbar from '@/components/admin/FilterToolbar';
@@ -22,6 +23,7 @@ type Row = {
     total_jobs?: number | null;
     completed_jobs_count?: number;
     services_count?: number;
+    service_names?: string[];
     assigned_jobs_count?: number;
     job_completion_rate_percent?: number;
     is_available?: boolean;
@@ -44,7 +46,7 @@ export default function Index({
 }: {
     profilesPaginator: LaravelPaginator<Row>;
     filters: FiltersState;
-    filter_labels?: { service_name?: string | null; service_category_name?: string | null; state_name?: string | null };
+    filter_labels?: { service_name?: string | null; service_category_name?: string | null; state_name?: string | null; lga_name?: string | null };
 }) {
     const applyFilters = (patch: FiltersState) => {
         const merged = { ...filters, ...patch };
@@ -60,25 +62,53 @@ export default function Index({
         router.get('/admin/artisans', trimmed, { preserveScroll: true, replace: true });
     };
 
+    const submitFilters = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const fd = new FormData(event.currentTarget);
+        const trimmed: Record<string, string | number> = {};
+        fd.forEach((value, key) => {
+            if (typeof value !== 'string' || value.trim() === '') {
+                return;
+            }
+            trimmed[key] = value;
+        });
+        router.get('/admin/artisans', trimmed, { preserveScroll: true, replace: true });
+    };
+
     return (
         <AdminLayout title="Artisans">
-            <form onSubmit={(e) => e.preventDefault()}>
+            <form onSubmit={submitFilters}>
                 <FilterToolbar>
+                    {filters.service_category_id ? (
+                        <input type="hidden" name="service_category_id" value={String(filters.service_category_id)} />
+                    ) : null}
+                    {filters.service_id ? (
+                        <input type="hidden" name="service_id" value={String(filters.service_id)} />
+                    ) : null}
+                    {filters.base_state_id ? (
+                        <input type="hidden" name="base_state_id" value={String(filters.base_state_id)} />
+                    ) : null}
                     <div className="flex min-w-[160px] flex-1 flex-col gap-1">
-                        <label className="text-xs font-medium uppercase text-neutral-600">Search</label>
+                        <label className="text-xs font-medium uppercase text-neutral-600" htmlFor="artisans-search">
+                            Search
+                        </label>
                         <input
+                            id="artisans-search"
+                            name="search"
                             defaultValue={(filters.search as string) ?? ''}
                             className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
                             placeholder="Name or phone…"
-                            onBlur={(e) => applyFilters({ ...filters, search: e.target.value })}
                         />
                     </div>
                     <div className="flex flex-col gap-1">
-                        <label className="text-xs font-medium uppercase text-neutral-600">Profile status</label>
+                        <label className="text-xs font-medium uppercase text-neutral-600" htmlFor="artisans-status">
+                            Profile status
+                        </label>
                         <select
-                            value={(filters.profile_status as string) ?? ''}
+                            id="artisans-status"
+                            name="profile_status"
+                            defaultValue={(filters.profile_status as string) ?? ''}
                             className="rounded-lg border border-neutral-300 px-3 py-2 text-sm capitalize"
-                            onChange={(e) => applyFilters({ ...filters, profile_status: e.target.value })}
                         >
                             <option value="">Any</option>
                             <option value="draft">Draft</option>
@@ -89,6 +119,12 @@ export default function Index({
                             <option value="suspended">Suspended</option>
                         </select>
                     </div>
+                    <button
+                        type="submit"
+                        className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-95"
+                    >
+                        Apply filters
+                    </button>
                 </FilterToolbar>
             </form>
 
@@ -109,7 +145,13 @@ export default function Index({
                     {filter_labels.state_name ? (
                         <ActiveFilterPill
                             label={`State: ${filter_labels.state_name}`}
-                            onClear={() => applyFilters({ ...filters, base_state_id: '' })}
+                            onClear={() => applyFilters({ ...filters, base_state_id: '', base_lga_id: '' })}
+                        />
+                    ) : null}
+                    {filter_labels.lga_name ? (
+                        <ActiveFilterPill
+                            label={`LGA: ${filter_labels.lga_name}`}
+                            onClear={() => applyFilters({ ...filters, base_lga_id: '' })}
                         />
                     ) : null}
                 </div>
@@ -178,8 +220,23 @@ export default function Index({
                                         ) : null}
                                     </p>
                                 </td>
-                                <td className="whitespace-nowrap px-4 py-3 text-sm text-neutral-800">
-                                    {row.services_count ?? 0}
+                                <td className="px-4 py-3 align-top">
+                                    <div className="flex max-w-xs flex-wrap gap-1.5">
+                                        {(row.service_names ?? []).map((name, index) => (
+                                            <span
+                                                key={`${row.id}-${index}-${name}`}
+                                                className="inline-flex rounded-full border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[11px] font-medium text-neutral-700"
+                                            >
+                                                {name}
+                                            </span>
+                                        ))}
+                                        {(row.service_names ?? []).length === 0 ? (
+                                            <span className="text-sm text-neutral-500">—</span>
+                                        ) : null}
+                                    </div>
+                                    <p className="mt-1 text-[11px] font-medium text-neutral-600">
+                                        Total: {row.services_count ?? row.service_names?.length ?? 0}
+                                    </p>
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-3 text-xs text-neutral-600">
                                     <span className="block">Created</span>

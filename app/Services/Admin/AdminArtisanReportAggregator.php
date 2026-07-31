@@ -23,7 +23,7 @@ final class AdminArtisanReportAggregator
     /**
      * @return list<array{id: int, name: string, total: int}>
      */
-    public function artisansByCategory(?string $profileStatus): array
+    public function artisansByCategory(?string $profileStatus, ?int $stateId = null): array
     {
         $q = ArtisanService::query()
             ->join('artisan_profiles', 'artisan_profiles.id', '=', 'artisan_services.artisan_profile_id')
@@ -33,6 +33,7 @@ final class AdminArtisanReportAggregator
             ->where('artisan_services.status', 'active');
 
         $this->applyProfileStatus($q, $profileStatus, 'artisan_profiles.profile_status');
+        $this->applyStateFilter($q, $stateId);
 
         /** @var list<object{id: int|string, name: string, total: int|string}> $rows */
         $rows = $q
@@ -53,7 +54,7 @@ final class AdminArtisanReportAggregator
     /**
      * @return list<array{id: int, name: string, category_id: int, category_name: string, total: int}>
      */
-    public function artisanServicesWithCategory(?string $profileStatus): array
+    public function artisanServicesWithCategory(?string $profileStatus, ?int $stateId = null): array
     {
         $q = ArtisanService::query()
             ->join('artisan_profiles', 'artisan_profiles.id', '=', 'artisan_services.artisan_profile_id')
@@ -63,6 +64,7 @@ final class AdminArtisanReportAggregator
             ->where('artisan_services.status', 'active');
 
         $this->applyProfileStatus($q, $profileStatus, 'artisan_profiles.profile_status');
+        $this->applyStateFilter($q, $stateId);
 
         /** @var list<object{id: int|string, name: string, category_id: int|string, category_name: string, total: int|string}> $rows */
         $rows = $q
@@ -86,7 +88,7 @@ final class AdminArtisanReportAggregator
     /**
      * @return list<array{id: int, name: string, total: int}>
      */
-    public function artisansByService(?string $profileStatus): array
+    public function artisansByService(?string $profileStatus, ?int $stateId = null): array
     {
         $q = ArtisanService::query()
             ->join('artisan_profiles', 'artisan_profiles.id', '=', 'artisan_services.artisan_profile_id')
@@ -95,6 +97,7 @@ final class AdminArtisanReportAggregator
             ->where('artisan_services.status', 'active');
 
         $this->applyProfileStatus($q, $profileStatus, 'artisan_profiles.profile_status');
+        $this->applyStateFilter($q, $stateId);
 
         /** @var list<object{id: int|string, name: string, total: int|string}> $rows */
         $rows = $q
@@ -110,6 +113,55 @@ final class AdminArtisanReportAggregator
             'name' => (string) $row->name,
             'total' => (int) $row->total,
         ], $rows);
+    }
+
+    /**
+     * @param  list<array{id: int, name: string, total: int}>  $byCategory
+     * @param  list<array{id: int, name: string, category_id: int, category_name: string, total: int}>  $byService
+     * @param  list<array{id: int, name: string, total: int}>  $byState
+     * @param  list<array{id: int, name: string, total: int}>  $byLga
+     * @return array{
+     *     total_profiles: int,
+     *     with_active_services: int,
+     *     with_base_state: int,
+     *     categories: int,
+     *     services: int,
+     *     states: int,
+     *     lgas: int
+     * }
+     */
+    public function summary(
+        ?string $profileStatus,
+        array $byCategory,
+        array $byService,
+        array $byState,
+        ?int $stateId = null,
+        array $byLga = [],
+    ): array {
+        $profileQuery = ArtisanProfile::query();
+        $this->applyProfileStatus($profileQuery, $profileStatus, 'artisan_profiles.profile_status');
+        $this->applyStateFilter($profileQuery, $stateId);
+
+        $withServicesQuery = ArtisanProfile::query()
+            ->whereHas('services', static function (Builder $q): void {
+                $q->where('status', 'active')->whereNull('deleted_at');
+            });
+        $this->applyProfileStatus($withServicesQuery, $profileStatus, 'artisan_profiles.profile_status');
+        $this->applyStateFilter($withServicesQuery, $stateId);
+
+        $withStateQuery = ArtisanProfile::query()->whereNotNull('base_state_id');
+        $this->applyProfileStatus($withStateQuery, $profileStatus, 'artisan_profiles.profile_status');
+        $this->applyStateFilter($withStateQuery, $stateId);
+
+        return [
+            'total_profiles' => (int) $profileQuery->count(),
+            'with_active_services' => (int) $withServicesQuery->count(),
+            'with_base_state' => (int) $withStateQuery->count(),
+            'categories' => count($byCategory),
+            'services' => count($byService),
+            'states' => count($byState),
+            'lgas' => count($byLga),
+        ];
     }
 
     /**
@@ -139,6 +191,34 @@ final class AdminArtisanReportAggregator
         ], $rows);
     }
 
+    /**
+     * @return list<array{id: int, name: string, total: int}>
+     */
+    public function artisansByLga(?string $profileStatus, int $stateId): array
+    {
+        $q = ArtisanProfile::query()
+            ->join('lgas', 'lgas.id', '=', 'artisan_profiles.base_lga_id')
+            ->where('artisan_profiles.base_state_id', $stateId)
+            ->whereNotNull('artisan_profiles.base_lga_id');
+
+        $this->applyProfileStatus($q, $profileStatus, 'artisan_profiles.profile_status');
+
+        /** @var list<object{id: int|string, name: string, total: int|string}> $rows */
+        $rows = $q
+            ->selectRaw('lgas.id as id, lgas.name as name, COUNT(artisan_profiles.id) as total')
+            ->groupBy('lgas.id', 'lgas.name')
+            ->orderByDesc('total')
+            ->orderBy('lgas.name')
+            ->get()
+            ->all();
+
+        return array_map(static fn (object $row): array => [
+            'id' => (int) $row->id,
+            'name' => (string) $row->name,
+            'total' => (int) $row->total,
+        ], $rows);
+    }
+
     public function normalizeProfileStatus(?string $raw): ?string
     {
         $value = $raw !== null ? trim($raw) : '';
@@ -151,6 +231,17 @@ final class AdminArtisanReportAggregator
             : null;
     }
 
+    public function normalizeStateId(mixed $raw): ?int
+    {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        $id = (int) $raw;
+
+        return $id > 0 ? $id : null;
+    }
+
     /**
      * @param  Builder<ArtisanProfile>|Builder<ArtisanService>  $query
      */
@@ -161,5 +252,17 @@ final class AdminArtisanReportAggregator
         }
 
         $query->where($column, $profileStatus);
+    }
+
+    /**
+     * @param  Builder<ArtisanProfile>|Builder<ArtisanService>  $query
+     */
+    private function applyStateFilter(Builder $query, ?int $stateId): void
+    {
+        if ($stateId === null || $stateId <= 0) {
+            return;
+        }
+
+        $query->where('artisan_profiles.base_state_id', $stateId);
     }
 }

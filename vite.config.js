@@ -11,8 +11,8 @@ export default defineConfig({
     resolve: {
         alias: {
             '@': path.resolve(__dirname, 'resources/js'),
-            /* Shared with mkt-ph/src/theme (see resources/js/theme/publicWebColors.ts) */
-            '@mobile-theme': path.resolve(__dirname, '../mkt-ph/src/theme'),
+            /* Shared with ise-owo-mobile/src/theme (see resources/js/theme/publicWebColors.ts) */
+            '@mobile-theme': path.resolve(__dirname, '../ise-owo-mobile/src/theme'),
         },
     },
     plugins: [

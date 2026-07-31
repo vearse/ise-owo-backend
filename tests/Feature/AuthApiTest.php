@@ -245,4 +245,29 @@ class AuthApiTest extends TestCase
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['password']);
     }
+
+    public function test_login_failure_uses_same_message_for_unknown_phone_and_wrong_password(): void
+    {
+        $phone = '+2348011122233';
+        User::factory()->create(['phone' => $phone, 'password' => 'Password123']);
+
+        $expected = 'Invalid phone or password.';
+
+        $unknownPhoneResponse = $this->postJson('/api/v1/auth/login', [
+            'phone' => '+2348099999999',
+            'password' => 'Password123',
+        ])->assertUnprocessable();
+
+        $wrongPasswordResponse = $this->postJson('/api/v1/auth/login', [
+            'phone' => $phone,
+            'password' => 'WrongPassword123',
+        ])->assertUnprocessable();
+
+        $this->assertSame($expected, $unknownPhoneResponse->json('message'));
+        $this->assertSame($expected, $wrongPasswordResponse->json('message'));
+        $this->assertSame($expected, $unknownPhoneResponse->json('errors.phone.0'));
+        $this->assertSame($expected, $wrongPasswordResponse->json('errors.phone.0'));
+        $this->assertSame($expected, $wrongPasswordResponse->json('errors.password.0'));
+        $this->assertSame('invalid_credentials', $wrongPasswordResponse->json('errors.code'));
+    }
 }

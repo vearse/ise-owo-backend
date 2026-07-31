@@ -6,7 +6,7 @@ import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { verificationWhatsAppPresets } from '@/lib/adminWhatsApp';
-import { type AdminMediaItem, buildAdminProfileGallery, indexOfAdminMediaUrl } from '@/lib/adminMedia';
+import { type AdminMediaItem, buildAdminProfileGallery } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
 type LaravelPaginator<T> = {
@@ -185,16 +185,10 @@ export default function Verification({
             buildAdminProfileGallery({
                 profileUrl: detail?.user?.avatar_url,
                 profileLabel: `${detail?.user?.name ?? 'Artisan'} profile photo`,
-                kyc: [
-                    { url: detail?.user?.kyc?.nin_photo_url, label: 'NIN photo' },
-                    { url: detail?.user?.kyc?.face_photo, label: 'Face photo' },
-                ],
                 portfolio: portfolioMediaItems,
             }),
         [
             detail?.user?.avatar_url,
-            detail?.user?.kyc?.face_photo,
-            detail?.user?.kyc?.nin_photo_url,
             detail?.user?.name,
             portfolioMediaItems,
         ],
@@ -442,8 +436,8 @@ export default function Verification({
 
                             <div className="mt-6 grid gap-6 lg:grid-cols-2">
                                 <div className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-5">
-                                    <h3 className="text-base font-semibold text-neutral-900">Identity &amp; KYC photos</h3>
-                                    <p className="mt-2 text-xs text-neutral-600">NIN capture and selfie from onboarding. NIN number is never shown.</p>
+                                    <h3 className="text-base font-semibold text-neutral-900">Identity &amp; KYC</h3>
+                                    <p className="mt-2 text-xs text-neutral-600">NIN workflow and selfie verification status. NIN number is never shown.</p>
                                     <dl className="mt-4 grid gap-2 text-xs text-neutral-700">
                                         <MiniRow label="NIN status" value={detail.user?.kyc?.nin_status ?? '—'} />
                                         <MiniRow label="NIN verified (system)" value={detail.user?.kyc?.nin_verified ? 'Yes' : 'No'} />
@@ -470,20 +464,6 @@ export default function Verification({
                                             <MiniRow label="Failure reason" value={detail.user.kyc.nin_failure_reason} />
                                         ) : null}
                                     </dl>
-                                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                                        <AdminMediaPreview
-                                            items={galleryMediaItems}
-                                            index={indexOfAdminMediaUrl(galleryMediaItems, detail.user?.kyc?.nin_photo_url)}
-                                            variant="figure"
-                                            emptyLabel="NIN photo: not uploaded"
-                                        />
-                                        <AdminMediaPreview
-                                            items={galleryMediaItems}
-                                            index={indexOfAdminMediaUrl(galleryMediaItems, detail.user?.kyc?.face_photo)}
-                                            variant="figure"
-                                            emptyLabel="Face photo: not uploaded"
-                                        />
-                                    </div>
                                     {detail.user?.kyc?.nin_admin_verification_detail?.trim() ? (
                                         <p className="mt-4 whitespace-pre-wrap text-xs text-neutral-600">
                                             <span className="font-semibold text-neutral-800">Manual notes:</span>{' '}

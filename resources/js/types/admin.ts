@@ -20,6 +20,7 @@ export type AppSharedProps = PageProps & {
     adminSession?: {
         idle_minutes: number;
         idle_warning_minutes: number;
+        dashboard_refresh_seconds: number;
     };
     flash: {
         success?: string | null;

@@ -37,13 +37,19 @@ return new class extends Migration
         if (! Schema::hasTable('recurring_artisan_unavailability_logs')) {
             Schema::create('recurring_artisan_unavailability_logs', function (Blueprint $table) {
                 $table->id();
-                $table->foreignId('recurring_plan_id')->constrained()->cascadeOnDelete();
-                $table->foreignId('recurring_occurrence_id')->constrained()->cascadeOnDelete();
-                $table->foreignId('artisan_id')->nullable()->constrained('users')->nullOnDelete();
+                $table->foreignId('recurring_plan_id');
+                $table->foreign('recurring_plan_id', 'raul_plan_fk')
+                    ->references('id')->on('recurring_plans')->cascadeOnDelete();
+                $table->foreignId('recurring_occurrence_id');
+                $table->foreign('recurring_occurrence_id', 'raul_occurrence_fk')
+                    ->references('id')->on('recurring_occurrences')->cascadeOnDelete();
+                $table->foreignId('artisan_id')->nullable();
+                $table->foreign('artisan_id', 'raul_artisan_fk')
+                    ->references('id')->on('users')->nullOnDelete();
                 $table->timestamp('marked_at');
                 $table->timestamps();
 
-                $table->index(['recurring_plan_id', 'artisan_id', 'marked_at']);
+                $table->index(['recurring_plan_id', 'artisan_id', 'marked_at'], 'raul_plan_artisan_marked');
             });
         }
     }

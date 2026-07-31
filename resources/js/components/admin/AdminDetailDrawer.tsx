@@ -87,6 +87,10 @@ export function AdminDetailJson({ value }: { value: unknown }) {
         return <span className="text-neutral-500">—</span>;
     }
 
+    if (typeof value === 'object' && !Array.isArray(value) && Object.keys(value as Record<string, unknown>).length === 0) {
+        return <span className="text-neutral-500">—</span>;
+    }
+
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
         return <p className="break-words text-sm font-medium text-neutral-900">{String(value)}</p>;
     }

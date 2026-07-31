@@ -63,7 +63,7 @@ class WalletSummaryService
         $summary['payout_instant_fee_percent'] = (float) config('payments.payout_instant_fee_percent', 5.75);
         $summary['customer_booking_fee_percent'] = (float) config('payments.customer_booking_fee_percent', 3);
         $summary['recurring_booking_fee_percent'] = (float) config('payments.recurring_booking_fee_percent', 2.5);
-        $summary['top_up_fee_percent'] = (float) config('payments.top_up_fee_percent', 1.5);
+        $summary['top_up_fee_percent'] = (float) config('payments.top_up_fee_percent', 0);
 
         return $summary;
     }

@@ -12,6 +12,7 @@ use App\Models\Admin;
 use App\Models\Country;
 use App\Models\Job;
 use App\Models\Lga;
+use App\Models\PreBookingInquiry;
 use App\Models\RecurringPlan;
 use App\Models\Service;
 use App\Models\ServiceCategory;
@@ -138,6 +139,20 @@ final class AdminDailyReviewTest extends TestCase
         ]);
         $plan->forceFill(['created_at' => '2026-05-10 11:00:00', 'updated_at' => '2026-05-10 11:00:00'])->saveQuietly();
 
+        $artisan = User::factory()->create(['user_type' => UserType::Artisan]);
+        $preBooking = PreBookingInquiry::query()->create([
+            'customer_id' => $customer->id,
+            'artisan_id' => $artisan->id,
+            'service_id' => $service->id,
+            'service_category_id' => $cat->id,
+            'status' => 'active',
+            'customer_exchange_count' => 1,
+            'artisan_reply_count' => 1,
+            'last_activity_at' => now(),
+            'expires_at' => now()->addDay(),
+        ]);
+        $preBooking->forceFill(['created_at' => '2026-05-10 12:30:00', 'updated_at' => '2026-05-10 12:30:00'])->saveQuietly();
+
         $this->actingAs($admin, 'admin')
             ->get(route('admin.daily-review.index', ['month' => '2026-05', 'date' => '2026-05-10']))
             ->assertOk()
@@ -147,8 +162,11 @@ final class AdminDailyReviewTest extends TestCase
                 ->where('selected_date', '2026-05-10')
                 ->where('selected_day.jobs', 2)
                 ->where('selected_day.users_joined', 2)
+                ->where('selected_day.pre_bookings', 1)
                 ->where('selected_day.rebookings', 1)
                 ->where('month_totals.rebookings', 1)
+                ->where('month_totals.pre_bookings', 1)
+                ->has('trend_series')
             );
 
         Carbon::setTestNow();

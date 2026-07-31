@@ -16,6 +16,8 @@ final class CredentialAttemptService
 
     public const WARN_AT_ATTEMPT = 3;
 
+    public const INVALID_LOGIN_CREDENTIALS_MESSAGE = 'Invalid phone or password.';
+
     public function isPinLocked(User $user): bool
     {
         return $user->pin_locked_at !== null;
@@ -101,6 +103,22 @@ final class CredentialAttemptService
 
     public function recordPasswordFailure(User $user): void
     {
+        $this->throwPasswordFailureResponse($user, genericLoginMessage: false);
+    }
+
+    /**
+     * Login failures must not reveal whether the phone or password was wrong.
+     */
+    public function recordLoginPasswordFailure(User $user): void
+    {
+        $this->throwPasswordFailureResponse($user, genericLoginMessage: true);
+    }
+
+    /**
+     * @param  bool  $genericLoginMessage  When true, use a single sign-in message on phone + password fields.
+     */
+    private function throwPasswordFailureResponse(User $user, bool $genericLoginMessage): void
+    {
         $attempts = (int) $user->password_failed_attempts + 1;
         $payload = ['password_failed_attempts' => $attempts];
         if ($attempts >= self::MAX_ATTEMPTS) {
@@ -112,13 +130,39 @@ final class CredentialAttemptService
         $remaining = max(0, self::MAX_ATTEMPTS - $attempts);
 
         if ($attempts >= self::MAX_ATTEMPTS) {
+            $lockMessage = $genericLoginMessage
+                ? 'Too many failed sign-in attempts. Reset your password to continue.'
+                : 'Too many incorrect password attempts. Reset your password to continue.';
+
             throw new HttpResponseException(
                 response()->unprocessableEntity(
-                    'Too many incorrect password attempts. Reset your password to continue.',
+                    $lockMessage,
                     [
                         'code' => 'password_locked',
                         'password_locked' => true,
                         'attempts_remaining' => 0,
+                        ...($genericLoginMessage
+                            ? ['phone' => [$lockMessage], 'password' => [$lockMessage]]
+                            : ['password' => [$lockMessage]]),
+                    ]
+                )
+            );
+        }
+
+        if ($genericLoginMessage) {
+            $message = self::INVALID_LOGIN_CREDENTIALS_MESSAGE;
+            if ($attempts >= self::WARN_AT_ATTEMPT) {
+                $message .= ' Only '.$remaining.' attempt'.($remaining === 1 ? '' : 's').' left.';
+            }
+
+            throw new HttpResponseException(
+                response()->unprocessableEntity(
+                    $message,
+                    [
+                        'code' => 'invalid_credentials',
+                        'attempts_remaining' => $remaining,
+                        'phone' => [$message],
+                        'password' => [$message],
                     ]
                 )
             );

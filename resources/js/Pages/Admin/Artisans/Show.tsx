@@ -9,7 +9,7 @@ import ArtisanStrikesPanel, {
 } from '@/components/admin/ArtisanStrikesPanel';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { type AdminMediaItem, buildAdminProfileGallery, indexOfAdminMediaUrl } from '@/lib/adminMedia';
+import { type AdminMediaItem, buildAdminProfileGallery } from '@/lib/adminMedia';
 import { useAdminCan, useIsSuperRole } from '@/hooks/useAdminCan';
 
 type UserSlice = {
@@ -73,6 +73,14 @@ type ArtisanToolRow = {
     status: 'owned' | 'planned';
 };
 
+type WeeklyAvailabilityRow = {
+    day_of_week: number;
+    day_label: string;
+    start_time: string;
+    end_time: string;
+    is_available: boolean;
+};
+
 type ArtisanProfileShow = {
     id: number;
     profile_status: string | null;
@@ -97,6 +105,7 @@ type ArtisanProfileShow = {
     services?: ServiceRow[];
     owned_tools?: ArtisanToolRow[];
     planned_tools?: ArtisanToolRow[];
+    weekly_availability?: WeeklyAvailabilityRow[];
     preferred_catalog_service?: { name?: string | null } | null;
     portfolio_photos?: PortfolioPhotoRow[];
 };
@@ -122,6 +131,8 @@ export default function Show({
         eligible: boolean;
         years_experience: number;
         verified_certifications: number;
+        user_age?: number | null;
+        promotion_path?: string | null;
         message: string;
     };
     strikes: StrikeRow[];
@@ -163,10 +174,9 @@ export default function Show({
             buildAdminProfileGallery({
                 profileUrl: profile.user?.avatar_url,
                 profileLabel: `${profile.user?.name ?? 'Artisan'} profile photo`,
-                kyc: [{ url: profile.user?.kyc?.nin_photo_url, label: 'NIN photo' }],
                 portfolio: portfolioMediaItems,
             }),
-        [portfolioMediaItems, profile.user?.avatar_url, profile.user?.kyc?.nin_photo_url, profile.user?.name],
+        [portfolioMediaItems, profile.user?.avatar_url, profile.user?.name],
     );
 
     const coverage = formatCoverage(profile.coverage_lga_ids);
@@ -183,7 +193,10 @@ export default function Show({
                             type="button"
                             className="rounded-lg border border-brand/30 bg-brand-light/40 px-3 py-2 text-sm font-semibold text-brand hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-50"
                             disabled={!tierPromotion?.eligible}
-                            title={tierPromotion?.message ?? 'Promote Starter → Experience when 4+ years and an approved certification exist.'}
+                            title={
+                                tierPromotion?.message ??
+                                'Promote Starter → Experience when 4+ years (with certification) or age above 27 with 5+ years (no certificate).'
+                            }
                             onClick={() =>
                                 router.patch(`/admin/artisans/${profile.id}/tier/recalculate`, {}, { preserveScroll: true })
                             }
@@ -223,19 +236,69 @@ export default function Show({
                 </p>
             ) : null}
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_1fr]">
-
-                <AdminDetailProfilePhoto
-                    name={profile.user?.name}
-                    url={profile.user?.avatar_url}
-                    galleryItems={galleryMediaItems}
-                />
-                <div className="space-y-4">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+                <aside className="space-y-4">
                     <AdminDetailProfilePhoto
                         name={profile.user?.name}
                         url={profile.user?.avatar_url}
                         galleryItems={galleryMediaItems}
                     />
+
+                    <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+                        <h3 className="text-sm font-semibold text-neutral-900">Coverage LGAs</h3>
+                        <p className="mt-2 whitespace-pre-wrap font-mono text-xs text-neutral-700">{coverage}</p>
+                    </div>
+
+                    <AdminWhatsAppOutreachCard
+                        whatsappNumber={profile.whatsapp_number}
+                        phoneFallback={profile.user?.phone}
+                    />
+                    <ArtisanStrikesPanel profileId={profile.id} strikes={strikes} suspension={suspension} />
+
+                    {profile.user?.kyc ? (
+                        <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+                            <h3 className="text-lg font-semibold text-neutral-900">Identity &amp; KYC</h3>
+                            <p className="mt-1 text-xs text-neutral-600">NIN number is never shown here for security.</p>
+                            <dl className="mt-4 grid gap-3 text-sm text-neutral-800">
+                                <Row label="NIN status" value={profile.user.kyc.nin_status ?? '—'} />
+                                <Row label="NIN verified" value={profile.user.kyc.nin_verified ? 'Yes' : 'No'} />
+                                <Row
+                                    label="Name on NIN"
+                                    value={
+                                        [profile.user.kyc.nin_first_name, profile.user.kyc.nin_last_name].filter(Boolean).join(' ') || '—'
+                                    }
+                                />
+                                <Row label="Gender" value={profile.user.kyc.nin_gender ?? '—'} />
+                                <Row
+                                    label="Age"
+                                    value={
+                                        profile.user.kyc.nin_age != null
+                                            ? `${profile.user.kyc.nin_age} years`
+                                            : '—'
+                                    }
+                                />
+                                {isSuperAdmin && profile.user.kyc.nin_date_of_birth ? (
+                                    <Row label="Date of birth" value={profile.user.kyc.nin_date_of_birth} />
+                                ) : null}
+                                <Row label="Face verified" value={profile.user.kyc.face_verified ? 'Yes' : 'No'} />
+                                {profile.user.kyc.nin_verified_at ? (
+                                    <Row
+                                        label="NIN verified at"
+                                        value={new Date(profile.user.kyc.nin_verified_at).toLocaleString()}
+                                    />
+                                ) : null}
+                                {profile.user.kyc.nin_failure_reason ? (
+                                    <div>
+                                        <dt className="text-[11px] font-semibold uppercase text-neutral-500">Failure reason</dt>
+                                        <dd className="text-sm text-red-800">{profile.user.kyc.nin_failure_reason}</dd>
+                                    </div>
+                                ) : null}
+                            </dl>
+                        </div>
+                    ) : null}
+                </aside>
+
+                <div className="min-w-0 space-y-4">
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 text-sm shadow-sm">
                         <p className="text-[11px] font-semibold uppercase text-neutral-500">Profile #{profile.id}</p>
                         <div className="mt-3 min-w-0">
@@ -244,7 +307,7 @@ export default function Show({
                                 <p className="mt-0.5 text-sm font-medium text-neutral-600">@{profile.user.username}</p>
                             ) : null}
                         </div>
-                        <dl className="mt-6 space-y-3 text-neutral-700">
+                        <dl className="mt-6 grid gap-3 text-neutral-700 sm:grid-cols-2">
                             <Row label="Brand name" value={profile.brand_name?.trim() || '—'} />
                             <Row label="Email" value={profile.user?.email ?? '—'} />
                             <Row label="Phone" value={profile.user?.phone ?? '—'} />
@@ -283,72 +346,56 @@ export default function Show({
                             <Row label="Reviews" value={String(profile.total_reviews ?? 0)} />
                         </dl>
                     </div>
-                    <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                        <h3 className="text-sm font-semibold text-neutral-900">Coverage LGAs</h3>
-                        <p className="mt-2 whitespace-pre-wrap font-mono text-xs text-neutral-700">{coverage}</p>
-                    </div>
-                </div>
 
-                <div className="space-y-4">
-                    <AdminWhatsAppOutreachCard
-                        whatsappNumber={profile.whatsapp_number}
-                        phoneFallback={profile.user?.phone}
-                    />
-                    <ArtisanStrikesPanel profileId={profile.id} strikes={strikes} suspension={suspension} />
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                         <h3 className="text-lg font-semibold text-neutral-900">Bio</h3>
                         <p className="mt-2 text-sm text-neutral-700">{profile.bio?.trim() || 'No bio captured yet.'}</p>
                     </div>
 
-                    {profile.user?.kyc ? (
-                        <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                            <h3 className="text-lg font-semibold text-neutral-900">Identity (NIN)</h3>
-                            <p className="mt-1 text-xs text-neutral-600">NIN number is never shown here for security.</p>
-                            <dl className="mt-4 grid gap-3 text-sm text-neutral-800 sm:grid-cols-2">
-                                <Row label="NIN status" value={profile.user.kyc.nin_status ?? '—'} />
-                                <Row label="NIN verified" value={profile.user.kyc.nin_verified ? 'Yes' : 'No'} />
-                                <Row
-                                    label="Name on NIN"
-                                    value={
-                                        [profile.user.kyc.nin_first_name, profile.user.kyc.nin_last_name].filter(Boolean).join(' ') || '—'
-                                    }
-                                />
-                                <Row label="Gender" value={profile.user.kyc.nin_gender ?? '—'} />
-                                <Row
-                                    label="Age"
-                                    value={
-                                        profile.user.kyc.nin_age != null
-                                            ? `${profile.user.kyc.nin_age} years`
-                                            : '—'
-                                    }
-                                />
-                                {isSuperAdmin && profile.user.kyc.nin_date_of_birth ? (
-                                    <Row label="Date of birth" value={profile.user.kyc.nin_date_of_birth} />
-                                ) : null}
-                                <Row label="Face verified" value={profile.user.kyc.face_verified ? 'Yes' : 'No'} />
-                                {profile.user.kyc.nin_verified_at ? (
-                                    <Row
-                                        label="NIN verified at"
-                                        value={new Date(profile.user.kyc.nin_verified_at).toLocaleString()}
-                                    />
-                                ) : null}
-                                {profile.user.kyc.nin_failure_reason ? (
-                                    <div className="sm:col-span-2">
-                                        <dt className="text-[11px] font-semibold uppercase text-neutral-500">Failure reason</dt>
-                                        <dd className="text-sm text-red-800">{profile.user.kyc.nin_failure_reason}</dd>
-                                    </div>
-                                ) : null}
-                            </dl>
-                            <div className="mt-4 max-w-sm">
-                                <AdminMediaPreview
-                                    items={galleryMediaItems}
-                                    index={indexOfAdminMediaUrl(galleryMediaItems, profile.user?.kyc?.nin_photo_url)}
-                                    variant="figure"
-                                    emptyLabel="NIN photo: not uploaded"
-                                />
+                    <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+                        <h3 className="text-lg font-semibold text-neutral-900">Weekly availability</h3>
+                        <p className="mt-1 text-xs text-neutral-600">
+                            Working hours set in the mobile app (0 = Sunday). The &ldquo;Available&rdquo; toggle above is separate.
+                        </p>
+                        {!profile.weekly_availability?.length ? (
+                            <p className="mt-4 text-sm text-neutral-500">No weekly schedule set.</p>
+                        ) : (
+                            <div className="mt-4 overflow-auto rounded-lg border border-neutral-100">
+                                <table className="min-w-full divide-y text-sm">
+                                    <thead className="bg-neutral-50 text-left text-[11px] font-semibold uppercase text-neutral-600">
+                                        <tr>
+                                            <th className="px-4 py-2">Day</th>
+                                            <th className="px-4 py-2">Hours</th>
+                                            <th className="px-4 py-2">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {profile.weekly_availability.map((row) => (
+                                            <tr key={row.day_of_week}>
+                                                <td className="px-4 py-2 font-medium text-neutral-900">{row.day_label}</td>
+                                                <td className="px-4 py-2 font-mono text-neutral-800">
+                                                    {row.is_available
+                                                        ? `${row.start_time} – ${row.end_time}`
+                                                        : '—'}
+                                                </td>
+                                                <td className="px-4 py-2">
+                                                    <span
+                                                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+                                                            row.is_available
+                                                                ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200'
+                                                                : 'bg-neutral-100 text-neutral-600 ring-1 ring-neutral-200'
+                                                        }`}
+                                                    >
+                                                        {row.is_available ? 'Available' : 'Unavailable'}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
                             </div>
-                        </div>
-                    ) : null}
+                        )}
+                    </div>
 
                     <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
                         <h3 className="text-lg font-semibold text-neutral-900">Portfolio photos</h3>

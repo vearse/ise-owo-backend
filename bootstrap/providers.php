@@ -1,9 +1,7 @@
 <?php
 
-use App\Providers\AppServiceProvider;
-use App\Providers\IdentityServiceProvider;
-
 return [
-    AppServiceProvider::class,
-    IdentityServiceProvider::class,
+    App\Providers\AppServiceProvider::class,
+    App\Providers\HorizonServiceProvider::class,
+    App\Providers\IdentityServiceProvider::class,
 ];

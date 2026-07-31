@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\Job;
+use App\Models\State;
 use App\Models\User;
 use App\Services\Admin\JobManualDispatchService;
 use Illuminate\Http\JsonResponse;
@@ -35,18 +36,30 @@ final class DispatchController extends Controller
         return Inertia::render('Admin/Dispatch/Index', [
             'unassignedPaginator' => $paginator,
             'initialJobId' => $initialJobId,
+            'states' => State::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     public function candidates(Request $request): JsonResponse
     {
-        $jobId = (int) $request->query('job_id', 0);
-        abort_if($jobId <= 0, 422);
+        $validated = $request->validate([
+            'job_id' => ['required', 'integer', 'min:1'],
+            'state_id' => ['nullable', 'integer', 'min:0'],
+        ]);
 
-        $job = Job::query()->findOrFail($jobId);
-        $payload = ['candidates' => $this->dispatch->candidatesForJob($job)->all()];
+        $job = Job::query()->with('state:id,name')->findOrFail((int) $validated['job_id']);
+        $stateFilter = array_key_exists('state_id', $validated) && $validated['state_id'] !== null
+            ? (int) $validated['state_id']
+            : null;
 
-        return response()->json($payload);
+        return response()->json([
+            'candidates' => $this->dispatch->candidatesForJob($job, $stateFilter)->all(),
+            'job' => [
+                'id' => $job->id,
+                'state_id' => $job->state_id,
+                'state_name' => $job->state?->name,
+            ],
+        ]);
     }
 
     public function assign(Request $request, Job $job): RedirectResponse
@@ -59,8 +72,8 @@ final class DispatchController extends Controller
         /** @var Admin $admin */
         $admin = Auth::guard('admin')->user();
 
-        $this->dispatch->assignArtisan($job, $artisanUser, $admin);
+        $this->dispatch->sendOfferToArtisan($job, $artisanUser, $admin);
 
-        return redirect()->back()->with('success', 'Artisan assigned.');
+        return redirect()->back()->with('success', 'Job offer sent to artisan. They must accept in the app.');
     }
 }

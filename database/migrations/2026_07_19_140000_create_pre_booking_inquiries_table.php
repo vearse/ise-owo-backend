@@ -29,23 +29,25 @@ return new class extends Migration
             $table->foreignId('conversation_id')->nullable()->constrained('conversations')->nullOnDelete();
             $table->timestamps();
 
-            $table->index(['customer_id', 'status', 'last_activity_at']);
-            $table->index(['artisan_id', 'status', 'last_activity_at']);
+            $table->index(['customer_id', 'status', 'last_activity_at'], 'pbi_customer_status_activity');
+            $table->index(['artisan_id', 'status', 'last_activity_at'], 'pbi_artisan_status_activity');
             $table->index(['customer_id', 'artisan_id', 'service_id', 'status'], 'pbi_customer_artisan_service_status');
             $table->index(['customer_id', 'artisan_id', 'service_category_id', 'status'], 'pbi_customer_artisan_category_status');
         });
 
         Schema::create('pre_booking_message_flags', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('pre_booking_inquiry_id')->constrained('pre_booking_inquiries')->cascadeOnDelete();
+            $table->foreignId('pre_booking_inquiry_id');
+            $table->foreign('pre_booking_inquiry_id', 'pbmf_inquiry_fk')
+                ->references('id')->on('pre_booking_inquiries')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->json('reason_codes');
             $table->string('body_hash', 64);
             $table->string('body_snippet', 120)->nullable();
             $table->timestamps();
 
-            $table->index(['user_id', 'created_at']);
-            $table->index(['pre_booking_inquiry_id', 'created_at']);
+            $table->index(['user_id', 'created_at'], 'pbmf_user_created_at');
+            $table->index(['pre_booking_inquiry_id', 'created_at'], 'pbmf_inquiry_created_at');
         });
     }
 

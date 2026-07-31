@@ -17,7 +17,7 @@ The **Laravel scheduler** uses Coolify **Scheduled Tasks** (sidebar in your app 
 This starts:
 
 - `php artisan serve` on `$PORT` (your site)
-- `php artisan queue:work redis ...` in the background, with auto-restart if it crashes
+- `php artisan horizon` in the background (supervises Redis queue workers), with auto-restart if it crashes
 
 > If **Custom Start Command** is empty, Coolify uses the Procfile `web:` line only — the worker will **not** run.
 
@@ -39,7 +39,7 @@ Laravel only needs `schedule:run` once per minute; it runs whatever is due in `b
 
 - `plans:send-due` — every 5 minutes  
 - `jobs:cancel-stale-dispatching` — hourly  
-- `reengagement:dispatch` — daily  
+- `reengagement:dispatch` — daily (paused unless `REENGAGEMENT_ENABLED=true`)
 - `media:prune-abandoned-direct-uploads` — daily  
 
 ## 3. Deploy hook (after each deploy)
@@ -90,7 +90,9 @@ php artisan schedule:list
 php artisan queue:work redis --once -v
 ```
 
-**Logs** tab: look for `[worker] queue:work redis starting`.
+**Logs** tab: look for `[worker] horizon starting`.
+
+**Horizon dashboard** (log in to admin first on staging/production): `https://your-domain/horizon`
 
 **Scheduled Tasks**: after a few minutes, check task run history / logs for `schedule:run`.
 

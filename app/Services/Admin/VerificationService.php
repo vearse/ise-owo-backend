@@ -122,6 +122,10 @@ final class VerificationService
 
     private function applyApprove(ArtisanProfile $profile, Admin|User $admin): void
     {
+        $previousStatus = $profile->profile_status instanceof ArtisanProfileStatus
+            ? $profile->profile_status->value
+            : (string) $profile->profile_status;
+
         $profile->profile_status = ArtisanProfileStatus::Approved;
         $profile->approved_at = Carbon::now();
         $profile->approved_by = $this->approverUserId($admin);
@@ -136,6 +140,8 @@ final class VerificationService
             action: 'artisan.approved',
             auditable: $profile,
             actor: $admin,
+            oldValues: ['profile_status' => $previousStatus],
+            newValues: ['profile_status' => ArtisanProfileStatus::Approved->value],
             metadata: [
                 'event' => 'artisan.approved',
                 'artisan_profile_id' => $profile->id,
@@ -154,6 +160,10 @@ final class VerificationService
             throw ValidationException::withMessages(['reason' => [trans('A reason is required to reject.')]]);
         }
 
+        $previousStatus = $profile->profile_status instanceof ArtisanProfileStatus
+            ? $profile->profile_status->value
+            : (string) $profile->profile_status;
+
         $profile->profile_status = ArtisanProfileStatus::Rejected;
         $profile->rejection_reason = $reason;
         $profile->approved_at = null;
@@ -171,6 +181,8 @@ final class VerificationService
             action: 'artisan.rejected',
             auditable: $profile,
             actor: $admin,
+            oldValues: ['profile_status' => $previousStatus],
+            newValues: ['profile_status' => ArtisanProfileStatus::Rejected->value, 'reason' => $reason],
             metadata: ['reason' => $reason],
         );
     }
@@ -180,6 +192,10 @@ final class VerificationService
         if ($instructions === '') {
             throw ValidationException::withMessages(['notes' => [trans('Please describe requested changes.')]]);
         }
+
+        $previousStatus = $profile->profile_status instanceof ArtisanProfileStatus
+            ? $profile->profile_status->value
+            : (string) $profile->profile_status;
 
         $profile->profile_status = ArtisanProfileStatus::Draft;
         $profile->rejection_reason = $instructions;
@@ -198,6 +214,8 @@ final class VerificationService
             action: 'artisan.verification_requested_changes',
             auditable: $profile,
             actor: $admin,
+            oldValues: ['profile_status' => $previousStatus],
+            newValues: ['profile_status' => ArtisanProfileStatus::Draft->value, 'instructions' => $instructions],
             metadata: ['instructions' => $instructions],
         );
     }

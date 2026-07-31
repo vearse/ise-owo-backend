@@ -14,7 +14,9 @@ final class DeviceRequestParser
         $deviceId = is_string($deviceId) && trim($deviceId) !== '' ? trim($deviceId) : null;
 
         $platform = self::readString($request->input('platform'))
+            ?? self::readString($request->input('phone_type'))
             ?? self::readString($request->header('X-Ise-Platform'))
+            ?? self::readString($request->header('X-Ise-Phone-Type'))
             ?? self::readString($request->header('X-Platform'));
 
         $deviceName = self::readString($request->input('device_name'))
@@ -46,6 +48,7 @@ final class DeviceRequestParser
 
         return array_filter([
             'platform' => $device->platform,
+            'phone_type' => $device->platform,
             'device_name' => $device->deviceName,
             'app_version' => $device->appVersion,
         ], static fn (?string $value): bool => $value !== null && $value !== '');

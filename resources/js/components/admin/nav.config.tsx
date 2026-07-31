@@ -9,6 +9,7 @@ import {
     CircleCheck,
     Clock,
     CreditCard,
+    FilePen,
     Flag,
     FolderTree,
     Globe2,
@@ -125,7 +126,7 @@ export function adminNavigationSections(admin: {
             ],
         },
         {
-            title: 'Marketplace',
+            title: 'Accounts',
             items: [
                 { label: 'Users', href: '/admin/users', Icon: Users, permission: 'users.view' },
                 { label: 'Artisans', href: '/admin/artisans', Icon: Briefcase, permission: 'artisans.view' },
@@ -188,6 +189,12 @@ export function adminNavigationSections(admin: {
                             Icon: Clock,
                             permission: 'jobs.view',
                         },
+                        {
+                            label: 'Draft jobs',
+                            href: '/admin/jobs?publication_status=draft',
+                            Icon: FilePen,
+                            permission: 'jobs.view',
+                        },
                         { label: 'Unassigned', href: '/admin/jobs?assignment=unassigned', Icon: Layers2, permission: 'jobs.view' },
                         { label: 'Dispatch desk', href: '/admin/dispatch', Icon: Route, permission: 'jobs.dispatch' },
                     ],
@@ -212,6 +219,12 @@ export function adminNavigationSections(admin: {
                     href: '/admin/collections/recurring-bookings',
                     Icon: Repeat,
                     permissionsAny: ['collections.view', 'jobs.view'],
+                },
+                {
+                    label: 'Pre-bookings',
+                    href: '/admin/pre-bookings',
+                    Icon: MessageSquare,
+                    permission: 'jobs.view',
                 },
             ],
         },
@@ -243,22 +256,16 @@ export function adminNavigationSections(admin: {
             title: 'Reports',
             items: [
                 {
-                    label: 'CSV exports',
+                    label: 'Overview & Export',
                     href: '/admin/reports',
                     Icon: BarChart3,
                     permission: 'reports.view',
                 },
                 {
-                    label: 'Artisan statistics',
+                    label: 'Artisan Report',
                     href: '/admin/reports/statistics',
                     Icon: BarChart3,
                     permission: 'reports.view',
-                },
-                {
-                    label: 'Marketplace coverage',
-                    href: '/admin/marketplace-coverage',
-                    Icon: Globe2,
-                    permission: 'services.view',
                 },
             ],
         },

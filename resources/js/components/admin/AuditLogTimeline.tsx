@@ -101,7 +101,7 @@ function clientMetaFromRow(row: AuditLogRow): Record<string, string> {
     const meta = row.metadata ?? {};
     const out: Record<string, string> = {};
 
-    for (const key of ['platform', 'device_name', 'app_version'] as const) {
+    for (const key of ['phone_type', 'platform', 'device_name', 'app_version'] as const) {
         const value = meta[key];
         if (typeof value === 'string' && value.trim() !== '') {
             out[key] = value;
@@ -111,11 +111,27 @@ function clientMetaFromRow(row: AuditLogRow): Record<string, string> {
     return out;
 }
 
+function hasDisplayValue(value: unknown): boolean {
+    if (value === null || value === undefined || value === '') {
+        return false;
+    }
+
+    if (typeof value === 'object' && !Array.isArray(value)) {
+        return Object.keys(value as Record<string, unknown>).length > 0;
+    }
+
+    if (Array.isArray(value)) {
+        return value.length > 0;
+    }
+
+    return true;
+}
+
 function hasPayload(row: AuditLogRow): boolean {
     return (
-        Object.keys(row.old_values ?? {}).length > 0 ||
-        Object.keys(row.new_values ?? {}).length > 0 ||
-        Object.keys(row.metadata ?? {}).length > 0
+        hasDisplayValue(row.old_values) ||
+        hasDisplayValue(row.new_values) ||
+        hasDisplayValue(row.metadata)
     );
 }
 
@@ -141,14 +157,14 @@ export default function AuditLogTimeline({
             { title: 'Target', value: activeRow.auditable_label },
             { title: 'IP address', value: activeRow.ip_address },
             { title: 'User agent', value: activeRow.user_agent },
-            { title: 'Platform', value: clientMetaFromRow(activeRow).platform },
+            { title: 'Phone type', value: clientMetaFromRow(activeRow).phone_type ?? clientMetaFromRow(activeRow).platform },
             { title: 'Device', value: clientMetaFromRow(activeRow).device_name },
             { title: 'App version', value: clientMetaFromRow(activeRow).app_version },
             { title: 'Created at', value: activeRow.created_at },
             { title: 'Old values', value: activeRow.old_values },
             { title: 'New values', value: activeRow.new_values },
             { title: 'Metadata', value: activeRow.metadata },
-        ];
+        ].filter((section) => hasDisplayValue(section.value));
     }, [activeRow]);
 
     const renderRow = (row: AuditLogRow) => (
@@ -168,7 +184,8 @@ export default function AuditLogTimeline({
             {row.ip_address ? <p className="text-[10px] text-neutral-500">IP {row.ip_address}</p> : null}
             {(() => {
                 const client = clientMetaFromRow(row);
-                const bits = [client.platform, client.device_name, client.app_version ? `v${client.app_version}` : null].filter(Boolean);
+                const phoneType = client.phone_type ?? client.platform;
+                const bits = [phoneType, client.device_name, client.app_version ? `v${client.app_version}` : null].filter(Boolean);
                 return bits.length ? <p className="text-[10px] text-neutral-500">{bits.join(' · ')}</p> : null;
             })()}
             <button

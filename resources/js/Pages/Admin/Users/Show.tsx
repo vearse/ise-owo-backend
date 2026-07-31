@@ -9,7 +9,7 @@ import ArtisanStrikesPanel, {
 import AdminDetailProfilePhoto from '@/components/admin/AdminDetailProfilePhoto';
 import AdminWhatsAppOutreachCard from '@/components/admin/AdminWhatsAppOutreachCard';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { type AdminMediaItem, buildAdminProfileGallery, indexOfAdminMediaUrl } from '@/lib/adminMedia';
+import { buildAdminProfileGallery } from '@/lib/adminMedia';
 import { useAdminCan, useAdminCanAny, useIsSuperRole } from '@/hooks/useAdminCan';
 
 function normalizeKycToken(value: string | null | undefined): string {
@@ -163,9 +163,8 @@ export default function Show({
             buildAdminProfileGallery({
                 profileUrl: user.avatar,
                 profileLabel: `${user.name} profile photo`,
-                kyc: [{ url: user.kyc?.nin_photo_url, label: 'NIN photo' }],
             }),
-        [user.avatar, user.kyc?.nin_photo_url, user.name],
+        [user.avatar, user.name],
     );
 
     const submitApproveKyc = () => {
@@ -434,14 +433,6 @@ export default function Show({
                                         </div>
                                     ) : null}
                                 </dl>
-                                <div className="mt-4 max-w-sm">
-                                    <AdminMediaPreview
-                                        items={galleryMediaItems}
-                                        index={indexOfAdminMediaUrl(galleryMediaItems, user.kyc?.nin_photo_url)}
-                                        variant="figure"
-                                        emptyLabel="NIN photo: not uploaded"
-                                    />
-                                </div>
                                 {user.kyc.nin_admin_verification_detail ? (
                                     <div className="mt-4 rounded-lg bg-neutral-50 p-3 text-xs">
                                         <div className="font-semibold text-neutral-800">Admin verification detail (NIN override)</div>

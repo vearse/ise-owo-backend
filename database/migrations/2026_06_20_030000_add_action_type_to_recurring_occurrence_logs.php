@@ -13,7 +13,9 @@ return new class extends Migration
                 $table->string('action_type', 32)->default('unavailable')->after('artisan_id');
             }
             if (! Schema::hasColumn('recurring_artisan_unavailability_logs', 'actor_user_id')) {
-                $table->foreignId('actor_user_id')->nullable()->after('action_type')->constrained('users')->nullOnDelete();
+                $table->foreignId('actor_user_id')->nullable()->after('action_type');
+                $table->foreign('actor_user_id', 'raul_actor_user_fk')
+                    ->references('id')->on('users')->nullOnDelete();
             }
         });
 

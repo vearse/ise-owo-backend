@@ -5,72 +5,111 @@ declare(strict_types=1);
 namespace App\Services\Artisan;
 
 use App\Models\ArtisanProfile;
+use Carbon\Carbon;
 
 /**
  * Persists {@see ArtisanProfile::$tier} from growth config rules (jobs, rating, certifications).
  */
 final class ArtisanTierSyncService
 {
+    private const SENIOR_MIN_AGE = 27;
+
     public function __construct(
         private ArtisanGrowthProgressService $growthProgress,
     ) {}
 
     /**
-     * Admin-only: promote Starter → Experience when veteran path qualifies (4+ years + verified cert).
+     * Admin-only: promote Starter → Experience when veteran path qualifies.
+     *
+     * Eligible when either:
+     * - 4+ verified service years and at least one admin-approved certification, or
+     * - age above 27 with more than 4 verified service years (no certificate required).
      *
      * @return array{
      *     eligible: bool,
      *     years_experience: int,
      *     verified_certifications: int,
+     *     user_age: int|null,
+     *     promotion_path: string|null,
      *     message: string
      * }
      */
     public function evaluateStarterExperiencePromotion(ArtisanProfile $profile): array
     {
         $profile->refresh();
+        $profile->loadMissing('user.kyc');
         $tier = strtolower((string) ($profile->tier ?? 'starter'));
         $payload = $this->growthProgress->buildPayload($profile);
-        $years = (int) ($payload['metrics']['verified_service_years_experience'] ?? 0);
+        $verifiedYears = (int) ($payload['metrics']['verified_service_years_experience'] ?? 0);
+        $yearsExperience = (int) ($payload['metrics']['years_experience'] ?? 0);
         $verifiedCerts = (int) ($payload['metrics']['verified_certifications_count'] ?? 0);
         $yearsRequired = (int) config('artisan_growth.experience.years_path', 4);
+        $userAge = $this->resolveUserAge($profile);
+
+        $base = [
+            'years_experience' => $yearsExperience,
+            'verified_certifications' => $verifiedCerts,
+            'user_age' => $userAge,
+            'promotion_path' => null,
+        ];
 
         if ($tier !== 'starter') {
-            return [
+            return array_merge($base, [
                 'eligible' => false,
-                'years_experience' => $years,
-                'verified_certifications' => $verifiedCerts,
                 'message' => 'Recalculate tier only applies to Starter artisans (promotes to Experience when qualified).',
-            ];
+            ]);
         }
 
-        if ($years < $yearsRequired) {
-            return [
+        if ($userAge !== null && $userAge > self::SENIOR_MIN_AGE && $yearsExperience > $yearsRequired) {
+            return array_merge($base, [
+                'eligible' => true,
+                'promotion_path' => 'senior_experience',
+                'message' => sprintf(
+                    'Eligible for Experience tier (age %d with %d+ years experience; certificate not required).',
+                    $userAge,
+                    $yearsRequired + 1,
+                ),
+            ]);
+        }
+
+        if ($verifiedYears < $yearsRequired) {
+            return array_merge($base, [
                 'eligible' => false,
-                'years_experience' => $years,
-                'verified_certifications' => $verifiedCerts,
-                'message' => "Requires a service with at least {$yearsRequired} years experience and an admin-approved certification for that service (currently {$years} verified service years).",
-            ];
+                'message' => sprintf(
+                    'Certification path requires at least %d verified service years (currently %d). Senior path: age above %d with more than %d years experience (currently %d).',
+                    $yearsRequired,
+                    $verifiedYears,
+                    self::SENIOR_MIN_AGE,
+                    $yearsRequired,
+                    $yearsExperience,
+                ),
+            ]);
         }
 
         if ($verifiedCerts < 1) {
-            return [
+            $seniorHint = $userAge !== null && $userAge <= self::SENIOR_MIN_AGE
+                ? sprintf(' Or age above %d with more than %d years experience (currently age %d, %d years).', self::SENIOR_MIN_AGE, $yearsRequired, $userAge, $yearsExperience)
+                : ($userAge === null
+                    ? sprintf(' Or verified age above %d with more than %d years experience.', self::SENIOR_MIN_AGE, $yearsRequired)
+                    : ($yearsExperience <= $yearsRequired
+                        ? sprintf(' Senior path also requires more than %d years experience (currently %d).', $yearsRequired, $yearsExperience)
+                        : ''));
+
+            return array_merge($base, [
                 'eligible' => false,
-                'years_experience' => $years,
-                'verified_certifications' => $verifiedCerts,
-                'message' => 'Requires at least one admin-approved certification linked to a service.',
-            ];
+                'message' => 'Requires at least one admin-approved certification linked to a service.'.$seniorHint,
+            ]);
         }
 
-        return [
+        return array_merge($base, [
             'eligible' => true,
-            'years_experience' => $years,
-            'verified_certifications' => $verifiedCerts,
+            'promotion_path' => 'certification',
             'message' => 'Eligible for Experience tier (4+ verified service years and approved certification).',
-        ];
+        ]);
     }
 
     /**
-     * Admin manual promotion Starter → Experience (veteran certificate path only).
+     * Admin manual promotion Starter → Experience (certificate or senior experience path).
      *
      * @return array{profile: ArtisanProfile, previous_tier: string|null, new_tier: string, changed: bool, message: string}
      */
@@ -143,6 +182,24 @@ final class ArtisanTierSyncService
             'new_tier' => $dbTier,
             'changed' => $changed,
         ];
+    }
+
+    private function resolveUserAge(ArtisanProfile $profile): ?int
+    {
+        $kyc = $profile->user?->kyc;
+        if ($kyc === null) {
+            return null;
+        }
+
+        if ($kyc->nin_age !== null) {
+            return (int) $kyc->nin_age;
+        }
+
+        if ($kyc->nin_date_of_birth !== null) {
+            return Carbon::parse($kyc->nin_date_of_birth)->age;
+        }
+
+        return null;
     }
 
     private function tierRank(string $tier): int
