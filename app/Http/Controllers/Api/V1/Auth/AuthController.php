@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Rules\StrongPassword;
 use App\Services\Auth\AuthService;
 use App\Support\ApiUserFormatter;
+use App\Support\Auth\AuthVerificationBypass;
 use App\Support\Auth\DeviceContext;
 use App\Support\Auth\DeviceRequestParser;
 use App\Support\PhoneValidation;
@@ -151,7 +152,7 @@ class AuthController extends Controller
         ]);
 
         $device = DeviceRequestParser::fromRequest($request);
-        $this->assertDeviceIdIfRequired($device);
+        $this->assertDeviceIdIfRequired($device, $request->string('phone')->toString());
 
         $result = $this->auth->login(
             $request->string('phone')->toString(),
@@ -479,9 +480,13 @@ class AuthController extends Controller
         );
     }
 
-    private function assertDeviceIdIfRequired(DeviceContext $device): void
+    private function assertDeviceIdIfRequired(DeviceContext $device, ?string $phone = null): void
     {
         if (! config('trusted_devices.require_device_id', false)) {
+            return;
+        }
+
+        if ($phone !== null && AuthVerificationBypass::phoneIsBypass($phone)) {
             return;
         }
 
