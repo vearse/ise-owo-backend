@@ -29,6 +29,11 @@ type Props = {
     mobile_require_latest: boolean;
     mobile_latest_version_default: string;
     job_status_options: JobStatusOption[];
+    artisan_browse_card_section_header: string;
+    artisan_browse_card_headlines: string[];
+    artisan_browse_card_headline_rotate_hours: number;
+    artisan_browse_card_promo_line_2: string;
+    artisan_browse_card_promo_line_3: string;
     canUpdate: boolean;
 };
 
@@ -71,6 +76,11 @@ export default function Index({
     mobile_require_latest,
     mobile_latest_version_default,
     job_status_options,
+    artisan_browse_card_section_header,
+    artisan_browse_card_headlines,
+    artisan_browse_card_headline_rotate_hours,
+    artisan_browse_card_promo_line_2,
+    artisan_browse_card_promo_line_3,
     canUpdate,
 }: Props) {
     const canEdit = useAdminCan('platform_settings.update') && canUpdate;
@@ -85,6 +95,11 @@ export default function Index({
         recurring_billing_monthly_day: recurring_billing_monthly_day,
         mobile_latest_version: mobile_latest_version,
         mobile_require_latest: mobile_require_latest,
+        artisan_browse_card_section_header: artisan_browse_card_section_header,
+        artisan_browse_card_headlines: artisan_browse_card_headlines.join('\n'),
+        artisan_browse_card_headline_rotate_hours: artisan_browse_card_headline_rotate_hours,
+        artisan_browse_card_promo_line_2: artisan_browse_card_promo_line_2,
+        artisan_browse_card_promo_line_3: artisan_browse_card_promo_line_3,
     });
 
     useEffect(() => {
@@ -97,6 +112,11 @@ export default function Index({
         form.setData('recurring_billing_monthly_day', recurring_billing_monthly_day);
         form.setData('mobile_latest_version', mobile_latest_version);
         form.setData('mobile_require_latest', mobile_require_latest);
+        form.setData('artisan_browse_card_section_header', artisan_browse_card_section_header);
+        form.setData('artisan_browse_card_headlines', artisan_browse_card_headlines.join('\n'));
+        form.setData('artisan_browse_card_headline_rotate_hours', artisan_browse_card_headline_rotate_hours);
+        form.setData('artisan_browse_card_promo_line_2', artisan_browse_card_promo_line_2);
+        form.setData('artisan_browse_card_promo_line_3', artisan_browse_card_promo_line_3);
     }, [
         customer_booking_kyc_job_threshold,
         chat_open_at_job_status,
@@ -107,6 +127,11 @@ export default function Index({
         recurring_billing_monthly_day,
         mobile_latest_version,
         mobile_require_latest,
+        artisan_browse_card_section_header,
+        artisan_browse_card_headlines,
+        artisan_browse_card_headline_rotate_hours,
+        artisan_browse_card_promo_line_2,
+        artisan_browse_card_promo_line_3,
     ]);
 
     const onSave = () => {
@@ -336,6 +361,101 @@ export default function Index({
                         {form.errors.mobile_require_latest ? (
                             <p className="text-sm text-red-600">{form.errors.mobile_require_latest}</p>
                         ) : null}
+                    </div>
+                </SettingCard>
+
+                <SettingCard
+                    title="Artisan home browse card"
+                    description="Copy shown on the artisan dashboard card that encourages switching to customer mode. Headlines rotate on the interval below. Promo line 1 (“Book another service and earn rewards”) is fixed in the app."
+                >
+                    <div className="space-y-4">
+                        <div>
+                            <FieldLabel htmlFor="browse-section-header">Section header</FieldLabel>
+                            <input
+                                id="browse-section-header"
+                                type="text"
+                                maxLength={120}
+                                className={inputClass}
+                                value={form.data.artisan_browse_card_section_header}
+                                onChange={(e) => form.setData('artisan_browse_card_section_header', e.target.value)}
+                                disabled={!canEdit}
+                                readOnly={!canEdit}
+                            />
+                            {form.errors.artisan_browse_card_section_header ? (
+                                <p className="mt-2 text-sm text-red-600">{form.errors.artisan_browse_card_section_header}</p>
+                            ) : null}
+                        </div>
+                        <div>
+                            <FieldLabel htmlFor="browse-headlines">Rotating headlines (one per line, max 10)</FieldLabel>
+                            <textarea
+                                id="browse-headlines"
+                                rows={4}
+                                className={inputClass}
+                                value={form.data.artisan_browse_card_headlines}
+                                onChange={(e) => form.setData('artisan_browse_card_headlines', e.target.value)}
+                                disabled={!canEdit}
+                                readOnly={!canEdit}
+                            />
+                            {form.errors.artisan_browse_card_headlines ? (
+                                <p className="mt-2 text-sm text-red-600">{form.errors.artisan_browse_card_headlines}</p>
+                            ) : null}
+                        </div>
+                        <div>
+                            <FieldLabel htmlFor="browse-rotate-hours">Headline rotate interval (hours)</FieldLabel>
+                            <input
+                                id="browse-rotate-hours"
+                                type="number"
+                                min={1}
+                                max={168}
+                                className={inputClass}
+                                value={String(form.data.artisan_browse_card_headline_rotate_hours)}
+                                onChange={(e) =>
+                                    form.setData(
+                                        'artisan_browse_card_headline_rotate_hours',
+                                        e.target.value === '' ? 24 : Number.parseInt(e.target.value, 10) || 24,
+                                    )
+                                }
+                                disabled={!canEdit}
+                                readOnly={!canEdit}
+                            />
+                            {form.errors.artisan_browse_card_headline_rotate_hours ? (
+                                <p className="mt-2 text-sm text-red-600">
+                                    {form.errors.artisan_browse_card_headline_rotate_hours}
+                                </p>
+                            ) : null}
+                        </div>
+                        <div>
+                            <FieldLabel htmlFor="browse-promo-2">Promo line 2</FieldLabel>
+                            <input
+                                id="browse-promo-2"
+                                type="text"
+                                maxLength={120}
+                                className={inputClass}
+                                value={form.data.artisan_browse_card_promo_line_2}
+                                onChange={(e) => form.setData('artisan_browse_card_promo_line_2', e.target.value)}
+                                disabled={!canEdit}
+                                readOnly={!canEdit}
+                            />
+                            {form.errors.artisan_browse_card_promo_line_2 ? (
+                                <p className="mt-2 text-sm text-red-600">{form.errors.artisan_browse_card_promo_line_2}</p>
+                            ) : null}
+                        </div>
+                        <div>
+                            <FieldLabel htmlFor="browse-promo-3">Promo line 3</FieldLabel>
+                            <input
+                                id="browse-promo-3"
+                                type="text"
+                                maxLength={120}
+                                className={inputClass}
+                                value={form.data.artisan_browse_card_promo_line_3}
+                                onChange={(e) => form.setData('artisan_browse_card_promo_line_3', e.target.value)}
+                                disabled={!canEdit}
+                                readOnly={!canEdit}
+                            />
+                            {form.errors.artisan_browse_card_promo_line_3 ? (
+                                <p className="mt-2 text-sm text-red-600">{form.errors.artisan_browse_card_promo_line_3}</p>
+                            ) : null}
+                        </div>
                     </div>
                 </SettingCard>
             </div>

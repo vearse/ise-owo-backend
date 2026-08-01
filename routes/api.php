@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PushTokenController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\ConversationMessageController;
+use App\Http\Controllers\Api\V1\Guest\GuestArtisanController;
 use App\Http\Controllers\Api\V1\RecurringPlanController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\SupportSuggestionController;
@@ -91,6 +92,12 @@ Route::prefix('v1')->group(function (): void {
         Route::get('service-categories', [ServiceCategoryController::class, 'index']);
         Route::get('app/marketing', AppMarketingController::class);
         Route::get('app/version', AppVersionController::class);
+
+        Route::prefix('public')->group(function (): void {
+            Route::get('artisans', [GuestArtisanController::class, 'index']);
+            Route::get('artisans/{identifier}', [GuestArtisanController::class, 'show'])->where('identifier', '[a-zA-Z0-9_-]+');
+            Route::get('artisans/{identifier}/reviews', [GuestArtisanController::class, 'reviews'])->where('identifier', '[a-zA-Z0-9_-]+');
+        });
     });
 
     // Authenticated API

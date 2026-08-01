@@ -407,6 +407,7 @@ final class AdminDashboardAggregator
             ['label' => 'Dispatch', 'href' => '/admin/dispatch', 'permission' => 'jobs.dispatch'],
             ['label' => 'Reports', 'href' => '/admin/reports', 'permission' => 'reports.view'],
             ['label' => 'Verification queue', 'href' => '/admin/verification', 'permission' => 'artisans.verify'],
+            ['label' => 'User wallets', 'href' => '/admin/payments/wallets', 'permission' => 'payments.view'],
         ];
 
         $out = [];

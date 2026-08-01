@@ -181,18 +181,19 @@ final class AdminUserKycApproveTest extends TestCase
     }
 
     #[Test]
-    public function operations_admin_without_permission_cannot_approve_kyc(): void
+    public function operations_admin_can_approve_kyc_when_verification_enabled(): void
     {
         $user = User::factory()->create(['user_type' => UserType::User]);
         UserKyc::query()->create([
             'user_id' => $user->id,
             'kyc_status' => 'pending',
             'nin_status' => 'pending',
+            'kyc_awaits_admin_approval' => true,
         ]);
 
         $admin = Admin::query()->create([
             'name' => 'Ops',
-            'email' => 'ops-no-kyc@example.test',
+            'email' => 'ops-kyc@example.test',
             'password' => Hash::make('secret-secret'),
             'is_active' => true,
             'email_verified_at' => now(),
@@ -201,6 +202,6 @@ final class AdminUserKycApproveTest extends TestCase
 
         $this->actingAs($admin, 'admin')
             ->patch(route('admin.users.kyc.approve', $user), [])
-            ->assertForbidden();
+            ->assertRedirect();
     }
 }

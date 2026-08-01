@@ -37,13 +37,14 @@ class ArtisanServicesController extends Controller
     public function store(Request $request): JsonResponse
     {
         $profile = $request->user()->artisanProfile ?? $request->user()->artisanProfile()->create(['profile_status' => 'incomplete']);
+
         $data = $request->validate([
             'service_id' => ['required', 'integer', 'exists:services,id'],
             'price_type' => ['nullable', 'in:hourly,fixed,negotiable'],
             'price_amount' => ['nullable', 'numeric'],
-            'years_experience' => ['nullable', 'integer', 'min:0', 'max:8'],
+            'years_experience' => ['nullable', 'integer', 'min:0', 'max:20'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'packages' => ['required', 'array', 'min:1', 'max:8'],
+            'packages' => ['required', 'array', 'min:1', 'max:' . ArtisanServiceService::MAX_PACKAGES_PER_SERVICE],
             'packages.*.name' => ['required', 'string', 'max:160'],
             'packages.*.price' => ['required', 'numeric', 'min:0'],
             'packages.*.label' => ['nullable', 'string', 'max:160'],
@@ -66,7 +67,7 @@ class ArtisanServicesController extends Controller
             'years_experience' => ['sometimes', 'integer', 'min:0', 'max:80'],
             'description' => ['nullable', 'string', 'max:5000'],
             'materials_included' => ['sometimes', 'nullable', 'boolean'],
-            'packages' => ['sometimes', 'array', 'min:1', 'max:8'],
+            'packages' => ['sometimes', 'array', 'min:1', 'max:' . ArtisanServiceService::MAX_PACKAGES_PER_SERVICE],
             'packages.*.name' => ['required_with:packages', 'string', 'max:160'],
             'packages.*.price' => ['required_with:packages', 'numeric', 'min:0'],
             'packages.*.label' => ['nullable', 'string', 'max:160'],

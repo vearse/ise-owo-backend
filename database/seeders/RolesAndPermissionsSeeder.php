@@ -36,10 +36,11 @@ class RolesAndPermissionsSeeder extends Seeder
             'operations_admin' => [
                 'users.view', 'users.suspend',
                 'artisans.view', 'artisans.suspend', 'artisans.reassign',
+                'artisans.verify', 'artisans.certificates',
                 'services.view', 'services.categories.view', 'services.update',
                 'jobs.view', 'jobs.override', 'jobs.dispatch',
                 'support.tickets.view', 'support.suggestions.view',
-                'reports.view',
+                'reports.view', 'reports.verification',
             ],
             'verification_admin' => [
                 'artisans.view', 'artisans.verify', 'artisans.nin_override', 'artisans.certificates',
@@ -97,6 +98,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'users.delete',
             'users.suspend',
             'users.flag',
+            'users.kyc_approve',
             'artisans.view',
             'artisans.create',
             'artisans.update',
@@ -126,6 +128,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'reports.financial',
             'reports.export',
             'reports.verification',
+            'identity.address_verify',
             'messages.view',
             'messages.send',
             'ratings.view',

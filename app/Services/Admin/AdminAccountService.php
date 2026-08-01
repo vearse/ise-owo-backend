@@ -53,7 +53,7 @@ final class AdminAccountService
             ]);
         }
 
-        return DB::transaction(function () use ($target, $validated): Admin {
+        return DB::transaction(function () use ($actor, $target, $validated): Admin {
             if (
                 array_key_exists('is_active', $validated)
                 && ! $validated['is_active']

@@ -58,6 +58,28 @@ final class SettingsController extends Controller
             'mobile_latest_version' => app(MobileAppVersionService::class)->latestVersion(),
             'mobile_require_latest' => app(MobileAppVersionService::class)->requireLatest(),
             'mobile_latest_version_default' => trim((string) config('mobile_app.latest_version', '1.0.0')),
+            'artisan_browse_card_section_header' => AppSetting::getString(
+                AppSetting::KEY_ARTISAN_BROWSE_CARD_SECTION_HEADER,
+                AppSetting::DEFAULT_ARTISAN_BROWSE_CARD_SECTION_HEADER,
+            ),
+            'artisan_browse_card_headlines' => AppSetting::getJsonStringArray(
+                AppSetting::KEY_ARTISAN_BROWSE_CARD_HEADLINES,
+                AppSetting::DEFAULT_ARTISAN_BROWSE_CARD_HEADLINES,
+            ),
+            'artisan_browse_card_headline_rotate_hours' => (int) round(
+                AppSetting::getInt(
+                    AppSetting::KEY_ARTISAN_BROWSE_CARD_HEADLINE_ROTATE_SECONDS,
+                    AppSetting::DEFAULT_ARTISAN_BROWSE_CARD_HEADLINE_ROTATE_SECONDS,
+                ) / 3600
+            ),
+            'artisan_browse_card_promo_line_2' => AppSetting::getString(
+                AppSetting::KEY_ARTISAN_BROWSE_CARD_PROMO_LINE_2,
+                AppSetting::DEFAULT_ARTISAN_BROWSE_CARD_PROMO_LINE_2,
+            ),
+            'artisan_browse_card_promo_line_3' => AppSetting::getString(
+                AppSetting::KEY_ARTISAN_BROWSE_CARD_PROMO_LINE_3,
+                AppSetting::DEFAULT_ARTISAN_BROWSE_CARD_PROMO_LINE_3,
+            ),
             'job_status_options' => array_map(
                 static fn (JobStatus $status): array => [
                     'value' => $status->value,
@@ -94,6 +116,11 @@ final class SettingsController extends Controller
             'recurring_billing_monthly_day' => ['required', 'integer', 'min:1', 'max:28'],
             'mobile_latest_version' => ['required', 'string', 'max:32', 'regex:/^\d+(\.\d+){0,3}$/'],
             'mobile_require_latest' => ['required', 'boolean'],
+            'artisan_browse_card_section_header' => ['required', 'string', 'max:120'],
+            'artisan_browse_card_headlines' => ['required', 'string', 'max:2000'],
+            'artisan_browse_card_headline_rotate_hours' => ['required', 'integer', 'min:1', 'max:168'],
+            'artisan_browse_card_promo_line_2' => ['required', 'string', 'max:120'],
+            'artisan_browse_card_promo_line_3' => ['required', 'string', 'max:120'],
         ]);
 
         AppSetting::putInt(
@@ -139,6 +166,51 @@ final class SettingsController extends Controller
         AppSetting::putBool(
             AppSetting::KEY_MOBILE_REQUIRE_LATEST,
             (bool) $data['mobile_require_latest'],
+        );
+
+        $headlines = array_values(array_filter(
+            array_map(
+                static fn (string $line): string => mb_substr(trim($line), 0, 120),
+                preg_split('/\r\n|\r|\n/', (string) $data['artisan_browse_card_headlines']) ?: [],
+            ),
+            static fn (string $line): bool => $line !== '',
+        ));
+
+        if (count($headlines) > 10) {
+            return redirect()->back()->withErrors([
+                'artisan_browse_card_headlines' => 'Provide at most 10 headlines (one per line).',
+            ]);
+        }
+
+        if ($headlines === []) {
+            return redirect()->back()->withErrors([
+                'artisan_browse_card_headlines' => 'Provide at least one headline.',
+            ]);
+        }
+
+        AppSetting::putString(
+            AppSetting::KEY_ARTISAN_BROWSE_CARD_SECTION_HEADER,
+            mb_substr(trim((string) $data['artisan_browse_card_section_header']), 0, 120),
+        );
+
+        AppSetting::putJsonStringArray(
+            AppSetting::KEY_ARTISAN_BROWSE_CARD_HEADLINES,
+            $headlines,
+        );
+
+        AppSetting::putInt(
+            AppSetting::KEY_ARTISAN_BROWSE_CARD_HEADLINE_ROTATE_SECONDS,
+            (int) $data['artisan_browse_card_headline_rotate_hours'] * 3600,
+        );
+
+        AppSetting::putString(
+            AppSetting::KEY_ARTISAN_BROWSE_CARD_PROMO_LINE_2,
+            mb_substr(trim((string) $data['artisan_browse_card_promo_line_2']), 0, 120),
+        );
+
+        AppSetting::putString(
+            AppSetting::KEY_ARTISAN_BROWSE_CARD_PROMO_LINE_3,
+            mb_substr(trim((string) $data['artisan_browse_card_promo_line_3']), 0, 120),
         );
 
         $admin = $request->user('admin');

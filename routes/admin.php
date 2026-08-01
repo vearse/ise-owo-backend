@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\JobSosDeskController;
 use App\Http\Controllers\Admin\MarketplaceCoverageController;
 use App\Http\Controllers\Admin\Payments\AdminRefundController;
 use App\Http\Controllers\Admin\Payments\AdminPayoutController;
+use App\Http\Controllers\Admin\Payments\AdminWalletController;
 use App\Http\Controllers\Admin\Payments\PaymentController;
 use App\Http\Controllers\Admin\PreBookings\PreBookingInquiryController as AdminPreBookingInquiryController;
 use App\Http\Controllers\Admin\ReportedIssuesController;
@@ -179,6 +180,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::middleware('permission:payments.view,admin')->group(function (): void {
             Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
             Route::get('payments/export', [PaymentController::class, 'export'])->name('payments.export');
+            Route::get('payments/wallets', [AdminWalletController::class, 'index'])->name('payments.wallets');
             Route::get('payments/payouts', [AdminPayoutController::class, 'index'])->name('payments.payouts');
         });
 
