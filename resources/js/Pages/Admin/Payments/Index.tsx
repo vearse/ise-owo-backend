@@ -148,6 +148,23 @@ export default function Index({
 
     return (
         <AdminLayout title="Payments">
+            <div className="mb-6 flex flex-wrap gap-2">
+                <Link
+                    href="/admin/payments/wallets"
+                    prefetch
+                    className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-brand shadow-sm hover:bg-neutral-50"
+                >
+                    User wallets
+                </Link>
+                <Link
+                    href="/admin/payments/payouts"
+                    prefetch
+                    className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-brand shadow-sm hover:bg-neutral-50"
+                >
+                    Payout queue
+                </Link>
+            </div>
+
             {pending_payouts > 0 ? (
                 <div className="mb-8 rounded-xl border border-violet-200 bg-violet-50 p-6 text-sm text-violet-950">
                     <span className="font-semibold">{pending_payouts}</span> artisan payout

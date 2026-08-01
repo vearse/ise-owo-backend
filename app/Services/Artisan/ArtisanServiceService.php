@@ -15,7 +15,7 @@ class ArtisanServiceService
 {
     public const MAX_SERVICES = 5;
 
-    public const MAX_PACKAGES_PER_SERVICE = 4;
+    public const MAX_PACKAGES_PER_SERVICE = 8;
 
     public function listForProfile(ArtisanProfile $profile): Collection
     {

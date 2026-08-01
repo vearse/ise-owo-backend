@@ -29,6 +29,31 @@ class AppSetting extends Model
 
     public const KEY_MOBILE_REQUIRE_LATEST = 'mobile_require_latest';
 
+    public const KEY_ARTISAN_BROWSE_CARD_SECTION_HEADER = 'artisan_browse_card_section_header';
+
+    public const KEY_ARTISAN_BROWSE_CARD_HEADLINES = 'artisan_browse_card_headlines';
+
+    public const KEY_ARTISAN_BROWSE_CARD_HEADLINE_ROTATE_SECONDS = 'artisan_browse_card_headline_rotate_seconds';
+
+    public const KEY_ARTISAN_BROWSE_CARD_PROMO_LINE_2 = 'artisan_browse_card_promo_line_2';
+
+    public const KEY_ARTISAN_BROWSE_CARD_PROMO_LINE_3 = 'artisan_browse_card_promo_line_3';
+
+    /** @var list<string> */
+    public const DEFAULT_ARTISAN_BROWSE_CARD_HEADLINES = [
+        'Need another service?',
+        'Browse artisans on Ise Owo',
+        'Book trusted pros near you',
+    ];
+
+    public const DEFAULT_ARTISAN_BROWSE_CARD_SECTION_HEADER = 'Check other artisan services';
+
+    public const DEFAULT_ARTISAN_BROWSE_CARD_PROMO_LINE_2 = 'Refer your customer and earn ₦500';
+
+    public const DEFAULT_ARTISAN_BROWSE_CARD_PROMO_LINE_3 = 'Switch to customer mode in one tap';
+
+    public const DEFAULT_ARTISAN_BROWSE_CARD_HEADLINE_ROTATE_SECONDS = 86_400;
+
     protected $fillable = [
         'key',
         'value',
@@ -122,6 +147,45 @@ class AppSetting extends Model
     public static function forgetCacheForKey(string $key): void
     {
         Cache::forget(self::cacheKey($key));
+    }
+
+    /**
+     * @param  list<string>  $default
+     * @return list<string>
+     */
+    public static function getJsonStringArray(string $key, array $default): array
+    {
+        $raw = self::getString($key, '');
+
+        if ($raw === '') {
+            return $default;
+        }
+
+        $decoded = json_decode($raw, true);
+
+        if (! is_array($decoded)) {
+            return $default;
+        }
+
+        $items = array_values(array_filter(
+            array_map(static fn (mixed $item): string => trim((string) $item), $decoded),
+            static fn (string $item): bool => $item !== '',
+        ));
+
+        return $items !== [] ? $items : $default;
+    }
+
+    /**
+     * @param  list<string>  $values
+     */
+    public static function putJsonStringArray(string $key, array $values): void
+    {
+        $clean = array_values(array_filter(
+            array_map(static fn (mixed $item): string => trim((string) $item), $values),
+            static fn (string $item): bool => $item !== '',
+        ));
+
+        self::putString($key, json_encode($clean, JSON_THROW_ON_ERROR));
     }
 
     private static function cacheKey(string $key): string

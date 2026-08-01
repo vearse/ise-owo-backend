@@ -331,7 +331,7 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                                             ? `This month · booking ${koboToNgn(metrics.booking_fees_kobo)} + service ${koboToNgn(metrics.platform_fees_kobo)}`
                                             : 'Platform fees collected this month'
                                     }
-                                    href="/admin/payments"
+                                    href="/admin/payments/wallets"
                                 />
                             </div>
                         ) : null}
