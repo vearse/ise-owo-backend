@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 type Point = {
     label: string;
     value: number;
@@ -25,16 +27,38 @@ type Props = {
     selectedDate?: string;
     days?: DayRow[];
     onDaySelect?: (date: string) => void;
+    /** Line thickness; default 1.5 for a lighter chart. */
+    strokeWidth?: number;
 };
 
-export default function SimpleTrendChart({ series, height = 260, selectedDate, days = [], onDaySelect }: Props) {
-    const activeSeries = series.filter((entry) => entry.points.some((point) => point.value > 0));
+type HoverState = {
+    date: string;
+    label: string;
+    values: Array<{ key: string; label: string; value: number; fillClassName: string }>;
+    x: number;
+    y: number;
+};
 
-    if (activeSeries.length === 0) {
+export default function SimpleTrendChart({
+    series,
+    height = 280,
+    selectedDate,
+    days = [],
+    onDaySelect,
+    strokeWidth = 1.5,
+}: Props) {
+    const [hiddenKeys, setHiddenKeys] = useState<string[]>([]);
+    const [hover, setHover] = useState<HoverState | null>(null);
+
+    const nonEmptySeries = series.filter((entry) => entry.points.some((point) => point.value > 0));
+
+    if (nonEmptySeries.length === 0) {
         return <p className="text-sm text-neutral-500">No activity recorded for this month.</p>;
     }
 
-    const enrichedSeries = activeSeries.map((entry) => ({
+    const visibleSeries = nonEmptySeries.filter((entry) => !hiddenKeys.includes(entry.key));
+
+    const enrichedAll = nonEmptySeries.map((entry) => ({
         ...entry,
         points: entry.points.map((point, index) => ({
             ...point,
@@ -42,14 +66,18 @@ export default function SimpleTrendChart({ series, height = 260, selectedDate, d
         })),
     }));
 
-    const width = Math.max(640, enrichedSeries[0]?.points.length ? enrichedSeries[0].points.length * 28 : 640);
+    const enrichedVisible = enrichedAll.filter((entry) => !hiddenKeys.includes(entry.key));
+
+    const width = Math.max(640, enrichedAll[0]?.points.length ? enrichedAll[0].points.length * 28 : 640);
     const padding = { top: 20, right: 16, bottom: 36, left: 36 };
     const innerWidth = width - padding.left - padding.right;
     const innerHeight = height - padding.top - padding.bottom;
-    const pointCount = enrichedSeries[0]?.points.length ?? 0;
+    const pointCount = enrichedAll[0]?.points.length ?? 0;
     const peak = Math.max(
         1,
-        ...enrichedSeries.flatMap((entry) => entry.points.map((point) => point.value)),
+        ...(enrichedVisible.length > 0 ? enrichedVisible : enrichedAll).flatMap((entry) =>
+            entry.points.map((point) => point.value),
+        ),
     );
 
     const xForIndex = (index: number) =>
@@ -63,18 +91,70 @@ export default function SimpleTrendChart({ series, height = 260, selectedDate, d
         y: padding.top + innerHeight * (1 - ratio),
     }));
 
+    const toggleSeries = (key: string) => {
+        setHiddenKeys((current) => {
+            if (current.includes(key)) {
+                return current.filter((k) => k !== key);
+            }
+            if (nonEmptySeries.length - current.length <= 1) {
+                return current;
+            }
+
+            return [...current, key];
+        });
+    };
+
+    const showDay = (date: string, index: number) => {
+        const values = enrichedVisible.map((entry) => ({
+            key: entry.key,
+            label: entry.label,
+            value: entry.points[index]?.value ?? 0,
+            fillClassName: entry.fillClassName,
+        }));
+        setHover({
+            date,
+            label: enrichedAll[0]?.points[index]?.label ?? date.slice(-2),
+            values,
+            x: xForIndex(index),
+            y: Math.min(...values.map((v) => yForValue(v.value))),
+        });
+        onDaySelect?.(date);
+    };
+
     return (
         <div>
-            <div className="mb-4 flex flex-wrap gap-4 text-xs text-neutral-700">
-                {enrichedSeries.map((entry) => (
-                    <span key={entry.key} className="inline-flex items-center gap-2">
-                        <span className={`h-2.5 w-2.5 rounded-full ${entry.fillClassName}`} />
-                        {entry.label}
-                    </span>
-                ))}
+            <div className="mb-4 flex flex-wrap gap-2 text-xs text-neutral-700">
+                {enrichedAll.map((entry) => {
+                    const hidden = hiddenKeys.includes(entry.key);
+                    return (
+                        <button
+                            key={entry.key}
+                            type="button"
+                            onClick={() => toggleSeries(entry.key)}
+                            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 transition ${
+                                hidden
+                                    ? 'border-neutral-200 bg-neutral-50 text-neutral-400'
+                                    : 'border-neutral-300 bg-white text-neutral-800 shadow-sm'
+                            }`}
+                            title={hidden ? `Show ${entry.label}` : `Hide ${entry.label}`}
+                        >
+                            <span className={`h-2.5 w-2.5 rounded-full ${hidden ? 'bg-neutral-300' : entry.fillClassName}`} />
+                            <span className={hidden ? 'line-through' : ''}>{entry.label}</span>
+                        </button>
+                    );
+                })}
             </div>
-            <div className="overflow-x-auto">
-                <svg viewBox={`0 0 ${width} ${height}`} className="min-w-full" role="img" aria-label="Daily trend chart">
+            <p className="mb-3 text-[11px] text-neutral-500">
+                Click a legend chip to show or hide a series. Click a day on the chart to inspect details below.
+            </p>
+            <div className="relative overflow-x-auto">
+                <svg
+                    viewBox={`0 0 ${width} ${height}`}
+                    className="min-w-full"
+                    role="img"
+                    aria-label="Daily trend chart"
+                    onMouseLeave={() => setHover(null)}
+                >
                     {yTicks.map(({ ratio, value, y }) => (
                         <g key={ratio}>
                             <line
@@ -90,44 +170,74 @@ export default function SimpleTrendChart({ series, height = 260, selectedDate, d
                             </text>
                         </g>
                     ))}
-                    {enrichedSeries.map((entry) => {
+                    {enrichedVisible.map((entry) => {
                         const path = entry.points
                             .map((point, index) => `${index === 0 ? 'M' : 'L'} ${xForIndex(index)} ${yForValue(point.value)}`)
                             .join(' ');
 
                         return (
                             <g key={entry.key}>
-                                <path d={path} fill="none" className={entry.strokeClassName} strokeWidth={2.5} />
+                                <path
+                                    d={path}
+                                    fill="none"
+                                    className={entry.strokeClassName}
+                                    strokeWidth={strokeWidth}
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
                                 {entry.points.map((point, index) => {
                                     const isSelected = point.date === selectedDate;
+                                    const isHovered = hover?.date === point.date;
 
                                     return (
-                                        <g key={`${entry.key}-${point.label}-${index}`}>
-                                            {onDaySelect && point.date ? (
-                                                <circle
-                                                    cx={xForIndex(index)}
-                                                    cy={yForValue(point.value)}
-                                                    r={12}
-                                                    fill="transparent"
-                                                    className="cursor-pointer"
-                                                    onClick={() => onDaySelect(point.date!)}
-                                                />
-                                            ) : null}
-                                            <circle
-                                                cx={xForIndex(index)}
-                                                cy={yForValue(point.value)}
-                                                r={isSelected ? 5 : 3}
-                                                className={entry.fillClassName}
-                                                stroke={isSelected ? '#1C1917' : 'none'}
-                                                strokeWidth={isSelected ? 1.5 : 0}
-                                            />
-                                        </g>
+                                        <circle
+                                            key={`${entry.key}-${point.label}-${index}`}
+                                            cx={xForIndex(index)}
+                                            cy={yForValue(point.value)}
+                                            r={isSelected || isHovered ? 4.5 : 2.5}
+                                            className={entry.fillClassName}
+                                            stroke={isSelected || isHovered ? '#1C1917' : '#fff'}
+                                            strokeWidth={isSelected || isHovered ? 1.5 : 1}
+                                            pointerEvents="none"
+                                        />
                                     );
                                 })}
                             </g>
                         );
                     })}
-                    {enrichedSeries[0]?.points.map((point, index) => {
+                    {enrichedAll[0]?.points.map((point, index) => {
+                        if (!point.date || !onDaySelect) {
+                            return null;
+                        }
+
+                        return (
+                            <rect
+                                key={`hit-${point.date}`}
+                                x={xForIndex(index) - 10}
+                                y={padding.top}
+                                width={20}
+                                height={innerHeight}
+                                fill="transparent"
+                                className="cursor-pointer"
+                                onClick={() => showDay(point.date!, index)}
+                                onMouseEnter={() =>
+                                    setHover({
+                                        date: point.date!,
+                                        label: point.label,
+                                        values: enrichedVisible.map((entry) => ({
+                                            key: entry.key,
+                                            label: entry.label,
+                                            value: entry.points[index]?.value ?? 0,
+                                            fillClassName: entry.fillClassName,
+                                        })),
+                                        x: xForIndex(index),
+                                        y: padding.top + 8,
+                                    })
+                                }
+                            />
+                        );
+                    })}
+                    {enrichedAll[0]?.points.map((point, index) => {
                         if (pointCount > 20 && index % 2 !== 0) {
                             return null;
                         }
@@ -138,18 +248,59 @@ export default function SimpleTrendChart({ series, height = 260, selectedDate, d
                                 x={xForIndex(index)}
                                 y={height - 10}
                                 textAnchor="middle"
-                                className={`text-[10px] ${point.date === selectedDate ? 'fill-brand font-semibold' : 'fill-neutral-500'}`}
+                                className={`text-[10px] ${
+                                    point.date === selectedDate ? 'fill-brand font-semibold' : 'fill-neutral-500'
+                                }`}
                             >
                                 {point.label}
                             </text>
                         );
                     })}
+                    {hover ? (
+                        <g pointerEvents="none">
+                            <line
+                                x1={hover.x}
+                                x2={hover.x}
+                                y1={padding.top}
+                                y2={padding.top + innerHeight}
+                                stroke="#A8A29E"
+                                strokeWidth={1}
+                                strokeDasharray="3 3"
+                            />
+                        </g>
+                    ) : null}
                 </svg>
+                {hover ? (
+                    <div
+                        className="pointer-events-none absolute z-10 min-w-[9rem] rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs shadow-lg"
+                        style={{
+                            left: Math.min(Math.max(hover.x - 40, 8), width - 160),
+                            top: Math.max(hover.y - 12, 8),
+                        }}
+                    >
+                        <p className="font-semibold text-neutral-900">Day {hover.label}</p>
+                        <ul className="mt-1 space-y-0.5 text-neutral-700">
+                            {hover.values.map((row) => (
+                                <li key={row.key} className="flex items-center justify-between gap-3">
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <span className={`h-2 w-2 rounded-full ${row.fillClassName}`} />
+                                        {row.label}
+                                    </span>
+                                    <strong className="tabular-nums text-neutral-900">{row.value}</strong>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ) : null}
             </div>
             {selectedDate ? (
                 <p className="mt-2 text-xs text-neutral-600">
-                    Selected day: <strong className="text-neutral-900">{selectedDate}</strong> — click a point to change selection.
+                    Selected day: <strong className="text-neutral-900">{selectedDate}</strong> — details appear in the panel
+                    below.
                 </p>
+            ) : null}
+            {visibleSeries.length === 0 ? (
+                <p className="mt-2 text-xs text-amber-700">All series hidden — click a legend chip to show one again.</p>
             ) : null}
         </div>
     );

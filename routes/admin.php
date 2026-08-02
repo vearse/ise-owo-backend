@@ -113,6 +113,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::patch('verification/{artisan}/nin-override', [VerificationController::class, 'ninOverride'])
                 ->middleware('permission:artisans.nin_override,admin')
                 ->name('verification.nin-override');
+            Route::post('verification/{artisan}/assign-service', [VerificationController::class, 'assignService'])
+                ->name('verification.assign-service');
         });
 
         Route::middleware('permission:identity.address_verify|artisans.verify,admin')->group(function (): void {

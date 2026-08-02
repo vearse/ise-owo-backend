@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 
 import { AdminClickableAvatar } from '@/components/admin/AdminClickableAvatar';
 import { AdminMediaPreview } from '@/components/admin/AdminMediaLightbox';
@@ -76,6 +76,7 @@ type KycSlice = {
     nin_last_name?: string | null;
     nin_gender?: string | null;
     nin_age?: number | null;
+    nin_age_band?: string | null;
     nin_date_of_birth?: string | null;
     nin_failure_reason?: string | null;
     nin_verified_at?: string | null;
@@ -117,6 +118,16 @@ type FiltersShape = {
     detail: number | null;
     per_page: number;
     bucket: 'incomplete' | 'submitted' | 'verified' | 'rejected';
+    search?: string;
+};
+
+type CatalogServiceOption = {
+    id: number;
+    name: string;
+    icon?: string | null;
+    category_name?: string | null;
+    default_price?: number | null;
+    packages: Array<{ name: string; price: number }>;
 };
 
 type AuditLogRow = {
@@ -145,11 +156,13 @@ export default function Verification({
     detail,
     filters,
     auditLogs = [],
+    catalogServices = [],
 }: {
     profilesPaginator: LaravelPaginator<QueueRow>;
     detail: ArtisanDetail;
     filters: FiltersShape;
     auditLogs?: AuditLogRow[];
+    catalogServices?: CatalogServiceOption[];
 }) {
     const canOverrideNin = useAdminCan('artisans.nin_override');
     const isSuperAdmin = useIsSuperRole();
@@ -160,8 +173,12 @@ export default function Verification({
         reason: '',
         admin_details: '',
     });
+    const assignServiceForm = useForm({ service_id: '' as string | number });
     const [showReject, setShowReject] = useState(false);
     const [showNin, setShowNin] = useState(false);
+    const [showAssignService, setShowAssignService] = useState(false);
+    const [searchInput, setSearchInput] = useState(filters.search ?? '');
+    const [servicePickerQuery, setServicePickerQuery] = useState('');
 
     const portfolioMediaItems = useMemo((): AdminMediaItem[] => {
         return (detail?.portfolio_photos ?? [])
@@ -214,6 +231,7 @@ export default function Verification({
                 bucket: filters.bucket,
                 page: profilesPaginator.current_page,
                 per_page: filters.per_page,
+                search: filters.search || undefined,
             },
             { preserveState: false, preserveScroll: true },
         );
@@ -224,8 +242,41 @@ export default function Verification({
             bucket: b,
             per_page: String(filters.per_page),
         });
+        if (filters.search?.trim()) {
+            qs.set('search', filters.search.trim());
+        }
         return `/admin/verification?${qs.toString()}`;
     }
+
+    function submitSearch(event: FormEvent): void {
+        event.preventDefault();
+        router.get(
+            '/admin/verification',
+            {
+                bucket: filters.bucket,
+                per_page: filters.per_page,
+                search: searchInput.trim() || undefined,
+            },
+            { preserveState: false, preserveScroll: true },
+        );
+    }
+
+    const filteredCatalog = useMemo(() => {
+        const q = servicePickerQuery.trim().toLowerCase();
+        if (!q) {
+            return catalogServices;
+        }
+        return catalogServices.filter(
+            (s) =>
+                s.name.toLowerCase().includes(q) ||
+                (s.category_name ?? '').toLowerCase().includes(q),
+        );
+    }, [catalogServices, servicePickerQuery]);
+
+    const canAssignService =
+        filters.bucket === 'incomplete' &&
+        detail != null &&
+        (detail.services?.length ?? 0) === 0;
 
     return (
         <AdminLayout title="Verification queue">
@@ -254,6 +305,43 @@ export default function Verification({
                     Certification queue
                 </Link>
             </div>
+            <form onSubmit={submitSearch} className="mb-4 flex flex-wrap items-end gap-2">
+                <div className="min-w-[220px] flex-1">
+                    <label htmlFor="verification-search" className="mb-1 block text-xs font-semibold uppercase text-neutral-500">
+                        Search this tab
+                    </label>
+                    <input
+                        id="verification-search"
+                        type="search"
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                        placeholder="Name, phone, email, username, WhatsApp…"
+                        className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900"
+                    />
+                </div>
+                <button
+                    type="submit"
+                    className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-brand-foreground shadow-sm hover:opacity-95"
+                >
+                    Search
+                </button>
+                {filters.search ? (
+                    <button
+                        type="button"
+                        className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+                        onClick={() => {
+                            setSearchInput('');
+                            router.get(
+                                '/admin/verification',
+                                { bucket: filters.bucket, per_page: filters.per_page },
+                                { preserveState: false },
+                            );
+                        }}
+                    >
+                        Clear
+                    </button>
+                ) : null}
+            </form>
             <div className="flex min-h-[70vh] flex-col gap-4 lg:flex-row">
                 <aside className="w-full shrink-0 border border-neutral-200 bg-white shadow-sm lg:max-w-sm lg:self-start">
                     <div className="border-b border-neutral-100 px-4 py-3 text-sm font-semibold">
@@ -452,11 +540,15 @@ export default function Verification({
                                         <MiniRow
                                             label="Age"
                                             value={
-                                                detail.user?.kyc?.nin_age != null
-                                                    ? `${detail.user.kyc.nin_age} years`
-                                                    : '—'
+                                                detail.user?.kyc?.nin_age_band
+                                                    ?? (detail.user?.kyc?.nin_age != null
+                                                        ? `${detail.user.kyc.nin_age} years`
+                                                        : '—')
                                             }
                                         />
+                                        {isSuperAdmin && detail.user?.kyc?.nin_age != null ? (
+                                            <MiniRow label="Exact age" value={`${detail.user.kyc.nin_age} years`} />
+                                        ) : null}
                                         {isSuperAdmin && detail.user?.kyc?.nin_date_of_birth ? (
                                             <MiniRow label="Date of birth" value={detail.user.kyc.nin_date_of_birth} />
                                         ) : null}
@@ -482,7 +574,22 @@ export default function Verification({
                                 </div>
 
                                 <div className="rounded-xl border border-neutral-200 bg-neutral-50/50 p-5">
-                                    <h3 className="text-base font-semibold text-neutral-900">Services</h3>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <h3 className="text-base font-semibold text-neutral-900">Services</h3>
+                                        {canAssignService ? (
+                                            <button
+                                                type="button"
+                                                className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-brand-foreground"
+                                                onClick={() => {
+                                                    assignServiceForm.setData('service_id', '');
+                                                    setServicePickerQuery('');
+                                                    setShowAssignService(true);
+                                                }}
+                                            >
+                                                Add service
+                                            </button>
+                                        ) : null}
+                                    </div>
                                     <ul className="mt-4 space-y-2 text-xs">
                                         {detail.services?.map((svc) => (
                                             <li key={svc.id} className="rounded-lg bg-white px-3 py-2 ring-1 ring-neutral-100">
@@ -505,7 +612,14 @@ export default function Verification({
                                                 </div>
                                             </li>
                                         )) ?? null}
-                                        {!detail.services?.length ? <li className="text-neutral-500">No artisan services synced.</li> : null}
+                                        {!detail.services?.length ? (
+                                            <li className="text-neutral-500">
+                                                No artisan services synced.
+                                                {canAssignService
+                                                    ? ' Use Add service to attach one catalog offering with default pricing.'
+                                                    : ''}
+                                            </li>
+                                        ) : null}
                                     </ul>
                                 </div>
                             </div>
@@ -636,6 +750,86 @@ export default function Verification({
                                     }
                                 >
                                     Reject & notify
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                ) : null}
+                {detail && showAssignService && canAssignService ? (
+                    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
+                        <div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl bg-white p-6 shadow-xl">
+                            <h3 className="text-lg font-semibold text-neutral-900">Add service</h3>
+                            <p className="mt-2 text-sm text-neutral-600">
+                                Assign one catalog service. Default package pricing from the catalog will be attached
+                                automatically.
+                            </p>
+                            <input
+                                type="search"
+                                value={servicePickerQuery}
+                                onChange={(e) => setServicePickerQuery(e.target.value)}
+                                placeholder="Filter services…"
+                                className="mt-4 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                            />
+                            <ul className="mt-3 max-h-72 space-y-1 overflow-y-auto rounded-lg border border-neutral-200">
+                                {filteredCatalog.map((svc) => {
+                                    const selected = Number(assignServiceForm.data.service_id) === svc.id;
+                                    return (
+                                        <li key={svc.id}>
+                                            <button
+                                                type="button"
+                                                onClick={() => assignServiceForm.setData('service_id', svc.id)}
+                                                className={`flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-neutral-50 ${
+                                                    selected ? 'bg-brand/5 ring-1 ring-inset ring-brand/30' : ''
+                                                }`}
+                                            >
+                                                <span className="min-w-0">
+                                                    <span className="font-semibold text-neutral-900">{svc.name}</span>
+                                                    <span className="mt-0.5 block text-xs text-neutral-500">
+                                                        {svc.category_name ?? 'Uncategorised'}
+                                                    </span>
+                                                </span>
+                                                <span className="shrink-0 font-mono text-xs text-neutral-700">
+                                                    {svc.default_price != null
+                                                        ? `₦${Number(svc.default_price).toLocaleString()}`
+                                                        : '—'}
+                                                </span>
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                                {filteredCatalog.length === 0 ? (
+                                    <li className="px-3 py-6 text-center text-sm text-neutral-500">No matching services.</li>
+                                ) : null}
+                            </ul>
+                            {assignServiceForm.errors.service_id ? (
+                                <p className="mt-2 text-xs text-red-700">{assignServiceForm.errors.service_id}</p>
+                            ) : null}
+                            <div className="mt-4 flex justify-end gap-2">
+                                <button
+                                    type="button"
+                                    className="rounded border px-3 py-2 text-sm"
+                                    onClick={() => setShowAssignService(false)}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    className="rounded bg-brand px-3 py-2 text-sm font-semibold text-brand-foreground disabled:opacity-40"
+                                    disabled={
+                                        assignServiceForm.processing ||
+                                        !assignServiceForm.data.service_id
+                                    }
+                                    onClick={() =>
+                                        assignServiceForm.post(`/admin/verification/${detail.id}/assign-service`, {
+                                            preserveScroll: true,
+                                            onSuccess: () => {
+                                                setShowAssignService(false);
+                                                assignServiceForm.reset();
+                                            },
+                                        })
+                                    }
+                                >
+                                    {assignServiceForm.processing ? 'Saving…' : 'Add with default pricing'}
                                 </button>
                             </div>
                         </div>

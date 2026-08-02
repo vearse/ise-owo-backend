@@ -10,16 +10,20 @@ use App\Http\Requests\Admin\NinOverrideVerificationRequest;
 use App\Http\Requests\Admin\RejectVerificationRequest;
 use App\Models\Admin;
 use App\Models\ArtisanProfile;
+use App\Models\Service;
+use App\Models\ServicePackage;
 use App\Models\User;
 use App\Services\Admin\VerificationService;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Services\Artisan\ArtisanReadinessService;
+use App\Services\Artisan\ArtisanServiceService;
 use App\Services\Audit\AuditLogQueryService;
 use App\Support\Admin\KycAdminFormatter;
 use App\Support\ApiUserFormatter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,6 +34,7 @@ final class VerificationController extends Controller
         private ArtisanJobCompletionStatsService $jobCompletionStats,
         private ArtisanReadinessService $readiness,
         private AuditLogQueryService $auditQuery,
+        private ArtisanServiceService $artisanServices,
     ) {}
 
     public function index(Request $request): Response
@@ -42,7 +47,14 @@ final class VerificationController extends Controller
             ? $bucketRaw
             : 'submitted';
 
-        $paginatorRaw = $this->verification->verificationQueueBucket($bucket, $perPage);
+        $search = trim((string) $request->input('search', ''));
+        $search = mb_substr($search, 0, 120);
+
+        $paginatorRaw = $this->verification->verificationQueueBucket(
+            $bucket,
+            $perPage,
+            $search !== '' ? $search : null,
+        );
 
         $detailIdRaw = $request->input('detail');
         $detailId = is_numeric($detailIdRaw) ? (int) $detailIdRaw : null;
@@ -70,15 +82,43 @@ final class VerificationController extends Controller
             ? $this->auditQuery->forAuditable($detailModel)->with(['actor', 'auditable'])->latest('created_at')->limit(50)->get()
             : collect();
 
+        $catalogServices = Service::query()
+            ->where('is_active', true)
+            ->with(['category:id,name', 'packages' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->orderBy('id')])
+            ->orderBy('name')
+            ->get(['id', 'name', 'service_category_id', 'price', 'icon'])
+            ->map(static function (Service $service): array {
+                $packages = $service->packages;
+                $defaultPrice = $packages->isNotEmpty()
+                    ? (float) $packages->first()->price
+                    : ($service->price !== null ? (float) $service->price : null);
+
+                return [
+                    'id' => $service->id,
+                    'name' => $service->name,
+                    'icon' => $service->icon,
+                    'category_name' => $service->category?->name,
+                    'default_price' => $defaultPrice,
+                    'packages' => $packages->map(static fn (ServicePackage $p): array => [
+                        'name' => $p->name,
+                        'price' => (float) $p->price,
+                    ])->values()->all(),
+                ];
+            })
+            ->values()
+            ->all();
+
         return Inertia::render('Admin/Artisans/Verification', [
             'profilesPaginator' => $profilesPaginator,
             'filters' => [
                 'detail' => $filtersDetailId,
                 'per_page' => $perPage,
                 'bucket' => $bucket,
+                'search' => $search,
             ],
             'detail' => $detail,
             'auditLogs' => $this->auditQuery->formatForAdminUi($auditLogs),
+            'catalogServices' => $catalogServices,
         ]);
     }
 
@@ -273,5 +313,63 @@ final class VerificationController extends Controller
         $this->verification->ninOverride($artisan, $admin, $validated);
 
         return redirect()->back()->with('success', 'NIN record updated.');
+    }
+
+    /**
+     * Incomplete drafts may have at most one service. Admin assigns a catalog service with default package pricing.
+     */
+    public function assignService(Request $request, ArtisanProfile $artisan): RedirectResponse
+    {
+        $status = is_string($artisan->profile_status)
+            ? $artisan->profile_status
+            : (string) $artisan->profile_status;
+
+        if (! in_array($status, ['incomplete', 'draft'], true)) {
+            throw ValidationException::withMessages([
+                'service_id' => ['Services can only be assigned on incomplete draft profiles.'],
+            ]);
+        }
+
+        if ($artisan->services()->count() >= 1) {
+            throw ValidationException::withMessages([
+                'service_id' => ['This draft already has a service. Only one service is allowed before verification.'],
+            ]);
+        }
+
+        $data = $request->validate([
+            'service_id' => ['required', 'integer', 'exists:services,id'],
+        ]);
+
+        $serviceId = (int) $data['service_id'];
+        $catalog = Service::query()->whereKey($serviceId)->where('is_active', true)->first();
+        if ($catalog === null) {
+            throw ValidationException::withMessages([
+                'service_id' => ['Choose an active catalog service.'],
+            ]);
+        }
+
+        $catalogPackages = ServicePackage::query()
+            ->where('service_id', $serviceId)
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $packages = $catalogPackages->isNotEmpty()
+            ? $catalogPackages->map(static fn (ServicePackage $p): array => [
+                'name' => (string) $p->name,
+                'price' => (float) $p->price,
+            ])->values()->all()
+            : [[
+                'name' => 'Standard',
+                'price' => $catalog->price !== null ? (float) $catalog->price : 0.0,
+            ]];
+
+        $this->artisanServices->add($artisan, [
+            'service_id' => $serviceId,
+            'packages' => $packages,
+        ]);
+
+        return redirect()->back()->with('success', 'Service added with default pricing.');
     }
 }

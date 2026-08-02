@@ -4611,6 +4611,331 @@ $this->tierMap['office-assistance'] = [
     ],
 ];
 
+// Wheel alignment & balancing
+$this->tierMap['wheel-alignment-balancing'] = [
+    [
+        'name' => 'Front‑axle alignment only',
+        'description' => 'Align the two front wheels of a saloon or SUV. Balancing excluded.',
+        'price' => 4000,
+        'estimated_hours' => 0.5,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Four‑wheel alignment',
+        'description' => 'Align all four wheels; suitable for modern vehicles where rear alignment is adjustable.',
+        'price' => 7000,
+        'estimated_hours' => 1,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Alignment + all‑wheel balancing',
+        'description' => 'Full alignment plus remove, balance, and refit all four wheels.',
+        'price' => 12000,
+        'estimated_hours' => 2,
+        'requires_materials' => false,
+    ],
+];
+
+// Car AC repair & gas refill
+$this->tierMap['car-ac-repair-gas-refill'] = [
+    [
+        'name' => 'AC gas top‑up (R134a)',
+        'description' => 'Recharge the AC system with refrigerant and check cooling performance.',
+        'price' => 6000,
+        'estimated_hours' => 1,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Leak detection & repair + regas',
+        'description' => 'Find and fix a minor leak (hose/O‑ring), then evacuate and refill the system.',
+        'price' => 15000,
+        'estimated_hours' => 2.5,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Compressor replacement',
+        'description' => 'Supply and fit a new AC compressor, including system flush and regas.',
+        'price' => 50000,
+        'estimated_hours' => 4,
+        'requires_materials' => true,
+    ],
+];
+
+// Brake repair & pad replacement
+$this->tierMap['brake-repair-pad-replacement'] = [
+    [
+        'name' => 'Front brake pads replacement',
+        'description' => 'Replace front brake pads on a standard saloon car. Includes light rotor inspection.',
+        'price' => 5000,
+        'estimated_hours' => 1,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Full brake pad set (front + rear)',
+        'description' => 'Replace pads on all four wheels. Includes cleaning and brake fluid top‑up.',
+        'price' => 10000,
+        'estimated_hours' => 2,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Brake disc/pad overhaul (per axle)',
+        'description' => 'Replace brake discs and pads on one axle. Price includes labour and basic parts.',
+        'price' => 20000,
+        'estimated_hours' => 3,
+        'requires_materials' => true,
+    ],
+];
+
+// Engine repair & overhaul
+$this->tierMap['engine-repair-overhaul'] = [
+    [
+        'name' => 'Minor engine diagnostic & tune‑up',
+        'description' => 'Scan for fault codes, replace spark plugs, oil, and filters. Ideal for routine performance drop.',
+        'price' => 12000,
+        'estimated_hours' => 3,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Top‑end overhaul (cylinder head)',
+        'description' => 'Remove, repair, and refit cylinder head (gasket, valves). Includes machining if needed.',
+        'price' => 80000,
+        'estimated_hours' => 12,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Full engine rebuild',
+        'description' => 'Complete engine disassembly, machining, parts replacement, and reassembly. Extensive job.',
+        'price' => 250000,
+        'estimated_hours' => 30,
+        'requires_materials' => true,
+    ],
+];
+
+// Suspension & shock absorber repair
+$this->tierMap['suspension-shock-absorber-repair'] = [
+    [
+        'name' => 'Shock absorber replacement (single)',
+        'description' => 'Replace one faulty shock absorber. Price includes labour and a standard replacement part.',
+        'price' => 8000,
+        'estimated_hours' => 1.5,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Front strut assembly replacement (pair)',
+        'description' => 'Replace both front suspension struts, including alignment check.',
+        'price' => 25000,
+        'estimated_hours' => 3,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Full suspension overhaul (all corners)',
+        'description' => 'Replace shocks, struts, bushings and perform wheel alignment.',
+        'price' => 70000,
+        'estimated_hours' => 8,
+        'requires_materials' => true,
+    ],
+];
+
+// Auto electrical repair
+$this->tierMap['auto-electrical-repair'] = [
+    [
+        'name' => 'Battery & charging system check',
+        'description' => 'Test battery health, alternator output, and starter. Includes terminal cleaning.',
+        'price' => 3000,
+        'estimated_hours' => 0.5,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Wiring repair (single circuit)',
+        'description' => 'Trace and repair a specific fault (e.g., non‑working headlight, power window).',
+        'price' => 5000,
+        'estimated_hours' => 1.5,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Full vehicle electrical diagnostic',
+        'description' => 'Comprehensive scan of all electronic systems, fuse box check, and repair of up to 3 faults.',
+        'price' => 15000,
+        'estimated_hours' => 3,
+        'requires_materials' => false,
+    ],
+];
+
+// Radiator & cooling system repair
+$this->tierMap['radiator-cooling-system-repair'] = [
+    [
+        'name' => 'Coolant flush & refill',
+        'description' => 'Drain old coolant, flush the system, and refill with fresh coolant.',
+        'price' => 4000,
+        'estimated_hours' => 1,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Radiator leak repair',
+        'description' => 'Fix a minor leak in the radiator or hose, then refill coolant.',
+        'price' => 8000,
+        'estimated_hours' => 2,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Radiator replacement',
+        'description' => 'Supply and install a new radiator. Includes coolant refill and system bleeding.',
+        'price' => 25000,
+        'estimated_hours' => 3,
+        'requires_materials' => true,
+    ],
+];
+
+// Clutch & gearbox repair
+$this->tierMap['clutch-gearbox-repair'] = [
+    [
+        'name' => 'Clutch cable/hydraulic fix',
+        'description' => 'Repair or replace clutch cable or slave cylinder.',
+        'price' => 5000,
+        'estimated_hours' => 1,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Clutch kit replacement (front‑wheel drive)',
+        'description' => 'Replace clutch disc, pressure plate, and release bearing. Includes gearbox removal.',
+        'price' => 40000,
+        'estimated_hours' => 6,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Gearbox overhaul (manual)',
+        'description' => 'Remove, dismantle, repair, and refit manual gearbox.',
+        'price' => 100000,
+        'estimated_hours' => 12,
+        'requires_materials' => true,
+    ],
+];
+
+// Exhaust system repair
+$this->tierMap['exhaust-system-repair'] = [
+    [
+        'name' => 'Exhaust leak patch',
+        'description' => 'Weld or patch a small hole in the exhaust pipe or silencer.',
+        'price' => 3000,
+        'estimated_hours' => 1,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Silencer replacement',
+        'description' => 'Replace the main silencer/muffler. Includes fitting and clamps.',
+        'price' => 8000,
+        'estimated_hours' => 1.5,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Full exhaust system replacement',
+        'description' => 'Replace the entire exhaust line from manifold to tailpipe.',
+        'price' => 30000,
+        'estimated_hours' => 3,
+        'requires_materials' => true,
+    ],
+];
+
+// Panel beating & spray painting
+$this->tierMap['panel-beating-spray-painting'] = [
+    [
+        'name' => 'Small dent removal & touch‑up',
+        'description' => 'Repair a single small dent (up to 5cm) and respray the affected area.',
+        'price' => 8000,
+        'estimated_hours' => 2,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Single panel respray',
+        'description' => 'Strip, fill, prime, and paint one panel (door/fender) to match factory colour.',
+        'price' => 25000,
+        'estimated_hours' => 5,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Full body respray',
+        'description' => 'Complete exterior repaint including minor bodywork. Price for standard saloon.',
+        'price' => 150000,
+        'estimated_hours' => 20,
+        'requires_materials' => true,
+    ],
+];
+
+// Windscreen repair & replacement
+$this->tierMap['windscreen-repair-replacement'] = [
+    [
+        'name' => 'Chip/crack repair',
+        'description' => 'Repair a small chip or crack (up to 5cm) using resin injection.',
+        'price' => 5000,
+        'estimated_hours' => 0.5,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Windscreen replacement (front)',
+        'description' => 'Remove damaged windscreen and install new one with professional bonding.',
+        'price' => 20000,
+        'estimated_hours' => 2,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Side/rear window replacement',
+        'description' => 'Replace a broken side or rear window.',
+        'price' => 10000,
+        'estimated_hours' => 1,
+        'requires_materials' => true,
+    ],
+];
+
+// Car upholstery repair
+$this->tierMap['car-upholstery-repair'] = [
+    [
+        'name' => 'Seat cover repair (per panel)',
+        'description' => 'Repair a torn or worn section of fabric/leather on one seat.',
+        'price' => 4000,
+        'estimated_hours' => 1,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Complete seat re‑upholstery (single seat)',
+        'description' => 'Strip and re‑cover a full seat with new material.',
+        'price' => 15000,
+        'estimated_hours' => 4,
+        'requires_materials' => true,
+    ],
+    [
+        'name' => 'Full interior re‑upholstery',
+        'description' => 'Re‑upholster all seats, door panels, and headliner.',
+        'price' => 80000,
+        'estimated_hours' => 15,
+        'requires_materials' => true,
+    ],
+];
+
+// Towing service
+$this->tierMap['towing-service'] = [
+    [
+        'name' => 'Local tow (within 15 km)',
+        'description' => 'Tow your vehicle to a nearby workshop or safe location.',
+        'price' => 8000,
+        'estimated_hours' => 1,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Inter‑city tow (15‑50 km)',
+        'description' => 'Longer distance towing within the same city.',
+        'price' => 15000,
+        'estimated_hours' => 2,
+        'requires_materials' => false,
+    ],
+    [
+        'name' => 'Emergency recovery (day/night)',
+        'description' => '24‑hour recovery for accident or breakdown, including winching if needed.',
+        'price' => 25000,
+        'estimated_hours' => 3,
+        'requires_materials' => false,
+    ],
+];
+
 }
 
 }

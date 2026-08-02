@@ -9,7 +9,6 @@ use Illuminate\Support\Str;
 class ToolSeeder extends Seeder
 {
     private array $tools = [
-        // === Existing tools from previous seeder (keep them) ===
         // Electrical
         ['name' => 'Multimeter', 'icon' => 'MaterialIcons/electrical-services', 'category' => 'Electrical'],
         ['name' => 'Insulated Screwdriver Set', 'icon' => 'MaterialIcons/build', 'category' => 'Electrical'],
@@ -99,6 +98,30 @@ class ToolSeeder extends Seeder
         ['name' => 'Jumper Cables', 'icon' => 'MaterialIcons/battery-charging-full', 'category' => 'Automotive'],
         ['name' => 'Pressure Gauge', 'icon' => 'MaterialIcons/speed', 'category' => 'Automotive'],
         ['name' => 'Car Wash Kit', 'icon' => 'MaterialIcons/local-car-wash', 'category' => 'Automotive'],
+        ['name' => 'Wheel Alignment Machine', 'icon' => 'MaterialIcons/tune', 'category' => 'Automotive'],
+        ['name' => 'AC Manifold Gauge Set', 'icon' => 'MaterialIcons/device-thermostat', 'category' => 'Automotive'],
+        ['name' => 'Brake Caliper Tool', 'icon' => 'MaterialIcons/warning', 'category' => 'Automotive'],
+        ['name' => 'Engine Hoist / Crane', 'icon' => 'MaterialIcons/settings', 'category' => 'Automotive'],
+        ['name' => 'Spring Compressor', 'icon' => 'MaterialIcons/build', 'category' => 'Automotive'],
+        ['name' => 'Multimeter (Automotive)', 'icon' => 'MaterialIcons/electrical-services', 'category' => 'Automotive'],
+        ['name' => 'Radiator Pressure Tester', 'icon' => 'MaterialIcons/device-thermostat', 'category' => 'Automotive'],
+        ['name' => 'Clutch Alignment Tool', 'icon' => 'MaterialIcons/settings-suggest', 'category' => 'Automotive'],
+        ['name' => 'Exhaust Welding Machine', 'icon' => 'MaterialIcons/air', 'category' => 'Automotive'],
+        ['name' => 'Spray Gun & Compressor', 'icon' => 'MaterialIcons/format-paint', 'category' => 'Automotive'],
+        ['name' => 'Windscreen Removal Kit', 'icon' => 'MaterialIcons/window', 'category' => 'Automotive'],
+        ['name' => 'Upholstery Sewing Machine', 'icon' => 'MaterialIcons/chair', 'category' => 'Automotive'],
+        ['name' => 'Tow Truck / Recovery Vehicle', 'icon' => 'MaterialIcons/local-shipping', 'category' => 'Automotive'],
+
+        ['name' => 'Vacuum Pump', 'icon' => 'MaterialIcons/compress', 'category' => 'Automotive'],
+        ['name' => 'Torque Wrench', 'icon' => 'MaterialIcons/build', 'category' => 'Automotive'],
+        ['name' => 'Socket Set', 'icon' => 'MaterialIcons/build-circle', 'category' => 'Automotive'],
+        ['name' => 'Coolant Tester', 'icon' => 'MaterialIcons/device-thermostat', 'category' => 'Automotive'],
+        ['name' => 'Hammer & Dolly Set', 'icon' => 'MaterialIcons/gavel', 'category' => 'Automotive'],
+        ['name' => 'Masking Tape & Paper', 'icon' => 'MaterialIcons/sticky-note-2', 'category' => 'Automotive'],
+        ['name' => 'Glass Sealant / Adhesive', 'icon' => 'MaterialIcons/water-drop', 'category' => 'Automotive'],
+        ['name' => 'Safety Gloves', 'icon' => 'MaterialIcons/pan-tool', 'category' => 'General'],
+        ['name' => 'Safety Straps', 'icon' => 'MaterialIcons/linear-scale', 'category' => 'Automotive'],
+        ['name' => 'Warning Triangle / Beacon', 'icon' => 'MaterialIcons/warning', 'category' => 'Automotive'],
 
         // Tech
         ['name' => 'Screwdriver Kit (Precision)', 'icon' => 'MaterialIcons/build', 'category' => 'Tech'],
@@ -161,8 +184,6 @@ class ToolSeeder extends Seeder
         ['name' => 'Ear Protection', 'icon' => 'MaterialIcons/hearing', 'category' => 'General'],
         ['name' => 'Dust Mask', 'icon' => 'MaterialIcons/masks', 'category' => 'General'],
         ['name' => 'Toolbox', 'icon' => 'MaterialIcons/inventory', 'category' => 'General'],
-
-        // ==================== NEW TOOLS (MISSING FROM ERRORS) ====================
 
         // Kitchen & Cooking
         ['name' => 'Washing Machine', 'icon' => 'MaterialIcons/local-laundry-service', 'category' => 'Appliances'],

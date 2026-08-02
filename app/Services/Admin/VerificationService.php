@@ -46,7 +46,7 @@ final class VerificationService
     /**
      * @param  non-empty-string  $bucket  incomplete | submitted | verified | rejected
      */
-    public function verificationQueueBucket(string $bucket, int $perPage = 25): LengthAwarePaginator
+    public function verificationQueueBucket(string $bucket, int $perPage = 25, ?string $search = null): LengthAwarePaginator
     {
         $perPage = max(5, min(100, $perPage));
         /** @var Builder<ArtisanProfile> $query */
@@ -65,6 +65,21 @@ final class VerificationService
                     ->orWhere(function (Builder $w2): void {
                         $w2->whereNotNull('verification_submitted_at')
                             ->whereNull('verification_reviewed_at');
+                    });
+            });
+        }
+
+        $term = is_string($search) ? trim($search) : '';
+        if ($term !== '') {
+            $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $term).'%';
+            $query->where(function (Builder $w) use ($like): void {
+                $w->where('brand_name', 'like', $like)
+                    ->orWhere('whatsapp_number', 'like', $like)
+                    ->orWhereHas('user', function (Builder $uq) use ($like): void {
+                        $uq->where('name', 'like', $like)
+                            ->orWhere('phone', 'like', $like)
+                            ->orWhere('email', 'like', $like)
+                            ->orWhere('username', 'like', $like);
                     });
             });
         }

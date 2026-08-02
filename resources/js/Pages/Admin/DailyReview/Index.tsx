@@ -196,7 +196,8 @@ export default function Index({
                         <div>
                             <h3 className="text-base font-semibold text-neutral-900">Daily trend</h3>
                             <p className="mt-1 text-sm text-neutral-600">
-                                Compare jobs, pre-bookings, and signups across the month. Click a calendar day to inspect details.
+                                Compare jobs, pre-bookings, and signups across the month. Use the legend and click a day on
+                                the chart to inspect details.
                             </p>
                         </div>
                     </div>

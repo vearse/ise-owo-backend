@@ -358,6 +358,89 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Oil Drain Pan', 'required' => true],
         ];
 
+        $this->serviceToolMap['wheel-alignment-balancing'] = [
+            ['tool' => 'Wheel Alignment Machine', 'required' => true],
+            ['tool' => 'Tyre Iron', 'required' => true],
+            ['tool' => 'Spirit Level', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['car-ac-repair-gas-refill'] = [
+            ['tool' => 'AC Manifold Gauge Set', 'required' => true],
+            ['tool' => 'Vacuum Pump', 'required' => true],
+            ['tool' => 'Spanner Set', 'required' => true],
+        ];
+
+        $this->serviceToolMap['brake-repair-pad-replacement'] = [
+            ['tool' => 'Brake Caliper Tool', 'required' => true],
+            ['tool' => 'Car Jack', 'required' => true],
+            ['tool' => 'Spanner Set', 'required' => true],
+            ['tool' => 'Torque Wrench', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['engine-repair-overhaul'] = [
+            ['tool' => 'Engine Hoist / Crane', 'required' => true],
+            ['tool' => 'Spanner Set', 'required' => true],
+            ['tool' => 'Socket Set', 'required' => true],
+            ['tool' => 'Torque Wrench', 'required' => true],
+        ];
+
+        $this->serviceToolMap['suspension-shock-absorber-repair'] = [
+            ['tool' => 'Spring Compressor', 'required' => true],
+            ['tool' => 'Car Jack', 'required' => true],
+            ['tool' => 'Spanner Set', 'required' => true],
+        ];
+
+        $this->serviceToolMap['auto-electrical-repair'] = [
+            ['tool' => 'Multimeter (Automotive)', 'required' => true],
+            ['tool' => 'OBD Scanner', 'required' => false, 'recommended' => true],
+            ['tool' => 'Wire Stripper', 'required' => true],
+            ['tool' => 'Insulated Screwdriver Set', 'required' => true],
+        ];
+
+        $this->serviceToolMap['radiator-cooling-system-repair'] = [
+            ['tool' => 'Radiator Pressure Tester', 'required' => true],
+            ['tool' => 'Spanner Set', 'required' => true],
+            ['tool' => 'Coolant Tester', 'required' => false, 'recommended' => true],
+        ];
+
+        $this->serviceToolMap['clutch-gearbox-repair'] = [
+            ['tool' => 'Clutch Alignment Tool', 'required' => true],
+            ['tool' => 'Engine Hoist / Crane', 'required' => false, 'recommended' => true],
+            ['tool' => 'Spanner Set', 'required' => true],
+            ['tool' => 'Socket Set', 'required' => true],
+        ];
+
+        $this->serviceToolMap['exhaust-system-repair'] = [
+            ['tool' => 'Exhaust Welding Machine', 'required' => true],
+            ['tool' => 'Hacksaw', 'required' => true],
+            ['tool' => 'Spanner Set', 'required' => true],
+        ];
+
+        $this->serviceToolMap['panel-beating-spray-painting'] = [
+            ['tool' => 'Spray Gun & Compressor', 'required' => true],
+            ['tool' => 'Hammer & Dolly Set', 'required' => true],
+            ['tool' => 'Sander', 'required' => true],
+            ['tool' => 'Masking Tape & Paper', 'required' => true],
+        ];
+
+        $this->serviceToolMap['windscreen-repair-replacement'] = [
+            ['tool' => 'Windscreen Removal Kit', 'required' => true],
+            ['tool' => 'Glass Sealant / Adhesive', 'required' => true],
+            ['tool' => 'Safety Gloves', 'required' => true],
+        ];
+
+        $this->serviceToolMap['car-upholstery-repair'] = [
+            ['tool' => 'Upholstery Sewing Machine', 'required' => true],
+            ['tool' => 'Staple Gun', 'required' => true],
+            ['tool' => 'Scissors (Fabric)', 'required' => true],
+        ];
+
+        $this->serviceToolMap['towing-service'] = [
+            ['tool' => 'Tow Truck / Recovery Vehicle', 'required' => true],
+            ['tool' => 'Safety Straps', 'required' => true],
+            ['tool' => 'Warning Triangle / Beacon', 'required' => true],
+        ];
+
         // ==================== BEAUTY & GROOMING ====================
         $this->serviceToolMap['barbing'] = [
             ['tool' => 'Hair Clipper', 'required' => true],
@@ -368,6 +451,7 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Makeup Brushes', 'required' => true],
         ];
         $this->serviceToolMap['bridal-makeup'] = $this->serviceToolMap['makeup'];
+        
         $this->serviceToolMap['hair-styling'] = [
             ['tool' => 'Hair Dryer', 'required' => true],
             ['tool' => 'Curling Iron', 'required' => false, 'recommended' => true],
@@ -793,6 +877,8 @@ class ServiceToolSeeder extends Seeder
             ['tool' => 'Laptop', 'required' => true],
             ['tool' => 'Animation Software', 'required' => true],
         ];
+
+
     }
 
     private function seedRelations(): void

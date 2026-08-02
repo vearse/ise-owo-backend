@@ -56,7 +56,11 @@ final class KycAdminFormatter
 
         $age = self::ageFromBirthdate($birthdate);
         if ($age !== null) {
-            $payload['nin_age'] = $age;
+            $payload['nin_age_band'] = self::ageBandLabel($age);
+            // Exact age only for super admins — band protects user privacy for other operators.
+            if ($isSuperAdmin) {
+                $payload['nin_age'] = $age;
+            }
         }
 
         if ($isSuperAdmin) {
@@ -69,6 +73,40 @@ final class KycAdminFormatter
         $age = $birthdate->age;
 
         return $age >= 0 ? $age : null;
+    }
+
+    /**
+     * Privacy-friendly age band: Early 20s (20–23), Mid 20s (24–27), Late 20s (28–29), etc.
+     */
+    public static function ageBandLabel(int $age): string
+    {
+        if ($age < 13) {
+            return 'Under 13';
+        }
+        if ($age < 20) {
+            $mod = $age - 10;
+            if ($mod <= 3) {
+                return 'Early teens';
+            }
+            if ($mod <= 7) {
+                return 'Mid teens';
+            }
+
+            return 'Late teens';
+        }
+        if ($age >= 100) {
+            return '100+';
+        }
+
+        $decade = intdiv($age, 10) * 10;
+        $mod = $age % 10;
+        $band = match (true) {
+            $mod <= 3 => 'Early',
+            $mod <= 7 => 'Mid',
+            default => 'Late',
+        };
+
+        return "{$band} {$decade}s";
     }
 
     public static function maskSensitiveId(?string $value): ?string

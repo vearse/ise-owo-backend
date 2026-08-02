@@ -30,6 +30,8 @@ type KycSlice = {
     nin_last_name?: string | null;
     nin_gender?: string | null;
     nin_age?: number | null;
+    nin_age_band?: string | null;
+    nin_date_of_birth?: string | null;
     nin_date_of_birth?: string | null;
     nin_failure_reason?: string | null;
     face_verified?: boolean;
@@ -272,11 +274,15 @@ export default function Show({
                                 <Row
                                     label="Age"
                                     value={
-                                        profile.user.kyc.nin_age != null
-                                            ? `${profile.user.kyc.nin_age} years`
-                                            : '—'
+                                        profile.user.kyc.nin_age_band
+                                            ?? (profile.user.kyc.nin_age != null
+                                                ? `${profile.user.kyc.nin_age} years`
+                                                : '—')
                                     }
                                 />
+                                {isSuperAdmin && profile.user.kyc.nin_age != null ? (
+                                    <Row label="Exact age" value={`${profile.user.kyc.nin_age} years`} />
+                                ) : null}
                                 {isSuperAdmin && profile.user.kyc.nin_date_of_birth ? (
                                     <Row label="Date of birth" value={profile.user.kyc.nin_date_of_birth} />
                                 ) : null}
