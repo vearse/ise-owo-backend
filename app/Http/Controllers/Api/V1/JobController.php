@@ -28,6 +28,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class JobController extends Controller
 {
@@ -451,39 +452,81 @@ class JobController extends Controller
         return response()->success(new JobResource($job));
     }
 
+
     public function confirmComplete(Request $request, string $uuid): JsonResponse
     {
-        $job = Job::query()->where('uuid', $uuid)->with('jobPayment')->firstOrFail();
-        $this->authorize('confirmComplete', $job);
+        try {
+            Log::info('Starting job completion confirmation.', [
+                'job_uuid' => $uuid,
+                'user_id' => $request->user()?->id,
+            ]);
 
-        $payment = $job->jobPayment;
-        if ($payment && $payment->escrow_status === JobEscrowStatus::DepositHeld) {
-            return response()->json([
-                'message' => 'This job has an active payment hold. Use payment capture to complete.',
-                'errors' => ['payment' => ['Use POST /jobs/{uuid}/payment/capture with final price.']],
-            ], 422);
+            $job = Job::query()
+                ->where('uuid', $uuid)
+                ->with('jobPayment')
+                ->firstOrFail();
+
+            $this->authorize('confirmComplete', $job);
+
+            $payment = $job->jobPayment;
+
+            if ($payment && $payment->escrow_status === JobEscrowStatus::DepositHeld) {
+                return response()->json([
+                    'message' => 'This job has an active payment hold. Use payment capture to complete.',
+                    'errors' => [
+                        'payment' => [
+                            'Use POST /jobs/{uuid}/payment/capture with final price.',
+                        ],
+                    ],
+                ], 422);
+            }
+
+            $job = $this->bookings->markCompletedByCustomer($job, $request->user());
+
+            $with = [
+                'serviceCategory',
+                'service.tools',
+                'servicePackage',
+                'userLocation',
+                'media',
+                'events',
+                'review',
+                'customer',
+            ];
+
+            if ($job->artisan_id) {
+                $with[] = 'artisan.artisanProfile';
+            }
+
+            $job->load($with);
+
+            $this->activityLog->log(
+                $request->user(),
+                'job.completed_by_customer',
+                $job,
+                null,
+                $request
+            );
+
+            Log::info('Job completion confirmed successfully.', [
+                'job_uuid' => $job->uuid,
+                'job_id' => $job->id,
+                'user_id' => $request->user()?->id,
+            ]);
+
+            return response()->success(new JobResource($job));
+        } catch (Throwable $e) {
+            Log::error('Failed to confirm job completion.', [
+                'job_uuid' => $uuid,
+                'user_id' => $request->user()?->id,
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            throw $e; // Let Laravel's exception handler deal with it
         }
-
-        $job = $this->bookings->markCompletedByCustomer($job, $request->user());
-
-        $with = [
-            'serviceCategory',
-            'service.tools',
-            'servicePackage',
-            'userLocation',
-            'media',
-            'events',
-            'review',
-            'customer',
-        ];
-        if ($job->artisan_id) {
-            $with[] = 'artisan.artisanProfile';
-        }
-        $job->load($with);
-
-        $this->activityLog->log($request->user(), 'job.completed_by_customer', $job, null, $request);
-
-        return response()->success(new JobResource($job));
     }
 
     public function reportIssue(Request $request, string $uuid): JsonResponse
