@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Services\Audit\AuditService;
 use App\Services\Jobs\ArtisanPoolBuilder;
 use App\Services\Jobs\BroadcastDispatcher;
+use App\Services\Jobs\JobBookingService;
 use App\Services\Jobs\JobStatusTransitionService;
 use App\Support\ApiUserFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -33,6 +34,7 @@ final class JobManualDispatchService
         private JobStatusTransitionService $transitions,
         private AuditService $audit,
         private BroadcastDispatcher $broadcaster,
+        private JobBookingService $bookings,
     ) {}
 
     /**
@@ -229,5 +231,35 @@ final class JobManualDispatchService
     public function assignArtisan(Job $job, User $artisanUser, Admin|User $actor): Job
     {
         return $this->sendOfferToArtisan($job, $artisanUser, $actor);
+    }
+
+    /**
+     * Admin accepts on the artisan's behalf: ensure an open offer exists, then assign the job.
+     */
+    public function acceptForArtisan(Job $job, User $artisanUser, Admin|User $actor): Job
+    {
+        $this->sendOfferToArtisan($job, $artisanUser, $actor);
+
+        $accepted = $this->bookings->adminForceAcceptDispatch($job->fresh(), $artisanUser);
+
+        $this->audit->log(
+            action: 'job.admin_offer_accepted',
+            auditable: $accepted,
+            actor: $actor,
+            metadata: ['artisan_user_id' => $artisanUser->id],
+        );
+
+        JobDispatchEvent::query()->create([
+            'job_id' => $accepted->id,
+            'admin_id' => $actor instanceof Admin ? $actor->id : null,
+            'artisan_user_id' => $artisanUser->id,
+            'source' => JobDispatchEventSource::Manual,
+            'payload' => [
+                'action' => 'offer_accepted',
+                'actor_user_id' => $actor instanceof User ? $actor->id : null,
+            ],
+        ]);
+
+        return $accepted->fresh(['customer:id,name', 'service:id,name', 'serviceCategory:id,name', 'dispatches']);
     }
 }

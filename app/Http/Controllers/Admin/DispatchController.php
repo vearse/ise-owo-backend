@@ -76,4 +76,19 @@ final class DispatchController extends Controller
 
         return redirect()->back()->with('success', 'Job offer sent to artisan. They must accept in the app.');
     }
+
+    public function accept(Request $request, Job $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'artisan_user_id' => ['required', 'integer', 'exists:users,id'],
+        ]);
+
+        $artisanUser = User::query()->findOrFail((int) $data['artisan_user_id']);
+        /** @var Admin $admin */
+        $admin = Auth::guard('admin')->user();
+
+        $this->dispatch->acceptForArtisan($job, $artisanUser, $admin);
+
+        return redirect()->back()->with('success', 'Job accepted and assigned to artisan.');
+    }
 }

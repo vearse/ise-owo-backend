@@ -140,6 +140,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::patch('jobs/{job}/assign', [DispatchController::class, 'assign'])
                 ->middleware('permission:jobs.dispatch,admin')
                 ->name('jobs.assign');
+            Route::patch('jobs/{job}/accept-artisan', [DispatchController::class, 'accept'])
+                ->middleware('permission:jobs.dispatch,admin')
+                ->name('jobs.accept-artisan');
             Route::post('jobs/{job}/cancel', [JobController::class, 'cancel'])
                 ->middleware('permission:jobs.override,admin')
                 ->name('jobs.cancel');

@@ -120,6 +120,29 @@ final class AdminDispatchOfferTest extends TestCase
         $this->assertSame(JobStatus::Dispatching, $job->status);
     }
 
+    #[Test]
+    public function admin_accept_route_assigns_artisan(): void
+    {
+        ['job' => $job, 'artisan' => $artisan] = $this->seedJobWithArtisan();
+        $admin = $this->dispatchAdmin();
+
+        $this->actingAs($admin, 'admin')
+            ->patch(route('admin.jobs.accept-artisan', $job), ['artisan_user_id' => $artisan->id])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $job->refresh();
+        $this->assertSame($artisan->id, $job->artisan_id);
+        $this->assertSame(JobStatus::Accepted, $job->status);
+        $this->assertTrue(
+            JobDispatch::query()
+                ->where('job_id', $job->id)
+                ->where('artisan_id', $artisan->id)
+                ->where('status', JobDispatchStatus::Accepted)
+                ->exists()
+        );
+    }
+
     /**
      * @return array{job: Job, artisan: User, state: State}
      */

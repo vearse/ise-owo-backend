@@ -233,7 +233,7 @@ export default function DispatchIndex({
                         <div>
                             <h2 className="text-sm font-semibold text-neutral-900">Eligible artisans</h2>
                             <p className="mt-1 text-xs text-neutral-600">
-                                Send an offer — the artisan receives it in the app and must accept, same as a broadcast offer.
+                                Send an offer for the artisan to accept in the app, or Accept to assign them now.
                             </p>
                         </div>
                         <div className="flex min-w-[200px] flex-col gap-1">
@@ -316,37 +316,66 @@ export default function DispatchIndex({
                                             </dd>
                                         </div>
                                     </dl>
-                                    <button
-                                        type="button"
-                                        disabled={!c.user_id || busy}
-                                        className={`w-full rounded-md px-3 py-2 text-xs font-semibold disabled:opacity-40 ${
-                                            c.offer_sent
-                                                ? 'border border-brand/40 bg-brand/5 text-brand hover:bg-brand/10'
-                                                : 'bg-brand text-white hover:opacity-90'
-                                        }`}
-                                        onClick={() => {
-                                            if (!c.user_id || !selectedId) {
-                                                return;
-                                            }
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            disabled={!c.user_id || busy}
+                                            className="shrink-0 rounded-md border border-emerald-600/40 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-40"
+                                            onClick={() => {
+                                                if (!c.user_id || !selectedId) {
+                                                    return;
+                                                }
 
-                                            router.patch(
-                                                `/admin/jobs/${selectedId}/assign`,
-                                                {
-                                                    artisan_user_id: c.user_id,
-                                                },
-                                                {
-                                                    preserveScroll: true,
-                                                    onStart: () => setBusy(true),
-                                                    onFinish: () => setBusy(false),
-                                                    onSuccess: () => {
-                                                        void loadCandidates(selectedId, resolvedStateId);
+                                                router.patch(
+                                                    `/admin/jobs/${selectedId}/accept-artisan`,
+                                                    {
+                                                        artisan_user_id: c.user_id,
                                                     },
-                                                },
-                                            );
-                                        }}
-                                    >
-                                        {c.offer_sent ? 'Resend offer' : 'Send offer'}
-                                    </button>
+                                                    {
+                                                        preserveScroll: true,
+                                                        onStart: () => setBusy(true),
+                                                        onFinish: () => setBusy(false),
+                                                        onSuccess: () => {
+                                                            void loadCandidates(selectedId, resolvedStateId);
+                                                        },
+                                                    },
+                                                );
+                                            }}
+                                        >
+                                            Accept
+                                        </button>
+                                        <button
+                                            type="button"
+                                            disabled={!c.user_id || busy}
+                                            className={`min-w-0 flex-1 rounded-md px-3 py-2 text-xs font-semibold disabled:opacity-40 ${
+                                                c.offer_sent
+                                                    ? 'border border-brand/40 bg-brand/5 text-brand hover:bg-brand/10'
+                                                    : 'bg-brand text-white hover:opacity-90'
+                                            }`}
+                                            onClick={() => {
+                                                if (!c.user_id || !selectedId) {
+                                                    return;
+                                                }
+
+                                                router.patch(
+                                                    `/admin/jobs/${selectedId}/assign`,
+                                                    {
+                                                        artisan_user_id: c.user_id,
+                                                    },
+                                                    {
+                                                        preserveScroll: true,
+                                                        onStart: () => setBusy(true),
+                                                        onFinish: () => setBusy(false),
+                                                        onSuccess: () => {
+                                                            void loadCandidates(selectedId, resolvedStateId);
+                                                        },
+                                                    },
+                                                );
+                                            }}
+                                        >
+                                            {c.offer_sent ? 'Resend offer' : 'Send offer'}
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
                         </div>

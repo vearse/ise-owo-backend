@@ -423,6 +423,42 @@ class JobBookingService
         });
     }
 
+    /**
+     * Ops assigns an artisan by accepting their open offer (skips customer-select gate).
+     */
+    public function adminForceAcceptDispatch(Job $job, User $artisan): Job
+    {
+        return DB::transaction(function () use ($job, $artisan): Job {
+            /** @var Job $locked */
+            $locked = Job::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== JobStatus::Dispatching) {
+                throw ValidationException::withMessages(['job' => 'This job is not open for acceptance.']);
+            }
+
+            $dispatch = JobDispatch::query()
+                ->where('job_id', $locked->id)
+                ->where('artisan_id', $artisan->id)
+                ->where('status', JobDispatchStatus::Sent)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $dispatch) {
+                throw ValidationException::withMessages(['job' => 'No open offer for this artisan on this job.']);
+            }
+
+            if ($this->dispatchHasPendingHandshake($dispatch)) {
+                throw ValidationException::withMessages([
+                    'job' => 'Resolve the pending price proposal before accepting this job.',
+                ]);
+            }
+
+            $this->assertDispatchPriceAgreed($dispatch, $locked);
+
+            return $this->finalizeDispatchAcceptance($locked, $dispatch, $artisan);
+        });
+    }
+
     public function customerSelectArtisan(Job $job, User $customer, int $artisanUserId): Job
     {
         $this->assertCustomer($job, $customer);
