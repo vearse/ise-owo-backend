@@ -490,7 +490,7 @@ class ServiceCategorySeeder extends Seeder
                     'icon' => 'MaterialIcons/car-repair',
                     'services' => [
                         // ⭐ MOVED from old "Automotive Care"
-                        // ['name' => 'Basic car diagnosis', 'slug' => 'basic-car-diagnosis', 'price' => 2500, 'icon' => 'MaterialIcons/car-repair', 'avg_hours' => 1],
+                        ['name' => 'Basic car diagnosis', 'slug' => 'basic-car-diagnosis', 'price' => 2500, 'icon' => 'MaterialIcons/car-repair', 'avg_hours' => 1],
 
                         // ⭐ NEW — critical gaps filled in
                         ['name' => 'Car AC repair & gas refill', 'slug' => 'car-ac-repair-gas-refill', 'price' => 5000, 'icon' => 'MaterialIcons/ac-unit', 'avg_hours' => 2],
