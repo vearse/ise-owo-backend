@@ -114,7 +114,7 @@ class UserSetting extends Model
     {
         return [
             'choose_artisan' => false,
-            'reveal_phone_to_assigned_artisan' => false,
+            'reveal_phone_to_assigned_artisan' => true,
             'chat_only_contact' => true,
             /** Mobile-only: artisans stay {@see UserType::Artisan}; this toggles customer tab shell. */
             'browse_as_customer' => false,
