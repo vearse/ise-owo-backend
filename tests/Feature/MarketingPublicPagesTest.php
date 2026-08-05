@@ -38,7 +38,31 @@ final class MarketingPublicPagesTest extends TestCase
     {
         $this->get('/services/list')
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('Services/List'));
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Services/List')
+                ->has('categories')
+                ->has('featuredCategorySlugs'));
+    }
+
+    #[Test]
+    public function services_list_featured_slugs_are_limited_to_three(): void
+    {
+        $this->artisan('migrate');
+        $this->seed(\Database\Seeders\ServiceCategorySeeder::class);
+
+        $response = $this->get('/services/list')
+            ->assertOk();
+
+        $response->assertInertia(function (AssertableInertia $page): void {
+            $page->component('Services/List')
+                ->has('featuredCategorySlugs');
+
+            $props = $page->toArray();
+            $slugs = $props['props']['featuredCategorySlugs'] ?? [];
+            $this->assertIsArray($slugs);
+            $this->assertLessThanOrEqual(3, count($slugs));
+            $this->assertGreaterThan(0, count($slugs));
+        });
     }
 
     #[Test]

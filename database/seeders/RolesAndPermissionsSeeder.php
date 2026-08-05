@@ -40,6 +40,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'services.view', 'services.categories.view', 'services.update',
                 'jobs.view', 'jobs.override', 'jobs.dispatch',
                 'support.tickets.view', 'support.suggestions.view',
+                'support.deletion_requests.view', 'support.deletion_requests.process',
                 'reports.view', 'reports.verification',
             ],
             'verification_admin' => [
@@ -54,6 +55,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'payments.view', 'messages.view', 'messages.send',
                 'ratings.view', 'ratings.remove',
                 'support.tickets.view', 'support.suggestions.view',
+                'support.deletion_requests.view', 'support.deletion_requests.process',
             ],
             'finance_admin' => [
                 'payments.view', 'payments.refund', 'payments.payout', 'payments.override',
@@ -135,6 +137,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'ratings.remove',
             'support.suggestions.view',
             'support.tickets.view',
+            'support.deletion_requests.view',
+            'support.deletion_requests.process',
         ];
     }
 

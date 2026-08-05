@@ -1,3 +1,4 @@
+import DownloadLink from '@/components/marketing/DownloadLink';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { ABOUT_HERO_IMAGE, ABOUT_STORY_IMAGE, vettingItems } from '@/content/about';
 import { Head, Link } from '@inertiajs/react';
@@ -45,13 +46,16 @@ export default function About() {
                         We are replacing uncertainty with trust, and anonymity with accountability.
                     </p>
                 </div>
-                <div className="rounded-xl overflow-hidden shadow-ambient h-72 md:h-96 relative">
+                <DownloadLink
+                    className="rounded-xl overflow-hidden shadow-ambient h-72 md:h-96 relative block"
+                    ariaLabel="Download the Ise Owo app"
+                >
                     <img
                         src={ABOUT_STORY_IMAGE}
                         alt="Nigerian artisan working in a workshop"
                         className="absolute inset-0 w-full h-full object-cover"
                     />
-                </div>
+                </DownloadLink>
             </section>
 
             <section className="bg-neutral-50 py-16 px-4 sm:px-6 mb-12 md:mb-16">

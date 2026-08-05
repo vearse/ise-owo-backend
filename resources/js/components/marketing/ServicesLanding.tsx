@@ -1,5 +1,6 @@
 import AppStoreButtons from '@/components/marketing/AppStoreButtons';
-import MarketingHeroMedia from '@/components/marketing/MarketingHeroMedia';
+import DownloadLink from '@/components/marketing/DownloadLink';
+import MarketingDownloadImage from '@/components/marketing/MarketingDownloadImage';
 import {
     ARTISAN_HERO_IMAGE,
     CUSTOMER_HERO_IMAGE,
@@ -9,9 +10,9 @@ import {
     customerTestimonials,
     popularServices,
 } from '@/content/forYou';
+import { useDownloadHref } from '@/hooks/useDownloadHref';
 import { useMarketing } from '@/hooks/useMarketing';
 import { isMarketingHref } from '@/lib/marketingLinks';
-import { Link } from '@inertiajs/react';
 import {
     ArrowRight,
     Badge,
@@ -84,9 +85,9 @@ function ladderClasses(theme: (typeof careerLadder)[number]['theme']) {
 }
 
 export default function ServicesLanding() {
-    const { app_store_url, play_store_url, customer_explainer_video_url, artisan_explainer_video_url } = useMarketing();
+    const { app_store_url, play_store_url } = useMarketing();
+    const downloadHref = useDownloadHref();
     const [view, setView] = useState<View>('customer');
-    const [activeService, setActiveService] = useState<string>('Electrical');
 
     useEffect(() => {
         const hash = window.location.hash;
@@ -154,10 +155,9 @@ export default function ServicesLanding() {
                                 where trust is the currency and excellence is the standard.
                             </p>
                         </div>
-                        <MarketingHeroMedia
-                            videoUrl={customer_explainer_video_url}
-                            fallbackImage={CUSTOMER_HERO_IMAGE}
-                            fallbackAlt="Customer booking a service on their phone at home"
+                        <MarketingDownloadImage
+                            src={CUSTOMER_HERO_IMAGE}
+                            alt="Customer booking a service on their phone at home"
                             className="bg-brand-light rounded-xl overflow-hidden aspect-video relative group"
                         />
                     </section>
@@ -183,39 +183,41 @@ export default function ServicesLanding() {
                     <section className="max-w-7xl mx-auto px-4 sm:px-6">
                         <div className="flex justify-between items-end mb-10">
                             <h3 className="font-display text-2xl font-semibold">Popular Services</h3>
-                            <Link
-                                href="/services/list"
-                                className="text-brand font-bold flex items-center gap-2 group hover:opacity-90"
-                            >
-                                See all
-                                <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                            </Link>
+                            {downloadHref ? (
+                                <a
+                                    href={downloadHref}
+                                    className="text-brand font-bold flex items-center gap-2 group hover:opacity-90"
+                                    rel="noopener noreferrer"
+                                >
+                                    Download app
+                                    <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                                </a>
+                            ) : null}
                         </div>
                         <div className="flex flex-wrap gap-3 sm:gap-4">
                             {popularServices.map((service) => (
-                                <button
+                                <DownloadLink
                                     key={service}
-                                    type="button"
-                                    onClick={() => setActiveService(service)}
-                                    className={`px-6 sm:px-8 py-3 sm:py-4 rounded-full font-medium transition-colors ${
-                                        activeService === service
-                                            ? 'bg-brand text-white'
-                                            : 'bg-neutral-200 text-neutral-800 hover:bg-brand hover:text-white'
-                                    }`}
+                                    className="px-6 sm:px-8 py-3 sm:py-4 rounded-full font-medium transition-colors bg-neutral-200 text-neutral-800 hover:bg-brand hover:text-white"
+                                    ariaLabel={`Download the app to book ${service}`}
                                 >
                                     {service}
-                                </button>
+                                </DownloadLink>
                             ))}
                         </div>
                     </section>
 
                     <section className="max-w-7xl mx-auto px-4 sm:px-6 grid md:grid-cols-3 gap-6 md:gap-8">
                         {trustCards.map(({ icon: Icon, title, body }) => (
-                            <div key={title} className="bg-white p-8 md:p-10 rounded-xl border border-neutral-100 shadow-sm">
+                            <DownloadLink
+                                key={title}
+                                className="bg-white p-8 md:p-10 rounded-xl border border-neutral-100 shadow-sm hover:shadow-md transition-shadow"
+                                ariaLabel={`Download the app — ${title}`}
+                            >
                                 <Icon className="h-10 w-10 text-brand mb-6" />
                                 <h4 className="text-xl font-bold mb-4">{title}</h4>
                                 <p className="text-neutral-600">{body}</p>
-                            </div>
+                            </DownloadLink>
                         ))}
                     </section>
 
@@ -225,9 +227,10 @@ export default function ServicesLanding() {
                         </h3>
                         <div className="grid md:grid-cols-2 gap-6 md:gap-8">
                             {customerTestimonials.map((t) => (
-                                <div
+                                <DownloadLink
                                     key={t.name}
-                                    className="bg-white p-8 rounded-xl shadow-sm border border-neutral-100"
+                                    className="bg-white p-8 rounded-xl shadow-sm border border-neutral-100 hover:shadow-md transition-shadow"
+                                    ariaLabel={`Download the app — story from ${t.name}`}
                                 >
                                     <div className="flex items-center gap-4 mb-6">
                                         <div
@@ -241,7 +244,7 @@ export default function ServicesLanding() {
                                         </div>
                                     </div>
                                     <p className="text-neutral-600 italic leading-relaxed">&ldquo;{t.quote}&rdquo;</p>
-                                </div>
+                                </DownloadLink>
                             ))}
                         </div>
                     </section>
@@ -271,10 +274,9 @@ export default function ServicesLanding() {
                                 thriving business. No more chasing payments or waiting for random referrals.
                             </p>
                         </div>
-                        <MarketingHeroMedia
-                            videoUrl={artisan_explainer_video_url}
-                            fallbackImage={ARTISAN_HERO_IMAGE}
-                            fallbackAlt="Artisan carpenter in a workshop"
+                        <MarketingDownloadImage
+                            src={ARTISAN_HERO_IMAGE}
+                            alt="Artisan carpenter in a workshop"
                             className="bg-brand rounded-xl overflow-hidden aspect-video relative group"
                         />
                     </section>
@@ -305,14 +307,15 @@ export default function ServicesLanding() {
                         </h3>
                         <div className="flex flex-col md:flex-row items-end gap-4 overflow-x-auto pb-4 no-scrollbar">
                             {careerLadder.map((stage) => (
-                                <div
+                                <DownloadLink
                                     key={stage.title}
                                     className={`flex-1 min-w-[220px] p-6 md:p-8 rounded-xl border-b-4 flex flex-col justify-end ${ladderClasses(stage.theme)}`}
+                                    ariaLabel={`Download the app — ${stage.title}`}
                                 >
                                     <span className="text-xs font-bold opacity-80">{stage.stage}</span>
                                     <h4 className="text-xl md:text-2xl font-bold mt-2">{stage.title}</h4>
                                     <p className="text-sm mt-4 opacity-90">{stage.body}</p>
-                                </div>
+                                </DownloadLink>
                             ))}
                         </div>
                     </section>
@@ -323,14 +326,15 @@ export default function ServicesLanding() {
                             {artisanTools.map((tool, i) => {
                                 const Icon = toolIcons[i] ?? Badge;
                                 return (
-                                    <div
+                                    <DownloadLink
                                         key={tool.title}
                                         className="p-8 bg-white rounded-xl border border-neutral-100 hover:shadow-md transition-shadow"
+                                        ariaLabel={`Download the app — ${tool.title}`}
                                     >
                                         <Icon className="h-8 w-8 text-brand mb-4" />
                                         <h5 className="font-bold mb-2">{tool.title}</h5>
                                         <p className="text-sm text-neutral-600">{tool.body}</p>
-                                    </div>
+                                    </DownloadLink>
                                 );
                             })}
                         </div>
@@ -342,9 +346,10 @@ export default function ServicesLanding() {
                         </h3>
                         <div className="grid md:grid-cols-2 gap-6 md:gap-8">
                             {artisanTestimonials.map((t) => (
-                                <div
+                                <DownloadLink
                                     key={t.name}
-                                    className="bg-white p-8 rounded-xl shadow-sm border border-neutral-100"
+                                    className="bg-white p-8 rounded-xl shadow-sm border border-neutral-100 hover:shadow-md transition-shadow"
+                                    ariaLabel={`Download the app — story from ${t.name}`}
                                 >
                                     <div className="flex items-center gap-4 mb-6">
                                         <div
@@ -358,7 +363,7 @@ export default function ServicesLanding() {
                                         </div>
                                     </div>
                                     <p className="text-neutral-600 italic leading-relaxed">&ldquo;{t.quote}&rdquo;</p>
-                                </div>
+                                </DownloadLink>
                             ))}
                         </div>
                     </section>

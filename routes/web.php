@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountDeletionRequestController;
 use App\Http\Controllers\ArtisanProfileLinkController;
 use App\Http\Controllers\MarketingHomeController;
+use App\Http\Controllers\PublicServicesListController;
 use App\Http\Controllers\WalletTopUpLinkController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -24,7 +25,7 @@ Route::get('/wallet/top-up/callback', [WalletTopUpLinkController::class, 'callba
 Route::redirect('/favicon.ico', '/images/favicon/favicon.ico', 301);
 
 Route::get('/services', fn () => Inertia::render('Services'));
-Route::get('/services/list', fn () => Inertia::render('Services/List'));
+Route::get('/services/list', PublicServicesListController::class);
 Route::get('/about', fn () => Inertia::render('About'));
 Route::get('/code-of-conduct', fn () => Inertia::render('CodeOfConduct'));
 Route::get('/privacy-policy', fn () => Inertia::render('PrivacyPolicy'));
