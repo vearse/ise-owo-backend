@@ -3,6 +3,7 @@ import PostHogPublicTracker from '@/components/analytics/PostHogPublicTracker';
 import { MarketingContactProvider } from '@/components/marketing/MarketingContactContext';
 import PublicFooter from '@/components/marketing/PublicFooter';
 import PublicHeader from '@/components/marketing/PublicHeader';
+import WhatsAppFloatingBar from '@/components/marketing/WhatsAppFloatingBar';
 import { PropsWithChildren } from 'react';
 
 type Props = PropsWithChildren;
@@ -19,11 +20,12 @@ export default function PublicLayout({ children }: Props) {
                     Skip to content
                 </a>
                 <PublicHeader />
-                <main id="main" className="flex-1">
+                <main id="main" className="flex-1 pb-24">
                     {children}
                 </main>
                 <PublicFooter />
                 <ContactInformationModal />
+                <WhatsAppFloatingBar />
             </div>
         </MarketingContactProvider>
     );

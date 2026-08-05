@@ -1,4 +1,5 @@
 import AppStoreButtons from '@/components/marketing/AppStoreButtons';
+import DownloadLink from '@/components/marketing/DownloadLink';
 import PublicLayout from '@/Layouts/PublicLayout';
 import {
     artisanSteps,
@@ -39,14 +40,19 @@ export default function Welcome() {
                                 aria-hidden
                             />
                             <div className="relative z-10 w-full max-w-[260px] sm:max-w-[300px] lg:max-w-[340px] max-h-[min(72vh,560px)] flex items-center justify-center">
-                                <img
-                                    src={BRAND_HERO_IMAGE}
-                                    alt="Ise Owo app preview — browse home services and artisans"
-                                    className="w-full h-auto max-h-[min(72vh,560px)] object-contain drop-shadow-2xl"
-                                    width={1530}
-                                    height={3036}
-                                    fetchPriority="high"
-                                />
+                                <DownloadLink
+                                    className="block w-full"
+                                    ariaLabel="Download the Ise Owo app"
+                                >
+                                    <img
+                                        src={BRAND_HERO_IMAGE}
+                                        alt="Ise Owo app preview — browse home services and artisans"
+                                        className="w-full h-auto max-h-[min(72vh,560px)] object-contain drop-shadow-2xl"
+                                        width={1530}
+                                        height={3036}
+                                        fetchPriority="high"
+                                    />
+                                </DownloadLink>
                             </div>
                         </div>
                     </div>
@@ -81,10 +87,10 @@ export default function Welcome() {
                         {landingServices.map((c) => {
                             const Icon = c.icon;
                             return (
-                                <Link
+                                <DownloadLink
                                     key={c.name}
-                                    href="/services/list"
                                     className="group bg-white p-8 rounded-2xl border border-neutral-100 hover:bg-brand transition-all duration-300"
+                                    ariaLabel={`Download the app to book ${c.name}`}
                                 >
                                     <div className="w-14 h-14 rounded-xl bg-brand-light flex items-center justify-center mb-6 text-brand group-hover:bg-white/20 group-hover:text-white transition-colors">
                                         <Icon className="h-7 w-7" />
@@ -95,16 +101,16 @@ export default function Welcome() {
                                     <p className="mt-2 text-sm text-neutral-500 group-hover:text-white/80 transition-colors">
                                         {c.blurb}
                                     </p>
-                                </Link>
+                                </DownloadLink>
                             );
                         })}
-                        <Link
-                            href="/services/list"
+                        <DownloadLink
                             className="flex flex-col items-center justify-center p-8 border border-dashed border-neutral-300 rounded-2xl hover:border-brand transition-all bg-white text-center"
+                            ariaLabel="Download the Ise Owo app"
                         >
-                            <p className="font-bold text-brand text-lg">View full services directory</p>
+                            <p className="font-bold text-brand text-lg">Download the app to get started</p>
                             <p className="mt-2 text-sm text-neutral-500">Browse packages, pricing &amp; categories</p>
-                        </Link>
+                        </DownloadLink>
                     </div>
                 </div>
             </section>
@@ -202,9 +208,10 @@ export default function Welcome() {
                     </h2>
                     <div className="grid md:grid-cols-3 gap-8">
                         {testimonials.map((t) => (
-                            <div
+                            <DownloadLink
                                 key={t.name}
-                                className="bg-white p-8 rounded-[12px] shadow-sm border border-neutral-100"
+                                className="bg-white p-8 rounded-[12px] shadow-sm border border-neutral-100 hover:shadow-md transition-shadow"
+                                ariaLabel={`Download the app — review from ${t.name}`}
                             >
                                 <div className="flex gap-1 text-brand-orange mb-6" aria-hidden>
                                     {'★★★★★'}
@@ -217,7 +224,7 @@ export default function Welcome() {
                                         <p className="text-xs text-neutral-500">{t.location}</p>
                                     </div>
                                 </div>
-                            </div>
+                            </DownloadLink>
                         ))}
                     </div>
                 </div>

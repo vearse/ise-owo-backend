@@ -138,10 +138,13 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('account_deletion', function (Request $request) {
             $phone = strtolower(trim((string) $request->input('phone', '')));
+            if ($phone === '' && $request->user()) {
+                $phone = strtolower(trim((string) $request->user()->phone));
+            }
 
             return [
                 Limit::perHour(5)->by('account_deletion_ip:'.$request->ip()),
-                Limit::perDay(3)->by('account_deletion_phone:'.$phone),
+                Limit::perDay(3)->by('account_deletion_phone:'.($phone !== '' ? $phone : 'user:'.($request->user()?->id ?? 'guest'))),
             ];
         });
 

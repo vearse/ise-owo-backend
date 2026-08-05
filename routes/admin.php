@@ -32,6 +32,7 @@ use App\Http\Controllers\Admin\Services\CatalogController;
 use App\Http\Controllers\Admin\Services\ServiceCatalogController;
 use App\Http\Controllers\Admin\Services\ServiceToolsController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\Support\PanelAccountDeletionRequestController;
 use App\Http\Controllers\Admin\Support\PanelSupportSuggestionController;
 use App\Http\Controllers\Admin\Support\PanelSupportTicketController;
 use App\Http\Controllers\Admin\Tools\ToolLibraryController;
@@ -246,6 +247,22 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('support/suggestions', [PanelSupportSuggestionController::class, 'index'])->name('support.suggestions.index');
             Route::get('support/suggestions/{uuid}', [PanelSupportSuggestionController::class, 'show'])->name('support.suggestions.show');
             Route::patch('support/suggestions/{uuid}', [PanelSupportSuggestionController::class, 'reply'])->name('support.suggestions.reply');
+        });
+
+        Route::middleware('permission:support.deletion_requests.view,admin')->group(function (): void {
+            Route::get('support/deletion-requests', [PanelAccountDeletionRequestController::class, 'index'])
+                ->name('support.deletion-requests.index');
+            Route::get('support/deletion-requests/{id}', [PanelAccountDeletionRequestController::class, 'show'])
+                ->whereNumber('id')
+                ->name('support.deletion-requests.show');
+            Route::post('support/deletion-requests/{id}/process', [PanelAccountDeletionRequestController::class, 'process'])
+                ->middleware('permission:support.deletion_requests.process,admin')
+                ->whereNumber('id')
+                ->name('support.deletion-requests.process');
+            Route::post('support/deletion-requests/{id}/cancel', [PanelAccountDeletionRequestController::class, 'cancel'])
+                ->middleware('permission:support.deletion_requests.process,admin')
+                ->whereNumber('id')
+                ->name('support.deletion-requests.cancel');
         });
 
         Route::middleware('permission:reports.view,admin')->group(function (): void {

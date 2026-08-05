@@ -22,6 +22,11 @@ class RequirePinForMoney
             abort(401);
         }
 
+        // Cash job capture does not debit the wallet — skip PIN for cash only.
+        if ($this->isCashPaymentMethod($request)) {
+            return $next($request);
+        }
+
         if (! $user->pin_hash) {
             return response()->json([
                 'success' => false,
@@ -51,5 +56,12 @@ class RequirePinForMoney
         }
 
         return $next($request);
+    }
+
+    private function isCashPaymentMethod(Request $request): bool
+    {
+        $method = strtolower(trim((string) $request->input('payment_method', '')));
+
+        return $method === 'cash';
     }
 }

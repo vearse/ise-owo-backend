@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AppMarketingController;
 use App\Http\Controllers\Api\V1\AppVersionController;
+use App\Http\Controllers\Api\V1\AccountDeletionController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanAvailabilityController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanBankAccountController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanCertificationController;
@@ -120,6 +121,13 @@ Route::prefix('v1')->group(function (): void {
         Route::post('profile/become-artisan', [ProfileController::class, 'becomeArtisan']);
         Route::post('profile/code-of-conduct', [ProfileController::class, 'acknowledgeCodeOfConduct'])
             ->middleware('throttle:30,1');
+
+        Route::get('account/deletion-reasons', [AccountDeletionController::class, 'reasons']);
+        Route::get('account/deletion-request', [AccountDeletionController::class, 'status']);
+        Route::post('account/deletion-request', [AccountDeletionController::class, 'store'])
+            ->middleware('throttle:account_deletion');
+        Route::post('account/deletion-request/cancel', [AccountDeletionController::class, 'cancel'])
+            ->middleware('throttle:account_deletion');
 
         Route::get('plans', [PlanController::class, 'index']);
         Route::post('plans', [PlanController::class, 'store']);
