@@ -33,6 +33,7 @@ final class GuestArtisanFormatter
             'base_lga_name' => $profile->baseLga?->name,
             'average_rating' => $profile->average_rating,
             'total_reviews' => (int) ($profile->total_reviews ?? 0),
+            'total_jobs' => (int) ($profile->total_jobs ?? 0),
             'portfolio_thumbnail' => self::portfolioThumbnail($profile),
             'is_available' => (bool) $profile->is_available,
             'tier' => $profile->tier,

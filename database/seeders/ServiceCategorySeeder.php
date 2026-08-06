@@ -128,6 +128,13 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Lighting installation', 'slug' => 'lighting-installation', 'price' => 2300, 'icon' => 'MaterialIcons/lightbulb', 'avg_hours' => 2],
                         // ⭐ NEW: Generator servicing
                         ['name' => 'Generator servicing & installation', 'slug' => 'generator-servicing-installation', 'price' => 2800, 'icon' => 'MaterialIcons/engineering', 'avg_hours' => 2],
+                        [
+                            'name' => 'Generator Repair & Overhaul',
+                            'slug' => 'generator-repair-overhaul',
+                            'price' => 3500,
+                            'icon' => 'MaterialIcons/engineering',
+                            'avg_hours' => 4,
+                        ],
                         ['name' => 'Inverter installation', 'slug' => 'inverter-installation', 'price' => 3500, 'icon' => 'MaterialIcons/battery-charging-full', 'avg_hours' => 3],
                         // ⚠️ HIGH TRUST: High value equipment
                         ['name' => 'Solar panel installation', 'slug' => 'solar-panel-installation', 'price' => 3800, 'icon' => 'MaterialIcons/solar-power', 'avg_hours' => 6],
@@ -139,7 +146,7 @@ class ServiceCategorySeeder extends Seeder
                     'slug' => 'home-appliances',
                     'icon' => 'MaterialIcons/ac-unit',
                     'services' => [
-                        ['name' => 'AC installation', 'slug' => 'ac-installation', 'price' => 3500, 'icon' => 'MaterialIcons/ac-unit', 'avg_hours' => 4],
+                        ['name' => 'AC installation & repair', 'slug' => 'ac-installation-repair', 'price' => 3500, 'icon' => 'MaterialIcons/ac-unit', 'avg_hours' => 4],
                         ['name' => 'AC servicing & gas refill', 'slug' => 'ac-servicing-gas-refill', 'price' => 2500, 'icon' => 'MaterialIcons/air', 'avg_hours' => 2],
                         ['name' => 'Fridge & Freezer  repair',  'slug' => 'fridge-freezer-repair', 'price' => 2500, 'icon' => 'MaterialIcons/kitchen', 'avg_hours' => 2],
                         ['name' => 'Washing machine repair', 'slug' => 'washing-machine-repair', 'price' => 2500, 'icon' => 'MaterialIcons/local-laundry-service', 'avg_hours' => 2],
@@ -186,13 +193,6 @@ class ServiceCategorySeeder extends Seeder
                         ['name' => 'Staircase railing', 'slug' => 'staircase-railing', 'price' => 2500, 'icon' => 'MaterialIcons/stairs', 'avg_hours' => 8],
                         ['name' => 'Metal door repair', 'slug' => 'metal-door-repair', 'price' => 2300, 'icon' => 'MaterialIcons/door-back', 'avg_hours' => 2],
                         ['name' => 'General welding', 'slug' => 'general-welding', 'price' => 2800, 'icon' => 'MaterialIcons/build', 'avg_hours' => 2],
-                        [
-                            'name' => 'Generator Repair & Overhaul',
-                            'slug' => 'generator-repair-overhaul',
-                            'price' => 3500,
-                            'icon' => 'MaterialIcons/engineering',
-                            'avg_hours' => 4,
-                        ],
                         ['name' => 'Tank stand fabrication', 'slug' => 'tank-stand-fabrication', 'price' => 2800, 'icon' => 'MaterialIcons/water-tank', 'avg_hours' => 6],
                     ],
                 ],
