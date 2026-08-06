@@ -80,6 +80,12 @@ final class SettingsController extends Controller
                 AppSetting::KEY_ARTISAN_BROWSE_CARD_PROMO_LINE_3,
                 AppSetting::DEFAULT_ARTISAN_BROWSE_CARD_PROMO_LINE_3,
             ),
+            'video_upload_max_mb' => (int) round(
+                AppSetting::getInt(
+                    AppSetting::KEY_VIDEO_UPLOAD_MAX_BYTES,
+                    AppSetting::DEFAULT_VIDEO_UPLOAD_MAX_BYTES,
+                ) / (1024 * 1024)
+            ),
             'job_status_options' => array_map(
                 static fn (JobStatus $status): array => [
                     'value' => $status->value,
@@ -121,6 +127,7 @@ final class SettingsController extends Controller
             'artisan_browse_card_headline_rotate_hours' => ['required', 'integer', 'min:1', 'max:168'],
             'artisan_browse_card_promo_line_2' => ['required', 'string', 'max:120'],
             'artisan_browse_card_promo_line_3' => ['required', 'string', 'max:120'],
+            'video_upload_max_mb' => ['required', 'integer', 'min:1', 'max:500'],
         ]);
 
         AppSetting::putInt(
@@ -211,6 +218,11 @@ final class SettingsController extends Controller
         AppSetting::putString(
             AppSetting::KEY_ARTISAN_BROWSE_CARD_PROMO_LINE_3,
             mb_substr(trim((string) $data['artisan_browse_card_promo_line_3']), 0, 120),
+        );
+
+        AppSetting::putInt(
+            AppSetting::KEY_VIDEO_UPLOAD_MAX_BYTES,
+            (int) $data['video_upload_max_mb'] * 1024 * 1024,
         );
 
         $admin = $request->user('admin');

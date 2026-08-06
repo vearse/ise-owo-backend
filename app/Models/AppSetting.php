@@ -39,6 +39,10 @@ class AppSetting extends Model
 
     public const KEY_ARTISAN_BROWSE_CARD_PROMO_LINE_3 = 'artisan_browse_card_promo_line_3';
 
+    public const KEY_VIDEO_UPLOAD_MAX_BYTES = 'video_upload_max_bytes';
+
+    public const DEFAULT_VIDEO_UPLOAD_MAX_BYTES = 104_857_600;
+
     /** @var list<string> */
     public const DEFAULT_ARTISAN_BROWSE_CARD_HEADLINES = [
         'Need another service?',

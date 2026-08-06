@@ -34,6 +34,7 @@ type Props = {
     artisan_browse_card_headline_rotate_hours: number;
     artisan_browse_card_promo_line_2: string;
     artisan_browse_card_promo_line_3: string;
+    video_upload_max_mb: number;
     canUpdate: boolean;
 };
 
@@ -81,6 +82,7 @@ export default function Index({
     artisan_browse_card_headline_rotate_hours,
     artisan_browse_card_promo_line_2,
     artisan_browse_card_promo_line_3,
+    video_upload_max_mb,
     canUpdate,
 }: Props) {
     const canEdit = useAdminCan('platform_settings.update') && canUpdate;
@@ -100,6 +102,7 @@ export default function Index({
         artisan_browse_card_headline_rotate_hours: artisan_browse_card_headline_rotate_hours,
         artisan_browse_card_promo_line_2: artisan_browse_card_promo_line_2,
         artisan_browse_card_promo_line_3: artisan_browse_card_promo_line_3,
+        video_upload_max_mb: video_upload_max_mb,
     });
 
     useEffect(() => {
@@ -117,6 +120,7 @@ export default function Index({
         form.setData('artisan_browse_card_headline_rotate_hours', artisan_browse_card_headline_rotate_hours);
         form.setData('artisan_browse_card_promo_line_2', artisan_browse_card_promo_line_2);
         form.setData('artisan_browse_card_promo_line_3', artisan_browse_card_promo_line_3);
+        form.setData('video_upload_max_mb', video_upload_max_mb);
     }, [
         customer_booking_kyc_job_threshold,
         chat_open_at_job_status,
@@ -132,6 +136,7 @@ export default function Index({
         artisan_browse_card_headline_rotate_hours,
         artisan_browse_card_promo_line_2,
         artisan_browse_card_promo_line_3,
+        video_upload_max_mb,
     ]);
 
     const onSave = () => {
@@ -457,6 +462,32 @@ export default function Index({
                             ) : null}
                         </div>
                     </div>
+                </SettingCard>
+
+                <SettingCard
+                    title="Video uploads"
+                    description="Maximum size for artisan showcase and other direct video uploads (Bunny Stream). Default is 100 MB."
+                >
+                    <FieldLabel htmlFor="video-upload-max-mb">Max upload size (MB)</FieldLabel>
+                    <input
+                        id="video-upload-max-mb"
+                        type="number"
+                        min={1}
+                        max={500}
+                        className={inputClass}
+                        value={String(form.data.video_upload_max_mb)}
+                        onChange={(e) =>
+                            form.setData(
+                                'video_upload_max_mb',
+                                e.target.value === '' ? 100 : Number.parseInt(e.target.value, 10) || 100,
+                            )
+                        }
+                        disabled={!canEdit}
+                        readOnly={!canEdit}
+                    />
+                    {form.errors.video_upload_max_mb ? (
+                        <p className="mt-2 text-sm text-red-600">{form.errors.video_upload_max_mb}</p>
+                    ) : null}
                 </SettingCard>
             </div>
 

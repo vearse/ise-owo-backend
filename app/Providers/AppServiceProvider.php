@@ -14,8 +14,12 @@ use App\Notifications\Channels\ExpoPushChannel;
 use App\Observers\JobReviewObserver;
 use App\Services\Artisan\ArtisanGrowthConfigRepository;
 use App\Services\Artisan\ArtisanGrowthProgressService;
+use App\Contracts\VideoCdn\VideoCdnDriver;
 use App\Services\Audit\AuditLogQueryService;
 use App\Services\Audit\AuditService;
+use App\Services\VideoCdn\Drivers\BunnyStreamDriver;
+use App\Services\VideoCdn\Drivers\NullVideoDriver;
+use App\Services\VideoCdn\VideoCdnManager;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -36,6 +40,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ArtisanGrowthProgressService::class);
         $this->app->singleton(AuditService::class);
         $this->app->singleton(AuditLogQueryService::class);
+        $this->app->singleton(BunnyStreamDriver::class);
+        $this->app->singleton(NullVideoDriver::class);
+        $this->app->singleton(VideoCdnManager::class);
+        $this->app->bind(VideoCdnDriver::class, fn ($app) => $app->make(VideoCdnManager::class)->driver());
     }
 
     public function boot(): void

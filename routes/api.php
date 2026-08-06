@@ -43,7 +43,9 @@ use App\Http\Controllers\Api\V1\RecurringPlanController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\SupportSuggestionController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
+use App\Http\Controllers\Api\V1\BunnyStreamWebhookController;
 use App\Http\Controllers\Api\V1\UploadController;
+use App\Http\Controllers\Api\V1\VideoUploadController;
 use App\Http\Controllers\Api\V1\UserLocationController;
 use App\Http\Controllers\Api\V1\WalletController;
 use App\Http\Controllers\Api\V1\WalletTopUpController;
@@ -54,6 +56,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
     Route::post('webhooks/paystack', PaystackWebhookController::class)->middleware('throttle:payments');
+    Route::post('webhooks/bunny/stream', BunnyStreamWebhookController::class)->middleware('throttle:payments');
 
     // Auth (unauthenticated)
     Route::prefix('auth')->group(function (): void {
@@ -195,6 +198,9 @@ Route::prefix('v1')->group(function (): void {
         // Media uploads
         Route::get('uploads/config', [UploadController::class, 'config'])->middleware('throttle:upload_config');
         Route::post('uploads/confirm', [UploadController::class, 'confirm'])->middleware('throttle:upload_confirm');
+        Route::get('uploads/video/config', [VideoUploadController::class, 'config'])->middleware('throttle:upload_config');
+        Route::post('uploads/video/confirm', [VideoUploadController::class, 'confirm'])->middleware('throttle:upload_confirm');
+        Route::delete('uploads/video/{uuid}', [VideoUploadController::class, 'destroy'])->middleware('throttle:upload_confirm');
         Route::delete('media/{uuid}', [UploadController::class, 'destroyMedia']);
 
         Route::prefix('support')->group(function (): void {

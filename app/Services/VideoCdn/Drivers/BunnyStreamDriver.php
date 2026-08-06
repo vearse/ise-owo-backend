@@ -1,0 +1,237 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\VideoCdn\Drivers;
+
+use App\Contracts\VideoCdn\VideoCdnDriver;
+use App\Data\VideoCdn\VideoRemoteAsset;
+use App\Data\VideoCdn\VideoUploadSession;
+use App\Data\VideoCdn\VideoWebhookEvent;
+use App\Enums\DirectVideoUploadContext;
+use App\Models\User;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+final class BunnyStreamDriver implements VideoCdnDriver
+{
+    /** Bunny Stream status: finished / playable. */
+    private const STATUS_FINISHED = 4;
+
+    /** Bunny Stream status: error. */
+    private const STATUS_ERROR = 5;
+
+    public function driverName(): string
+    {
+        return 'bunny';
+    }
+
+    public function isConfigured(): bool
+    {
+        return $this->libraryId() !== '' && $this->apiKey() !== '';
+    }
+
+    /**
+     * @param  array<string, mixed>  $meta
+     */
+    public function createUploadSession(DirectVideoUploadContext $context, User $user, array $meta = []): VideoUploadSession
+    {
+        $this->assertConfigured();
+
+        $title = trim((string) ($meta['title'] ?? ''));
+        if ($title === '') {
+            $title = sprintf('%s-%s', $context->value, Str::uuid()->toString());
+        }
+
+        $body = ['title' => mb_substr($title, 0, 255)];
+        $collectionId = $this->collectionIdForContext($context);
+        if ($collectionId !== null && $collectionId !== '') {
+            $body['collectionId'] = $collectionId;
+        }
+
+        $response = Http::withHeaders([
+            'AccessKey' => $this->apiKey(),
+            'Accept' => 'application/json',
+        ])->post($this->apiBase().'/library/'.$this->libraryId().'/videos', $body);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Bunny Stream create video failed: '.$response->body());
+        }
+
+        /** @var array<string, mixed> $json */
+        $json = $response->json();
+        $remoteId = trim((string) ($json['guid'] ?? $json['Guid'] ?? ''));
+
+        if ($remoteId === '') {
+            throw new RuntimeException('Bunny Stream create video returned no guid.');
+        }
+
+        $expires = time() + $this->signatureTtlSeconds();
+        $signature = $this->tusSignature($remoteId, $expires);
+
+        return new VideoUploadSession(
+            driver: $this->driverName(),
+            remoteId: $remoteId,
+            uploadMethod: 'tus',
+            tusEndpoint: (string) config('video_cdn.bunny.tus_endpoint'),
+            headers: [
+                'AuthorizationSignature' => $signature,
+                'AuthorizationExpire' => $expires,
+                'LibraryId' => (int) $this->libraryId(),
+                'VideoId' => $remoteId,
+            ],
+            maxBytes: (int) ($meta['max_bytes'] ?? config('video_cdn.default_max_bytes')),
+            maxDurationSeconds: (int) ($meta['max_duration_seconds'] ?? config('video_cdn.default_max_duration_seconds')),
+        );
+    }
+
+    public function verifyRemoteAsset(string $remoteId): VideoRemoteAsset
+    {
+        $this->assertConfigured();
+        $remoteId = trim($remoteId);
+        if ($remoteId === '') {
+            throw new RuntimeException('Missing Bunny video id.');
+        }
+
+        /** @var array<string, mixed> $json */
+        $json = $this->fetchVideoJson($remoteId);
+        $status = (int) ($json['status'] ?? $json['Status'] ?? 0);
+        $bytes = (int) ($json['storageSize'] ?? $json['StorageSize'] ?? 0);
+        $length = (int) ($json['length'] ?? $json['Length'] ?? 0);
+
+        $urls = $this->playbackUrls($remoteId);
+
+        return new VideoRemoteAsset(
+            remoteId: $remoteId,
+            bytes: max(0, $bytes),
+            durationSeconds: $length > 0 ? $length : null,
+            encodeStatus: $status,
+            playbackUrl: $urls['playback_url'],
+            thumbnailUrl: $urls['thumbnail_url'],
+        );
+    }
+
+    public function playbackUrls(string $remoteId): array
+    {
+        $host = $this->cdnHostname();
+        if ($host === '') {
+            return [
+                'playback_url' => null,
+                'thumbnail_url' => null,
+                'mp4_url' => null,
+            ];
+        }
+
+        $remoteId = trim($remoteId);
+
+        return [
+            'playback_url' => sprintf('https://%s/%s/playlist.m3u8', $host, $remoteId),
+            'thumbnail_url' => sprintf('https://%s/%s/thumbnail.jpg', $host, $remoteId),
+            'mp4_url' => sprintf('https://%s/%s/play_720p.mp4', $host, $remoteId),
+        ];
+    }
+
+    public function destroy(string $remoteId): void
+    {
+        $this->assertConfigured();
+        $remoteId = trim($remoteId);
+        if ($remoteId === '') {
+            return;
+        }
+
+        Http::withHeaders([
+            'AccessKey' => $this->apiKey(),
+        ])->delete($this->apiBase().'/library/'.$this->libraryId().'/videos/'.$remoteId);
+    }
+
+    public function parseWebhook(array $payload, array $headers = []): ?VideoWebhookEvent
+    {
+        $remoteId = trim((string) ($payload['VideoGuid'] ?? $payload['videoGuid'] ?? $payload['guid'] ?? ''));
+        if ($remoteId === '') {
+            return null;
+        }
+
+        $status = (int) ($payload['Status'] ?? $payload['status'] ?? 0);
+        $ready = $status === self::STATUS_FINISHED;
+        $failed = $status === self::STATUS_ERROR;
+        $urls = $this->playbackUrls($remoteId);
+
+        $length = (int) ($payload['Length'] ?? $payload['length'] ?? 0);
+
+        return new VideoWebhookEvent(
+            remoteId: $remoteId,
+            eventType: (string) ($payload['EventType'] ?? $payload['eventType'] ?? 'status'),
+            ready: $ready,
+            failed: $failed,
+            durationSeconds: $length > 0 ? $length : null,
+            playbackUrl: $ready ? $urls['playback_url'] : null,
+            thumbnailUrl: $ready ? $urls['thumbnail_url'] : null,
+            errorMessage: $failed ? trim((string) ($payload['Message'] ?? $payload['message'] ?? 'Encoding failed')) : null,
+        );
+    }
+
+    public function tusSignature(string $remoteId, int $expiresAt): string
+    {
+        return hash('sha256', $this->libraryId().$this->apiKey().$expiresAt.$remoteId);
+    }
+
+    private function fetchVideoJson(string $remoteId): array
+    {
+        $response = Http::withHeaders([
+            'AccessKey' => $this->apiKey(),
+            'Accept' => 'application/json',
+        ])->get($this->apiBase().'/library/'.$this->libraryId().'/videos/'.$remoteId);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Bunny Stream video lookup failed: '.$response->body());
+        }
+
+        /** @var array<string, mixed> */
+        return $response->json();
+    }
+
+    private function collectionIdForContext(DirectVideoUploadContext $context): ?string
+    {
+        /** @var mixed $ctx */
+        $ctx = config('video_cdn.contexts.'.$context->value);
+        if (! is_array($ctx)) {
+            return null;
+        }
+        $id = $ctx['collection_id'] ?? null;
+
+        return is_string($id) && trim($id) !== '' ? trim($id) : null;
+    }
+
+    private function assertConfigured(): void
+    {
+        if (! $this->isConfigured()) {
+            throw new RuntimeException('Bunny Stream is not configured. Set BUNNY_STREAM_LIBRARY_ID and BUNNY_STREAM_API_KEY.');
+        }
+    }
+
+    private function libraryId(): string
+    {
+        return trim((string) config('video_cdn.bunny.library_id'));
+    }
+
+    private function apiKey(): string
+    {
+        return trim((string) config('video_cdn.bunny.api_key'));
+    }
+
+    private function cdnHostname(): string
+    {
+        return trim((string) config('video_cdn.bunny.cdn_hostname'));
+    }
+
+    private function apiBase(): string
+    {
+        return rtrim((string) config('video_cdn.bunny.api_base'), '/');
+    }
+
+    private function signatureTtlSeconds(): int
+    {
+        return max(3600, (int) config('video_cdn.bunny.signature_ttl_seconds', 3600));
+    }
+}

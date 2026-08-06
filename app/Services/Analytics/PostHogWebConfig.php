@@ -19,10 +19,10 @@ final class PostHogWebConfig
         }
 
         $key = trim((string) config('posthog.key'));
-        $staging = app()->environment('staging');
+        $disabledEnv = app()->environment(['staging', 'local']);
 
         return [
-            'enabled' => ! $staging && $key !== '',
+            'enabled' => ! $disabledEnv && $key !== '',
             'api_key' => $key !== '' ? $key : null,
             'host' => (string) config('posthog.host'),
             'app_env' => (string) config('app.env'),

@@ -1,0 +1,58 @@
+# Bunny Stream setup (Ise Owo video CDN)
+
+Use one Stream **video library** per environment (e.g. `ise-owo-dev`, `ise-owo-prod`).
+
+## 1. Create the library
+
+1. Log in to [bunny.net](https://bunny.net) → **Stream** → **Add video library**
+2. Name the library for the environment
+3. Open the library → **API** tab
+4. Copy **Library ID** and **API key** (library-scoped Stream key, not the account API key)
+
+## 2. CDN hostname
+
+On the library **Overview** or **Player** settings, note the pull zone hostname (e.g. `vz-xxxxx.b-cdn.net`). Set `BUNNY_STREAM_CDN_HOSTNAME` to this value.
+
+## 3. Encoding
+
+Recommended for mobile Showcase (60s clips):
+
+- Enable **HLS** playback
+- Enable **MP4 fallback** if available
+- Default quality **720p** (1080p optional for future)
+
+## 4. Webhook
+
+Register in the library **Webhooks** section:
+
+```
+POST https://{your-api-host}/api/v1/webhooks/bunny/stream
+```
+
+Set `BUNNY_STREAM_WEBHOOK_SECRET` to a long random string and configure the same value in Bunny if the dashboard supports a shared secret header.
+
+Our API verifies the header `X-IseOwo-Bunny-Webhook-Secret`.
+
+## 5. Laravel env
+
+```env
+VIDEO_CDN_DRIVER=bunny
+BUNNY_STREAM_LIBRARY_ID=
+BUNNY_STREAM_API_KEY=
+BUNNY_STREAM_CDN_HOSTNAME=
+BUNNY_STREAM_WEBHOOK_SECRET=
+BUNNY_STREAM_TUS_EXPIRES_SECONDS=3600
+```
+
+Optional collection for showcase uploads: `BUNNY_STREAM_COLLECTION_SHOWCASE=`
+
+## 6. Admin max upload size
+
+Default **100 MB** — adjustable in **Admin → Platform settings → Video uploads** (`video_upload_max_bytes`).
+
+## 7. Verify end-to-end
+
+1. Mobile or API client: `GET /api/v1/uploads/video/config?context=artisan_showcase_video`
+2. Upload via TUS to Bunny using returned presigned headers
+3. `POST /api/v1/uploads/video/confirm` with `remote_id` and `bytes`
+4. Wait for webhook → `video_media.status` becomes `ready` with `playback_url`

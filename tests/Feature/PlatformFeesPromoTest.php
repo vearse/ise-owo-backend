@@ -99,6 +99,12 @@ class PlatformFeesPromoTest extends TestCase
                 'recurring_billing_monthly_day' => 28,
                 'mobile_latest_version' => '1.1.3',
                 'mobile_require_latest' => false,
+                'artisan_browse_card_section_header' => 'Browse',
+                'artisan_browse_card_headlines' => "Line one\nLine two",
+                'artisan_browse_card_headline_rotate_hours' => 24,
+                'artisan_browse_card_promo_line_2' => 'Promo 2',
+                'artisan_browse_card_promo_line_3' => 'Promo 3',
+                'video_upload_max_mb' => 100,
             ])
             ->assertRedirect();
 
