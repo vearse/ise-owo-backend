@@ -87,6 +87,16 @@ class ArtisanProfile extends Model
         return $this->hasMany(ArtisanPortfolioPhoto::class, 'artisan_profile_id');
     }
 
+    public function showcaseVideos(): HasMany
+    {
+        return $this->hasMany(ShowcaseVideo::class, 'artisan_profile_id');
+    }
+
+    public function favourites(): HasMany
+    {
+        return $this->hasMany(ArtisanFavourite::class, 'artisan_profile_id');
+    }
+
     public function availability(): HasMany
     {
         return $this->hasMany(ArtisanAvailability::class, 'artisan_profile_id');

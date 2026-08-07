@@ -35,6 +35,7 @@ type Props = {
     artisan_browse_card_promo_line_2: string;
     artisan_browse_card_promo_line_3: string;
     video_upload_max_mb: number;
+    showcase_max_active: number;
     canUpdate: boolean;
 };
 
@@ -83,6 +84,7 @@ export default function Index({
     artisan_browse_card_promo_line_2,
     artisan_browse_card_promo_line_3,
     video_upload_max_mb,
+    showcase_max_active,
     canUpdate,
 }: Props) {
     const canEdit = useAdminCan('platform_settings.update') && canUpdate;
@@ -103,6 +105,7 @@ export default function Index({
         artisan_browse_card_promo_line_2: artisan_browse_card_promo_line_2,
         artisan_browse_card_promo_line_3: artisan_browse_card_promo_line_3,
         video_upload_max_mb: video_upload_max_mb,
+        showcase_max_active: showcase_max_active,
     });
 
     useEffect(() => {
@@ -121,6 +124,7 @@ export default function Index({
         form.setData('artisan_browse_card_promo_line_2', artisan_browse_card_promo_line_2);
         form.setData('artisan_browse_card_promo_line_3', artisan_browse_card_promo_line_3);
         form.setData('video_upload_max_mb', video_upload_max_mb);
+        form.setData('showcase_max_active', showcase_max_active);
     }, [
         customer_booking_kyc_job_threshold,
         chat_open_at_job_status,
@@ -137,6 +141,7 @@ export default function Index({
         artisan_browse_card_promo_line_2,
         artisan_browse_card_promo_line_3,
         video_upload_max_mb,
+        showcase_max_active,
     ]);
 
     const onSave = () => {
@@ -466,7 +471,7 @@ export default function Index({
 
                 <SettingCard
                     title="Video uploads"
-                    description="Maximum size for artisan showcase and other direct video uploads (Bunny Stream). Default is 100 MB."
+                    description="Maximum size for artisan showcase and other direct video uploads (Bunny Stream). Default is 100 MB. Showcase active limit can be 1 or 2."
                 >
                     <FieldLabel htmlFor="video-upload-max-mb">Max upload size (MB)</FieldLabel>
                     <input
@@ -488,6 +493,28 @@ export default function Index({
                     {form.errors.video_upload_max_mb ? (
                         <p className="mt-2 text-sm text-red-600">{form.errors.video_upload_max_mb}</p>
                     ) : null}
+                    <div className="mt-4">
+                        <FieldLabel htmlFor="showcase-max-active">Max active showcase videos</FieldLabel>
+                        <input
+                            id="showcase-max-active"
+                            type="number"
+                            min={1}
+                            max={2}
+                            className={inputClass}
+                            value={String(form.data.showcase_max_active)}
+                            onChange={(e) =>
+                                form.setData(
+                                    'showcase_max_active',
+                                    e.target.value === '' ? 1 : Number.parseInt(e.target.value, 10) || 1,
+                                )
+                            }
+                            disabled={!canEdit}
+                            readOnly={!canEdit}
+                        />
+                        {form.errors.showcase_max_active ? (
+                            <p className="mt-2 text-sm text-red-600">{form.errors.showcase_max_active}</p>
+                        ) : null}
+                    </div>
                 </SettingCard>
             </div>
 

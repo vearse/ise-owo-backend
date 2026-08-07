@@ -86,6 +86,10 @@ final class SettingsController extends Controller
                     AppSetting::DEFAULT_VIDEO_UPLOAD_MAX_BYTES,
                 ) / (1024 * 1024)
             ),
+            'showcase_max_active' => AppSetting::getInt(
+                AppSetting::KEY_SHOWCASE_MAX_ACTIVE,
+                AppSetting::DEFAULT_SHOWCASE_MAX_ACTIVE,
+            ),
             'job_status_options' => array_map(
                 static fn (JobStatus $status): array => [
                     'value' => $status->value,
@@ -128,6 +132,7 @@ final class SettingsController extends Controller
             'artisan_browse_card_promo_line_2' => ['required', 'string', 'max:120'],
             'artisan_browse_card_promo_line_3' => ['required', 'string', 'max:120'],
             'video_upload_max_mb' => ['required', 'integer', 'min:1', 'max:500'],
+            'showcase_max_active' => ['required', 'integer', 'min:1', 'max:2'],
         ]);
 
         AppSetting::putInt(
@@ -223,6 +228,11 @@ final class SettingsController extends Controller
         AppSetting::putInt(
             AppSetting::KEY_VIDEO_UPLOAD_MAX_BYTES,
             (int) $data['video_upload_max_mb'] * 1024 * 1024,
+        );
+
+        AppSetting::putInt(
+            AppSetting::KEY_SHOWCASE_MAX_ACTIVE,
+            (int) $data['showcase_max_active'],
         );
 
         $admin = $request->user('admin');

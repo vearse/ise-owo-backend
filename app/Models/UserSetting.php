@@ -30,6 +30,8 @@ class UserSetting extends Model
 
     public const NOTIFICATION_PRE_BOOKING_MESSAGES = 'pre_booking_messages';
 
+    public const NOTIFICATION_SHOWCASE = 'showcase';
+
     protected $fillable = [
         'user_id',
         'setting_key',
@@ -90,6 +92,7 @@ class UserSetting extends Model
             self::NOTIFICATION_PROMOS_REFERRALS => true,
             self::NOTIFICATION_CHAT_MESSAGES => true,
             self::NOTIFICATION_PRE_BOOKING_MESSAGES => true,
+            self::NOTIFICATION_SHOWCASE => true,
         ];
     }
 

@@ -43,9 +43,11 @@ use App\Http\Controllers\Api\V1\RecurringPlanController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\SupportSuggestionController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
+use App\Http\Controllers\Api\V1\ArtisanFavouriteController;
 use App\Http\Controllers\Api\V1\BunnyStreamWebhookController;
 use App\Http\Controllers\Api\V1\UploadController;
 use App\Http\Controllers\Api\V1\VideoUploadController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanShowcaseController;
 use App\Http\Controllers\Api\V1\UserLocationController;
 use App\Http\Controllers\Api\V1\WalletController;
 use App\Http\Controllers\Api\V1\WalletTopUpController;
@@ -112,6 +114,10 @@ Route::prefix('v1')->group(function (): void {
             Route::get('artisans/{identifier}', [PublicArtisanController::class, 'show'])->where('identifier', '[a-zA-Z0-9_-]+');
             Route::get('artisans/{identifier}/reviews', [PublicArtisanController::class, 'reviews'])->where('identifier', '[a-zA-Z0-9_-]+');
         });
+
+        Route::get('artisans/{id}/favourite', [ArtisanFavouriteController::class, 'show'])->whereNumber('id');
+        Route::post('artisans/{id}/favourite', [ArtisanFavouriteController::class, 'store'])->whereNumber('id');
+        Route::delete('artisans/{id}/favourite', [ArtisanFavouriteController::class, 'destroy'])->whereNumber('id');
 
         Route::get('profile', [ProfileController::class, 'show']);
         Route::get('profile/username/check', [ProfileController::class, 'checkUsernameAvailability']);
@@ -304,6 +310,12 @@ Route::prefix('v1')->group(function (): void {
             Route::post('portfolio/photos', [ArtisanPortfolioPhotoController::class, 'store']);
             Route::delete('portfolio/photos/{id}', [ArtisanPortfolioPhotoController::class, 'destroy']);
             Route::put('portfolio/photos/{id}/caption', [ArtisanPortfolioPhotoController::class, 'caption']);
+
+            Route::get('showcase', [ArtisanShowcaseController::class, 'index']);
+            Route::get('showcase/status', [ArtisanShowcaseController::class, 'status']);
+            Route::get('showcase/explore', [ArtisanShowcaseController::class, 'explore']);
+            Route::post('showcase', [ArtisanShowcaseController::class, 'store'])->middleware('throttle:upload_confirm');
+            Route::delete('showcase/{uuid}', [ArtisanShowcaseController::class, 'destroy']);
 
             Route::get('availability', [ArtisanAvailabilityController::class, 'show']);
             Route::put('availability', [ArtisanAvailabilityController::class, 'update']);

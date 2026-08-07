@@ -84,6 +84,7 @@ class ProfileController extends Controller
             'notifications.quotes_offers' => ['sometimes', 'boolean'],
             'notifications.reviews' => ['sometimes', 'boolean'],
             'notifications.promos_referrals' => ['sometimes', 'boolean'],
+            'notifications.showcase' => ['sometimes', 'boolean'],
         ]);
 
         $structuralNameTouched = isset($data['first_name']) || isset($data['last_name']) || array_key_exists('middle_name', $data);
@@ -118,7 +119,7 @@ class ProfileController extends Controller
 
         if (isset($data['notifications']) && is_array($data['notifications'])) {
             $nPatch = [];
-            foreach (['job_lifecycle', 'quotes_offers', 'reviews', 'promos_referrals'] as $k) {
+            foreach (['job_lifecycle', 'quotes_offers', 'reviews', 'promos_referrals', 'showcase'] as $k) {
                 if (array_key_exists($k, $data['notifications'])) {
                     $nPatch[$k] = (bool) $data['notifications'][$k];
                 }

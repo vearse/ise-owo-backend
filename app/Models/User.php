@@ -122,6 +122,11 @@ class User extends Authenticatable
         return $this->hasOne(ArtisanProfile::class, 'user_id');
     }
 
+    public function favouriteArtisans(): HasMany
+    {
+        return $this->hasMany(ArtisanFavourite::class, 'user_id');
+    }
+
     public function wallet(): HasOne
     {
         return $this->hasOne(Wallet::class);

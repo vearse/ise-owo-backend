@@ -6,13 +6,21 @@ namespace App\Services\VideoCdn;
 
 use App\Data\VideoCdn\VideoWebhookEvent;
 use App\Enums\VideoMediaStatus;
+use App\Models\ShowcaseVideo;
+use App\Models\User;
+use App\Models\UserSetting;
 use App\Models\VideoMedia;
+use App\Notifications\Showcase\ShowcaseVideoFailedNotification;
+use App\Notifications\Showcase\ShowcaseVideoReadyNotification;
+use App\Services\Notifications\NotificationTopicGate;
+use App\Services\Showcase\ShowcasePublishService;
 use Illuminate\Support\Facades\Log;
 
 final class BunnyStreamWebhookHandler
 {
     public function __construct(
         private VideoCdnManager $cdn,
+        private ShowcasePublishService $showcasePublish,
     ) {}
 
     /**
@@ -46,6 +54,8 @@ final class BunnyStreamWebhookHandler
             $metadata['error'] = $event->errorMessage;
             $row->metadata = $metadata;
             $row->save();
+            $this->showcasePublish->onVideoMediaFailed($row);
+            $this->notifyShowcaseOwner($row, failed: true);
 
             return;
         }
@@ -59,6 +69,8 @@ final class BunnyStreamWebhookHandler
             }
             $row->metadata = $metadata;
             $row->save();
+            $this->showcasePublish->onVideoMediaReady($row);
+            $this->notifyShowcaseOwner($row, failed: false);
 
             return;
         }
@@ -68,6 +80,29 @@ final class BunnyStreamWebhookHandler
             $row->metadata = $metadata;
             $row->save();
         }
+    }
+
+    private function notifyShowcaseOwner(VideoMedia $video, bool $failed): void
+    {
+        if ($video->subject_type !== ShowcaseVideo::class || $video->subject_id === null) {
+            return;
+        }
+
+        $showcase = ShowcaseVideo::query()->find($video->subject_id);
+        if ($showcase === null) {
+            return;
+        }
+
+        $user = User::query()->find($video->uploaded_by);
+        if ($user === null) {
+            return;
+        }
+
+        $notification = $failed
+            ? new ShowcaseVideoFailedNotification($showcase)
+            : new ShowcaseVideoReadyNotification($showcase);
+
+        NotificationTopicGate::notify($user, UserSetting::NOTIFICATION_SHOWCASE, $notification);
     }
 
     public function verifySecret(?string $provided): bool

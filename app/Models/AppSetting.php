@@ -43,6 +43,10 @@ class AppSetting extends Model
 
     public const DEFAULT_VIDEO_UPLOAD_MAX_BYTES = 104_857_600;
 
+    public const KEY_SHOWCASE_MAX_ACTIVE = 'showcase_max_active';
+
+    public const DEFAULT_SHOWCASE_MAX_ACTIVE = 1;
+
     /** @var list<string> */
     public const DEFAULT_ARTISAN_BROWSE_CARD_HEADLINES = [
         'Need another service?',
