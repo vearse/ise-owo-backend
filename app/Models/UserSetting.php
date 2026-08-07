@@ -92,7 +92,7 @@ class UserSetting extends Model
             self::NOTIFICATION_PROMOS_REFERRALS => true,
             self::NOTIFICATION_CHAT_MESSAGES => true,
             self::NOTIFICATION_PRE_BOOKING_MESSAGES => true,
-            self::NOTIFICATION_SHOWCASE => true,
+            self::NOTIFICATION_SHOWCASE => false,
         ];
     }
 

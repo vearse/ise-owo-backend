@@ -45,6 +45,14 @@ use App\Http\Controllers\Api\V1\SupportSuggestionController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
 use App\Http\Controllers\Api\V1\ArtisanFavouriteController;
 use App\Http\Controllers\Api\V1\BunnyStreamWebhookController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseArtisanClipsController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseExploreController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseFeedController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseFavouritesFeedController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcasePortfolioVideosController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseReactionController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseVideoController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseViewController;
 use App\Http\Controllers\Api\V1\UploadController;
 use App\Http\Controllers\Api\V1\VideoUploadController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanShowcaseController;
@@ -103,6 +111,15 @@ Route::prefix('v1')->group(function (): void {
             Route::get('artisans', [GuestArtisanController::class, 'index']);
             Route::get('artisans/{identifier}', [GuestArtisanController::class, 'show'])->where('identifier', '[a-zA-Z0-9_-]+');
             Route::get('artisans/{identifier}/reviews', [GuestArtisanController::class, 'reviews'])->where('identifier', '[a-zA-Z0-9_-]+');
+            Route::get('artisans/{username}/portfolio-videos', ShowcasePortfolioVideosController::class)
+                ->where('username', '[a-zA-Z0-9_-]+');
+
+            Route::prefix('showcase')->group(function (): void {
+                Route::get('feed', ShowcaseFeedController::class);
+                Route::get('explore', ShowcaseExploreController::class);
+                Route::get('artisans/{username}', ShowcaseArtisanClipsController::class)->where('username', '[a-zA-Z0-9_-]+');
+                Route::get('{uuid}', [ShowcaseVideoController::class, 'show']);
+            });
         });
     });
 
@@ -113,11 +130,26 @@ Route::prefix('v1')->group(function (): void {
             Route::get('artisans', [PublicArtisanController::class, 'index']);
             Route::get('artisans/{identifier}', [PublicArtisanController::class, 'show'])->where('identifier', '[a-zA-Z0-9_-]+');
             Route::get('artisans/{identifier}/reviews', [PublicArtisanController::class, 'reviews'])->where('identifier', '[a-zA-Z0-9_-]+');
+            Route::get('artisans/{username}/portfolio-videos', ShowcasePortfolioVideosController::class)
+                ->where('username', '[a-zA-Z0-9_-]+');
         });
 
         Route::get('artisans/{id}/favourite', [ArtisanFavouriteController::class, 'show'])->whereNumber('id');
         Route::post('artisans/{id}/favourite', [ArtisanFavouriteController::class, 'store'])->whereNumber('id');
         Route::delete('artisans/{id}/favourite', [ArtisanFavouriteController::class, 'destroy'])->whereNumber('id');
+
+        Route::prefix('showcase')->middleware('throttle:artisan_browse')->group(function (): void {
+            Route::get('feed', ShowcaseFeedController::class);
+            Route::get('favourites', ShowcaseFavouritesFeedController::class);
+            Route::get('explore', ShowcaseExploreController::class);
+            Route::get('artisans/{username}', ShowcaseArtisanClipsController::class)->where('username', '[a-zA-Z0-9_-]+');
+            Route::get('{uuid}', [ShowcaseVideoController::class, 'show']);
+            Route::post('{uuid}/view', [ShowcaseViewController::class, 'store']);
+            Route::post('{uuid}/reactions', [ShowcaseReactionController::class, 'store'])->middleware('throttle:30,1');
+            Route::delete('{uuid}/reactions/{type}', [ShowcaseReactionController::class, 'destroy'])
+                ->where('type', 'like|fire')
+                ->middleware('throttle:30,1');
+        });
 
         Route::get('profile', [ProfileController::class, 'show']);
         Route::get('profile/username/check', [ProfileController::class, 'checkUsernameAvailability']);

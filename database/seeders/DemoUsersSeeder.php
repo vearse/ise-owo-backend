@@ -24,6 +24,7 @@ use Illuminate\Database\Seeder;
  *
  * Run: php artisan db:seed --class=DemoUsersSeeder
  * Optional jobs: php artisan db:seed --class=DemoJobsSeeder
+ * Optional showcase clips: php artisan db:seed --class=DemoShowcaseSeeder
  * Requires: CountrySeeder, StateLgaSeeder, ServiceCategorySeeder (see DatabaseSeeder).
  */
 class DemoUsersSeeder extends Seeder

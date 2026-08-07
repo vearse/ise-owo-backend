@@ -2,8 +2,10 @@
 
 namespace App\Support\Guest;
 
+use App\Enums\ShowcaseVideoStatus;
+use App\Enums\VideoMediaStatus;
 use App\Models\ArtisanProfile;
-use App\Models\User;
+use App\Models\ShowcaseVideo;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Support\ApiUserFormatter;
 
@@ -84,9 +86,85 @@ final class GuestArtisanPortfolioBuilder
             ),
             'completed_jobs_count' => (int) ($profile->completed_jobs_count ?? 0),
             'assigned_jobs_count' => (int) ($profile->assigned_jobs_count ?? 0),
+            'active_showcase_clips' => $this->activeShowcaseClips($profile),
+            'portfolio_videos' => $this->portfolioVideos($profile),
         ]);
 
         return $this->stripSensitiveFields($portfolio);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function activeShowcaseClipsFor(ArtisanProfile $profile): array
+    {
+        return $this->activeShowcaseClips($profile);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function portfolioVideosFor(ArtisanProfile $profile): array
+    {
+        return $this->portfolioVideos($profile);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function activeShowcaseClips(ArtisanProfile $profile): array
+    {
+        return ShowcaseVideo::query()
+            ->with(['videoMedia', 'artisanService.service'])
+            ->where('artisan_profile_id', $profile->id)
+            ->where('status', ShowcaseVideoStatus::Active)
+            ->whereHas('videoMedia', fn ($q) => $q->where('status', VideoMediaStatus::Ready))
+            ->orderByDesc('published_at')
+            ->limit(5)
+            ->get()
+            ->map(static function (ShowcaseVideo $v): array {
+                $media = $v->videoMedia;
+
+                return [
+                    'uuid' => $v->uuid,
+                    'caption' => $v->caption,
+                    'thumbnail_url' => $media?->thumbnail_url,
+                    'playback_url' => $media?->playback_url,
+                    'service_name' => $v->artisanService?->service?->name,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function portfolioVideos(ArtisanProfile $profile): array
+    {
+        return ShowcaseVideo::query()
+            ->with(['videoMedia', 'artisanService.service'])
+            ->where('artisan_profile_id', $profile->id)
+            ->where('status', ShowcaseVideoStatus::Portfolio)
+            ->orderByDesc('archived_at')
+            ->limit(20)
+            ->get()
+            ->map(static function (ShowcaseVideo $v): array {
+                $media = $v->videoMedia;
+
+                return [
+                    'uuid' => $v->uuid,
+                    'caption' => $v->caption,
+                    'originally_showcase' => (bool) $v->originally_showcase,
+                    'archived_at' => $v->archived_at?->toIso8601String(),
+                    'views_count' => (int) $v->views_count,
+                    'service_name' => $v->artisanService?->service?->name,
+                    'thumbnail_url' => $media?->thumbnail_url,
+                    'playback_url' => $media?->playback_url,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**

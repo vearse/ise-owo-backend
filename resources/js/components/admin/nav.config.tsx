@@ -227,6 +227,12 @@ export function adminNavigationSections(admin: {
                     Icon: MessageSquare,
                     permission: 'jobs.view',
                 },
+                {
+                    label: 'Showcase',
+                    href: '/admin/showcase',
+                    Icon: Sparkles,
+                    permission: 'jobs.view',
+                },
             ],
         },
         {

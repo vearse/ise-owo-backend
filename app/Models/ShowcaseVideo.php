@@ -8,6 +8,7 @@ use App\Enums\ShowcaseVideoStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -77,6 +78,21 @@ class ShowcaseVideo extends Model
     public function artisanService(): BelongsTo
     {
         return $this->belongsTo(ArtisanService::class, 'artisan_service_id');
+    }
+
+    public function views(): HasMany
+    {
+        return $this->hasMany(ShowcaseView::class, 'showcase_video_id');
+    }
+
+    public function reactions(): HasMany
+    {
+        return $this->hasMany(ShowcaseReaction::class, 'showcase_video_id');
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(ShowcaseReport::class, 'showcase_video_id');
     }
 
     public function moderatedByAdmin(): BelongsTo

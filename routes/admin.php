@@ -32,6 +32,7 @@ use App\Http\Controllers\Admin\Services\CatalogController;
 use App\Http\Controllers\Admin\Services\ServiceCatalogController;
 use App\Http\Controllers\Admin\Services\ServiceToolsController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\Showcase\ShowcaseModerationController;
 use App\Http\Controllers\Admin\Support\PanelAccountDeletionRequestController;
 use App\Http\Controllers\Admin\Support\PanelSupportSuggestionController;
 use App\Http\Controllers\Admin\Support\PanelSupportTicketController;
@@ -126,6 +127,11 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::middleware('permission:jobs.view,admin')->group(function (): void {
             Route::get('pre-bookings', [AdminPreBookingInquiryController::class, 'index'])->name('pre-bookings.index');
+            Route::get('showcase', [ShowcaseModerationController::class, 'index'])->name('showcase.index');
+            Route::delete('showcase/{uuid}', [ShowcaseModerationController::class, 'remove'])->name('showcase.remove');
+            Route::patch('showcase/reports/{id}/dismiss', [ShowcaseModerationController::class, 'dismissReport'])
+                ->whereNumber('id')
+                ->name('showcase.reports.dismiss');
             Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
             Route::get('sos', [JobSosDeskController::class, 'index'])->name('sos.index');
             Route::get('sos/{job_sos_alert}', [JobSosDeskController::class, 'show'])->name('sos.show');

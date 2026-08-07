@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserSetting;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
 use App\Support\ApiUserFormatter;
+use App\Support\Guest\GuestArtisanPortfolioBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,6 +17,7 @@ class PublicArtisanController extends Controller
 {
     public function __construct(
         private ArtisanJobCompletionStatsService $jobCompletionStats,
+        private GuestArtisanPortfolioBuilder $portfolioBuilder,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -200,6 +202,8 @@ class PublicArtisanController extends Controller
                 'id' => $profile->baseState->id,
                 'name' => $profile->baseState->name,
             ] : null,
+            'active_showcase_clips' => $this->portfolioBuilder->activeShowcaseClipsFor($profile),
+            'portfolio_videos' => $this->portfolioBuilder->portfolioVideosFor($profile),
         ]);
 
         return response()->success(['portfolio' => $portfolio]);

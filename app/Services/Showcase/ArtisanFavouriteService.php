@@ -7,6 +7,9 @@ namespace App\Services\Showcase;
 use App\Models\ArtisanFavourite;
 use App\Models\ArtisanProfile;
 use App\Models\User;
+use App\Models\UserSetting;
+use App\Notifications\Showcase\ShowcaseFavouritedNotification;
+use App\Services\Notifications\NotificationTopicGate;
 use Illuminate\Validation\ValidationException;
 
 final class ArtisanFavouriteService
@@ -25,10 +28,23 @@ final class ArtisanFavouriteService
             throw ValidationException::withMessages(['artisan' => ['You cannot favourite yourself.']]);
         }
 
-        return ArtisanFavourite::query()->firstOrCreate([
+        $row = ArtisanFavourite::query()->firstOrCreate([
             'user_id' => $user->id,
             'artisan_profile_id' => $profile->id,
         ]);
+
+        if ($row->wasRecentlyCreated) {
+            $profile->loadMissing('user');
+            if ($profile->user !== null) {
+                NotificationTopicGate::notify(
+                    $profile->user,
+                    UserSetting::NOTIFICATION_SHOWCASE,
+                    new ShowcaseFavouritedNotification($profile, $user),
+                );
+            }
+        }
+
+        return $row;
     }
 
     public function unfavourite(User $user, ArtisanProfile $profile): void

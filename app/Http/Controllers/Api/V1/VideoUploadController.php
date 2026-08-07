@@ -26,28 +26,36 @@ final class VideoUploadController extends Controller
 
     public function config(Request $request): JsonResponse
     {
-        $user = $request->user();
-        abort_unless($user instanceof User, 401);
+        try {
+            $user = $request->user();
+            abort_unless($user instanceof User, 401);
+    
+            $data = $request->validate([
+                'context' => ['required', 'string', Rule::in(DirectVideoUploadContext::strings())],
+                'title' => ['nullable', 'string', 'max:255'],
+            ]);
 
-        $data = $request->validate([
-            'context' => ['required', 'string', Rule::in(DirectVideoUploadContext::strings())],
-            'title' => ['nullable', 'string', 'max:255'],
-        ]);
+            if (! $this->cdn->isConfigured()) {
+                info('Video CDN is not configured on this server.');
+                return response()->json([
+                    'message' => 'Video CDN is not configured on this server.',
+                    'hint' => 'Set BUNNY_STREAM_LIBRARY_ID and BUNNY_STREAM_API_KEY in .env, then restart the backend (or run php artisan config:clear).',
+                ], Response::HTTP_SERVICE_UNAVAILABLE);
+            }
 
-        if (! $this->cdn->isConfigured()) {
-            return response()->json([
-                'message' => 'Video CDN is not configured.',
-                'hint' => 'Set BUNNY_STREAM_LIBRARY_ID and BUNNY_STREAM_API_KEY, then run php artisan config:clear.',
-            ], Response::HTTP_SERVICE_UNAVAILABLE);
+            $context = DirectVideoUploadContext::from($data['context']);
+
+            return response()->success($this->uploads->configPayload($context, $user, $data));
+        } catch (\Exception $e) {
+            report($e);
+
+            return response()->error($e->getMessage(), Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-
-        $context = DirectVideoUploadContext::from($data['context']);
-
-        return response()->success($this->uploads->configPayload($context, $user, $data));
     }
 
     public function confirm(Request $request): JsonResponse
     {
+        
         $user = $request->user();
         abort_unless($user instanceof User, 401);
 

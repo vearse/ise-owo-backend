@@ -56,3 +56,13 @@ Default **100 MB** — adjustable in **Admin → Platform settings → Video upl
 2. Upload via TUS to Bunny using returned presigned headers
 3. `POST /api/v1/uploads/video/confirm` with `remote_id` and `bytes`
 4. Wait for webhook → `video_media.status` becomes `ready` with `playback_url`
+
+### Test server checklist
+
+On **test.iseowoapp.com** (or your staging host):
+
+1. Set all `BUNNY_STREAM_*` env vars and run `php artisan config:clear`
+2. Register webhook: `POST https://test.iseowoapp.com/api/v1/webhooks/bunny/stream`
+3. Set `BUNNY_STREAM_WEBHOOK_SECRET` on the server (same value as Bunny dashboard if supported)
+4. Mobile staging build: `EXPO_PUBLIC_API_URL=https://test.iseowoapp.com/api/v1` and `EXPO_PUBLIC_MARKETING_SITE_URL=https://test.iseowoapp.com` (for share links / universal links)
+5. Run migrations + optional `DemoShowcaseSeeder` on non-production only
