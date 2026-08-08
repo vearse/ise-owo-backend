@@ -41,6 +41,9 @@ return [
         'api_base' => env('BUNNY_STREAM_API_BASE', 'https://video.bunnycdn.com'),
         'webhook_secret' => env('BUNNY_STREAM_WEBHOOK_SECRET'),
         'signature_ttl_seconds' => max(3600, (int) env('BUNNY_STREAM_TUS_EXPIRES_SECONDS', 3600)),
+        /** Pull-zone token auth key. Off by default — set only when CDN Token Authentication is enabled. */
+        'cdn_token_key' => trim((string) env('BUNNY_STREAM_CDN_TOKEN_KEY', '')),
+        'cdn_token_ttl_seconds' => max(3600, (int) env('BUNNY_STREAM_CDN_TOKEN_TTL_SECONDS', 86_400)),
     ],
 
 ];

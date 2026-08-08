@@ -44,6 +44,15 @@ BUNNY_STREAM_WEBHOOK_SECRET=
 BUNNY_STREAM_TUS_EXPIRES_SECONDS=3600
 ```
 
+If **CDN Token Authentication** is enabled on the Stream pull zone (direct HLS/MP4/thumbnail URLs return **403**), copy the **URL Token Authentication Key** from the linked Pull Zone → Security and set:
+
+```env
+BUNNY_STREAM_CDN_TOKEN_KEY=your-pull-zone-token-key
+BUNNY_STREAM_CDN_TOKEN_TTL_SECONDS=86400
+```
+
+Alternatively, disable CDN token auth for public showcase playback. The embed player (`player.mediadelivery.net`) uses separate auth and may work while direct CDN URLs do not.
+
 Optional collection for showcase uploads: `BUNNY_STREAM_COLLECTION_SHOWCASE=`
 
 ## 6. Admin max upload size

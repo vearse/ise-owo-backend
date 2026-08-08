@@ -7,12 +7,14 @@ use App\Enums\VideoMediaStatus;
 use App\Models\ArtisanProfile;
 use App\Models\ShowcaseVideo;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
+use App\Services\VideoCdn\VideoCdnManager;
 use App\Support\ApiUserFormatter;
 
 final class GuestArtisanPortfolioBuilder
 {
     public function __construct(
         private ArtisanJobCompletionStatsService $jobCompletionStats,
+        private VideoCdnManager $cdn,
     ) {}
 
     /**
@@ -122,15 +124,20 @@ final class GuestArtisanPortfolioBuilder
             ->orderByDesc('published_at')
             ->limit(5)
             ->get()
-            ->map(static function (ShowcaseVideo $v): array {
+            ->map(function (ShowcaseVideo $v): array {
                 $media = $v->videoMedia;
+                $urls = $media !== null ? $this->cdn->resolvedMediaUrls($media) : [
+                    'playback_url' => null,
+                    'mp4_url' => null,
+                    'thumbnail_url' => null,
+                ];
 
                 return [
                     'uuid' => $v->uuid,
                     'caption' => $v->caption,
-                    'thumbnail_url' => $media?->thumbnail_url,
-                    'playback_url' => $media?->playback_url,
-                    'mp4_url' => is_array($media?->metadata) ? ($media->metadata['mp4_url'] ?? null) : null,
+                    'thumbnail_url' => $urls['thumbnail_url'],
+                    'playback_url' => $urls['playback_url'],
+                    'mp4_url' => $urls['mp4_url'],
                     'service_name' => $v->artisanService?->service?->name,
                 ];
             })
@@ -150,8 +157,13 @@ final class GuestArtisanPortfolioBuilder
             ->orderByDesc('archived_at')
             ->limit(20)
             ->get()
-            ->map(static function (ShowcaseVideo $v): array {
+            ->map(function (ShowcaseVideo $v): array {
                 $media = $v->videoMedia;
+                $urls = $media !== null ? $this->cdn->resolvedMediaUrls($media) : [
+                    'playback_url' => null,
+                    'mp4_url' => null,
+                    'thumbnail_url' => null,
+                ];
 
                 return [
                     'uuid' => $v->uuid,
@@ -160,9 +172,9 @@ final class GuestArtisanPortfolioBuilder
                     'archived_at' => $v->archived_at?->toIso8601String(),
                     'views_count' => (int) $v->views_count,
                     'service_name' => $v->artisanService?->service?->name,
-                    'thumbnail_url' => $media?->thumbnail_url,
-                    'playback_url' => $media?->playback_url,
-                    'mp4_url' => is_array($media?->metadata) ? ($media->metadata['mp4_url'] ?? null) : null,
+                    'thumbnail_url' => $urls['thumbnail_url'],
+                    'playback_url' => $urls['playback_url'],
+                    'mp4_url' => $urls['mp4_url'],
                 ];
             })
             ->values()

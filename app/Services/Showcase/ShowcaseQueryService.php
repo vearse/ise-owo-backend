@@ -8,10 +8,14 @@ use App\Enums\ShowcaseVideoStatus;
 use App\Enums\VideoMediaStatus;
 use App\Models\ArtisanProfile;
 use App\Models\ShowcaseVideo;
+use App\Services\VideoCdn\VideoCdnManager;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 final class ShowcaseQueryService
 {
+    public function __construct(
+        private VideoCdnManager $cdn,
+    ) {}
     /**
      * @return array{active: list<array<string, mixed>>, portfolio: list<array<string, mixed>>}
      */
@@ -108,6 +112,7 @@ final class ShowcaseQueryService
     {
         $media = $v->videoMedia;
         $service = $v->artisanService;
+        $mediaUrls = $media !== null ? $this->cdn->resolvedMediaUrls($media) : null;
 
         $payload = [
             'uuid' => $v->uuid,
@@ -122,14 +127,15 @@ final class ShowcaseQueryService
             'views_count' => (int) $v->views_count,
             'likes_count' => (int) $v->likes_count,
             'fires_count' => (int) $v->fires_count,
+            'bookings_started_count' => (int) $v->bookings_started_count,
             'artisan_service_id' => $v->artisan_service_id,
             'service_name' => $service?->service?->name ?? $service?->description,
             'video' => $media === null ? null : [
                 'uuid' => $media->uuid,
                 'status' => $media->status instanceof VideoMediaStatus ? $media->status->value : (string) $media->status,
-                'playback_url' => $media->playback_url,
-                'mp4_url' => is_array($media->metadata) ? ($media->metadata['mp4_url'] ?? null) : null,
-                'thumbnail_url' => $media->thumbnail_url,
+                'playback_url' => $mediaUrls['playback_url'] ?? null,
+                'mp4_url' => $mediaUrls['mp4_url'] ?? null,
+                'thumbnail_url' => $mediaUrls['thumbnail_url'] ?? null,
                 'duration_seconds' => $media->duration_seconds,
                 'bytes' => $media->bytes,
             ],

@@ -67,9 +67,25 @@ final class BunnyStreamWebhookHandler
             if ($event->durationSeconds !== null && $event->durationSeconds > 0) {
                 $row->duration_seconds = $event->durationSeconds;
             }
-            $urls = $this->cdn->driver()->playbackUrls($event->remoteId);
+
+            $playbackContext = $metadata;
+            try {
+                $remote = $this->cdn->driver()->verifyRemoteAsset($event->remoteId);
+                $row->playback_url = $remote->playbackUrl ?? $row->playback_url;
+                $row->thumbnail_url = $remote->thumbnailUrl ?? $row->thumbnail_url;
+                $playbackContext = array_merge($playbackContext, $remote->playbackContext);
+            } catch (\Throwable $e) {
+                Log::warning('bunny.webhook.playback_context', [
+                    'remote_id' => $event->remoteId,
+                    'message' => $e->getMessage(),
+                ]);
+            }
+
+            $urls = $this->cdn->driver()->playbackUrls($event->remoteId, $playbackContext);
+            $metadata = array_merge($metadata, $playbackContext);
             $metadata['embed_url'] = $urls['embed_url'] ?? ($metadata['embed_url'] ?? null);
             $metadata['mp4_url'] = $urls['mp4_url'] ?? ($metadata['mp4_url'] ?? null);
+            $metadata['mp4_file'] = $metadata['mp4_file'] ?? $this->mp4FileFromUrl($urls['mp4_url'] ?? null);
             $metadata['bunny_encode_status'] = 4;
             $row->metadata = $metadata;
             $row->save();
@@ -117,5 +133,21 @@ final class BunnyStreamWebhookHandler
         }
 
         return is_string($provided) && $provided !== '' && hash_equals($expected, $provided);
+    }
+
+    private function mp4FileFromUrl(?string $url): ?string
+    {
+        if (! is_string($url) || $url === '') {
+            return null;
+        }
+
+        $path = parse_url($url, PHP_URL_PATH);
+        if (! is_string($path) || $path === '') {
+            return null;
+        }
+
+        $file = basename($path);
+
+        return $file !== '' ? $file : null;
     }
 }

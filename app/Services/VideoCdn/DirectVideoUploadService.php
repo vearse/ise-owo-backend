@@ -119,7 +119,7 @@ final class DirectVideoUploadService
             ? VideoMediaStatus::Ready
             : VideoMediaStatus::Processing;
 
-        $urls = $this->cdn->driver()->playbackUrls($remoteId);
+        $urls = $this->cdn->driver()->playbackUrls($remoteId, $remote->playbackContext);
 
         $createdRow = null;
         $payload = DB::transaction(function () use ($user, $context, $remoteId, $remote, $storedBytes, $status, $data, $urls, &$createdRow): array {
@@ -138,6 +138,9 @@ final class DirectVideoUploadService
                     'encode_status' => $remote->encodeStatus,
                     'embed_url' => $urls['embed_url'] ?? null,
                     'mp4_url' => $urls['mp4_url'] ?? null,
+                    'mp4_file' => $remote->playbackContext['mp4_file'] ?? null,
+                    'video_height' => $remote->playbackContext['video_height'] ?? null,
+                    'available_resolutions' => $remote->playbackContext['available_resolutions'] ?? null,
                 ],
             ]);
 
@@ -160,6 +163,8 @@ final class DirectVideoUploadService
      */
     public function formatVideoMediaResponse(VideoMedia $row): array
     {
+        $urls = $this->cdn->resolvedMediaUrls($row);
+
         return [
             'video_media' => [
                 'uuid' => $row->uuid,
@@ -167,9 +172,9 @@ final class DirectVideoUploadService
                 'driver' => $row->driver,
                 'remote_id' => $row->remote_id,
                 'status' => $row->status instanceof VideoMediaStatus ? $row->status->value : (string) $row->status,
-                'playback_url' => $row->playback_url,
-                'mp4_url' => is_array($row->metadata) ? ($row->metadata['mp4_url'] ?? null) : null,
-                'thumbnail_url' => $row->thumbnail_url,
+                'playback_url' => $urls['playback_url'],
+                'mp4_url' => $urls['mp4_url'],
+                'thumbnail_url' => $urls['thumbnail_url'],
                 'bytes' => $row->bytes,
                 'duration_seconds' => $row->duration_seconds,
             ],

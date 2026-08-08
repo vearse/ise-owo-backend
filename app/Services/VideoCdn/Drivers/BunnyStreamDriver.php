@@ -100,7 +100,7 @@ final class BunnyStreamDriver implements VideoCdnDriver
         $bytes = (int) ($json['storageSize'] ?? $json['StorageSize'] ?? 0);
         $length = (int) ($json['length'] ?? $json['Length'] ?? 0);
 
-        $urls = $this->playbackUrls($remoteId);
+        $urls = $this->playbackUrls($remoteId, $this->videoContextFromJson($json));
         $ready = $status === self::STATUS_FINISHED;
 
         return new VideoRemoteAsset(
@@ -110,12 +110,13 @@ final class BunnyStreamDriver implements VideoCdnDriver
             encodeStatus: $status,
             playbackUrl: $ready ? $this->preferredPlaybackUrl($urls) : null,
             thumbnailUrl: $ready ? ($urls['thumbnail_url'] ?? null) : null,
+            playbackContext: $this->videoContextFromJson($json),
         );
     }
 
     public function eventFromRemoteAsset(VideoRemoteAsset $asset): ?VideoWebhookEvent
     {
-        $urls = $this->playbackUrls($asset->remoteId);
+        $urls = $this->playbackUrls($asset->remoteId, $asset->playbackContext);
         $ready = $asset->encodeStatus === self::STATUS_FINISHED;
         $failed = $asset->encodeStatus === self::STATUS_ERROR;
 
@@ -132,9 +133,10 @@ final class BunnyStreamDriver implements VideoCdnDriver
     }
 
     /**
+     * @param  array<string, mixed>  $context
      * @return array{playback_url: string|null, thumbnail_url: string|null, mp4_url: string|null, embed_url: string|null}
      */
-    public function playbackUrls(string $remoteId): array
+    public function playbackUrls(string $remoteId, array $context = []): array
     {
         $remoteId = trim($remoteId);
         $libraryId = $this->libraryId();
@@ -153,27 +155,67 @@ final class BunnyStreamDriver implements VideoCdnDriver
             ];
         }
 
-        return [
+        $mp4File = $this->resolveMp4File($remoteId, $context);
+
+        $urls = [
             'playback_url' => sprintf('https://%s/%s/playlist.m3u8', $host, $remoteId),
             'thumbnail_url' => sprintf('https://%s/%s/thumbnail.jpg', $host, $remoteId),
-            'mp4_url' => sprintf('https://%s/%s/play_720p.mp4', $host, $remoteId),
+            'mp4_url' => sprintf('https://%s/%s/%s', $host, $remoteId, $mp4File),
             'embed_url' => $embedUrl,
         ];
+
+        if ($this->cdnTokenKey() !== '') {
+            foreach (['playback_url', 'thumbnail_url', 'mp4_url'] as $field) {
+                if (is_string($urls[$field]) && $urls[$field] !== '') {
+                    $urls[$field] = $this->signCdnUrl($urls[$field], $remoteId);
+                }
+            }
+        }
+
+        return $urls;
     }
 
     /**
-     * Prefer HLS for adaptive streaming; MP4 fallback for players that reject empty HLS manifests.
+     * Bunny Stream CDN token auth: SHA256(securityKey + videoId + expires).
+     *
+     * @see https://support.bunny.net/hc/en-us/articles/8533327127708
+     */
+    private function signCdnUrl(string $url, string $remoteId): string
+    {
+        $expires = time() + $this->cdnTokenTtlSeconds();
+        $token = hash('sha256', $this->cdnTokenKey().$remoteId.$expires);
+        $separator = str_contains($url, '?') ? '&' : '?';
+
+        return $url.$separator.'token='.$token.'&expires='.$expires;
+    }
+
+    private function cdnTokenKey(): string
+    {
+        return trim((string) config('video_cdn.bunny.cdn_token_key'));
+    }
+
+    private function cdnTokenTtlSeconds(): int
+    {
+        return max(3600, (int) config('video_cdn.bunny.cdn_token_ttl_seconds', 86_400));
+    }
+
+    /**
+     * Prefer MP4 when CDN token auth is on (HLS segments need per-segment tokens on Stream).
      *
      * @param  array{playback_url?: string|null, mp4_url?: string|null}  $urls
      */
     private function preferredPlaybackUrl(array $urls): ?string
     {
+        $mp4 = isset($urls['mp4_url']) ? trim((string) $urls['mp4_url']) : '';
         $hls = isset($urls['playback_url']) ? trim((string) $urls['playback_url']) : '';
+
+        if ($this->cdnTokenKey() !== '') {
+            return $mp4 !== '' ? $mp4 : ($hls !== '' ? $hls : null);
+        }
+
         if ($hls !== '') {
             return $hls;
         }
-
-        $mp4 = isset($urls['mp4_url']) ? trim((string) $urls['mp4_url']) : '';
 
         return $mp4 !== '' ? $mp4 : null;
     }
@@ -201,7 +243,8 @@ final class BunnyStreamDriver implements VideoCdnDriver
         $status = (int) ($payload['Status'] ?? $payload['status'] ?? 0);
         $ready = $status === self::STATUS_FINISHED;
         $failed = $status === self::STATUS_ERROR;
-        $urls = $this->playbackUrls($remoteId);
+        $context = $this->videoContextFromJson($payload);
+        $urls = $this->playbackUrls($remoteId, $context);
 
         $length = (int) ($payload['Length'] ?? $payload['length'] ?? 0);
 
@@ -235,6 +278,74 @@ final class BunnyStreamDriver implements VideoCdnDriver
 
         /** @var array<string, mixed> */
         return $response->json();
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     * @return array{mp4_file: string, video_height: int, available_resolutions: string}
+     */
+    private function videoContextFromJson(array $json): array
+    {
+        $available = trim((string) ($json['availableResolutions'] ?? $json['AvailableResolutions'] ?? ''));
+        $height = (int) ($json['height'] ?? $json['Height'] ?? 0);
+
+        return [
+            'mp4_file' => $this->mp4FileFromVideoMeta($available, $height),
+            'video_height' => $height,
+            'available_resolutions' => $available,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    private function resolveMp4File(string $remoteId, array $context): string
+    {
+        $stored = trim((string) ($context['mp4_file'] ?? ''));
+        if ($stored !== '') {
+            return $stored;
+        }
+
+        $available = trim((string) ($context['available_resolutions'] ?? ''));
+        $height = (int) ($context['video_height'] ?? 0);
+        if ($available !== '' || $height > 0) {
+            return $this->mp4FileFromVideoMeta($available, $height);
+        }
+
+        return 'play_360p.mp4';
+    }
+
+    private function mp4FileFromVideoMeta(string $availableResolutions, int $height): string
+    {
+        $heights = $this->parseResolutionHeights($availableResolutions);
+        if ($heights !== []) {
+            return sprintf('play_%dp.mp4', max($heights));
+        }
+
+        foreach ([1080, 720, 480, 360, 240] as $std) {
+            if ($height >= $std) {
+                return sprintf('play_%dp.mp4', $std);
+            }
+        }
+
+        return $height > 0 ? 'original' : 'play_360p.mp4';
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function parseResolutionHeights(string $availableResolutions): array
+    {
+        if ($availableResolutions === '') {
+            return [];
+        }
+
+        preg_match_all('/(\d+)p/i', $availableResolutions, $matches);
+        $heights = array_map('intval', $matches[1] ?? []);
+        $heights = array_values(array_filter($heights, fn (int $h): bool => $h > 0));
+        sort($heights);
+
+        return $heights;
     }
 
     private function collectionIdForContext(DirectVideoUploadContext $context): ?string

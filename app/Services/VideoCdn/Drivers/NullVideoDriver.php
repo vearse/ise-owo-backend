@@ -39,7 +39,7 @@ final class NullVideoDriver implements VideoCdnDriver
         throw new RuntimeException('Video CDN driver is not configured.');
     }
 
-    public function playbackUrls(string $remoteId): array
+    public function playbackUrls(string $remoteId, array $context = []): array
     {
         return [
             'playback_url' => null,
