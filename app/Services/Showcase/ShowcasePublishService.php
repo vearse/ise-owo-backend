@@ -7,6 +7,7 @@ namespace App\Services\Showcase;
 use App\Enums\ArtisanProfileStatus;
 use App\Enums\ShowcaseVideoStatus;
 use App\Enums\VideoMediaStatus;
+use App\Jobs\VideoCdn\SyncVideoMediaFromBunnyJob;
 use App\Models\ArtisanProfile;
 use App\Models\ArtisanService;
 use App\Models\ShowcaseVideo;
@@ -125,7 +126,13 @@ final class ShowcasePublishService
             $video->subject_id = $row->id;
             $video->save();
 
-            return $row->load(['videoMedia', 'artisanService']);
+            $showcase = $row->load(['videoMedia', 'artisanService']);
+
+            if (! $videoReady && $video->id !== null) {
+                SyncVideoMediaFromBunnyJob::dispatch($video->id)->delay(now()->addSeconds(15));
+            }
+
+            return $showcase;
         });
     }
 

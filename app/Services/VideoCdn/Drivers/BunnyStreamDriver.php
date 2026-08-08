@@ -101,35 +101,81 @@ final class BunnyStreamDriver implements VideoCdnDriver
         $length = (int) ($json['length'] ?? $json['Length'] ?? 0);
 
         $urls = $this->playbackUrls($remoteId);
+        $ready = $status === self::STATUS_FINISHED;
 
         return new VideoRemoteAsset(
             remoteId: $remoteId,
             bytes: max(0, $bytes),
             durationSeconds: $length > 0 ? $length : null,
             encodeStatus: $status,
-            playbackUrl: $urls['playback_url'],
-            thumbnailUrl: $urls['thumbnail_url'],
+            playbackUrl: $ready ? $this->preferredPlaybackUrl($urls) : null,
+            thumbnailUrl: $ready ? ($urls['thumbnail_url'] ?? null) : null,
         );
     }
 
+    public function eventFromRemoteAsset(VideoRemoteAsset $asset): ?VideoWebhookEvent
+    {
+        $urls = $this->playbackUrls($asset->remoteId);
+        $ready = $asset->encodeStatus === self::STATUS_FINISHED;
+        $failed = $asset->encodeStatus === self::STATUS_ERROR;
+
+        return new VideoWebhookEvent(
+            remoteId: $asset->remoteId,
+            eventType: 'poll',
+            ready: $ready,
+            failed: $failed,
+            durationSeconds: $asset->durationSeconds,
+            playbackUrl: $ready ? $this->preferredPlaybackUrl($urls) : null,
+            thumbnailUrl: $ready ? ($urls['thumbnail_url'] ?? null) : null,
+            errorMessage: $failed ? 'Encoding failed on Bunny Stream.' : null,
+        );
+    }
+
+    /**
+     * @return array{playback_url: string|null, thumbnail_url: string|null, mp4_url: string|null, embed_url: string|null}
+     */
     public function playbackUrls(string $remoteId): array
     {
+        $remoteId = trim($remoteId);
+        $libraryId = $this->libraryId();
         $host = $this->cdnHostname();
+
+        $embedUrl = $libraryId !== '' && $remoteId !== ''
+            ? sprintf('https://player.mediadelivery.net/play/%s/%s', $libraryId, $remoteId)
+            : null;
+
         if ($host === '') {
             return [
                 'playback_url' => null,
                 'thumbnail_url' => null,
                 'mp4_url' => null,
+                'embed_url' => $embedUrl,
             ];
         }
-
-        $remoteId = trim($remoteId);
 
         return [
             'playback_url' => sprintf('https://%s/%s/playlist.m3u8', $host, $remoteId),
             'thumbnail_url' => sprintf('https://%s/%s/thumbnail.jpg', $host, $remoteId),
             'mp4_url' => sprintf('https://%s/%s/play_720p.mp4', $host, $remoteId),
+            'embed_url' => $embedUrl,
         ];
+    }
+
+    /**
+     * Prefer HLS for adaptive streaming; MP4 fallback for players that reject empty HLS manifests.
+     *
+     * @param  array{playback_url?: string|null, mp4_url?: string|null}  $urls
+     */
+    private function preferredPlaybackUrl(array $urls): ?string
+    {
+        $hls = isset($urls['playback_url']) ? trim((string) $urls['playback_url']) : '';
+        if ($hls !== '') {
+            return $hls;
+        }
+
+        $mp4 = isset($urls['mp4_url']) ? trim((string) $urls['mp4_url']) : '';
+
+        return $mp4 !== '' ? $mp4 : null;
     }
 
     public function destroy(string $remoteId): void
@@ -165,8 +211,8 @@ final class BunnyStreamDriver implements VideoCdnDriver
             ready: $ready,
             failed: $failed,
             durationSeconds: $length > 0 ? $length : null,
-            playbackUrl: $ready ? $urls['playback_url'] : null,
-            thumbnailUrl: $ready ? $urls['thumbnail_url'] : null,
+            playbackUrl: $ready ? $this->preferredPlaybackUrl($urls) : null,
+            thumbnailUrl: $ready ? ($urls['thumbnail_url'] ?? null) : null,
             errorMessage: $failed ? trim((string) ($payload['Message'] ?? $payload['message'] ?? 'Encoding failed')) : null,
         );
     }

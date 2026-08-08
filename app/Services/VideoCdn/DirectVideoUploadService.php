@@ -6,6 +6,7 @@ namespace App\Services\VideoCdn;
 
 use App\Enums\DirectVideoUploadContext;
 use App\Enums\VideoMediaStatus;
+use App\Jobs\VideoCdn\SyncVideoMediaFromBunnyJob;
 use App\Models\AppSetting;
 use App\Models\User;
 use App\Models\VideoMedia;
@@ -118,8 +119,11 @@ final class DirectVideoUploadService
             ? VideoMediaStatus::Ready
             : VideoMediaStatus::Processing;
 
-        $payload = DB::transaction(function () use ($user, $context, $remoteId, $remote, $storedBytes, $status, $data): array {
-            $row = VideoMedia::query()->create([
+        $urls = $this->cdn->driver()->playbackUrls($remoteId);
+
+        $createdRow = null;
+        $payload = DB::transaction(function () use ($user, $context, $remoteId, $remote, $storedBytes, $status, $data, $urls, &$createdRow): array {
+            $createdRow = VideoMedia::query()->create([
                 'uploaded_by' => $user->id,
                 'context' => $context->value,
                 'driver' => $this->cdn->driver()->driverName(),
@@ -132,11 +136,17 @@ final class DirectVideoUploadService
                 'metadata' => [
                     'title' => isset($data['title']) ? trim((string) $data['title']) : null,
                     'encode_status' => $remote->encodeStatus,
+                    'embed_url' => $urls['embed_url'] ?? null,
+                    'mp4_url' => $urls['mp4_url'] ?? null,
                 ],
             ]);
 
-            return $this->formatVideoMediaResponse($row);
+            return $this->formatVideoMediaResponse($createdRow);
         });
+
+        if ($createdRow !== null && $createdRow->status === VideoMediaStatus::Processing) {
+            SyncVideoMediaFromBunnyJob::dispatch($createdRow->id)->delay(now()->addSeconds(15));
+        }
 
         if (isset($cacheKey)) {
             Cache::put($cacheKey, $payload, 86_400);
@@ -158,6 +168,7 @@ final class DirectVideoUploadService
                 'remote_id' => $row->remote_id,
                 'status' => $row->status instanceof VideoMediaStatus ? $row->status->value : (string) $row->status,
                 'playback_url' => $row->playback_url,
+                'mp4_url' => is_array($row->metadata) ? ($row->metadata['mp4_url'] ?? null) : null,
                 'thumbnail_url' => $row->thumbnail_url,
                 'bytes' => $row->bytes,
                 'duration_seconds' => $row->duration_seconds,

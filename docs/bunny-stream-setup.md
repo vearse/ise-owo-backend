@@ -26,12 +26,12 @@ Recommended for mobile Showcase (60s clips):
 Register in the library **Webhooks** section:
 
 ```
-POST https://{your-api-host}/api/v1/webhooks/bunny/stream
+POST https://{your-api-host}/api/v1/webhooks/bunny/stream?secret={BUNNY_STREAM_WEBHOOK_SECRET}
 ```
 
-Set `BUNNY_STREAM_WEBHOOK_SECRET` to a long random string and configure the same value in Bunny if the dashboard supports a shared secret header.
+Bunny does not send custom headers, so put the shared secret in the query string. You may also send header `X-IseOwo-Bunny-Webhook-Secret` if your proxy adds it.
 
-Our API verifies the header `X-IseOwo-Bunny-Webhook-Secret`.
+Set `BUNNY_STREAM_WEBHOOK_SECRET` to a long random string in Laravel `.env`.
 
 ## 5. Laravel env
 
@@ -56,6 +56,14 @@ Default **100 MB** — adjustable in **Admin → Platform settings → Video upl
 2. Upload via TUS to Bunny using returned presigned headers
 3. `POST /api/v1/uploads/video/confirm` with `remote_id` and `bytes`
 4. Wait for webhook → `video_media.status` becomes `ready` with `playback_url`
+
+If webhooks are delayed, the scheduler runs `video:sync-processing` every minute to poll Bunny. You can also run manually:
+
+```bash
+php artisan video:sync-processing
+```
+
+**Playback URLs:** Native app playback uses HLS (`https://{cdn_host}/{video_id}/playlist.m3u8`) or MP4 fallback. The embed player URL format is `https://player.mediadelivery.net/play/{library_id}/{video_id}` (web only).
 
 ### Test server checklist
 

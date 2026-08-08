@@ -24,9 +24,11 @@ interface VideoCdnDriver
     public function verifyRemoteAsset(string $remoteId): VideoRemoteAsset;
 
     /**
-     * @return array{playback_url: string|null, thumbnail_url: string|null, mp4_url: string|null}
+     * @return array{playback_url: string|null, thumbnail_url: string|null, mp4_url: string|null, embed_url: string|null}
      */
     public function playbackUrls(string $remoteId): array;
+
+    public function eventFromRemoteAsset(VideoRemoteAsset $asset): ?VideoWebhookEvent;
 
     public function destroy(string $remoteId): void;
 

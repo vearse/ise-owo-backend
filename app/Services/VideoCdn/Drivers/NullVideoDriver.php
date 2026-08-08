@@ -45,7 +45,13 @@ final class NullVideoDriver implements VideoCdnDriver
             'playback_url' => null,
             'thumbnail_url' => null,
             'mp4_url' => null,
+            'embed_url' => null,
         ];
+    }
+
+    public function eventFromRemoteAsset(VideoRemoteAsset $asset): ?VideoWebhookEvent
+    {
+        return null;
     }
 
     public function destroy(string $remoteId): void

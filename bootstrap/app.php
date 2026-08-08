@@ -73,6 +73,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ->when(fn (): bool => (bool) config('reengagement.enabled', false));
         $schedule->command('artisan-profile-nudge:dispatch')->daily();
         $schedule->command('showcase:expire-due')->everyFiveMinutes();
+        $schedule->command('video:sync-processing')->everyMinute();
         $schedule->command('showcase:prune-failed-uploads')->daily();
         $schedule->command('media:prune-abandoned-direct-uploads')->daily();
         $schedule->command('jobs:cancel-stale-dispatching')->hourly();

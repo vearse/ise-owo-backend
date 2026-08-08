@@ -128,6 +128,7 @@ final class ShowcaseQueryService
                 'uuid' => $media->uuid,
                 'status' => $media->status instanceof VideoMediaStatus ? $media->status->value : (string) $media->status,
                 'playback_url' => $media->playback_url,
+                'mp4_url' => is_array($media->metadata) ? ($media->metadata['mp4_url'] ?? null) : null,
                 'thumbnail_url' => $media->thumbnail_url,
                 'duration_seconds' => $media->duration_seconds,
                 'bytes' => $media->bytes,

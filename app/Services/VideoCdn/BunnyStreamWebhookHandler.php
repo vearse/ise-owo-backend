@@ -67,6 +67,10 @@ final class BunnyStreamWebhookHandler
             if ($event->durationSeconds !== null && $event->durationSeconds > 0) {
                 $row->duration_seconds = $event->durationSeconds;
             }
+            $urls = $this->cdn->driver()->playbackUrls($event->remoteId);
+            $metadata['embed_url'] = $urls['embed_url'] ?? ($metadata['embed_url'] ?? null);
+            $metadata['mp4_url'] = $urls['mp4_url'] ?? ($metadata['mp4_url'] ?? null);
+            $metadata['bunny_encode_status'] = 4;
             $row->metadata = $metadata;
             $row->save();
             $this->showcasePublish->onVideoMediaReady($row);
@@ -109,9 +113,9 @@ final class BunnyStreamWebhookHandler
     {
         $expected = trim((string) config('video_cdn.bunny.webhook_secret'));
         if ($expected === '') {
-            return app()->environment('testing');
+            return ! app()->environment('production');
         }
 
-        return is_string($provided) && hash_equals($expected, $provided);
+        return is_string($provided) && $provided !== '' && hash_equals($expected, $provided);
     }
 }

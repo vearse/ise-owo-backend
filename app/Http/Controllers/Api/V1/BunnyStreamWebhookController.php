@@ -18,7 +18,8 @@ final class BunnyStreamWebhookController extends Controller
 
     public function __invoke(Request $request): Response
     {
-        $secret = $request->header('X-IseOwo-Bunny-Webhook-Secret');
+        $secret = $request->header('X-IseOwo-Bunny-Webhook-Secret')
+            ?? $request->query('secret');
         if (! $this->handler->verifySecret(is_string($secret) ? $secret : null)) {
             return response()->json(['message' => 'Unauthorized.'], 401);
         }

@@ -130,6 +130,7 @@ final class GuestArtisanPortfolioBuilder
                     'caption' => $v->caption,
                     'thumbnail_url' => $media?->thumbnail_url,
                     'playback_url' => $media?->playback_url,
+                    'mp4_url' => is_array($media?->metadata) ? ($media->metadata['mp4_url'] ?? null) : null,
                     'service_name' => $v->artisanService?->service?->name,
                 ];
             })
@@ -161,6 +162,7 @@ final class GuestArtisanPortfolioBuilder
                     'service_name' => $v->artisanService?->service?->name,
                     'thumbnail_url' => $media?->thumbnail_url,
                     'playback_url' => $media?->playback_url,
+                    'mp4_url' => is_array($media?->metadata) ? ($media->metadata['mp4_url'] ?? null) : null,
                 ];
             })
             ->values()
