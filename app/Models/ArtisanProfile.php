@@ -22,6 +22,7 @@ class ArtisanProfile extends Model
         'suspended_until', 'active_strike_count',
         'verification_submitted_at', 'verification_review_started_at', 'verification_reviewed_at',
         'verification_last_action', 'verification_admin_notes_internal', 'completeness_score',
+        'guarantor_verification_status',
         'profile_submit_nudge_count', 'last_profile_submit_nudge_at',
         'work_address', 'brand_name',
     ];
@@ -80,6 +81,17 @@ class ArtisanProfile extends Model
     public function certifications(): HasMany
     {
         return $this->hasMany(ArtisanCertification::class, 'artisan_profile_id');
+    }
+
+    public function guarantors(): HasMany
+    {
+        return $this->hasMany(ArtisanGuarantor::class, 'artisan_profile_id');
+    }
+
+    public function activeGuarantors(): HasMany
+    {
+        return $this->hasMany(ArtisanGuarantor::class, 'artisan_profile_id')
+            ->whereNull('replaced_by_id');
     }
 
     public function portfolioPhotos(): HasMany

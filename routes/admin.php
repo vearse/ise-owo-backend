@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Admins\AdminAccountController;
 use App\Http\Controllers\Admin\Artisans\AdminStrikeController;
 use App\Http\Controllers\Admin\Artisans\ArtisanController;
 use App\Http\Controllers\Admin\Artisans\CertificationVerificationController;
+use App\Http\Controllers\Admin\Artisans\GuarantorVerificationController;
 use App\Http\Controllers\Admin\Artisans\VerificationController;
 use App\Http\Controllers\Admin\Auth\AdminLoginController;
 use App\Http\Controllers\Admin\Auth\AdminLoginOtpController;
@@ -110,6 +111,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::patch('verification/certifications/{certification}/approve', [CertificationVerificationController::class, 'approve'])->name('verification.certifications.approve');
             Route::patch('verification/certifications/{certification}/reject', [CertificationVerificationController::class, 'reject'])->name('verification.certifications.reject');
             Route::patch('verification/certifications/{certification}/need-review', [CertificationVerificationController::class, 'needReview'])->name('verification.certifications.need_review');
+            Route::get('verification/guarantors', [GuarantorVerificationController::class, 'index'])->name('verification.guarantors.index');
+            Route::patch('verification/guarantors/{guarantor}/approve', [GuarantorVerificationController::class, 'approve'])->name('verification.guarantors.approve');
+            Route::patch('verification/guarantors/{guarantor}/reject', [GuarantorVerificationController::class, 'reject'])->name('verification.guarantors.reject');
+            Route::patch('verification/guarantors/{guarantor}/request-correction', [GuarantorVerificationController::class, 'requestCorrection'])->name('verification.guarantors.request_correction');
             Route::patch('verification/{artisan}/approve', [VerificationController::class, 'approve'])->name('verification.approve');
             Route::patch('verification/{artisan}/reject', [VerificationController::class, 'reject'])->name('verification.reject');
             Route::patch('verification/{artisan}/nin-override', [VerificationController::class, 'ninOverride'])

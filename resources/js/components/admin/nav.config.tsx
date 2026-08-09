@@ -150,6 +150,12 @@ export function adminNavigationSections(admin: {
                             permissionsAny: ['artisans.verify', 'artisans.certificates'],
                         },
                         {
+                            label: 'Guarantors',
+                            href: '/admin/verification/guarantors',
+                            Icon: Users,
+                            permission: 'artisans.verify',
+                        },
+                        {
                             label: 'Address verification',
                             href: '/admin/verification/addresses',
                             Icon: MapPin,

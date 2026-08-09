@@ -90,6 +90,8 @@ final class GuestArtisanPortfolioBuilder
             'assigned_jobs_count' => (int) ($profile->assigned_jobs_count ?? 0),
             'active_showcase_clips' => $this->activeShowcaseClips($profile),
             'portfolio_videos' => $this->portfolioVideos($profile),
+            'is_reliable' => ($profile->guarantor_verification_status ?? '') === 'verified',
+            'guarantor_verified' => ($profile->guarantor_verification_status ?? '') === 'verified',
         ]);
 
         return $this->stripSensitiveFields($portfolio);

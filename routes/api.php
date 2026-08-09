@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AccountDeletionController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanAvailabilityController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanBankAccountController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanCertificationController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanGuarantorController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanEarningsController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanGrowthController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanCashLimitController;
@@ -337,6 +338,14 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('certifications/{id}', [ArtisanCertificationController::class, 'update']);
             Route::delete('certifications/{id}', [ArtisanCertificationController::class, 'destroy']);
             Route::post('certifications/{id}/toggle-visibility', [ArtisanCertificationController::class, 'toggleVisibility']);
+
+            Route::get('guarantors', [ArtisanGuarantorController::class, 'index']);
+            Route::post('guarantors', [ArtisanGuarantorController::class, 'store'])->middleware('throttle:20,1');
+            Route::get('guarantors/{uuid}', [ArtisanGuarantorController::class, 'show']);
+            Route::patch('guarantors/{uuid}', [ArtisanGuarantorController::class, 'update']);
+            Route::delete('guarantors/{uuid}', [ArtisanGuarantorController::class, 'destroy']);
+            Route::post('guarantors/{uuid}/replace', [ArtisanGuarantorController::class, 'replace'])->middleware('throttle:20,1');
+            Route::post('guarantors/{uuid}/resend', [ArtisanGuarantorController::class, 'resend'])->middleware('throttle:5,1');
 
             Route::get('portfolio/photos', [ArtisanPortfolioPhotoController::class, 'index']);
             Route::post('portfolio/photos', [ArtisanPortfolioPhotoController::class, 'store']);

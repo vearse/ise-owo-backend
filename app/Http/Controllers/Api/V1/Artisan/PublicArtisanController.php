@@ -204,6 +204,8 @@ class PublicArtisanController extends Controller
             ] : null,
             'active_showcase_clips' => $this->portfolioBuilder->activeShowcaseClipsFor($profile),
             'portfolio_videos' => $this->portfolioBuilder->portfolioVideosFor($profile),
+            'is_reliable' => ($profile->guarantor_verification_status ?? '') === 'verified',
+            'guarantor_verified' => ($profile->guarantor_verification_status ?? '') === 'verified',
         ]);
 
         return response()->success(['portfolio' => $portfolio]);
