@@ -102,6 +102,16 @@ class UploadController extends Controller
             $user->forceFill(['avatar' => null])->save();
         }
 
+        if ($media->context === DirectUploadContext::ArtisanBrandPhoto->value) {
+            $profile = $user->artisanProfile;
+            if ($profile && (string) $profile->brand_photo_url === (string) $media->secure_url) {
+                $profile->forceFill([
+                    'brand_photo_url' => null,
+                    'avatar_display_preference' => 'live',
+                ])->save();
+            }
+        }
+
         $this->destroyer->destroyMediaRecord($media);
 
         if ($subject instanceof ArtisanPortfolioPhoto) {

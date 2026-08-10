@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ApiUserFormatter;
 use Database\Factories\ArtisanProfileFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,7 @@ class ArtisanProfile extends Model
         'guarantor_verification_status',
         'profile_submit_nudge_count', 'last_profile_submit_nudge_at',
         'work_address', 'brand_name',
+        'brand_photo_url', 'avatar_display_preference',
     ];
 
     protected function casts(): array
@@ -165,5 +167,46 @@ class ArtisanProfile extends Model
     public function getActiveServicesCount(): int
     {
         return $this->services()->where('status', 'active')->count();
+    }
+
+    /** Effective preference: brand only when a brand photo exists. */
+    public function resolvedAvatarDisplayPreference(): string
+    {
+        $pref = strtolower(trim((string) ($this->avatar_display_preference ?? 'live')));
+        if ($pref === 'brand' && filled($this->brand_photo_url)) {
+            return 'brand';
+        }
+
+        return 'live';
+    }
+
+    public function brandPhotoPublicUrl(): ?string
+    {
+        return ApiUserFormatter::publicAvatarUrl($this->brand_photo_url);
+    }
+
+    public function displayAvatarUrl(): ?string
+    {
+        if ($this->resolvedAvatarDisplayPreference() === 'brand') {
+            return $this->brandPhotoPublicUrl();
+        }
+
+        $this->loadMissing('user');
+
+        return ApiUserFormatter::publicAvatarUrl($this->user?->avatar);
+    }
+
+    /**
+     * Additive public fields; does not alter nested user.avatar (live selfie).
+     *
+     * @return array{brand_photo_url: ?string, avatar_display_preference: string, display_avatar: ?string}
+     */
+    public function publicAvatarFields(): array
+    {
+        return [
+            'brand_photo_url' => $this->brandPhotoPublicUrl(),
+            'avatar_display_preference' => $this->resolvedAvatarDisplayPreference(),
+            'display_avatar' => $this->displayAvatarUrl(),
+        ];
     }
 }

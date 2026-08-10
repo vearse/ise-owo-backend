@@ -54,7 +54,7 @@ final class GuestArtisanPortfolioBuilder
 
         $user = $profile->user;
 
-        $portfolio = array_merge($profile->toArray(), [
+        $portfolio = array_merge($profile->toArray(), $profile->publicAvatarFields(), [
             'user' => $user ? [
                 'id' => $user->id,
                 'name' => $user->name,

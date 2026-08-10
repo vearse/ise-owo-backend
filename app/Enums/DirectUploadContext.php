@@ -7,6 +7,7 @@ namespace App\Enums;
 enum DirectUploadContext: string
 {
     case ProfileAvatar = 'profile_avatar';
+    case ArtisanBrandPhoto = 'artisan_brand_photo';
     case ArtisanPortfolio = 'artisan_portfolio';
     case ArtisanCertification = 'artisan_certification';
     case ArtisanServiceImage = 'artisan_service_image';

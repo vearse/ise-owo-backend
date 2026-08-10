@@ -19,6 +19,7 @@ $folder = $folder !== '' ? $folder : 'ise-owo-app';
 
 $segments = [
     'profile_avatar' => 'profile',
+    'artisan_brand_photo' => 'profile',
     'artisan_portfolio' => 'portfolio',
     'artisan_certification' => 'certifications',
     'artisan_service_image' => 'services',
@@ -45,6 +46,7 @@ return [
     /** Env var that must hold the preset name — returned in 503 from GET /uploads/config when unset */
     'preset_environment_keys' => [
         'profile_avatar' => 'CLOUDINARY_PRESET_PROFILE',
+        'artisan_brand_photo' => 'CLOUDINARY_PRESET_PROFILE',
         'artisan_portfolio' => 'CLOUDINARY_PRESET_PORTFOLIO',
         'artisan_certification' => 'CLOUDINARY_PRESET_CERTIFICATION',
         'artisan_service_image' => 'CLOUDINARY_PRESET_ARTISAN_SERVICE',
@@ -62,6 +64,12 @@ return [
             'resource_types' => ['image'],
             'formats' => ['jpg', 'jpeg', 'png', 'webp'],
         ], $prefixFor($segments['profile_avatar'])),
+        'artisan_brand_photo' => array_merge([
+            'upload_preset' => env('CLOUDINARY_PRESET_PROFILE'),
+            'max_bytes' => 4 * 1024 * 1024,
+            'resource_types' => ['image'],
+            'formats' => ['jpg', 'jpeg', 'png', 'webp'],
+        ], $prefixFor($segments['artisan_brand_photo'])),
         'artisan_portfolio' => array_merge([
             'upload_preset' => env('CLOUDINARY_PRESET_PORTFOLIO'),
             'max_bytes' => 4 * 1024 * 1024,

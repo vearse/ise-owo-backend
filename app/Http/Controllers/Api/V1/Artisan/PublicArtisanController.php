@@ -122,7 +122,7 @@ class PublicArtisanController extends Controller
 
             $user = $profile->user;
 
-            return array_merge($profile->toArray(), [
+            return array_merge($profile->toArray(), $profile->publicAvatarFields(), [
                 'user' => $user ? [
                     'id' => $user->id,
                     'name' => $user->name,
@@ -193,7 +193,7 @@ class PublicArtisanController extends Controller
         }
 
         $profile->loadMissing(['baseLga', 'baseState']);
-        $portfolio = array_merge($profile->toArray(), [
+        $portfolio = array_merge($profile->toArray(), $profile->publicAvatarFields(), [
             'base_lga' => $profile->baseLga ? [
                 'id' => $profile->baseLga->id,
                 'name' => $profile->baseLga->name,
@@ -207,6 +207,13 @@ class PublicArtisanController extends Controller
             'is_reliable' => ($profile->guarantor_verification_status ?? '') === 'verified',
             'guarantor_verified' => ($profile->guarantor_verification_status ?? '') === 'verified',
         ]);
+
+        // Nested user.avatar from toArray() is the live selfie; normalize to a public URL.
+        if (isset($portfolio['user']) && is_array($portfolio['user'])) {
+            $portfolio['user']['avatar'] = ApiUserFormatter::publicAvatarUrl(
+                is_string($portfolio['user']['avatar'] ?? null) ? $portfolio['user']['avatar'] : $profile->user?->avatar
+            );
+        }
 
         return response()->success(['portfolio' => $portfolio]);
     }
