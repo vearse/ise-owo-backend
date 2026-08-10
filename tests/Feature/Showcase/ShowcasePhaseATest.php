@@ -200,6 +200,7 @@ final class ShowcasePhaseATest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.active_count', 0)
             ->assertJsonPath('data.max_active', 1)
+            ->assertJsonPath('data.lifetime_hours', 72)
             ->assertJsonPath('data.can_publish', true)
             ->assertJsonPath('data.has_active', false);
     }

@@ -106,6 +106,7 @@ class PlatformFeesPromoTest extends TestCase
                 'artisan_browse_card_promo_line_3' => 'Promo 3',
                 'video_upload_max_mb' => 100,
                 'showcase_max_active' => 1,
+                'showcase_lifetime_hours' => 72,
             ])
             ->assertRedirect();
 

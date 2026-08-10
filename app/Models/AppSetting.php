@@ -47,6 +47,10 @@ class AppSetting extends Model
 
     public const DEFAULT_SHOWCASE_MAX_ACTIVE = 1;
 
+    public const KEY_SHOWCASE_LIFETIME_HOURS = 'showcase_lifetime_hours';
+
+    public const DEFAULT_SHOWCASE_LIFETIME_HOURS = 72;
+
     /** @var list<string> */
     public const DEFAULT_ARTISAN_BROWSE_CARD_HEADLINES = [
         'Need another service?',

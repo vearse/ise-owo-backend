@@ -90,6 +90,10 @@ final class SettingsController extends Controller
                 AppSetting::KEY_SHOWCASE_MAX_ACTIVE,
                 AppSetting::DEFAULT_SHOWCASE_MAX_ACTIVE,
             ),
+            'showcase_lifetime_hours' => AppSetting::getInt(
+                AppSetting::KEY_SHOWCASE_LIFETIME_HOURS,
+                AppSetting::DEFAULT_SHOWCASE_LIFETIME_HOURS,
+            ),
             'job_status_options' => array_map(
                 static fn (JobStatus $status): array => [
                     'value' => $status->value,
@@ -133,6 +137,7 @@ final class SettingsController extends Controller
             'artisan_browse_card_promo_line_3' => ['required', 'string', 'max:120'],
             'video_upload_max_mb' => ['required', 'integer', 'min:1', 'max:500'],
             'showcase_max_active' => ['required', 'integer', 'min:1', 'max:2'],
+            'showcase_lifetime_hours' => ['required', 'integer', 'min:1', 'max:720'],
         ]);
 
         AppSetting::putInt(
@@ -233,6 +238,11 @@ final class SettingsController extends Controller
         AppSetting::putInt(
             AppSetting::KEY_SHOWCASE_MAX_ACTIVE,
             (int) $data['showcase_max_active'],
+        );
+
+        AppSetting::putInt(
+            AppSetting::KEY_SHOWCASE_LIFETIME_HOURS,
+            (int) $data['showcase_lifetime_hours'],
         );
 
         $admin = $request->user('admin');

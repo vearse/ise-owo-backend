@@ -36,6 +36,7 @@ type Props = {
     artisan_browse_card_promo_line_3: string;
     video_upload_max_mb: number;
     showcase_max_active: number;
+    showcase_lifetime_hours: number;
     canUpdate: boolean;
 };
 
@@ -85,6 +86,7 @@ export default function Index({
     artisan_browse_card_promo_line_3,
     video_upload_max_mb,
     showcase_max_active,
+    showcase_lifetime_hours,
     canUpdate,
 }: Props) {
     const canEdit = useAdminCan('platform_settings.update') && canUpdate;
@@ -106,6 +108,7 @@ export default function Index({
         artisan_browse_card_promo_line_3: artisan_browse_card_promo_line_3,
         video_upload_max_mb: video_upload_max_mb,
         showcase_max_active: showcase_max_active,
+        showcase_lifetime_hours: showcase_lifetime_hours,
     });
 
     useEffect(() => {
@@ -125,6 +128,7 @@ export default function Index({
         form.setData('artisan_browse_card_promo_line_3', artisan_browse_card_promo_line_3);
         form.setData('video_upload_max_mb', video_upload_max_mb);
         form.setData('showcase_max_active', showcase_max_active);
+        form.setData('showcase_lifetime_hours', showcase_lifetime_hours);
     }, [
         customer_booking_kyc_job_threshold,
         chat_open_at_job_status,
@@ -142,6 +146,7 @@ export default function Index({
         artisan_browse_card_promo_line_3,
         video_upload_max_mb,
         showcase_max_active,
+        showcase_lifetime_hours,
     ]);
 
     const onSave = () => {
@@ -513,6 +518,31 @@ export default function Index({
                         />
                         {form.errors.showcase_max_active ? (
                             <p className="mt-2 text-sm text-red-600">{form.errors.showcase_max_active}</p>
+                        ) : null}
+                    </div>
+                    <div className="mt-4">
+                        <FieldLabel htmlFor="showcase-lifetime-hours">Showcase lifetime (hours)</FieldLabel>
+                        <input
+                            id="showcase-lifetime-hours"
+                            type="number"
+                            min={1}
+                            max={720}
+                            className={inputClass}
+                            value={String(form.data.showcase_lifetime_hours)}
+                            onChange={(e) =>
+                                form.setData(
+                                    'showcase_lifetime_hours',
+                                    e.target.value === '' ? 72 : Number.parseInt(e.target.value, 10) || 72,
+                                )
+                            }
+                            disabled={!canEdit}
+                            readOnly={!canEdit}
+                        />
+                        <p className="mt-1 text-xs text-neutral-500">
+                            How long a live showcase stays on the feed before moving to portfolio (default 72).
+                        </p>
+                        {form.errors.showcase_lifetime_hours ? (
+                            <p className="mt-2 text-sm text-red-600">{form.errors.showcase_lifetime_hours}</p>
                         ) : null}
                     </div>
                 </SettingCard>

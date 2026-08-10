@@ -49,7 +49,7 @@ final class ShowcaseQueryService
     }
 
     /**
-     * @return array{active_count: int, max_active: int, can_publish: bool, has_active: bool}
+     * @return array{active_count: int, max_active: int, lifetime_hours: int, can_publish: bool, has_active: bool}
      */
     public function ownerStatus(ArtisanProfile $profile): array
     {
@@ -68,6 +68,7 @@ final class ShowcaseQueryService
         return [
             'active_count' => $activeCount,
             'max_active' => $max,
+            'lifetime_hours' => ShowcaseSettings::lifetimeHours(),
             'can_publish' => $blockingCount < $max,
             'has_active' => $blockingCount > 0,
         ];

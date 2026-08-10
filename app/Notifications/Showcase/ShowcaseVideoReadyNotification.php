@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Notifications\Showcase;
 
 use App\Models\ShowcaseVideo;
+use App\Services\Showcase\ShowcaseSettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -52,10 +53,12 @@ final class ShowcaseVideoReadyNotification extends Notification implements Shoul
      */
     private function payload(): array
     {
+        $hours = ShowcaseSettings::lifetimeHours();
+
         return [
             'kind' => 'showcase_video_ready',
             'title' => 'Showcase is live',
-            'body' => 'Your showcase video is ready and visible for 24 hours.',
+            'body' => "Your showcase video is ready and visible for {$hours} hours.",
             'deep_link' => '/(artisan)/showcase',
             'showcase_uuid' => $this->showcase->uuid,
         ];

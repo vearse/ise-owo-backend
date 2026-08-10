@@ -42,7 +42,8 @@ final class PlatformSettingsVideoUploadTest extends TestCase
                 'artisan_browse_card_promo_line_3' => 'Promo 3',
                 'video_upload_max_mb' => 150,
                 'showcase_max_active' => 1,
-            ])
+            'showcase_lifetime_hours' => 72,
+        ])
             ->assertRedirect();
 
         $this->assertSame(
@@ -50,5 +51,6 @@ final class PlatformSettingsVideoUploadTest extends TestCase
             AppSetting::getInt(AppSetting::KEY_VIDEO_UPLOAD_MAX_BYTES, 0),
         );
         $this->assertSame(1, AppSetting::getInt(AppSetting::KEY_SHOWCASE_MAX_ACTIVE, 0));
+        $this->assertSame(72, AppSetting::getInt(AppSetting::KEY_SHOWCASE_LIFETIME_HOURS, 0));
     }
 }

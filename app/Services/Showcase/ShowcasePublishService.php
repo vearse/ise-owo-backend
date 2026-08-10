@@ -118,7 +118,7 @@ final class ShowcasePublishService
                 'status' => $videoReady ? ShowcaseVideoStatus::Active : ShowcaseVideoStatus::Processing,
                 'visibility' => 'public',
                 'published_at' => $now,
-                'expires_at' => $now->copy()->addHours(24),
+                'expires_at' => $now->copy()->addHours(ShowcaseSettings::lifetimeHours()),
                 'originally_showcase' => true,
             ]);
 
@@ -181,7 +181,7 @@ final class ShowcasePublishService
                 $row->published_at = now();
             }
             if ($row->expires_at === null) {
-                $row->expires_at = now()->addHours(24);
+                $row->expires_at = now()->addHours(ShowcaseSettings::lifetimeHours());
             }
             $row->save();
         }

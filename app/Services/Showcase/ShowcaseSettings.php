@@ -17,4 +17,15 @@ final class ShowcaseSettings
 
         return max(1, min(2, $n));
     }
+
+    /** How long a published showcase stays Active before moving to portfolio. */
+    public static function lifetimeHours(): int
+    {
+        $n = AppSetting::getInt(
+            AppSetting::KEY_SHOWCASE_LIFETIME_HOURS,
+            AppSetting::DEFAULT_SHOWCASE_LIFETIME_HOURS,
+        );
+
+        return max(1, min(720, $n));
+    }
 }

@@ -112,6 +112,7 @@ final class ApiUserFormatter
             'code_of_conduct_artisan_accept_count' => (int) ($user->code_of_conduct_artisan_accept_count ?? 0),
             'code_of_conduct_customer_contact_accept_count' => (int) ($user->code_of_conduct_customer_contact_accept_count ?? 0),
             'code_of_conduct_artisan_contact_accept_count' => (int) ($user->code_of_conduct_artisan_contact_accept_count ?? 0),
+            'code_of_conduct_showcase_accept_count' => (int) ($user->code_of_conduct_showcase_accept_count ?? 0),
             'code_of_conduct_required_acceptances' => AppSetting::getInt(
                 AppSetting::KEY_CODE_OF_CONDUCT_REQUIRED_ACCEPTANCES,
                 2
