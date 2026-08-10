@@ -425,7 +425,7 @@ final class ShowcasePublicQueryService
             'username' => $user?->username,
             'name' => $user?->name,
             'first_name' => $user?->first_name ?? explode(' ', trim((string) $user?->name))[0] ?? null,
-            'avatar' => ApiUserFormatter::publicAvatarUrl($user?->avatar),
+            'avatar' => $profile->displayAvatarUrl(),
             'location' => $profile->baseLga?->name,
             'service_category' => $category,
             'is_verified' => (bool) ($user?->is_verified ?? false),

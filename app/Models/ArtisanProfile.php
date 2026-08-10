@@ -185,21 +185,27 @@ class ArtisanProfile extends Model
         return ApiUserFormatter::publicAvatarUrl($this->brand_photo_url);
     }
 
+    public function liveAvatarPublicUrl(): ?string
+    {
+        $this->loadMissing('user');
+
+        return ApiUserFormatter::publicAvatarUrl($this->user?->avatar);
+    }
+
     public function displayAvatarUrl(): ?string
     {
         if ($this->resolvedAvatarDisplayPreference() === 'brand') {
             return $this->brandPhotoPublicUrl();
         }
 
-        $this->loadMissing('user');
-
-        return ApiUserFormatter::publicAvatarUrl($this->user?->avatar);
+        return $this->liveAvatarPublicUrl();
     }
 
     /**
-     * Additive public fields; does not alter nested user.avatar (live selfie).
+     * Public avatar payload. Prefer {@see display_avatar} / nested user.avatar (resolved)
+     * for cards and headers; use live_avatar for the alternate “View Live photo” chip.
      *
-     * @return array{brand_photo_url: ?string, avatar_display_preference: string, display_avatar: ?string}
+     * @return array{brand_photo_url: ?string, avatar_display_preference: string, display_avatar: ?string, live_avatar: ?string}
      */
     public function publicAvatarFields(): array
     {
@@ -207,6 +213,31 @@ class ArtisanProfile extends Model
             'brand_photo_url' => $this->brandPhotoPublicUrl(),
             'avatar_display_preference' => $this->resolvedAvatarDisplayPreference(),
             'display_avatar' => $this->displayAvatarUrl(),
+            'live_avatar' => $this->liveAvatarPublicUrl(),
         ];
+    }
+
+    /**
+     * Nested user object for public artisan responses — avatar is the preferred face.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function publicUserBrief(array $extra = []): ?array
+    {
+        $this->loadMissing('user');
+        $user = $this->user;
+        if (! $user) {
+            return null;
+        }
+
+        $fields = $this->publicAvatarFields();
+
+        return array_merge([
+            'id' => $user->id,
+            'name' => $user->name,
+            'avatar' => $fields['display_avatar'],
+            'live_avatar' => $fields['live_avatar'],
+            'username' => $user->username,
+        ], $extra);
     }
 }

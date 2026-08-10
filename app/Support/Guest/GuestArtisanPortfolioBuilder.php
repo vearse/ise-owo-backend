@@ -53,22 +53,19 @@ final class GuestArtisanPortfolioBuilder
         $profile->loadMissing(['baseLga', 'baseState']);
 
         $user = $profile->user;
+        $avatarFields = $profile->publicAvatarFields();
 
-        $portfolio = array_merge($profile->toArray(), $profile->publicAvatarFields(), [
-            'user' => $user ? [
-                'id' => $user->id,
-                'name' => $user->name,
-                'avatar' => ApiUserFormatter::publicAvatarUrl($user->avatar),
-                'username' => $user->username,
-                'created_at' => $user->created_at?->toIso8601String(),
-                'is_phone_verified' => (bool) ($user->is_phone_verified ?? $user->is_verified ?? false),
-                'is_verified' => (bool) ($user->is_verified ?? false),
+        $portfolio = array_merge($profile->toArray(), $avatarFields, [
+            'user' => $profile->publicUserBrief([
+                'created_at' => $user?->created_at?->toIso8601String(),
+                'is_phone_verified' => (bool) ($user?->is_phone_verified ?? $user?->is_verified ?? false),
+                'is_verified' => (bool) ($user?->is_verified ?? false),
                 'kyc' => [
-                    'nin_verified' => (bool) optional($user->kyc)->nin_verified,
-                    'nin_status' => optional($user->kyc)->nin_status,
-                    'kyc_status' => optional($user->kyc)->kyc_status,
+                    'nin_verified' => (bool) optional($user?->kyc)->nin_verified,
+                    'nin_status' => optional($user?->kyc)->nin_status,
+                    'kyc_status' => optional($user?->kyc)->kyc_status,
                 ],
-            ] : null,
+            ]),
             'base_lga' => $profile->baseLga ? [
                 'id' => $profile->baseLga->id,
                 'name' => $profile->baseLga->name,

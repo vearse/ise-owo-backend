@@ -9,6 +9,7 @@ use App\Enums\VideoMediaStatus;
 use App\Models\ArtisanProfile;
 use App\Models\ShowcaseVideo;
 use App\Services\VideoCdn\VideoCdnManager;
+use App\Support\ApiUserFormatter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 final class ShowcaseQueryService
@@ -149,7 +150,7 @@ final class ShowcaseQueryService
                 'user_id' => $user?->id,
                 'name' => $user?->name,
                 'username' => $user?->username,
-                'avatar' => $user?->avatar,
+                'avatar' => $artisan?->displayAvatarUrl() ?? ApiUserFormatter::publicAvatarUrl($user?->avatar),
             ];
         }
 

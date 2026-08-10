@@ -128,10 +128,21 @@ final class ArtisanBrandPhotoTest extends TestCase
 
         $show = $this->getJson('/api/v1/artisans/brandpro');
         $show->assertOk();
-        $show->assertJsonPath('data.portfolio.user.avatar', $live);
+        // Public user.avatar is the preferred face so list/detail cards stay consistent.
+        $show->assertJsonPath('data.portfolio.user.avatar', $brand);
+        $show->assertJsonPath('data.portfolio.user.live_avatar', $live);
+        $show->assertJsonPath('data.portfolio.live_avatar', $live);
         $show->assertJsonPath('data.portfolio.brand_photo_url', $brand);
         $show->assertJsonPath('data.portfolio.avatar_display_preference', 'brand');
         $show->assertJsonPath('data.portfolio.display_avatar', $brand);
+
+        $list = $this->getJson('/api/v1/artisans?per_page=50');
+        $list->assertOk();
+        $row = collect($list->json('data.data') ?? [])->firstWhere('user.username', 'brandpro');
+        $this->assertIsArray($row);
+        $this->assertSame($brand, $row['user']['avatar'] ?? null);
+        $this->assertSame($live, $row['user']['live_avatar'] ?? null);
+        $this->assertSame($brand, $row['display_avatar'] ?? null);
     }
 
     public function test_legacy_profile_defaults_to_live_display(): void
@@ -158,6 +169,8 @@ final class ArtisanBrandPhotoTest extends TestCase
         $this->getJson('/api/v1/artisans/legacyart')
             ->assertOk()
             ->assertJsonPath('data.portfolio.display_avatar', $live)
+            ->assertJsonPath('data.portfolio.user.avatar', $live)
+            ->assertJsonPath('data.portfolio.user.live_avatar', $live)
             ->assertJsonPath('data.portfolio.avatar_display_preference', 'live')
             ->assertJsonPath('data.portfolio.brand_photo_url', null);
     }
