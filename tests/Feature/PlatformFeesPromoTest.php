@@ -107,6 +107,8 @@ class PlatformFeesPromoTest extends TestCase
                 'video_upload_max_mb' => 100,
                 'showcase_max_active' => 1,
                 'showcase_lifetime_hours' => 72,
+                'showcase_open' => true,
+                'showcase_opens_at' => '',
             ])
             ->assertRedirect();
 

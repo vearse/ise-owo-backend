@@ -94,6 +94,11 @@ final class SettingsController extends Controller
                 AppSetting::KEY_SHOWCASE_LIFETIME_HOURS,
                 AppSetting::DEFAULT_SHOWCASE_LIFETIME_HOURS,
             ),
+            'showcase_open' => AppSetting::getBool(
+                AppSetting::KEY_SHOWCASE_OPEN,
+                AppSetting::DEFAULT_SHOWCASE_OPEN,
+            ),
+            'showcase_opens_at' => AppSetting::getString(AppSetting::KEY_SHOWCASE_OPENS_AT, ''),
             'job_status_options' => array_map(
                 static fn (JobStatus $status): array => [
                     'value' => $status->value,
@@ -138,7 +143,20 @@ final class SettingsController extends Controller
             'video_upload_max_mb' => ['required', 'integer', 'min:1', 'max:500'],
             'showcase_max_active' => ['required', 'integer', 'min:1', 'max:2'],
             'showcase_lifetime_hours' => ['required', 'integer', 'min:1', 'max:720'],
+            'showcase_open' => ['required', 'boolean'],
+            'showcase_opens_at' => ['nullable', 'string', 'max:64'],
         ]);
+
+        $opensAtRaw = trim((string) ($data['showcase_opens_at'] ?? ''));
+        if ($opensAtRaw !== '') {
+            try {
+                $opensAtRaw = \Carbon\CarbonImmutable::parse($opensAtRaw)->toIso8601String();
+            } catch (\Throwable) {
+                return redirect()->back()->withErrors([
+                    'showcase_opens_at' => 'Enter a valid date and time for Showcase open.',
+                ]);
+            }
+        }
 
         AppSetting::putInt(
             AppSetting::KEY_CUSTOMER_BOOKING_KYC_JOB_THRESHOLD,
@@ -243,6 +261,16 @@ final class SettingsController extends Controller
         AppSetting::putInt(
             AppSetting::KEY_SHOWCASE_LIFETIME_HOURS,
             (int) $data['showcase_lifetime_hours'],
+        );
+
+        AppSetting::putBool(
+            AppSetting::KEY_SHOWCASE_OPEN,
+            (bool) $data['showcase_open'],
+        );
+
+        AppSetting::putString(
+            AppSetting::KEY_SHOWCASE_OPENS_AT,
+            $opensAtRaw,
         );
 
         $admin = $request->user('admin');

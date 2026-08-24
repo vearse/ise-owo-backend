@@ -575,7 +575,7 @@
     ]
   },
   "resources/js/Pages/Admin/Settings/Index.tsx": {
-    "file": "assets/Index-Bvro-Gye.js",
+    "file": "assets/Index-BbrE7gG5.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Settings/Index.tsx",
     "isDynamicEntry": true,
@@ -586,7 +586,7 @@
     ]
   },
   "resources/js/Pages/Admin/Showcase/Index.tsx": {
-    "file": "assets/Index--7bOTELC.js",
+    "file": "assets/Index-D-8O09YG.js",
     "name": "Index",
     "src": "resources/js/Pages/Admin/Showcase/Index.tsx",
     "isDynamicEntry": true,
@@ -896,7 +896,7 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-DEfcTEuz.js",
+    "file": "assets/app-BMHiHwu3.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -964,7 +964,7 @@
       "resources/js/Pages/Welcome.tsx"
     ],
     "css": [
-      "assets/app-BQaITVkd.css"
+      "assets/app-aggYv4VJ.css"
     ]
   }
 }

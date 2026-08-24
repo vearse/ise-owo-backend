@@ -134,6 +134,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('pre-bookings', [AdminPreBookingInquiryController::class, 'index'])->name('pre-bookings.index');
             Route::get('showcase', [ShowcaseModerationController::class, 'index'])->name('showcase.index');
             Route::patch('showcase/lifetime', [ShowcaseModerationController::class, 'updateLifetime'])->name('showcase.lifetime');
+            Route::patch('showcase/availability', [ShowcaseModerationController::class, 'updateAvailability'])->name('showcase.availability');
             Route::delete('showcase/{uuid}', [ShowcaseModerationController::class, 'remove'])->name('showcase.remove');
             Route::patch('showcase/reports/{id}/dismiss', [ShowcaseModerationController::class, 'dismissReport'])
                 ->whereNumber('id')

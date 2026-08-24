@@ -34,6 +34,11 @@ final class ShowcaseModerationController extends Controller
             'videosPaginator' => $this->moderation->paginateVideos($status, (int) $request->query('per_page', 20)),
             'reportsPaginator' => $this->moderation->paginateReports((int) $request->query('reports_per_page', 20)),
             'showcase_lifetime_hours' => ShowcaseSettings::lifetimeHours(),
+            'showcase_open' => AppSetting::getBool(
+                AppSetting::KEY_SHOWCASE_OPEN,
+                AppSetting::DEFAULT_SHOWCASE_OPEN,
+            ),
+            'showcase_opens_at' => AppSetting::getString(AppSetting::KEY_SHOWCASE_OPENS_AT, ''),
             'canUpdateLifetime' => (bool) $request->user('admin')?->can('platform_settings.update'),
         ]);
     }
@@ -61,6 +66,47 @@ final class ShowcaseModerationController extends Controller
         }
 
         return back()->with('success', 'Showcase lifetime updated.');
+    }
+
+    public function updateAvailability(Request $request): RedirectResponse
+    {
+        abort_unless($request->user('admin')?->can('platform_settings.update'), 403);
+
+        $data = $request->validate([
+            'showcase_open' => ['required', 'boolean'],
+            'showcase_opens_at' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        $opensAtRaw = trim((string) ($data['showcase_opens_at'] ?? ''));
+        if ($opensAtRaw !== '') {
+            try {
+                $opensAtRaw = \Carbon\CarbonImmutable::parse($opensAtRaw)->toIso8601String();
+            } catch (\Throwable) {
+                return back()->withErrors([
+                    'showcase_opens_at' => 'Enter a valid date and time for Showcase open.',
+                ]);
+            }
+        }
+
+        AppSetting::putBool(
+            AppSetting::KEY_SHOWCASE_OPEN,
+            (bool) $data['showcase_open'],
+        );
+        AppSetting::putString(AppSetting::KEY_SHOWCASE_OPENS_AT, $opensAtRaw);
+
+        $admin = $request->user('admin');
+        if ($admin !== null) {
+            $this->audit->log(
+                action: 'admin.showcase.availability_updated',
+                actor: $admin,
+                metadata: [
+                    'showcase_open' => (bool) $data['showcase_open'],
+                    'showcase_opens_at' => $opensAtRaw,
+                ],
+            );
+        }
+
+        return back()->with('success', 'Showcase availability updated.');
     }
 
     public function remove(Request $request, string $uuid): RedirectResponse

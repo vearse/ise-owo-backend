@@ -36,25 +36,52 @@ type Props = {
     videosPaginator: Paginator<VideoRow>;
     reportsPaginator: Paginator<ReportRow>;
     showcase_lifetime_hours: number;
+    showcase_open: boolean;
+    showcase_opens_at: string;
     canUpdateLifetime: boolean;
 };
+
+function toDatetimeLocalValue(raw: string | null | undefined): string {
+    const value = (raw ?? '').trim();
+    if (!value) {
+        return '';
+    }
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return value.length >= 16 ? value.slice(0, 16) : value;
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 export default function ShowcaseModerationIndex({
     status,
     videosPaginator,
     reportsPaginator,
     showcase_lifetime_hours,
+    showcase_open,
+    showcase_opens_at,
     canUpdateLifetime,
 }: Props) {
     const flash = (usePage().props as { flash?: { success?: string } }).flash;
     const lifetimeForm = useForm({
         showcase_lifetime_hours,
     });
+    const openForm = useForm({
+        showcase_open,
+        showcase_opens_at,
+    });
 
     useEffect(() => {
         lifetimeForm.setData('showcase_lifetime_hours', showcase_lifetime_hours);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [showcase_lifetime_hours]);
+
+    useEffect(() => {
+        openForm.setData('showcase_open', showcase_open);
+        openForm.setData('showcase_opens_at', showcase_opens_at);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [showcase_open, showcase_opens_at]);
 
     const removeVideo = (uuid: string) => {
         if (!window.confirm('Remove this showcase video?')) {
@@ -68,6 +95,11 @@ export default function ShowcaseModerationIndex({
         lifetimeForm.patch('/admin/showcase/lifetime', { preserveScroll: true });
     };
 
+    const saveOpen = (e: FormEvent) => {
+        e.preventDefault();
+        openForm.patch('/admin/showcase/availability', { preserveScroll: true });
+    };
+
     return (
         <AdminLayout title="Showcase moderation">
             <Head title="Showcase moderation" />
@@ -77,6 +109,68 @@ export default function ShowcaseModerationIndex({
                     {flash.success}
                 </div>
             ) : null}
+
+            <section className="mb-6 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+                <h2 className="text-lg font-semibold text-stone-900">Showcase availability</h2>
+                <p className="mt-1 text-sm text-stone-600">
+                    Control whether artisans can see and publish Showcase on mobile. Optionally schedule an open time.
+                </p>
+                <form onSubmit={saveOpen} className="mt-4 space-y-4">
+                    <label className="flex items-center gap-3">
+                        <input
+                            type="checkbox"
+                            className="h-4 w-4 rounded border-stone-300 text-emerald-700 focus:ring-emerald-600"
+                            checked={Boolean(openForm.data.showcase_open)}
+                            onChange={(e) => openForm.setData('showcase_open', e.target.checked)}
+                            disabled={!canUpdateLifetime}
+                        />
+                        <span className="text-sm font-semibold text-stone-900">Showcase is open for artisans</span>
+                    </label>
+                    {openForm.errors.showcase_open ? (
+                        <p className="text-sm text-red-600">{openForm.errors.showcase_open}</p>
+                    ) : null}
+                    <div>
+                        <label
+                            htmlFor="showcase-opens-at"
+                            className="block text-xs font-medium uppercase tracking-wide text-stone-500"
+                        >
+                            Opens at (optional)
+                        </label>
+                        <input
+                            id="showcase-opens-at"
+                            type="datetime-local"
+                            className="mt-1 w-full max-w-xs rounded-lg border border-stone-300 px-3 py-2 text-sm"
+                            value={toDatetimeLocalValue(openForm.data.showcase_opens_at)}
+                            onChange={(e) => openForm.setData('showcase_opens_at', e.target.value)}
+                            disabled={!canUpdateLifetime}
+                            readOnly={!canUpdateLifetime}
+                        />
+                        {openForm.errors.showcase_opens_at ? (
+                            <p className="mt-1 text-sm text-red-600">{openForm.errors.showcase_opens_at}</p>
+                        ) : null}
+                        {canUpdateLifetime && openForm.data.showcase_opens_at ? (
+                            <button
+                                type="button"
+                                className="mt-2 text-xs font-semibold text-emerald-700 hover:underline"
+                                onClick={() => openForm.setData('showcase_opens_at', '')}
+                            >
+                                Clear open time
+                            </button>
+                        ) : null}
+                    </div>
+                    {canUpdateLifetime ? (
+                        <button
+                            type="submit"
+                            disabled={openForm.processing}
+                            className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                        >
+                            Save availability
+                        </button>
+                    ) : (
+                        <p className="text-xs text-stone-500">You need platform settings permission to edit this.</p>
+                    )}
+                </form>
+            </section>
 
             <section className="mb-6 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
                 <h2 className="text-lg font-semibold text-stone-900">Showcase lifetime</h2>

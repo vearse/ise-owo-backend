@@ -51,6 +51,14 @@ class AppSetting extends Model
 
     public const DEFAULT_SHOWCASE_LIFETIME_HOURS = 72;
 
+    /** When false, artisans cannot open or publish Showcase on mobile. */
+    public const KEY_SHOWCASE_OPEN = 'showcase_open';
+
+    public const DEFAULT_SHOWCASE_OPEN = true;
+
+    /** Optional ISO-8601 datetime; Showcase stays closed until this time when set in the future. */
+    public const KEY_SHOWCASE_OPENS_AT = 'showcase_opens_at';
+
     /** @var list<string> */
     public const DEFAULT_ARTISAN_BROWSE_CARD_HEADLINES = [
         'Need another service?',

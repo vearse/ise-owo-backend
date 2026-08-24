@@ -37,8 +37,25 @@ type Props = {
     video_upload_max_mb: number;
     showcase_max_active: number;
     showcase_lifetime_hours: number;
+    showcase_open: boolean;
+    showcase_opens_at: string;
     canUpdate: boolean;
 };
+
+/** Convert ISO / server datetime into a value accepted by datetime-local inputs. */
+function toDatetimeLocalValue(raw: string | null | undefined): string {
+    const value = (raw ?? '').trim();
+    if (!value) {
+        return '';
+    }
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        // Already looks like YYYY-MM-DDTHH:mm
+        return value.length >= 16 ? value.slice(0, 16) : value;
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 function SettingCard({
     title,
@@ -87,6 +104,8 @@ export default function Index({
     video_upload_max_mb,
     showcase_max_active,
     showcase_lifetime_hours,
+    showcase_open,
+    showcase_opens_at,
     canUpdate,
 }: Props) {
     const canEdit = useAdminCan('platform_settings.update') && canUpdate;
@@ -109,6 +128,8 @@ export default function Index({
         video_upload_max_mb: video_upload_max_mb,
         showcase_max_active: showcase_max_active,
         showcase_lifetime_hours: showcase_lifetime_hours,
+        showcase_open: showcase_open,
+        showcase_opens_at: showcase_opens_at,
     });
 
     useEffect(() => {
@@ -129,6 +150,8 @@ export default function Index({
         form.setData('video_upload_max_mb', video_upload_max_mb);
         form.setData('showcase_max_active', showcase_max_active);
         form.setData('showcase_lifetime_hours', showcase_lifetime_hours);
+        form.setData('showcase_open', showcase_open);
+        form.setData('showcase_opens_at', showcase_opens_at);
     }, [
         customer_booking_kyc_job_threshold,
         chat_open_at_job_status,
@@ -147,6 +170,8 @@ export default function Index({
         video_upload_max_mb,
         showcase_max_active,
         showcase_lifetime_hours,
+        showcase_open,
+        showcase_opens_at,
     ]);
 
     const onSave = () => {
@@ -544,6 +569,54 @@ export default function Index({
                         {form.errors.showcase_lifetime_hours ? (
                             <p className="mt-2 text-sm text-red-600">{form.errors.showcase_lifetime_hours}</p>
                         ) : null}
+                    </div>
+                    <div className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+                        <label className="flex items-center gap-3">
+                            <input
+                                type="checkbox"
+                                className="h-4 w-4 rounded border-neutral-300 text-brand focus:ring-brand"
+                                checked={Boolean(form.data.showcase_open)}
+                                onChange={(e) => form.setData('showcase_open', e.target.checked)}
+                                disabled={!canEdit}
+                            />
+                            <span className="text-sm font-semibold text-neutral-900">
+                                Showcase is open for artisans
+                            </span>
+                        </label>
+                        <p className="mt-2 text-xs text-neutral-500">
+                            When off, artisans will not see Showcase on mobile and cannot publish new clips.
+                        </p>
+                        {form.errors.showcase_open ? (
+                            <p className="mt-2 text-sm text-red-600">{form.errors.showcase_open}</p>
+                        ) : null}
+                        <div className="mt-3">
+                            <FieldLabel htmlFor="showcase-opens-at">Opens at (optional)</FieldLabel>
+                            <input
+                                id="showcase-opens-at"
+                                type="datetime-local"
+                                className={inputClass}
+                                value={toDatetimeLocalValue(form.data.showcase_opens_at)}
+                                onChange={(e) => form.setData('showcase_opens_at', e.target.value)}
+                                disabled={!canEdit}
+                                readOnly={!canEdit}
+                            />
+                            <p className="mt-1 text-xs text-neutral-500">
+                                If set in the future while Showcase is enabled, artisans stay locked out until this
+                                time. Clear the field for no schedule.
+                            </p>
+                            {form.errors.showcase_opens_at ? (
+                                <p className="mt-2 text-sm text-red-600">{form.errors.showcase_opens_at}</p>
+                            ) : null}
+                            {canEdit && form.data.showcase_opens_at ? (
+                                <button
+                                    type="button"
+                                    className="mt-2 text-xs font-semibold text-brand hover:underline"
+                                    onClick={() => form.setData('showcase_opens_at', '')}
+                                >
+                                    Clear open time
+                                </button>
+                            ) : null}
+                        </div>
                     </div>
                 </SettingCard>
             </div>

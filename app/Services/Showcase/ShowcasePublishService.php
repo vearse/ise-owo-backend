@@ -48,6 +48,14 @@ final class ShowcasePublishService
             throw ValidationException::withMessages(['artisan' => ['Only approved artisans can publish showcase videos.']]);
         }
 
+        if (! ShowcaseSettings::isOpen()) {
+            $opensAt = ShowcaseSettings::opensAtIso();
+            $message = $opensAt
+                ? sprintf('Showcase is not open yet. It opens at %s.', $opensAt)
+                : 'Showcase is currently closed. Check back later.';
+            throw ValidationException::withMessages(['showcase' => [$message]]);
+        }
+
         $maxActive = ShowcaseSettings::maxActive();
         $blockingCount = ShowcaseVideo::query()
             ->where('artisan_profile_id', $profile->id)

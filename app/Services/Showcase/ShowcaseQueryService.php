@@ -49,11 +49,12 @@ final class ShowcaseQueryService
     }
 
     /**
-     * @return array{active_count: int, max_active: int, lifetime_hours: int, can_publish: bool, has_active: bool}
+     * @return array{active_count: int, max_active: int, lifetime_hours: int, can_publish: bool, has_active: bool, is_open: bool, opens_at: ?string}
      */
     public function ownerStatus(ArtisanProfile $profile): array
     {
         $max = ShowcaseSettings::maxActive();
+        $isOpen = ShowcaseSettings::isOpen();
         $activeCount = ShowcaseVideo::query()
             ->where('artisan_profile_id', $profile->id)
             ->where('status', ShowcaseVideoStatus::Active)
@@ -69,8 +70,10 @@ final class ShowcaseQueryService
             'active_count' => $activeCount,
             'max_active' => $max,
             'lifetime_hours' => ShowcaseSettings::lifetimeHours(),
-            'can_publish' => $blockingCount < $max,
+            'can_publish' => $isOpen && $blockingCount < $max,
             'has_active' => $blockingCount > 0,
+            'is_open' => $isOpen,
+            'opens_at' => ShowcaseSettings::opensAtIso(),
         ];
     }
 
