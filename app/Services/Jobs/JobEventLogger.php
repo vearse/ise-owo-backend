@@ -17,6 +17,7 @@ class JobEventLogger
         'artisan_id',
         'pool_size',
         'reason_code',
+        'admin_id',
         'previous_offered_price',
         'offered_price',
         'previous_duration_hours',

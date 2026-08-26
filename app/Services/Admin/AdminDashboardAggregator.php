@@ -81,12 +81,6 @@ final class AdminDashboardAggregator
                 ->where('user_type', UserType::User)
                 ->count();
 
-            $recentCutoff = Carbon::now()->subMonths(2);
-            $metrics['active_users_last_two_months'] = User::query()
-                ->whereNotNull('last_seen_at')
-                ->where('last_seen_at', '>=', $recentCutoff)
-                ->count();
-
             $today = Carbon::today();
             $metrics['users_joined_today'] = User::query()
                 ->whereDate('created_at', $today)
@@ -117,6 +111,7 @@ final class AdminDashboardAggregator
                 ->where('status', JobStatus::Completed->value)
                 ->count();
 
+            $metrics['total_jobs'] = Job::query()->operational()->count();
             $metrics['active_jobs'] = $active;
             $metrics['pending_jobs'] = $pending;
             $metrics['completed_jobs'] = $completed;

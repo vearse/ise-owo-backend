@@ -13,6 +13,7 @@ use App\Models\Job;
 use App\Models\JobSosAlert;
 use App\Models\ServiceCategory;
 use App\Services\Admin\AdminJobCancellationService;
+use App\Services\Admin\AdminJobCompletionService;
 use App\Services\Admin\AdminJobIndexQuery;
 use App\Services\Admin\JobManualDispatchService;
 use App\Services\Audit\AuditLogQueryService;
@@ -27,6 +28,7 @@ final class JobController extends Controller
 {
     public function __construct(
         private AdminJobCancellationService $cancellations,
+        private AdminJobCompletionService $completions,
         private AuditLogQueryService $auditQuery,
         private JobManualDispatchService $dispatches,
     ) {}
@@ -126,6 +128,9 @@ final class JobController extends Controller
             'canAdminCancel' => $admin !== null
                 && $admin->can('jobs.override')
                 && $this->cancellations->canAdminCancel($job),
+            'canAdminComplete' => $admin !== null
+                && $admin->can('jobs.override')
+                && $this->completions->canAdminComplete($job),
             'canAdminRestore' => $admin !== null
                 && $admin->can('jobs.override')
                 && $this->cancellations->canAdminRestore($job),
@@ -159,6 +164,22 @@ final class JobController extends Controller
         return redirect()
             ->route('admin.jobs.show', $job)
             ->with('success', 'Booking cancelled. Customer and artisan have been notified where applicable.');
+    }
+
+    public function complete(Request $request, Job $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'note' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        /** @var Admin $admin */
+        $admin = Auth::guard('admin')->user();
+
+        $this->completions->completeByAdmin($job, $admin, $data['note'] ?? null);
+
+        return redirect()
+            ->route('admin.jobs.show', $job)
+            ->with('success', 'Booking marked complete. Customer and artisan have been notified where applicable.');
     }
 
     public function restore(Request $request, Job $job): RedirectResponse

@@ -9,7 +9,7 @@ import type { AppSharedProps } from '@/types/admin';
 
 type Metrics = Partial<{
     total_users: number;
-    active_users_last_two_months: number;
+    total_jobs: number;
     total_artisans: number;
     active_artisans_approved: number;
     active_jobs: number;
@@ -205,19 +205,19 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                                 </p>
                             </div>
                         ) : null}
-                        {metrics.total_users != null && metrics.active_users_last_two_months != null ? (
+                        {metrics.total_jobs != null && metrics.total_users != null ? (
                             <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-                                <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Users</p>
+                                <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Jobs & users</p>
                                 <p className="flex flex-wrap items-baseline gap-2 text-3xl font-bold tracking-tight text-neutral-900">
-                                    <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
-                                        {String(metrics.total_users)}
+                                    <Link href="/admin/jobs" prefetch className="text-brand hover:underline">
+                                        {String(metrics.total_jobs)}
                                     </Link>
                                     <span className="font-light text-neutral-400">/</span>
                                     <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
-                                        {String(metrics.active_users_last_two_months)}
+                                        {String(metrics.total_users)}
                                     </Link>
                                 </p>
-                                <p className="text-xs text-neutral-600">Customers / Total Active (2 mo)</p>
+                                <p className="text-xs text-neutral-600">Total jobs / Total users</p>
                             </div>
                         ) : null}
                         {canArtisans && metrics.total_artisans != null && metrics.active_artisans_approved != null ? (
