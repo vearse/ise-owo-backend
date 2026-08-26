@@ -213,11 +213,11 @@ export default function Dashboard({ metrics, recent, recent_activity, action_que
                                         {String(metrics.total_jobs)}
                                     </Link>
                                     <span className="font-light text-neutral-400">/</span>
-                                    <Link href="/admin/users?user_type=user" prefetch className="text-brand hover:underline">
+                                    <Link href="/admin/users" prefetch className="text-brand hover:underline">
                                         {String(metrics.total_users)}
                                     </Link>
                                 </p>
-                                <p className="text-xs text-neutral-600">Total jobs / Total users</p>
+                                <p className="text-xs text-neutral-600">Total jobs / Total users (customers + artisans)</p>
                             </div>
                         ) : null}
                         {canArtisans && metrics.total_artisans != null && metrics.active_artisans_approved != null ? (

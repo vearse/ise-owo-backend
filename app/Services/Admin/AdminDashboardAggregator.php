@@ -78,7 +78,7 @@ final class AdminDashboardAggregator
 
         if ($admin->can('users.view')) {
             $metrics['total_users'] = User::query()
-                ->where('user_type', UserType::User)
+                ->whereIn('user_type', [UserType::User, UserType::Artisan])
                 ->count();
 
             $today = Carbon::today();
@@ -111,6 +111,7 @@ final class AdminDashboardAggregator
                 ->where('status', JobStatus::Completed->value)
                 ->count();
 
+            // Published bookings only (excludes drafts via operational scope).
             $metrics['total_jobs'] = Job::query()->operational()->count();
             $metrics['active_jobs'] = $active;
             $metrics['pending_jobs'] = $pending;
