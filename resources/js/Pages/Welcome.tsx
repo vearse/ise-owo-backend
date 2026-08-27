@@ -10,9 +10,12 @@ import {
     trustStats,
     whyFeatures,
 } from '@/content/landing';
+import { useDownloadHref } from '@/hooks/useDownloadHref';
 import { Head, Link } from '@inertiajs/react';
 
 export default function Welcome() {
+    const downloadHref = useDownloadHref();
+
     return (
         <PublicLayout>
             <Head title="Nigeria's Home Services Marketplace" />
@@ -192,12 +195,19 @@ export default function Welcome() {
                     <p className="text-lg text-neutral-600 mb-10">
                         Join as an artisan: get matched to jobs, build your reputation, and grow your income.
                     </p>
-                    <Link
-                        href="/services#artisan"
-                        className="inline-block bg-brand text-white px-10 py-4 rounded-xl font-extrabold text-lg hover:opacity-90 transition"
-                    >
-                        Register as an artisan
-                    </Link>
+                    {downloadHref ? (
+                        <a
+                            href={downloadHref}
+                            className="inline-block bg-brand text-white px-10 py-4 rounded-xl font-extrabold text-lg hover:opacity-90 transition"
+                            rel="noopener noreferrer"
+                        >
+                            Register as an artisan
+                        </a>
+                    ) : (
+                        <span className="inline-block rounded-xl border border-dashed border-neutral-300 px-10 py-4 font-extrabold text-lg text-neutral-500">
+                            App coming soon
+                        </span>
+                    )}
                 </div>
             </section>
 
@@ -237,7 +247,7 @@ export default function Welcome() {
                             Ready to simplify your home?
                         </h2>
                         <p className="text-xl text-neutral-400 mb-12 max-w-2xl mx-auto">
-                            Download the Ise Owo app today. Available on Google Play — iOS coming soon.
+                            Download the Ise Owo app today — we&apos;ll open the right store for your phone.
                         </p>
                         <AppStoreButtons variant="light" size="lg" className="justify-center" />
                     </div>

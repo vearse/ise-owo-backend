@@ -11,8 +11,6 @@ import {
     popularServices,
 } from '@/content/forYou';
 import { useDownloadHref } from '@/hooks/useDownloadHref';
-import { useMarketing } from '@/hooks/useMarketing';
-import { isMarketingHref } from '@/lib/marketingLinks';
 import {
     ArrowRight,
     Badge,
@@ -85,7 +83,6 @@ function ladderClasses(theme: (typeof careerLadder)[number]['theme']) {
 }
 
 export default function ServicesLanding() {
-    const { app_store_url, play_store_url } = useMarketing();
     const downloadHref = useDownloadHref();
     const [view, setView] = useState<View>('customer');
 
@@ -377,30 +374,28 @@ export default function ServicesLanding() {
                                 Join 15,000+ professionals building sustainable businesses on Ise Owo.
                             </p>
                             <div className="flex flex-col md:flex-row justify-center gap-4">
-                                {isMarketingHref(play_store_url) ? (
+                                {downloadHref ? (
                                     <a
-                                        href={play_store_url}
+                                        href={downloadHref}
                                         className="bg-white text-brand px-8 py-4 rounded-full font-bold hover:opacity-90 transition-opacity"
+                                        rel="noopener noreferrer"
                                     >
-                                        Sign Up as Artisan
+                                        Register as an artisan
                                     </a>
                                 ) : (
                                     <span className="rounded-full border-2 border-dashed border-white/40 px-8 py-4 font-bold text-white/80">
-                                        Google Play coming soon
+                                        App coming soon
                                     </span>
                                 )}
-                                {isMarketingHref(app_store_url) ? (
+                                {downloadHref ? (
                                     <a
-                                        href={app_store_url}
+                                        href={downloadHref}
                                         className="bg-transparent border-2 border-white text-white px-8 py-4 rounded-full font-bold hover:bg-white/10 transition-colors"
+                                        rel="noopener noreferrer"
                                     >
-                                        Download the Pro App
+                                        Download Now
                                     </a>
-                                ) : (
-                                    <span className="rounded-full border-2 border-dashed border-white/40 px-8 py-4 font-bold text-white/80">
-                                        iOS coming soon
-                                    </span>
-                                )}
+                                ) : null}
                             </div>
                         </div>
                     </section>

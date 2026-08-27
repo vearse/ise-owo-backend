@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-DFXZTnBm.js";import{a as t}from"./PublicLayout-jikR5H_M.js";var n=e();function r({children:e,className:r,ariaLabel:i}){let a=t();return a?(0,n.jsx)(`a`,{href:a,className:r,"aria-label":i??`Download the Ise Owo app`,rel:`noopener noreferrer`,children:e}):(0,n.jsx)(`div`,{className:r,children:e})}export{r as t};
