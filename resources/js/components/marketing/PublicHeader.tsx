@@ -1,21 +1,31 @@
 import { publicNavLinks } from '@/components/marketing/navLinks';
-import { useMarketing } from '@/hooks/useMarketing';
-import { isMarketingHref, primaryDownloadHref } from '@/lib/marketingLinks';
+import { useDownloadHref } from '@/hooks/useDownloadHref';
 import { Link, usePage } from '@inertiajs/react';
-import { Menu, X, Download } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 
+function PhoneDownloadGlyph({ className = 'h-4 w-4' }: { className?: string }) {
+    return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden>
+            <rect x="7" y="2.5" width="10" height="19" rx="2.5" stroke="currentColor" strokeWidth="1.75" />
+            <path
+                d="M12 8.25v6.5m0 0-2.25-2.25M12 14.75l2.25-2.25"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+            <circle cx="12" cy="18.75" r="0.9" fill="currentColor" />
+        </svg>
+    );
+}
+
 export default function PublicHeader() {
-    const { app_store_url, play_store_url } = useMarketing();
+    const appHref = useDownloadHref();
     const { url } = usePage();
     const path = url.split('?')[0].split('#')[0] || '/';
     const [mobileOpen, setMobileOpen] = useState(false);
-    const appHref = primaryDownloadHref({ app_store_url, play_store_url });
-    const downloadLabel = isMarketingHref(play_store_url)
-        ? 'Download App'
-        : isMarketingHref(app_store_url)
-          ? 'Download App'
-          : 'App coming soon';
+    const downloadLabel = appHref ? 'Download Now' : 'App coming soon';
 
     const isActive = (item: (typeof publicNavLinks)[number]) =>
         item.match ? item.match(path) : path === item.href.split('#')[0];
@@ -54,15 +64,20 @@ export default function PublicHeader() {
                             <a
                                 href={appHref}
                                 className="hidden md:inline-flex bg-brand text-white px-6 py-2.5 rounded-full font-semibold text-sm hover:opacity-90 transition-all shrink-0"
+                                rel="noopener noreferrer"
                             >
                                 {downloadLabel}
                             </a>
                             <a
                                 href={appHref}
-                                className="md:hidden p-2 rounded-lg text-brand hover:bg-brand/10 transition-colors"
+                                className="md:hidden inline-flex items-center gap-2 rounded-full bg-brand pl-1.5 pr-3.5 py-1.5 text-white shadow-md shadow-brand/25 ring-1 ring-brand/20 transition hover:opacity-95 active:scale-[0.98]"
                                 aria-label={downloadLabel}
+                                rel="noopener noreferrer"
                             >
-                                <Download className="h-6 w-6" />
+                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-brand shadow-sm">
+                                    <PhoneDownloadGlyph className="h-4 w-4" />
+                                </span>
+                                <span className="text-xs font-bold tracking-wide">Get app</span>
                             </a>
                         </>
                     ) : (
@@ -94,6 +109,17 @@ export default function PublicHeader() {
                             {item.label}
                         </Link>
                     ))}
+                    {appHref ? (
+                        <a
+                            href={appHref}
+                            className="mt-1 inline-flex items-center justify-center gap-2 rounded-full bg-brand px-4 py-3 text-sm font-bold text-white"
+                            rel="noopener noreferrer"
+                            onClick={() => setMobileOpen(false)}
+                        >
+                            <PhoneDownloadGlyph className="h-4 w-4" />
+                            Download Now
+                        </a>
+                    ) : null}
                 </nav>
             ) : null}
         </header>

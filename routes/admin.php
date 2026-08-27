@@ -160,6 +160,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('jobs/{job}/cancel', [JobController::class, 'cancel'])
                 ->middleware('permission:jobs.override,admin')
                 ->name('jobs.cancel');
+            Route::post('jobs/{job}/complete', [JobController::class, 'complete'])
+                ->middleware('permission:jobs.override,admin')
+                ->name('jobs.complete');
             Route::post('jobs/{job}/restore', [JobController::class, 'restore'])
                 ->middleware('permission:jobs.override,admin')
                 ->name('jobs.restore');

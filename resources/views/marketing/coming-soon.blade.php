@@ -894,7 +894,10 @@
     <footer>
       <div class="footer-left">© 2026 Ise Owo Technologies Ltd · All rights reserved</div>
       <div class="footer-socials">
-        <a href="mailto:hello@iseowoapp.com">hello@iseowoapp.com</a>
+        <a href="https://web.facebook.com/profile.php?id=61590699652299" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <a href="https://www.instagram.com/iseowoapp" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href="https://www.tiktok.com/@iseowoapp" target="_blank" rel="noopener noreferrer">TikTok</a>
+        <a href="https://x.com/iseowoapp" target="_blank" rel="noopener noreferrer">X</a>
       </div>
     </footer>
 

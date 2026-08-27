@@ -74,6 +74,7 @@ final class AdminDashboardCompletedJobsTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Dashboard/Index')
                 ->where('metrics.completed_jobs', 1)
+                ->where('metrics.total_jobs', 2)
             );
     }
 

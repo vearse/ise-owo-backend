@@ -2,9 +2,8 @@ import AppStoreButtons from '@/components/marketing/AppStoreButtons';
 import CatalogIcon from '@/components/marketing/CatalogIcon';
 import DownloadLink from '@/components/marketing/DownloadLink';
 import { useMarketingContact } from '@/components/marketing/MarketingContactContext';
-import { useMarketing } from '@/hooks/useMarketing';
+import { useDownloadHref } from '@/hooks/useDownloadHref';
 import { filterPublicCatalogCategories, formatCatalogPriceFrom, publicCatalogChips } from '@/lib/publicCatalog';
-import { primaryDownloadHref } from '@/lib/marketingLinks';
 import PublicLayout from '@/Layouts/PublicLayout';
 import type { PublicServicesListPageProps } from '@/types/publicCatalog';
 import { Head, Link } from '@inertiajs/react';
@@ -22,8 +21,7 @@ export default function ServicesList({ categories, featuredCategorySlugs }: Publ
 
 function ServicesDirectory({ categories, featuredCategorySlugs }: PublicServicesListPageProps) {
     const { openContact } = useMarketingContact();
-    const { app_store_url, play_store_url } = useMarketing();
-    const appHref = primaryDownloadHref({ app_store_url, play_store_url });
+    const appHref = useDownloadHref();
     const [activeChip, setActiveChip] = useState<string>('All');
     const [query, setQuery] = useState('');
 
@@ -195,8 +193,9 @@ function ServicesDirectory({ categories, featuredCategorySlugs }: PublicServices
                             <a
                                 href={appHref}
                                 className="bg-brand text-white px-8 py-4 rounded-lg font-bold hover:opacity-90 transition-opacity flex items-center justify-center"
+                                rel="noopener noreferrer"
                             >
-                                Download the App
+                                Get the App
                                 <Download className="ml-2 h-5 w-5" />
                             </a>
                         ) : (

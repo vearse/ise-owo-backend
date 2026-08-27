@@ -70,7 +70,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('pre-booking:expiry-nudge')->hourly();
         $schedule->command('reengagement:dispatch')
             ->daily()
-            ->when(fn (): bool => (bool) config('reengagement.enabled', false));
+            ->when(fn (): bool => (bool) config('reengagement.enabled', true));
         $schedule->command('artisan-profile-nudge:dispatch')->daily();
         $schedule->command('showcase:expire-due')->everyFiveMinutes();
         $schedule->command('video:sync-processing')->everyMinute();

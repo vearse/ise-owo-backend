@@ -11,6 +11,7 @@ use App\Models\UserSetting;
 use App\Notifications\Job\JobAcceptedByArtisanNotification;
 use App\Notifications\Job\JobArtisanArrivedNotification;
 use App\Notifications\Job\JobCancelledNotification;
+use App\Notifications\Job\JobCompletedByAdminNotification;
 use App\Notifications\Job\JobCompletedByArtisanNotification;
 use App\Notifications\Job\JobCompletedByCustomerNotification;
 use App\Notifications\Job\JobCounterOfferReceivedNotification;
@@ -110,6 +111,27 @@ class JobLifecycleNotifier
                 $customer,
                 UserSetting::NOTIFICATION_JOB_LIFECYCLE,
                 new JobCompletedByArtisanNotification($job),
+            );
+        }
+    }
+
+    public function notifyPartiesJobCompletedByAdmin(Job $job): void
+    {
+        $customer = $job->customer;
+        if ($customer) {
+            NotificationTopicGate::notify(
+                $customer,
+                UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                new JobCompletedByAdminNotification($job),
+            );
+        }
+
+        $artisan = $job->artisan;
+        if ($artisan) {
+            NotificationTopicGate::notify(
+                $artisan,
+                UserSetting::NOTIFICATION_JOB_LIFECYCLE,
+                new JobCompletedByAdminNotification($job),
             );
         }
     }
