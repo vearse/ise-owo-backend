@@ -75,6 +75,7 @@ final class RecurringPaymentPrefundTest extends TestCase
             'preferred_time' => '09:00:00',
             'remind_before_days' => 2,
             'allow_artisan_replacement' => true,
+            'auto_payment' => false,
             'status' => RecurringPlanStatus::Active,
             'anchor_date' => '2026-07-22',
             'next_occurrence_date' => '2026-07-22',
@@ -92,8 +93,9 @@ final class RecurringPaymentPrefundTest extends TestCase
         app(RecurringPaymentService::class)->notifyDuePeriods(2);
 
         $wallet = $wallet->fresh();
-        $this->assertSame(1_025_000, $wallet->escrow_kobo);
-        $this->assertSame(975_000, $wallet->available_kobo);
+        // Fee-only mode: only booking fee is prefunded (₦250 = 25_000 kobo).
+        $this->assertSame(25_000, $wallet->escrow_kobo);
+        $this->assertSame(1_975_000, $wallet->available_kobo);
 
         $bookingPrefund = WalletTransaction::query()
             ->where('wallet_id', $wallet->id)
@@ -105,7 +107,7 @@ final class RecurringPaymentPrefundTest extends TestCase
             ->exists();
 
         $this->assertTrue($bookingPrefund);
-        $this->assertTrue($servicePrefund);
+        $this->assertFalse($servicePrefund);
     }
 
     /**

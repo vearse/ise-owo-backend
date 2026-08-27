@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\V1\JobCancelQuoteController;
 use App\Http\Controllers\Api\V1\JobController;
 use App\Http\Controllers\Api\V1\JobPaymentController;
 use App\Http\Controllers\Api\V1\PaystackWebhookController;
+use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\JobDisputeController;
 use App\Http\Controllers\Api\V1\JobSosController;
 use App\Http\Controllers\Api\V1\KycController;
@@ -211,6 +212,14 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('throttle:payments');
         Route::get('wallet/top-up/{reference}', [WalletTopUpController::class, 'status']);
         Route::post('wallet/top-up/{reference}/verify', [WalletTopUpController::class, 'verify'])
+            ->middleware('throttle:payments');
+
+        Route::get('payment-methods', [PaymentMethodController::class, 'index']);
+        Route::post('payment-methods/initialize', [PaymentMethodController::class, 'initialize'])
+            ->middleware(['pin.money', 'throttle:payments']);
+        Route::post('payment-methods/{reference}/verify', [PaymentMethodController::class, 'verify'])
+            ->middleware('throttle:payments');
+        Route::delete('payment-methods/{uuid}', [PaymentMethodController::class, 'destroy'])
             ->middleware('throttle:payments');
 
         // Conversations and messaging

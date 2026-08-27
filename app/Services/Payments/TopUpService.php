@@ -116,7 +116,7 @@ class TopUpService
         ];
     }
 
-    public function handleWebhook(string $payload, ?string $signature): void
+    public function handleWebhook(string $payload, ?string $signature, ?CustomerPaymentMethodService $paymentMethods = null): void
     {
         if (! PaystackDriver::verifyWebhookSignature($payload, $signature)) {
             abort(401, 'Invalid webhook signature');
@@ -148,7 +148,12 @@ class TopUpService
         }
 
         if ($eventName === 'charge.success') {
-            $this->verifyAndCredit($tx, $payload);
+            if ($tx->purpose === 'save_card' && $paymentMethods instanceof CustomerPaymentMethodService) {
+                $paymentMethods->handleWebhookTransaction($tx, $payload);
+            } elseif ($tx->purpose === 'top_up') {
+                $this->verifyAndCredit($tx, $payload);
+            }
+            // recurring_billing is settled synchronously via charge_authorization.
         } elseif ($eventName === 'charge.failed') {
             $this->markFailed($tx, $data, $payload);
         } else {
@@ -447,13 +452,13 @@ class TopUpService
 
     private function isAllowedCallbackUrl(string $url): bool
     {
-        if (preg_match('#^iseowomobile(?:-beta)?://wallet/top-up/callback(?:\?|$|/)#i', $url)) {
+        if (preg_match('#^iseowomobile(?:-beta)?://wallet/(?:top-up|payment-methods)/callback(?:\?|$|/)#i', $url)) {
             return true;
         }
 
         foreach ($this->allowedHttpsCallbackHosts() as $host) {
             $quoted = preg_quote($host, '#');
-            if (preg_match('#^https://'.$quoted.'/wallet/top-up/callback(?:\?|$|/)#i', $url)) {
+            if (preg_match('#^https://'.$quoted.'/wallet/(?:top-up|payment-methods)/callback(?:\?|$|/)#i', $url)) {
                 return true;
             }
         }
