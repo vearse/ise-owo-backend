@@ -81,7 +81,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('escrow:release-due')->hourly();
         $schedule->command('earnings:maturation')->everyFifteenMinutes();
         $schedule->command('strikes:process-expirations')->everyThirtyMinutes();
-        $schedule->command('recurring:bill-due')->dailyAt('05:00')->timezone('Africa/Lagos');
+        $schedule->command('recurring:bill-due')->dailyAt('04:00')->timezone('Africa/Lagos');
         $schedule->command('payments:reconcile')->everyFifteenMinutes();
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->job(new \App\Jobs\Guarantor\SendGuarantorReminderJob)->hourly();
