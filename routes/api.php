@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AccountDeletionController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanAvailabilityController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanBankAccountController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanCertificationController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanGuarantorController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanEarningsController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanGrowthController;
 use App\Http\Controllers\Api\V1\Artisan\ArtisanCashLimitController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\V1\JobCancelQuoteController;
 use App\Http\Controllers\Api\V1\JobController;
 use App\Http\Controllers\Api\V1\JobPaymentController;
 use App\Http\Controllers\Api\V1\PaystackWebhookController;
+use App\Http\Controllers\Api\V1\PaymentMethodController;
 use App\Http\Controllers\Api\V1\JobDisputeController;
 use App\Http\Controllers\Api\V1\JobSosController;
 use App\Http\Controllers\Api\V1\KycController;
@@ -43,7 +45,19 @@ use App\Http\Controllers\Api\V1\RecurringPlanController;
 use App\Http\Controllers\Api\V1\ServiceCategoryController;
 use App\Http\Controllers\Api\V1\SupportSuggestionController;
 use App\Http\Controllers\Api\V1\SupportTicketController;
+use App\Http\Controllers\Api\V1\ArtisanFavouriteController;
+use App\Http\Controllers\Api\V1\BunnyStreamWebhookController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseArtisanClipsController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseExploreController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseFeedController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseFavouritesFeedController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcasePortfolioVideosController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseReactionController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseVideoController;
+use App\Http\Controllers\Api\V1\Showcase\ShowcaseViewController;
 use App\Http\Controllers\Api\V1\UploadController;
+use App\Http\Controllers\Api\V1\VideoUploadController;
+use App\Http\Controllers\Api\V1\Artisan\ArtisanShowcaseController;
 use App\Http\Controllers\Api\V1\UserLocationController;
 use App\Http\Controllers\Api\V1\WalletController;
 use App\Http\Controllers\Api\V1\WalletTopUpController;
@@ -54,6 +68,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
     Route::post('webhooks/paystack', PaystackWebhookController::class)->middleware('throttle:payments');
+    Route::post('webhooks/bunny/stream', BunnyStreamWebhookController::class)->middleware('throttle:payments');
 
     // Auth (unauthenticated)
     Route::prefix('auth')->group(function (): void {
@@ -98,6 +113,15 @@ Route::prefix('v1')->group(function (): void {
             Route::get('artisans', [GuestArtisanController::class, 'index']);
             Route::get('artisans/{identifier}', [GuestArtisanController::class, 'show'])->where('identifier', '[a-zA-Z0-9_-]+');
             Route::get('artisans/{identifier}/reviews', [GuestArtisanController::class, 'reviews'])->where('identifier', '[a-zA-Z0-9_-]+');
+            Route::get('artisans/{username}/portfolio-videos', ShowcasePortfolioVideosController::class)
+                ->where('username', '[a-zA-Z0-9_-]+');
+
+            Route::prefix('showcase')->group(function (): void {
+                Route::get('feed', ShowcaseFeedController::class);
+                Route::get('explore', ShowcaseExploreController::class);
+                Route::get('artisans/{username}', ShowcaseArtisanClipsController::class)->where('username', '[a-zA-Z0-9_-]+');
+                Route::get('{uuid}', [ShowcaseVideoController::class, 'show']);
+            });
         });
     });
 
@@ -108,6 +132,25 @@ Route::prefix('v1')->group(function (): void {
             Route::get('artisans', [PublicArtisanController::class, 'index']);
             Route::get('artisans/{identifier}', [PublicArtisanController::class, 'show'])->where('identifier', '[a-zA-Z0-9_-]+');
             Route::get('artisans/{identifier}/reviews', [PublicArtisanController::class, 'reviews'])->where('identifier', '[a-zA-Z0-9_-]+');
+            Route::get('artisans/{username}/portfolio-videos', ShowcasePortfolioVideosController::class)
+                ->where('username', '[a-zA-Z0-9_-]+');
+        });
+
+        Route::get('artisans/{id}/favourite', [ArtisanFavouriteController::class, 'show'])->whereNumber('id');
+        Route::post('artisans/{id}/favourite', [ArtisanFavouriteController::class, 'store'])->whereNumber('id');
+        Route::delete('artisans/{id}/favourite', [ArtisanFavouriteController::class, 'destroy'])->whereNumber('id');
+
+        Route::prefix('showcase')->middleware('throttle:artisan_browse')->group(function (): void {
+            Route::get('feed', ShowcaseFeedController::class);
+            Route::get('favourites', ShowcaseFavouritesFeedController::class);
+            Route::get('explore', ShowcaseExploreController::class);
+            Route::get('artisans/{username}', ShowcaseArtisanClipsController::class)->where('username', '[a-zA-Z0-9_-]+');
+            Route::get('{uuid}', [ShowcaseVideoController::class, 'show']);
+            Route::post('{uuid}/view', [ShowcaseViewController::class, 'store']);
+            Route::post('{uuid}/reactions', [ShowcaseReactionController::class, 'store'])->middleware('throttle:30,1');
+            Route::delete('{uuid}/reactions/{type}', [ShowcaseReactionController::class, 'destroy'])
+                ->where('type', 'like|fire')
+                ->middleware('throttle:30,1');
         });
 
         Route::get('profile', [ProfileController::class, 'show']);
@@ -171,6 +214,14 @@ Route::prefix('v1')->group(function (): void {
         Route::post('wallet/top-up/{reference}/verify', [WalletTopUpController::class, 'verify'])
             ->middleware('throttle:payments');
 
+        Route::get('payment-methods', [PaymentMethodController::class, 'index']);
+        Route::post('payment-methods/initialize', [PaymentMethodController::class, 'initialize'])
+            ->middleware(['pin.money', 'throttle:payments']);
+        Route::post('payment-methods/{reference}/verify', [PaymentMethodController::class, 'verify'])
+            ->middleware('throttle:payments');
+        Route::delete('payment-methods/{uuid}', [PaymentMethodController::class, 'destroy'])
+            ->middleware('throttle:payments');
+
         // Conversations and messaging
         Route::get('conversations', [ConversationController::class, 'index']);
         Route::get('conversations/unread-total', [ConversationController::class, 'unreadTotal']);
@@ -195,6 +246,9 @@ Route::prefix('v1')->group(function (): void {
         // Media uploads
         Route::get('uploads/config', [UploadController::class, 'config'])->middleware('throttle:upload_config');
         Route::post('uploads/confirm', [UploadController::class, 'confirm'])->middleware('throttle:upload_confirm');
+        Route::get('uploads/video/config', [VideoUploadController::class, 'config'])->middleware('throttle:upload_config');
+        Route::post('uploads/video/confirm', [VideoUploadController::class, 'confirm'])->middleware('throttle:upload_confirm');
+        Route::delete('uploads/video/{uuid}', [VideoUploadController::class, 'destroy'])->middleware('throttle:upload_confirm');
         Route::delete('media/{uuid}', [UploadController::class, 'destroyMedia']);
 
         Route::prefix('support')->group(function (): void {
@@ -294,10 +348,24 @@ Route::prefix('v1')->group(function (): void {
             Route::delete('certifications/{id}', [ArtisanCertificationController::class, 'destroy']);
             Route::post('certifications/{id}/toggle-visibility', [ArtisanCertificationController::class, 'toggleVisibility']);
 
+            Route::get('guarantors', [ArtisanGuarantorController::class, 'index']);
+            Route::post('guarantors', [ArtisanGuarantorController::class, 'store'])->middleware('throttle:20,1');
+            Route::get('guarantors/{uuid}', [ArtisanGuarantorController::class, 'show']);
+            Route::patch('guarantors/{uuid}', [ArtisanGuarantorController::class, 'update']);
+            Route::delete('guarantors/{uuid}', [ArtisanGuarantorController::class, 'destroy']);
+            Route::post('guarantors/{uuid}/replace', [ArtisanGuarantorController::class, 'replace'])->middleware('throttle:20,1');
+            Route::post('guarantors/{uuid}/resend', [ArtisanGuarantorController::class, 'resend'])->middleware('throttle:5,1');
+
             Route::get('portfolio/photos', [ArtisanPortfolioPhotoController::class, 'index']);
             Route::post('portfolio/photos', [ArtisanPortfolioPhotoController::class, 'store']);
             Route::delete('portfolio/photos/{id}', [ArtisanPortfolioPhotoController::class, 'destroy']);
             Route::put('portfolio/photos/{id}/caption', [ArtisanPortfolioPhotoController::class, 'caption']);
+
+            Route::get('showcase', [ArtisanShowcaseController::class, 'index']);
+            Route::get('showcase/status', [ArtisanShowcaseController::class, 'status']);
+            Route::get('showcase/explore', [ArtisanShowcaseController::class, 'explore']);
+            Route::post('showcase', [ArtisanShowcaseController::class, 'store'])->middleware('throttle:upload_confirm');
+            Route::delete('showcase/{uuid}', [ArtisanShowcaseController::class, 'destroy']);
 
             Route::get('availability', [ArtisanAvailabilityController::class, 'show']);
             Route::put('availability', [ArtisanAvailabilityController::class, 'update']);

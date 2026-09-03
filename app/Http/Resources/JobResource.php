@@ -168,7 +168,8 @@ class JobResource extends JsonResource
                             'username' => $d->artisan->username,
                             'artisan_profile_id' => $profile?->id,
                             'name' => $d->artisan->name,
-                            'avatar' => ApiUserFormatter::publicAvatarUrl($d->artisan->avatar),
+                            'avatar' => $profile?->displayAvatarUrl()
+                                ?? ApiUserFormatter::publicAvatarUrl($d->artisan->avatar),
                             'tier' => $profile?->tier,
                             'average_rating' => $profile?->average_rating,
                             'total_jobs' => $profile?->total_jobs,
@@ -225,7 +226,8 @@ class JobResource extends JsonResource
             'id' => $artisan->id,
             'username' => $artisan->username,
             'name' => $artisan->name,
-            'avatar' => ApiUserFormatter::publicAvatarUrl($artisan->avatar),
+            'avatar' => $profile?->displayAvatarUrl()
+                ?? ApiUserFormatter::publicAvatarUrl($artisan->avatar),
             'phone' => $artisan->phone,
             'whatsapp_number' => $profile?->whatsapp_number,
             'tier' => $profile?->tier,

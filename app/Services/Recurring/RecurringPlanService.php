@@ -18,6 +18,8 @@ use App\Models\User;
 use App\Services\Audit\AuditService;
 use App\Services\Jobs\JobBookingService;
 use App\Services\Notifications\RecurringPlanNotifier;
+use App\Services\Payments\CustomerPaymentMethodService;
+use App\Services\Payments\RecurringPaymentService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +35,8 @@ class RecurringPlanService
         private RecurringJobFactory $jobFactory,
         private JobBookingService $jobBookings,
         private AuditService $audit,
+        private RecurringPaymentService $recurringPayments,
+        private CustomerPaymentMethodService $paymentMethods,
     ) {}
 
     /**
@@ -51,7 +55,14 @@ class RecurringPlanService
 
         $this->validateFrequencyPayload($payload);
 
-        return DB::transaction(function () use ($customer, $job, $payload): RecurringPlan {
+        $autoPayment = (bool) ($payload['auto_payment'] ?? false);
+        if ($autoPayment && ! $this->paymentMethods->defaultForUser($customer)) {
+            throw ValidationException::withMessages([
+                'auto_payment' => ['Add a card before enabling auto-payment for recurring bookings.'],
+            ]);
+        }
+
+        return DB::transaction(function () use ($customer, $job, $payload, $autoPayment): RecurringPlan {
             $anchor = isset($payload['anchor_date'])
                 ? Carbon::parse($payload['anchor_date'])->startOfDay()
                 : ($job->completed_at
@@ -85,7 +96,7 @@ class RecurringPlanService
                 'remind_before_days' => (int) ($payload['remind_before_days'] ?? 2),
                 'auto_confirm' => (bool) ($payload['auto_confirm'] ?? true),
                 'allow_artisan_replacement' => (bool) ($payload['allow_artisan_replacement'] ?? true),
-                'auto_payment' => (bool) ($payload['auto_payment'] ?? false),
+                'auto_payment' => $autoPayment,
                 'billing_frequency' => $payload['billing_frequency'] ?? RecurringBillingFrequency::Weekly->value,
                 'status' => RecurringPlanStatus::PendingArtisan,
                 'anchor_date' => $anchor->toDateString(),
@@ -95,6 +106,13 @@ class RecurringPlanService
             $billingFreq = $this->resolveBillingFrequency($plan->billing_frequency);
             $plan->billing_amount = $this->computeBillingAmount($plan, $billingFreq);
             $plan->save();
+
+            if (! $autoPayment) {
+                $billingFreq = $this->resolveBillingFrequency($plan->billing_frequency);
+                if ($billingFreq !== RecurringBillingFrequency::PerOccurrence) {
+                    $this->recurringPayments->holdPublishFeeForPlan($plan, $customer);
+                }
+            }
 
             $notified = $this->dispatch->dispatchPlan($plan, $customer);
             if ($notified === [] && ! $plan->allow_artisan_replacement) {
@@ -123,6 +141,32 @@ class RecurringPlanService
         $plan->update(['status' => RecurringPlanStatus::Paused]);
 
         $this->audit->log(action: 'recurring_plan.paused', auditable: $plan, actor: $customer);
+
+        return $plan->fresh();
+    }
+
+    /**
+     * System pause after a failed recurring charge (wallet fee or card).
+     */
+    public function pauseDueToBillingFailure(RecurringPlan $plan): RecurringPlan
+    {
+        if ($plan->status !== RecurringPlanStatus::Active) {
+            return $plan;
+        }
+
+        $plan->update([
+            'status' => RecurringPlanStatus::Paused,
+            'stopped_reason' => 'billing_failed',
+        ]);
+
+        $this->audit->log(
+            action: 'recurring_plan.paused_billing_failed',
+            auditable: $plan,
+            actor: null,
+            oldValues: null,
+            newValues: null,
+            metadata: ['reason' => 'billing_failed'],
+        );
 
         return $plan->fresh();
     }

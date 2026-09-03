@@ -112,6 +112,7 @@ final class ApiUserFormatter
             'code_of_conduct_artisan_accept_count' => (int) ($user->code_of_conduct_artisan_accept_count ?? 0),
             'code_of_conduct_customer_contact_accept_count' => (int) ($user->code_of_conduct_customer_contact_accept_count ?? 0),
             'code_of_conduct_artisan_contact_accept_count' => (int) ($user->code_of_conduct_artisan_contact_accept_count ?? 0),
+            'code_of_conduct_showcase_accept_count' => (int) ($user->code_of_conduct_showcase_accept_count ?? 0),
             'code_of_conduct_required_acceptances' => AppSetting::getInt(
                 AppSetting::KEY_CODE_OF_CONDUCT_REQUIRED_ACCEPTANCES,
                 2
@@ -142,6 +143,8 @@ final class ApiUserFormatter
 
         if ($user->artisanProfile) {
             $p = $user->artisanProfile;
+            $avatarFields = $p->publicAvatarFields();
+            $data['display_avatar'] = $avatarFields['display_avatar'];
             $data['artisan_profile'] = [
                 'id' => $p->id,
                 'profile_status' => $p->profile_status,
@@ -156,10 +159,14 @@ final class ApiUserFormatter
                 'base_state_id' => $p->base_state_id,
                 'work_address' => $p->work_address,
                 'brand_name' => $p->brand_name,
+                'brand_photo_url' => $avatarFields['brand_photo_url'],
+                'avatar_display_preference' => $avatarFields['avatar_display_preference'],
+                'display_avatar' => $avatarFields['display_avatar'],
             ];
             $data['cash_limit'] = app(ArtisanCashLimitService::class)->summaryForProfile($p);
         } else {
             $data['artisan_profile'] = null;
+            $data['display_avatar'] = self::publicAvatarUrl($user->avatar);
         }
 
         return $data;

@@ -54,6 +54,15 @@ class ArtisanProfileService
             $bn = $data['brand_name'];
             $attributes['brand_name'] = $bn === null || trim((string) $bn) === '' ? null : mb_substr(trim((string) $bn), 0, 120);
         }
+        if (array_key_exists('avatar_display_preference', $data)) {
+            $pref = strtolower(trim((string) $data['avatar_display_preference']));
+            if ($pref === 'brand' && ! filled($profile->brand_photo_url)) {
+                throw ValidationException::withMessages([
+                    'avatar_display_preference' => ['Upload a brand photo before selecting brand display.'],
+                ]);
+            }
+            $attributes['avatar_display_preference'] = $pref === 'brand' ? 'brand' : 'live';
+        }
         if (array_key_exists('is_available', $data)) {
             $attributes['is_available'] = (bool) $data['is_available'];
         }

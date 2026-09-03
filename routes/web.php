@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountDeletionRequestController;
 use App\Http\Controllers\ArtisanProfileLinkController;
+use App\Http\Controllers\GuarantorConfirmController;
 use App\Http\Controllers\MarketingHomeController;
 use App\Http\Controllers\PublicServicesListController;
 use App\Http\Controllers\WalletTopUpLinkController;
@@ -31,6 +32,13 @@ Route::get('/code-of-conduct', fn () => Inertia::render('CodeOfConduct'));
 Route::get('/privacy-policy', fn () => Inertia::render('PrivacyPolicy'));
 Route::get('/terms', fn () => Inertia::render('Terms'));
 Route::get('/faq', fn () => Inertia::render('Faq'));
+
+Route::get('/guarantors/confirm/{token}', [GuarantorConfirmController::class, 'show'])
+    ->middleware('throttle:30,1')
+    ->name('guarantors.confirm.show');
+Route::post('/guarantors/confirm/{token}', [GuarantorConfirmController::class, 'store'])
+    ->middleware('throttle:20,1')
+    ->name('guarantors.confirm.store');
 
 // Account Deletion
 Route::get('/delete-account', [AccountDeletionRequestController::class, 'show'])

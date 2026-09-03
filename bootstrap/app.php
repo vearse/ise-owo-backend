@@ -72,15 +72,19 @@ return Application::configure(basePath: dirname(__DIR__))
             ->daily()
             ->when(fn (): bool => (bool) config('reengagement.enabled', true));
         $schedule->command('artisan-profile-nudge:dispatch')->daily();
+        $schedule->command('showcase:expire-due')->everyFiveMinutes();
+        $schedule->command('video:sync-processing')->everyMinute();
+        $schedule->command('showcase:prune-failed-uploads')->daily();
         $schedule->command('media:prune-abandoned-direct-uploads')->daily();
         $schedule->command('jobs:cancel-stale-dispatching')->hourly();
         $schedule->command('recurring:process-daily')->dailyAt('06:00')->timezone('Africa/Lagos');
         $schedule->command('escrow:release-due')->hourly();
         $schedule->command('earnings:maturation')->everyFifteenMinutes();
         $schedule->command('strikes:process-expirations')->everyThirtyMinutes();
-        $schedule->command('recurring:bill-due')->dailyAt('05:00')->timezone('Africa/Lagos');
+        $schedule->command('recurring:bill-due')->dailyAt('04:00')->timezone('Africa/Lagos');
         $schedule->command('payments:reconcile')->everyFifteenMinutes();
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
+        $schedule->job(new \App\Jobs\Guarantor\SendGuarantorReminderJob)->hourly();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         RenderInertiaExceptions::register($exceptions);

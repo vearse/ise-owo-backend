@@ -134,7 +134,9 @@ final class DirectUploadConfirmationService
         $validated = $this->validatePayload($user, $input);
         $enum = DirectUploadContext::from($validated['context']);
 
-        if ($enum === DirectUploadContext::ArtisanPortfolio || $enum === DirectUploadContext::ArtisanCertification) {
+        if ($enum === DirectUploadContext::ArtisanPortfolio
+            || $enum === DirectUploadContext::ArtisanCertification
+            || $enum === DirectUploadContext::ArtisanBrandPhoto) {
             $user->artisanProfile ?? $user->artisanProfile()->create(['profile_status' => 'incomplete']);
             $profile = $user->artisanProfile ?? $user->artisanProfile()->first();
             if (! $profile) {
@@ -144,6 +146,7 @@ final class DirectUploadConfirmationService
 
         $payload = match ($enum) {
             DirectUploadContext::ProfileAvatar => $this->finalizeProfileAvatar($user, $validated),
+            DirectUploadContext::ArtisanBrandPhoto => $this->finalizeArtisanBrandPhoto($user, $validated),
             DirectUploadContext::ArtisanPortfolio => $this->finalizePortfolio($user, $validated),
             DirectUploadContext::ArtisanCertification => $this->finalizeCertification($user, $validated),
             DirectUploadContext::ArtisanServiceImage => $this->finalizeArtisanServiceImage($user, $validated),
@@ -346,6 +349,36 @@ final class DirectUploadConfirmationService
 
             return [
                 'media' => $this->mediaBrief($media),
+                'user' => ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])),
+            ];
+        });
+    }
+
+    /** @phpstan-return array<mixed> */
+    private function finalizeArtisanBrandPhoto(User $user, array $validated): array
+    {
+        $profile = $user->artisanProfile;
+        abort_if(! $profile, 400, 'Artisan profile required.');
+
+        $secureUrl = (string) $validated['secure_url'];
+
+        return DB::transaction(function () use ($user, $profile, $validated, $secureUrl): array {
+            $this->removePreviousBrandPhotoMedia($user);
+
+            $media = $this->createMediaRecord($user, DirectUploadContext::ArtisanBrandPhoto, $validated, null);
+
+            $profile->forceFill(['brand_photo_url' => $secureUrl])->save();
+
+            $fresh = $profile->fresh();
+
+            return [
+                'media' => $this->mediaBrief($media),
+                'artisan_profile' => [
+                    'id' => $fresh?->id,
+                    'brand_photo_url' => $fresh?->brandPhotoPublicUrl(),
+                    'avatar_display_preference' => $fresh?->resolvedAvatarDisplayPreference() ?? 'live',
+                    'display_avatar' => $fresh?->displayAvatarUrl(),
+                ],
                 'user' => ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])),
             ];
         });
@@ -657,6 +690,18 @@ final class DirectUploadConfirmationService
         $rows = Media::query()
             ->where('uploaded_by', $user->id)
             ->where('context', DirectUploadContext::ProfileAvatar->value)
+            ->get();
+
+        foreach ($rows as $row) {
+            $this->destroyer->destroyMediaRecord($row);
+        }
+    }
+
+    private function removePreviousBrandPhotoMedia(User $user): void
+    {
+        $rows = Media::query()
+            ->where('uploaded_by', $user->id)
+            ->where('context', DirectUploadContext::ArtisanBrandPhoto->value)
             ->get();
 
         foreach ($rows as $row) {

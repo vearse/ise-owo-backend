@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Admins\AdminAccountController;
 use App\Http\Controllers\Admin\Artisans\AdminStrikeController;
 use App\Http\Controllers\Admin\Artisans\ArtisanController;
 use App\Http\Controllers\Admin\Artisans\CertificationVerificationController;
+use App\Http\Controllers\Admin\Artisans\GuarantorVerificationController;
 use App\Http\Controllers\Admin\Artisans\VerificationController;
 use App\Http\Controllers\Admin\Auth\AdminLoginController;
 use App\Http\Controllers\Admin\Auth\AdminLoginOtpController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\Admin\Services\CatalogController;
 use App\Http\Controllers\Admin\Services\ServiceCatalogController;
 use App\Http\Controllers\Admin\Services\ServiceToolsController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\Showcase\ShowcaseModerationController;
 use App\Http\Controllers\Admin\Support\PanelAccountDeletionRequestController;
 use App\Http\Controllers\Admin\Support\PanelSupportSuggestionController;
 use App\Http\Controllers\Admin\Support\PanelSupportTicketController;
@@ -109,6 +111,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::patch('verification/certifications/{certification}/approve', [CertificationVerificationController::class, 'approve'])->name('verification.certifications.approve');
             Route::patch('verification/certifications/{certification}/reject', [CertificationVerificationController::class, 'reject'])->name('verification.certifications.reject');
             Route::patch('verification/certifications/{certification}/need-review', [CertificationVerificationController::class, 'needReview'])->name('verification.certifications.need_review');
+            Route::get('verification/guarantors', [GuarantorVerificationController::class, 'index'])->name('verification.guarantors.index');
+            Route::patch('verification/guarantors/{guarantor}/approve', [GuarantorVerificationController::class, 'approve'])->name('verification.guarantors.approve');
+            Route::patch('verification/guarantors/{guarantor}/reject', [GuarantorVerificationController::class, 'reject'])->name('verification.guarantors.reject');
+            Route::patch('verification/guarantors/{guarantor}/request-correction', [GuarantorVerificationController::class, 'requestCorrection'])->name('verification.guarantors.request_correction');
             Route::patch('verification/{artisan}/approve', [VerificationController::class, 'approve'])->name('verification.approve');
             Route::patch('verification/{artisan}/reject', [VerificationController::class, 'reject'])->name('verification.reject');
             Route::patch('verification/{artisan}/nin-override', [VerificationController::class, 'ninOverride'])
@@ -126,6 +132,13 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
         Route::middleware('permission:jobs.view,admin')->group(function (): void {
             Route::get('pre-bookings', [AdminPreBookingInquiryController::class, 'index'])->name('pre-bookings.index');
+            Route::get('showcase', [ShowcaseModerationController::class, 'index'])->name('showcase.index');
+            Route::patch('showcase/lifetime', [ShowcaseModerationController::class, 'updateLifetime'])->name('showcase.lifetime');
+            Route::patch('showcase/availability', [ShowcaseModerationController::class, 'updateAvailability'])->name('showcase.availability');
+            Route::delete('showcase/{uuid}', [ShowcaseModerationController::class, 'remove'])->name('showcase.remove');
+            Route::patch('showcase/reports/{id}/dismiss', [ShowcaseModerationController::class, 'dismissReport'])
+                ->whereNumber('id')
+                ->name('showcase.reports.dismiss');
             Route::get('jobs', [JobController::class, 'index'])->name('jobs.index');
             Route::get('sos', [JobSosDeskController::class, 'index'])->name('sos.index');
             Route::get('sos/{job_sos_alert}', [JobSosDeskController::class, 'show'])->name('sos.show');

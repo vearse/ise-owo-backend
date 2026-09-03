@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ -n "${PHP64_BIN:-}" && -x "${PHP64_BIN}" ]]; then
+  exec "${PHP64_BIN}" "$@"
+fi
+
+for candidate in \
+  /opt/homebrew/opt/php@8.4/bin/php \
+  /usr/local/opt/php@8.4/bin/php; do
+  if [[ -x "${candidate}" ]]; then
+    exec "${candidate}" "$@"
+  fi
+done
+
+if command -v php64 >/dev/null 2>&1 && [[ "$(command -v php64)" != "$0" ]]; then
+  exec php64 "$@"
+fi
+
+echo "php64: PHP 8.4 not found. Install with: brew install php@8.4" >&2
+exit 127

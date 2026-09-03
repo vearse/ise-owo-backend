@@ -79,6 +79,7 @@ class User extends Authenticatable
             'code_of_conduct_artisan_accepted_at' => 'datetime',
             'code_of_conduct_customer_contact_accepted_at' => 'datetime',
             'code_of_conduct_artisan_contact_accepted_at' => 'datetime',
+            'code_of_conduct_showcase_accepted_at' => 'datetime',
             'username_updated_at' => 'datetime',
         ];
     }
@@ -120,6 +121,11 @@ class User extends Authenticatable
     public function artisanProfile(): HasOne
     {
         return $this->hasOne(ArtisanProfile::class, 'user_id');
+    }
+
+    public function favouriteArtisans(): HasMany
+    {
+        return $this->hasMany(ArtisanFavourite::class, 'user_id');
     }
 
     public function wallet(): HasOne

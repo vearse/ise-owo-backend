@@ -150,6 +150,12 @@ export function adminNavigationSections(admin: {
                             permissionsAny: ['artisans.verify', 'artisans.certificates'],
                         },
                         {
+                            label: 'Guarantors',
+                            href: '/admin/verification/guarantors',
+                            Icon: Users,
+                            permission: 'artisans.verify',
+                        },
+                        {
                             label: 'Address verification',
                             href: '/admin/verification/addresses',
                             Icon: MapPin,
@@ -225,6 +231,12 @@ export function adminNavigationSections(admin: {
                     label: 'Pre-bookings',
                     href: '/admin/pre-bookings',
                     Icon: MessageSquare,
+                    permission: 'jobs.view',
+                },
+                {
+                    label: 'Showcase',
+                    href: '/admin/showcase',
+                    Icon: Sparkles,
                     permission: 'jobs.view',
                 },
             ],

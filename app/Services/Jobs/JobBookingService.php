@@ -218,6 +218,8 @@ class JobBookingService
                 'assignment_mode' => $mode->value,
             ]);
 
+            app(\App\Services\Showcase\ShowcaseAttributionService::class)->onJobPublished($job->fresh());
+
             $profiles = $this->ranker->rank($this->poolBuilder->eligibleProfiles($job), $job);
 
             if ($mode === JobAssignmentMode::Direct) {
@@ -1210,6 +1212,7 @@ class JobBookingService
             $out = $job->fresh();
             $this->artisanEarnings->recordForCompletedJob($out);
             $this->incrementArtisanTotalJobsForCompletedJob($out);
+            app(\App\Services\Showcase\ShowcaseAttributionService::class)->onJobCompleted($out);
 
             return $out;
         });
@@ -1243,6 +1246,7 @@ class JobBookingService
             $out = $job->fresh();
             $this->artisanEarnings->recordForCompletedJob($out);
             $this->incrementArtisanTotalJobsForCompletedJob($out);
+            app(\App\Services\Showcase\ShowcaseAttributionService::class)->onJobCompleted($out);
 
             return $out;
         });
@@ -1321,7 +1325,7 @@ class JobBookingService
             'service_category_id', 'service_id', 'service_package_id', 'description',
             'country_id', 'state_id', 'lga_id', 'area', 'street_address', 'user_location_id',
             'scheduled_date', 'scheduled_time', 'price_type', 'offered_price', 'duration_hours',
-            'assignment_mode', 'target_artisan_id', 'customer_bundle_id', 'wants_recurring',
+            'assignment_mode', 'target_artisan_id', 'attribution_showcase_video_id', 'customer_bundle_id', 'wants_recurring',
         ];
 
         return array_intersect_key($data, array_flip($keys));

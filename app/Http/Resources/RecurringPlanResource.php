@@ -223,7 +223,9 @@ class RecurringPlanResource extends JsonResource
             'preferred_artisan' => $artisan ? [
                 'id' => $artisan->id,
                 'name' => $artisan->name,
-                'avatar' => ApiUserFormatter::publicAvatarUrl($artisan->avatar),
+                'avatar' => ($artisan->relationLoaded('artisanProfile')
+                    ? $artisan->artisanProfile?->displayAvatarUrl()
+                    : null) ?? ApiUserFormatter::publicAvatarUrl($artisan->avatar),
                 'phone' => $artisan->phone,
             ] : null,
             'customer' => $this->whenLoaded('customer', fn () => $this->customer ? [

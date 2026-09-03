@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ApiUserFormatter;
 use Database\Factories\ArtisanProfileFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,8 +23,10 @@ class ArtisanProfile extends Model
         'suspended_until', 'active_strike_count',
         'verification_submitted_at', 'verification_review_started_at', 'verification_reviewed_at',
         'verification_last_action', 'verification_admin_notes_internal', 'completeness_score',
+        'guarantor_verification_status',
         'profile_submit_nudge_count', 'last_profile_submit_nudge_at',
         'work_address', 'brand_name',
+        'brand_photo_url', 'avatar_display_preference',
     ];
 
     protected function casts(): array
@@ -82,9 +85,30 @@ class ArtisanProfile extends Model
         return $this->hasMany(ArtisanCertification::class, 'artisan_profile_id');
     }
 
+    public function guarantors(): HasMany
+    {
+        return $this->hasMany(ArtisanGuarantor::class, 'artisan_profile_id');
+    }
+
+    public function activeGuarantors(): HasMany
+    {
+        return $this->hasMany(ArtisanGuarantor::class, 'artisan_profile_id')
+            ->whereNull('replaced_by_id');
+    }
+
     public function portfolioPhotos(): HasMany
     {
         return $this->hasMany(ArtisanPortfolioPhoto::class, 'artisan_profile_id');
+    }
+
+    public function showcaseVideos(): HasMany
+    {
+        return $this->hasMany(ShowcaseVideo::class, 'artisan_profile_id');
+    }
+
+    public function favourites(): HasMany
+    {
+        return $this->hasMany(ArtisanFavourite::class, 'artisan_profile_id');
     }
 
     public function availability(): HasMany
@@ -143,5 +167,77 @@ class ArtisanProfile extends Model
     public function getActiveServicesCount(): int
     {
         return $this->services()->where('status', 'active')->count();
+    }
+
+    /** Effective preference: brand only when a brand photo exists. */
+    public function resolvedAvatarDisplayPreference(): string
+    {
+        $pref = strtolower(trim((string) ($this->avatar_display_preference ?? 'live')));
+        if ($pref === 'brand' && filled($this->brand_photo_url)) {
+            return 'brand';
+        }
+
+        return 'live';
+    }
+
+    public function brandPhotoPublicUrl(): ?string
+    {
+        return ApiUserFormatter::publicAvatarUrl($this->brand_photo_url);
+    }
+
+    public function liveAvatarPublicUrl(): ?string
+    {
+        $this->loadMissing('user');
+
+        return ApiUserFormatter::publicAvatarUrl($this->user?->avatar);
+    }
+
+    public function displayAvatarUrl(): ?string
+    {
+        if ($this->resolvedAvatarDisplayPreference() === 'brand') {
+            return $this->brandPhotoPublicUrl();
+        }
+
+        return $this->liveAvatarPublicUrl();
+    }
+
+    /**
+     * Public avatar payload. Prefer {@see display_avatar} / nested user.avatar (resolved)
+     * for cards and headers; use live_avatar for the alternate “View Live photo” chip.
+     *
+     * @return array{brand_photo_url: ?string, avatar_display_preference: string, display_avatar: ?string, live_avatar: ?string}
+     */
+    public function publicAvatarFields(): array
+    {
+        return [
+            'brand_photo_url' => $this->brandPhotoPublicUrl(),
+            'avatar_display_preference' => $this->resolvedAvatarDisplayPreference(),
+            'display_avatar' => $this->displayAvatarUrl(),
+            'live_avatar' => $this->liveAvatarPublicUrl(),
+        ];
+    }
+
+    /**
+     * Nested user object for public artisan responses — avatar is the preferred face.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function publicUserBrief(array $extra = []): ?array
+    {
+        $this->loadMissing('user');
+        $user = $this->user;
+        if (! $user) {
+            return null;
+        }
+
+        $fields = $this->publicAvatarFields();
+
+        return array_merge([
+            'id' => $user->id,
+            'name' => $user->name,
+            'avatar' => $fields['display_avatar'],
+            'live_avatar' => $fields['live_avatar'],
+            'username' => $user->username,
+        ], $extra);
     }
 }

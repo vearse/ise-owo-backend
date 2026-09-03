@@ -84,6 +84,7 @@ class ProfileController extends Controller
             'notifications.quotes_offers' => ['sometimes', 'boolean'],
             'notifications.reviews' => ['sometimes', 'boolean'],
             'notifications.promos_referrals' => ['sometimes', 'boolean'],
+            'notifications.showcase' => ['sometimes', 'boolean'],
         ]);
 
         $structuralNameTouched = isset($data['first_name']) || isset($data['last_name']) || array_key_exists('middle_name', $data);
@@ -118,7 +119,7 @@ class ProfileController extends Controller
 
         if (isset($data['notifications']) && is_array($data['notifications'])) {
             $nPatch = [];
-            foreach (['job_lifecycle', 'quotes_offers', 'reviews', 'promos_referrals'] as $k) {
+            foreach (['job_lifecycle', 'quotes_offers', 'reviews', 'promos_referrals', 'showcase'] as $k) {
                 if (array_key_exists($k, $data['notifications'])) {
                     $nPatch[$k] = (bool) $data['notifications'][$k];
                 }
@@ -373,7 +374,7 @@ class ProfileController extends Controller
         }
 
         $data = $request->validate([
-            'context' => ['required', 'string', 'in:publish_job,accept_job,contact_job'],
+            'context' => ['required', 'string', 'in:publish_job,accept_job,contact_job,publish_showcase'],
         ]);
 
         $required = AppSetting::getInt(AppSetting::KEY_CODE_OF_CONDUCT_REQUIRED_ACCEPTANCES, 2);
@@ -405,6 +406,22 @@ class ProfileController extends Controller
             $user->forceFill([
                 'code_of_conduct_artisan_accept_count' => ((int) $user->code_of_conduct_artisan_accept_count) + 1,
                 'code_of_conduct_artisan_accepted_at' => now(),
+            ])->save();
+        }
+
+        if ($data['context'] === 'publish_showcase') {
+            if ($user->user_type !== UserType::Artisan) {
+                return response()->forbidden('Artisan account required.');
+            }
+
+            // Once is enough for showcase CoC — “have not accepted before”.
+            if ((int) ($user->code_of_conduct_showcase_accept_count ?? 0) >= 1) {
+                return response()->success(ApiUserFormatter::toArray($user->fresh()->load(['artisanProfile', 'kyc'])));
+            }
+
+            $user->forceFill([
+                'code_of_conduct_showcase_accept_count' => 1,
+                'code_of_conduct_showcase_accepted_at' => now(),
             ])->save();
         }
 

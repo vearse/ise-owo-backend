@@ -19,12 +19,17 @@ final class GuestArtisanFormatter
 
         $user = $profile->user;
         $categoryName = self::categoryName($profile);
+        $avatarFields = $profile->publicAvatarFields();
 
         return [
             'id' => $profile->id,
             'username' => $user?->username,
             'name' => $user?->name,
-            'avatar' => $user ? ApiUserFormatter::publicAvatarUrl($user->avatar) : null,
+            'avatar' => $avatarFields['display_avatar'],
+            'live_avatar' => $avatarFields['live_avatar'],
+            'brand_photo_url' => $avatarFields['brand_photo_url'],
+            'avatar_display_preference' => $avatarFields['avatar_display_preference'],
+            'display_avatar' => $avatarFields['display_avatar'],
             'category' => $categoryName,
             'base_lga' => $profile->baseLga ? [
                 'id' => $profile->baseLga->id,
@@ -33,6 +38,7 @@ final class GuestArtisanFormatter
             'base_lga_name' => $profile->baseLga?->name,
             'average_rating' => $profile->average_rating,
             'total_reviews' => (int) ($profile->total_reviews ?? 0),
+            'total_jobs' => (int) ($profile->total_jobs ?? 0),
             'portfolio_thumbnail' => self::portfolioThumbnail($profile),
             'is_available' => (bool) $profile->is_available,
             'tier' => $profile->tier,
@@ -55,12 +61,17 @@ final class GuestArtisanFormatter
         ]);
 
         $user = $profile->user;
+        $avatarFields = $profile->publicAvatarFields();
 
         return [
             'id' => $profile->id,
             'username' => $user?->username,
             'name' => $user?->name,
-            'avatar' => $user ? ApiUserFormatter::publicAvatarUrl($user->avatar) : null,
+            'avatar' => $avatarFields['display_avatar'],
+            'live_avatar' => $avatarFields['live_avatar'],
+            'brand_photo_url' => $avatarFields['brand_photo_url'],
+            'avatar_display_preference' => $avatarFields['avatar_display_preference'],
+            'display_avatar' => $avatarFields['display_avatar'],
             'category' => self::categoryName($profile),
             'bio' => $profile->bio,
             'years_experience' => $profile->years_experience,

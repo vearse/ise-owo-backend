@@ -8,7 +8,7 @@ use App\Models\JobReview;
 use App\Models\User;
 use App\Models\UserSetting;
 use App\Services\Artisan\ArtisanJobCompletionStatsService;
-use App\Support\ApiUserFormatter;
+use App\Support\Guest\GuestArtisanPortfolioBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,6 +16,7 @@ class PublicArtisanController extends Controller
 {
     public function __construct(
         private ArtisanJobCompletionStatsService $jobCompletionStats,
+        private GuestArtisanPortfolioBuilder $portfolioBuilder,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -120,13 +121,8 @@ class PublicArtisanController extends Controller
 
             $user = $profile->user;
 
-            return array_merge($profile->toArray(), [
-                'user' => $user ? [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'avatar' => ApiUserFormatter::publicAvatarUrl($user->avatar),
-                    'username' => $user->username,
-                ] : null,
+            return array_merge($profile->toArray(), $profile->publicAvatarFields(), [
+                'user' => $profile->publicUserBrief(),
                 'base_lga' => $profile->baseLga ? [
                     'id' => $profile->baseLga->id,
                     'name' => $profile->baseLga->name,
@@ -191,7 +187,8 @@ class PublicArtisanController extends Controller
         }
 
         $profile->loadMissing(['baseLga', 'baseState']);
-        $portfolio = array_merge($profile->toArray(), [
+        $avatarFields = $profile->publicAvatarFields();
+        $portfolio = array_merge($profile->toArray(), $avatarFields, [
             'base_lga' => $profile->baseLga ? [
                 'id' => $profile->baseLga->id,
                 'name' => $profile->baseLga->name,
@@ -200,7 +197,25 @@ class PublicArtisanController extends Controller
                 'id' => $profile->baseState->id,
                 'name' => $profile->baseState->name,
             ] : null,
+            'active_showcase_clips' => $this->portfolioBuilder->activeShowcaseClipsFor($profile),
+            'portfolio_videos' => $this->portfolioBuilder->portfolioVideosFor($profile),
+            'is_reliable' => ($profile->guarantor_verification_status ?? '') === 'verified',
+            'guarantor_verified' => ($profile->guarantor_verification_status ?? '') === 'verified',
         ]);
+
+        // Nested user from toArray() — replace with preferred public face + live_avatar for chips.
+        $userBrief = $profile->publicUserBrief([
+            'created_at' => $profile->user?->created_at?->toIso8601String(),
+            'phone' => $profile->user?->phone,
+            'is_phone_verified' => (bool) ($profile->user?->is_phone_verified ?? $profile->user?->is_verified ?? false),
+            'is_verified' => (bool) ($profile->user?->is_verified ?? false),
+        ]);
+        if ($userBrief !== null) {
+            $portfolio['user'] = array_merge(
+                is_array($portfolio['user'] ?? null) ? $portfolio['user'] : [],
+                $userBrief,
+            );
+        }
 
         return response()->success(['portfolio' => $portfolio]);
     }

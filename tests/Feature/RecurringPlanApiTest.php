@@ -77,6 +77,14 @@ class RecurringPlanApiTest extends TestCase
             'kyc_approved_at' => now(),
         ]);
 
+        $wallet = app(\App\Services\Wallet\WalletProvisioner::class)->forUser($customer);
+        app(\App\Services\Wallet\WalletLedgerService::class)->creditAvailable(
+            wallet: $wallet,
+            amountKobo: 5_000_000,
+            type: \App\Enums\WalletTransactionType::TopUp,
+            idempotencyKey: 'test:recurring:seed:'.$customer->id,
+        );
+
         $location = UserLocation::query()->create([
             'user_id' => $customer->id,
             'country_id' => $country->id,
@@ -993,17 +1001,18 @@ class RecurringPlanApiTest extends TestCase
     #[Test]
     public function ensure_upcoming_occurrence_auto_books_when_artisan_assigned(): void
     {
+        $visitDate = now()->addDays(3)->toDateString();
         ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
         $plan = $this->createActivePlan($customer, $job, $artisan, [
-            'next_occurrence_date' => '2026-06-25',
-            'anchor_date' => '2026-06-25',
+            'next_occurrence_date' => $visitDate,
+            'anchor_date' => $visitDate,
         ]);
 
         app(RecurringPlanService::class)->ensureUpcomingOccurrence($plan);
 
         $occurrence = RecurringOccurrence::query()
             ->where('recurring_plan_id', $plan->id)
-            ->whereDate('scheduled_for', '2026-06-25')
+            ->whereDate('scheduled_for', $visitDate)
             ->firstOrFail();
 
         $this->assertSame(RecurringOccurrenceStatus::Confirmed, $occurrence->status);
@@ -1014,15 +1023,16 @@ class RecurringPlanApiTest extends TestCase
     #[Test]
     public function show_auto_books_pending_occurrence_when_artisan_assigned(): void
     {
+        $visitDate = now()->addDays(3)->toDateString();
         ['customer' => $customer, 'job' => $job, 'artisan' => $artisan] = $this->activePlanFixtures();
         $plan = $this->createActivePlan($customer, $job, $artisan, [
-            'next_occurrence_date' => '2026-06-25',
-            'anchor_date' => '2026-06-25',
+            'next_occurrence_date' => $visitDate,
+            'anchor_date' => $visitDate,
         ]);
 
         $occurrence = RecurringOccurrence::query()->create([
             'recurring_plan_id' => $plan->id,
-            'scheduled_for' => '2026-06-25',
+            'scheduled_for' => $visitDate,
             'status' => RecurringOccurrenceStatus::PendingConfirmation,
         ]);
 

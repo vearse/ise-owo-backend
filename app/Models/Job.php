@@ -27,7 +27,7 @@ class Job extends Model
         'country_id', 'state_id', 'lga_id', 'area', 'street_address', 'user_location_id',
         'scheduled_date', 'scheduled_time', 'scheduled_at', 'rescheduled_at',
         'reschedule_requested_at', 'needs_reschedule_ack', 'follow_up_at',
-        'publication_status', 'assignment_mode', 'target_artisan_id', 'customer_selects_artisan',
+        'publication_status', 'assignment_mode', 'target_artisan_id', 'attribution_showcase_video_id', 'customer_selects_artisan',
         'status', 'price_type', 'suggested_price', 'offered_price', 'agreed_price',
         'handshake_pending_price', 'handshake_status', 'handshake_updated_at',
         'duration_hours',
@@ -101,6 +101,11 @@ class Job extends Model
     public function targetArtisan(): BelongsTo
     {
         return $this->belongsTo(User::class, 'target_artisan_id');
+    }
+
+    public function attributionShowcaseVideo(): BelongsTo
+    {
+        return $this->belongsTo(ShowcaseVideo::class, 'attribution_showcase_video_id');
     }
 
     public function serviceCategory(): BelongsTo

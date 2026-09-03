@@ -68,4 +68,24 @@ final class PostHogWebConfigTest extends TestCase
                 ->where('posthog.enabled', false)
                 ->where('posthog.api_key', 'phc_test_public_key'));
     }
+
+    #[Test]
+    public function posthog_is_disabled_on_local_even_for_public_pages(): void
+    {
+        config([
+            'posthog.key' => 'phc_test_public_key',
+            'posthog.host' => 'https://us.i.posthog.com',
+            'app.env' => 'local',
+        ]);
+
+        $this->app->detectEnvironment(fn () => 'local');
+
+        $this->get('/faq')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Faq')
+                ->has('posthog')
+                ->where('posthog.enabled', false)
+                ->where('posthog.api_key', 'phc_test_public_key'));
+    }
 }

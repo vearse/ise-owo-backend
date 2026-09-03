@@ -22,6 +22,7 @@ class MediaPruneAbandonedDirectUploadsCommand extends Command
 
         $skipContexts = [
             DirectUploadContext::ProfileAvatar->value,
+            DirectUploadContext::ArtisanBrandPhoto->value,
             DirectUploadContext::KycAltId->value,
             DirectUploadContext::KycFacePhoto->value,
         ];

@@ -119,6 +119,8 @@ class GuestArtisanApiTest extends TestCase
         $this->assertSame('Ada Plumber', $rows[0]['name']);
         $this->assertSame('Plumbing', $rows[0]['category']);
         $this->assertSame('Ikeja', $rows[0]['base_lga_name']);
+        $this->assertArrayHasKey('tier', $rows[0]);
+        $this->assertArrayHasKey('total_jobs', $rows[0]);
         $this->assertArrayHasKey('portfolio_thumbnail', $rows[0]);
         $this->assertArrayNotHasKey('phone', $rows[0]);
         $this->assertArrayNotHasKey('email', $rows[0]);

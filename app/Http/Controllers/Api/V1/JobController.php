@@ -16,6 +16,7 @@ use App\Models\JobIssueReport;
 use App\Models\JobMedia;
 use App\Models\JobReview;
 use App\Models\Media;
+use App\Models\ShowcaseVideo;
 use App\Services\Audit\UserActivityLogger;
 use App\Services\Jobs\JobBookingService;
 use App\Services\Jobs\JobCancellationOrchestrator;
@@ -96,9 +97,17 @@ class JobController extends Controller
             'duration_hours' => ['nullable', 'numeric', 'min:0.25', 'max:72'],
             'assignment_mode' => ['nullable', Rule::enum(JobAssignmentMode::class)],
             'target_artisan_id' => ['nullable', 'integer', 'exists:users,id'],
+            'attribution_showcase_uuid' => ['nullable', 'uuid', 'exists:showcase_videos,uuid'],
             'title' => ['nullable', 'string', 'max:191'],
             'wants_recurring' => ['nullable', 'boolean'],
         ]);
+
+        if (isset($data['attribution_showcase_uuid'])) {
+            $data['attribution_showcase_video_id'] = ShowcaseVideo::query()
+                ->where('uuid', $data['attribution_showcase_uuid'])
+                ->value('id');
+            unset($data['attribution_showcase_uuid']);
+        }
 
         $job = $this->bookings->createDraft($request->user(), $data);
 
@@ -333,9 +342,17 @@ class JobController extends Controller
             'duration_hours' => ['sometimes', 'nullable', 'numeric', 'min:0.25', 'max:72'],
             'assignment_mode' => ['sometimes', 'nullable', Rule::enum(JobAssignmentMode::class)],
             'target_artisan_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
+            'attribution_showcase_uuid' => ['sometimes', 'nullable', 'uuid', 'exists:showcase_videos,uuid'],
             'title' => ['sometimes', 'nullable', 'string', 'max:191'],
             'wants_recurring' => ['sometimes', 'boolean'],
         ]);
+
+        if (array_key_exists('attribution_showcase_uuid', $data)) {
+            $data['attribution_showcase_video_id'] = $data['attribution_showcase_uuid']
+                ? ShowcaseVideo::query()->where('uuid', $data['attribution_showcase_uuid'])->value('id')
+                : null;
+            unset($data['attribution_showcase_uuid']);
+        }
 
         $job = $this->bookings->updateDraft($job, $request->user(), $data);
 
